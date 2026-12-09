@@ -60,3 +60,11 @@ rk-budget-128 = ["baosk-env/rk-budget-128"]
 large-blobs = ["baosk-env/large-blobs"]
 large-blobs-2k = ["baosk-env/large-blobs-2k"]
 large-blobs-4k = ["baosk-env/large-blobs-4k"]
+
+# Opt-in CTAP 2.2 capabilities propagated to `baosk-env` / `baosk-ctap22` (all OFF by default).
+ctap22 = ["baosk-env/ctap22"]
+ctap22-hmac-secret-mc = ["baosk-env/ctap22-hmac-secret-mc"]
+ctap22-pin-complexity = ["baosk-env/ctap22-pin-complexity"]
+ctap22-pin-min-classes-2 = ["baosk-env/ctap22-pin-min-classes-2"]
+ctap22-pin-forbid-trivial = ["baosk-env/ctap22-pin-forbid-trivial"]
+ctap22-third-party-payment = ["baosk-env/ctap22-third-party-payment"]

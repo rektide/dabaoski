@@ -5,6 +5,7 @@ members = [
     "crates/baosk-usb",
     "crates/baosk-crypto",
     "crates/baosk-presence",
+    "crates/baosk-ctap22",
     "crates/baosk-env",
 ]
 # `services/` is a dedicated Xous multi-service workspace excluded from the
@@ -30,6 +31,7 @@ license = "Apache-2.0 OR MIT"
 baosk-usb = { path = "crates/baosk-usb" }
 baosk-crypto = { path = "crates/baosk-crypto" }
 baosk-presence = { path = "crates/baosk-presence" }
+baosk-ctap22 = { path = "crates/baosk-ctap22" }
 
 # Upstream OpenSK library (`djmdjm/OpenSK`, `es384` branch, rev 46a7593d).
 # Note: `software_crypto` is intentionally omitted here so Xous services like

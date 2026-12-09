@@ -413,6 +413,16 @@ fn run_opensk_service(
             BaoskCustomization::dabao_default(),
             soft_reset,
         );
+        #[cfg(feature = "ctap22")]
+        {
+            let caps = env.ctap22_capabilities();
+            log::info!(
+                "baosk-ctap-svc CTAP 2.2 capabilities compiled in: version={}, extensions={:?}, pinComplexityPolicy={:?}",
+                caps.version(),
+                caps.extensions(),
+                caps.pin_complexity_policy,
+            );
+        }
         let mut ctap = Ctap::new(env);
         let mut wink_active = false;
         let mut errcnt = 0usize;

@@ -55,10 +55,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "baosk-ctap22"
+version = "0.1.0"
+dependencies = [
+ "opensk",
+ "sk-cbor",
+ "zeroize",
+]
+
+[[package]]
 name = "baosk-env"
 version = "0.1.0"
 dependencies = [
  "baosk-crypto",
+ "baosk-ctap22",
  "baosk-presence",
  "baosk-store",
  "baosk-usb",

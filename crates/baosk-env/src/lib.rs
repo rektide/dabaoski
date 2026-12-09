@@ -17,6 +17,8 @@ pub mod persist;
 pub mod rng;
 
 pub use baosk_presence as user_presence;
+#[cfg(feature = "ctap22")]
+pub use baosk_ctap22;
 pub use opensk;
 
 use alloc::borrow::Cow;
@@ -148,6 +150,53 @@ where
     /// Whether the authenticator booted after a software reset rather than power-on.
     pub const fn boots_after_soft_reset(&self) -> bool {
         self.soft_reset
+    }
+
+    /// Return the compiled-in CTAP 2.2 capability descriptor for this authenticator.
+    #[cfg(feature = "ctap22")]
+    pub fn ctap22_capabilities(&self) -> baosk_ctap22::Ctap22Capabilities {
+        baosk_ctap22::Ctap22Capabilities::from_features()
+    }
+
+    /// Return the active CTAP 2.2 PIN complexity policy, synchronized with
+    /// [`BaoskCustomization::default_min_pin_length`].
+    #[cfg(feature = "ctap22-pin-complexity")]
+    pub fn pin_complexity_policy(&self) -> baosk_ctap22::pin_complexity::PinComplexityPolicy {
+        baosk_ctap22::pin_complexity::PinComplexityPolicy::from_features()
+            .with_min_pin_length(self.customization.default_min_pin_length)
+    }
+
+    /// Evaluate a CTAP 2.2 Section 12.8 `hmac-secret-mc` request using this environment's
+    /// [`opensk::api::key_store::KeyStore::cred_random`] master secret and [`Crypto`] backend.
+    ///
+    /// Derives the exact same per-credential `credRandom` as OpenSK's `GetAssertion`
+    /// `hmac-secret` (`HKDF-SHA-256(salt = SHA-256(wrapped_private_key), IKM = key_store.cred_random(has_uv), info = "credRandom")`),
+    /// then runs PIN/UV Protocol 1 or 2 decapsulation, `saltAuth` verification, AES-256-CBC
+    /// salt decryption, HMAC-SHA-256 evaluation, and AES-256-CBC output encryption over `CR`.
+    #[cfg(feature = "ctap22-hmac-secret-mc")]
+    pub fn evaluate_hmac_secret_mc(
+        &mut self,
+        authenticator_key_agreement: &<CR::Ecdh as opensk::api::crypto::ecdh::Ecdh>::SecretKey,
+        input: &baosk_ctap22::hmac_secret_mc::HmacSecretMcInput,
+        wrapped_private_key: &[u8],
+        has_uv: bool,
+    ) -> CtapResult<Vec<u8>> {
+        use opensk::api::key_store::KeyStore as _;
+
+        let master_cred_random = self
+            .cred_random(has_uv)
+            .map_err(|_| Ctap2StatusCode::CTAP2_ERR_VENDOR_INTERNAL_ERROR)?;
+        let cred_random = baosk_ctap22::hmac_secret_mc::derive_opensk_cred_random::<CR>(
+            &master_cred_random,
+            wrapped_private_key,
+        );
+        baosk_ctap22::hmac_secret_mc::process_hmac_secret_mc::<CR, _>(
+            authenticator_key_agreement,
+            &mut self.rng,
+            input,
+            &cred_random,
+            self.customization.allows_pin_protocol_v1,
+        )
     }
 }
 
@@ -1815,6 +1864,274 @@ mod tests {
                 Ctap2StatusCode::CTAP2_OK as u8,
                 "wrong vault wrapping key must reject wrapped Ed25519 handle"
             );
+        });
+    }
+
+    #[cfg(feature = "ctap22")]
+    #[test]
+    fn baosk_env_exposes_ctap22_capabilities_matching_features() {
+        let env = BaoskEnv::<_, _, _, _, _, SoftwareCrypto>::new(
+            MemPersist::new(),
+            MockTransport::default(),
+            TestEntropy::new(0xC7A2_0001),
+            AutoAcceptPresence,
+            ManualClock::new(1_000),
+            BaoskCustomization::dabao_default(),
+            false,
+        );
+        let caps = env.ctap22_capabilities();
+        assert_eq!(caps.version(), baosk_ctap22::FIDO_2_2_VERSION);
+        assert_eq!(caps.hmac_secret_mc, cfg!(feature = "ctap22-hmac-secret-mc"));
+        assert_eq!(
+            caps.third_party_payment,
+            cfg!(feature = "ctap22-third-party-payment")
+        );
+        assert_eq!(
+            caps.pin_complexity_policy.is_some(),
+            cfg!(feature = "ctap22-pin-complexity")
+        );
+
+        #[cfg(feature = "ctap22-pin-complexity")]
+        {
+            let policy = env.pin_complexity_policy();
+            assert_eq!(
+                policy.min_pin_length,
+                env.customization.default_min_pin_length
+            );
+            assert!(policy.validate_pin("Abc123").is_ok());
+            #[cfg(feature = "ctap22-pin-forbid-trivial")]
+            {
+                assert!(policy.validate_pin("111111").is_err());
+                assert!(policy.validate_pin("123456").is_err());
+            }
+            #[cfg(feature = "ctap22-pin-min-classes-2")]
+            {
+                assert!(policy.validate_pin("135792").is_err());
+            }
+        }
+    }
+
+    #[cfg(feature = "ctap22-hmac-secret-mc")]
+    #[test]
+    fn ctap22_hmac_secret_mc_over_vault_crypto_matches_opensk_get_assertion_prf() {
+        use baosk_crypto::{VaultCrypto, VaultWrappingKey, with_host_vault};
+        use baosk_ctap22::hmac_secret_mc::{
+            EcdhP256CoseKey, decrypt_hmac_secret_output, encapsulate_hmac_secret_input,
+        };
+        use opensk::api::crypto::ecdh::{Ecdh, SecretKey as _};
+        use opensk::api::crypto::sha256::Sha256 as _;
+        use opensk::api::key_store::KeyStore as _;
+        use opensk::api::private_key::PrivateKey;
+        use opensk::ctap::data_formats::PinUvAuthProtocol;
+
+        const CTAP2_CLIENT_PIN: u8 = 0x06;
+        const RP_ID: &str = "prf.baosk.example";
+
+        type VaultEnv = HostEnv<
+            AutoAcceptPresence,
+            baosk_crypto::HostVaultEntropy,
+            VaultCrypto,
+        >;
+
+        let vault_key = VaultWrappingKey::new([0xC2; 32]);
+        with_host_vault(vault_key, 0xC7A2_2026, || {
+            let mut ctap = make_vault_host_ctap();
+            let (cid, _) = ctaphid_init(&mut ctap);
+
+            // 1. Create a real ES256 credential with `"hmac-secret": true` via CTAP2 MakeCredential.
+            let mc_req = cbor_map! {
+                1 => cbor_bytes!(vec![0xAB; 32]),
+                2 => cbor_map! {
+                    "id" => RP_ID,
+                    "name" => "PRF Test RP",
+                },
+                3 => cbor_map! {
+                    "id" => cbor_bytes!(b"prf-user-01".to_vec()),
+                    "name" => "prf@example.com",
+                    "displayName" => "PRF User",
+                },
+                4 => cbor_array![
+                    cbor_map! {
+                        "alg" => COSE_ALG_ES256,
+                        "type" => "public-key",
+                    }
+                ],
+                6 => cbor_map! {
+                    "hmac-secret" => true,
+                },
+            };
+            let (status, mc_resp) =
+                send_cbor_command(&mut ctap, cid, CTAP2_MAKE_CREDENTIAL, Some(mc_req));
+            assert_eq!(status, Ctap2StatusCode::CTAP2_OK as u8);
+
+            let mc_map = mc_resp.unwrap().extract_map().unwrap();
+            let mc_auth_data = cbor_map_get(&mc_map, cbor_int!(2))
+                .expect("authData")
+                .clone()
+                .extract_byte_string()
+                .unwrap();
+            assert_ne!(mc_auth_data[32] & 0x80, 0, "ED flag must be set for hmac-secret");
+            let cred_id_len = u16::from_be_bytes([mc_auth_data[53], mc_auth_data[54]]) as usize;
+            let cred_id = mc_auth_data[55..55 + cred_id_len].to_vec();
+
+            // 2. Unwrap the credential using BaoskEnv's KeyStore to obtain the wrapped private key bytes
+            //    exactly as OpenSK passes them into `generate_cred_random`.
+            let rp_id_hash = <VaultCrypto as Crypto>::Sha256::digest(RP_ID.as_bytes());
+            let cred_source = ctap
+                .env()
+                .unwrap_credential(&cred_id, &rp_id_hash)
+                .unwrap()
+                .expect("unwrapped credential");
+            let priv_key = PrivateKey::<VaultEnv>::from_cbor(cred_source.wrapped_private_key)
+                .expect("valid wrapped private key");
+            let wrapped_priv_bytes = priv_key.export();
+
+            let salt1 = [0x19u8; 32];
+            let salt2 = [0x84u8; 32];
+
+            // Ephemeral keypairs created via isolated VaultCrypto ECDH.
+            type VaultEcdhSk = <<VaultCrypto as Crypto>::Ecdh as Ecdh>::SecretKey;
+            let mut client_rng = crate::rng::EntropyRng::new(TestEntropy::new(0x1234_5678));
+            let plat_sk = VaultEcdhSk::random(&mut client_rng);
+            let auth_sk_mc = VaultEcdhSk::random(&mut client_rng);
+            let auth_pk_mc =
+                EcdhP256CoseKey::from_ecdh_public_key::<VaultCrypto>(&auth_sk_mc.public_key());
+
+            for protocol in [PinUvAuthProtocol::V1, PinUvAuthProtocol::V2] {
+                // Fetch OpenSK's live ClientPIN keyAgreement public key for this protocol.
+                let ka_req = cbor_map! {
+                    1 => protocol as u64,
+                    2 => 2u64, // GetKeyAgreement
+                };
+                let (status, ka_resp) =
+                    send_cbor_command(&mut ctap, cid, CTAP2_CLIENT_PIN, Some(ka_req));
+                assert_eq!(status, Ctap2StatusCode::CTAP2_OK as u8);
+                let ka_map = ka_resp.unwrap().extract_map().unwrap();
+                let auth_pk_live = EcdhP256CoseKey::try_from(
+                    cbor_map_get(&ka_map, cbor_int!(1))
+                        .expect("keyAgreement")
+                        .clone(),
+                )
+                .expect("valid authenticator keyAgreement COSE key");
+
+                for maybe_salt2 in [None, Some(&salt2)] {
+                    // A. Run `baosk-ctap22` `hmac-secret-mc` over isolated `VaultCrypto` (has_uv = false).
+                    let mc_input = encapsulate_hmac_secret_input::<VaultCrypto, _>(
+                        &plat_sk,
+                        &auth_pk_mc,
+                        &mut client_rng,
+                        protocol,
+                        &salt1,
+                        maybe_salt2,
+                        false,
+                    )
+                    .unwrap();
+                    let mc_enc_out = ctap
+                        .env()
+                        .evaluate_hmac_secret_mc(
+                            &auth_sk_mc,
+                            &mc_input,
+                            &wrapped_priv_bytes,
+                            false,
+                        )
+                        .expect("evaluate_hmac_secret_mc over VaultCrypto");
+                    let (mc_out1, mc_out2) = decrypt_hmac_secret_output::<VaultCrypto>(
+                        &plat_sk,
+                        &auth_pk_mc,
+                        protocol,
+                        &mc_enc_out,
+                    )
+                    .unwrap();
+
+                    // B. Run OpenSK's CTAP2 `GetAssertion` with `hmac-secret` over CTAPHID.
+                    let ga_hmac_input = encapsulate_hmac_secret_input::<VaultCrypto, _>(
+                        &plat_sk,
+                        &auth_pk_live,
+                        &mut client_rng,
+                        protocol,
+                        &salt1,
+                        maybe_salt2,
+                        false,
+                    )
+                    .unwrap();
+                    let ga_req = cbor_map! {
+                        1 => RP_ID,
+                        2 => cbor_bytes!(vec![0xCD; 32]),
+                        3 => cbor_array![
+                            cbor_map! {
+                                "id" => cbor_bytes!(cred_id.clone()),
+                                "type" => "public-key",
+                            }
+                        ],
+                        4 => cbor_map! {
+                            "hmac-secret" => ga_hmac_input.to_cbor(),
+                        },
+                    };
+                    let (status, ga_resp) =
+                        send_cbor_command(&mut ctap, cid, CTAP2_GET_ASSERTION, Some(ga_req));
+                    assert_eq!(status, Ctap2StatusCode::CTAP2_OK as u8);
+
+                    let ga_map = ga_resp.unwrap().extract_map().unwrap();
+                    let ga_auth_data = cbor_map_get(&ga_map, cbor_int!(2))
+                        .expect("GetAssertion authData")
+                        .clone()
+                        .extract_byte_string()
+                        .unwrap();
+                    assert_ne!(
+                        ga_auth_data[32] & 0x80,
+                        0,
+                        "GetAssertion authData must set ED flag"
+                    );
+                    let ext_map = cbor::reader::read(&ga_auth_data[37..])
+                        .expect("GetAssertion extensions CBOR")
+                        .extract_map()
+                        .unwrap();
+                    let ga_enc_out = cbor_map_get(&ext_map, cbor_text!("hmac-secret"))
+                        .expect("hmac-secret output")
+                        .clone()
+                        .extract_byte_string()
+                        .unwrap();
+                    let (ga_out1, ga_out2) = decrypt_hmac_secret_output::<VaultCrypto>(
+                        &plat_sk,
+                        &auth_pk_live,
+                        protocol,
+                        &ga_enc_out,
+                    )
+                    .unwrap();
+
+                    // C. Exact 32-byte PRF parity!
+                    assert_eq!(
+                        mc_out1, ga_out1,
+                        "hmac-secret-mc output1 must match OpenSK GetAssertion hmac-secret ({protocol:?})"
+                    );
+                    assert_eq!(
+                        mc_out2, ga_out2,
+                        "hmac-secret-mc output2 must match OpenSK GetAssertion hmac-secret ({protocol:?})"
+                    );
+
+                    // D. Verify UV separation (`CredRandomWithUV != CredRandomWithoutUV`).
+                    let mc_uv_enc_out = ctap
+                        .env()
+                        .evaluate_hmac_secret_mc(
+                            &auth_sk_mc,
+                            &mc_input,
+                            &wrapped_priv_bytes,
+                            true,
+                        )
+                        .expect("evaluate_hmac_secret_mc with UV");
+                    let (mc_uv_out1, _) = decrypt_hmac_secret_output::<VaultCrypto>(
+                        &plat_sk,
+                        &auth_pk_mc,
+                        protocol,
+                        &mc_uv_enc_out,
+                    )
+                    .unwrap();
+                    assert_ne!(
+                        mc_uv_out1, mc_out1,
+                        "CredRandomWithUV must produce a distinct PRF key from CredRandomWithoutUV"
+                    );
+                }
+            }
         });
     }
 }
