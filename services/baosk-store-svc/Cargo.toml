@@ -22,9 +22,8 @@ xous-names.workspace = true
 log-server.workspace = true
 log.workspace = true
 utralib = { workspace = true, optional = true }
-bao1x-hal = { workspace = true, optional = true }
-bao1x-hal-service = { workspace = true, optional = true }
-keystore = { workspace = true, optional = true }
+baosk-xous-trng = { workspace = true, optional = true }
+baosk-xous-keystore = { workspace = true, optional = true }
 
 [features]
 default = []
@@ -32,9 +31,6 @@ board-dabao = [
     "dep:utralib",
     "utralib/bao1x",
     "utralib/std",
-    "dep:bao1x-hal",
-    "bao1x-hal/board-dabao",
-    "dep:bao1x-hal-service",
-    "bao1x-hal-service/board-dabao",
-    "dep:keystore",
+    "dep:baosk-xous-trng",
+    "dep:baosk-xous-keystore",
 ]

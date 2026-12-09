@@ -14,10 +14,10 @@ use baosk_presence_svc::PresenceClient;
 use baosk_store_svc::StoreClient;
 use usb_bao1x::{RawFidoReport, UsbHid};
 
-#[cfg(not(feature = "ctap-bringup"))]
+#[cfg(all(not(feature = "ctap-bringup"), not(feature = "board-dabao")))]
 use baosk_crypto::CheckedEntropy;
 #[cfg(all(not(feature = "ctap-bringup"), feature = "board-dabao"))]
-use baosk_crypto::EntropySource;
+use baosk_xous_trng::checked_dabao_trng;
 #[cfg(not(feature = "ctap-bringup"))]
 use baosk_env::{
     BaoskEnv, clock::ClockProvider, customization::BaoskCustomization, opensk::Ctap, poll_hid_once,
@@ -165,56 +165,6 @@ impl ClockProvider for TicktimerClock {
     }
 }
 
-/// Hardware TRNG adapter for Dabao (`board-dabao`).
-///
-/// Audited against `xous-core@ce9a96e16` (`bao1x-hal-service/src/trng/dabao.rs`):
-/// on Dabao, `Trng` draws 256-bit seeds directly from the kernel's conditioned
-/// hardware RO-TRNG (`xous::create_server_id()`) into an in-process `ChaCha8Rng`
-/// reseeded every 128 draws (avoiding `_TRNG manager_` IPC overhead and any
-/// dependency on `getrandom 0.2`). `fill_bytes_via_next` pulls 64-bit chunks
-/// with half the reseed-check overhead of `fill_buf(&mut [u32])`.
-///
-/// Wrapped in [`CheckedEntropy`] so stuck/zero/repeated 32-byte blocks fail loud.
-#[cfg(all(not(feature = "ctap-bringup"), feature = "board-dabao"))]
-struct DabaoTrngEntropy {
-    trng: bao1x_hal_service::trng::Trng,
-}
-
-#[cfg(all(not(feature = "ctap-bringup"), feature = "board-dabao"))]
-impl DabaoTrngEntropy {
-    fn new(xns: &xous_names::XousNames) -> Self {
-        // Startup probe on the raw kernel RO-TRNG pool (`create_server_id`)
-        // before `dabao::Trng` seeds `ChaCha8Rng`, catching a dead/stuck
-        // peripheral that a CSPRNG layer would otherwise mask.
-        let probe_a = xous::create_server_id()
-            .expect("Dabao kernel TRNG startup probe A failed")
-            .to_array();
-        let probe_b = xous::create_server_id()
-            .expect("Dabao kernel TRNG startup probe B failed")
-            .to_array();
-        assert!(
-            probe_a != [0; 4]
-                && probe_a != [u32::MAX; 4]
-                && probe_b != [0; 4]
-                && probe_b != [u32::MAX; 4]
-                && probe_a != probe_b,
-            "Dabao kernel TRNG failed startup health check"
-        );
-
-        Self {
-            trng: bao1x_hal_service::trng::Trng::new(xns)
-                .expect("failed to initialize Dabao TRNG"),
-        }
-    }
-}
-
-#[cfg(all(not(feature = "ctap-bringup"), feature = "board-dabao"))]
-impl EntropySource for DabaoTrngEntropy {
-    fn fill_random(&mut self, dest: &mut [u8]) {
-        self.trng.fill_bytes_via_next(dest);
-    }
-}
-
 /// Full OpenSK CTAP2.1 + ES256/ES384 worker wired to `baosk-store-svc`,
 /// `baosk-presence-svc`, `usb-bao1x`, `ticktimer`, and Dabao's health-checked
 /// hardware TRNG.
@@ -229,7 +179,7 @@ fn spawn_opensk_worker(store: StoreClient, presence: PresenceClient, soft_reset:
         #[cfg(feature = "board-dabao")]
         let rng = {
             let xns = xous_names::XousNames::new().expect("failed to connect to xous-names");
-            CheckedEntropy::new(DabaoTrngEntropy::new(&xns))
+            checked_dabao_trng(&xns)
         };
 
         #[cfg(not(feature = "board-dabao"))]

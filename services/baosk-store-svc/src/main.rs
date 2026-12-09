@@ -14,123 +14,12 @@ use baosk_store::{EncryptedPersist, RramKvStore, SlotBackend, layout};
 #[cfg(not(feature = "board-dabao"))]
 use baosk_store::WrappingKey;
 #[cfg(feature = "board-dabao")]
-use baosk_store::{
-    AesParBlockOracle, KEYSTORE_DOMAIN, SLOT_SIZE, StoreError, derive_wrapping_key,
-    key_wrap::{AES_BLOCK_LEN, ORACLE_PAR_BLOCKS},
-};
+use baosk_store::{KEYSTORE_DOMAIN, derive_wrapping_key};
+#[cfg(feature = "board-dabao")]
+use baosk_xous_keystore::{DabaoKeystoreBackend, DabaoKeystoreOracle};
+#[cfg(feature = "board-dabao")]
+use baosk_xous_trng::checked_dabao_trng;
 use xous_ipc::Buffer;
-
-#[cfg(feature = "board-dabao")]
-struct DabaoKeystoreBackend {
-    ks: keystore::Keystore,
-}
-
-#[cfg(feature = "board-dabao")]
-impl DabaoKeystoreBackend {
-    fn new(xns: &xous_names::XousNames) -> Self {
-        Self {
-            ks: keystore::Keystore::new(xns),
-        }
-    }
-}
-
-#[cfg(feature = "board-dabao")]
-impl SlotBackend for DabaoKeystoreBackend {
-    fn slot_count(&self) -> usize {
-        layout::BAOSK_SLOT_COUNT
-    }
-
-    fn read_slot(&self, index: usize) -> Result<[u8; SLOT_SIZE], StoreError> {
-        let dabao_idx = layout::to_dabao_app_slot(index).ok_or(StoreError::OutOfBounds {
-            index,
-            count: layout::BAOSK_SLOT_COUNT,
-        })?;
-        self.ks
-            .read_app_key(dabao_idx)
-            .map_err(|_| StoreError::IoError)
-    }
-
-    fn write_slot(&mut self, index: usize, data: &[u8; SLOT_SIZE]) -> Result<(), StoreError> {
-        let dabao_idx = layout::to_dabao_app_slot(index).ok_or(StoreError::OutOfBounds {
-            index,
-            count: layout::BAOSK_SLOT_COUNT,
-        })?;
-        self.ks
-            .write_app_key(dabao_idx, data)
-            .map_err(|_| StoreError::IoError)
-    }
-}
-
-/// Domain-separated 16-block parallel AES-256 oracle over Dabao's Xous `keystore` server.
-///
-/// Uses `Keystore::new_key(xns, KEYSTORE_DOMAIN)` + `BlockEncrypt::encrypt_blocks` on a
-/// 16-block array so the RPC takes `AesBlockType::ParBlock` (avoiding the by-value
-/// `SingleBlock` bug in `xous-core@ce9a96e16`).
-#[cfg(feature = "board-dabao")]
-struct DabaoKeystoreOracle {
-    ks: keystore::Keystore,
-}
-
-#[cfg(feature = "board-dabao")]
-impl DabaoKeystoreOracle {
-    fn new(xns: &xous_names::XousNames) -> Self {
-        Self {
-            ks: keystore::Keystore::new_key(xns, KEYSTORE_DOMAIN),
-        }
-    }
-}
-
-#[cfg(feature = "board-dabao")]
-impl AesParBlockOracle for DabaoKeystoreOracle {
-    fn encrypt_par_blocks(&self, blocks: &mut [[u8; AES_BLOCK_LEN]; ORACLE_PAR_BLOCKS]) {
-        use keystore::{BlockEncrypt, GenericArray, U16};
-
-        let mut ga_blocks: [GenericArray<u8, U16>; ORACLE_PAR_BLOCKS] =
-            core::array::from_fn(|i| GenericArray::from(blocks[i]));
-        self.ks.encrypt_blocks(&mut ga_blocks);
-        for (dst, src) in blocks.iter_mut().zip(ga_blocks.iter_mut()) {
-            dst.copy_from_slice(src.as_slice());
-            baosk_store::crypto::zeroize_bytes(src.as_mut_slice());
-        }
-    }
-}
-
-/// Hardware TRNG entropy bridge for AEAD nonces on Dabao.
-///
-/// Mirrors `baosk-ctap-svc`: probes two raw kernel TRNG draws (`xous::create_server_id()`)
-/// before constructing `bao1x_hal_service::trng::Trng` and is wrapped in
-/// `baosk_crypto::CheckedEntropy` so a stuck TRNG can never produce repeated AEAD nonces.
-#[cfg(feature = "board-dabao")]
-struct DabaoTrngEntropy {
-    trng: bao1x_hal_service::trng::Trng,
-}
-
-#[cfg(feature = "board-dabao")]
-impl DabaoTrngEntropy {
-    fn new(xns: &xous_names::XousNames) -> Self {
-        let s0 = xous::create_server_id()
-            .expect("kernel TRNG probe 0 failed")
-            .to_array();
-        let s1 = xous::create_server_id()
-            .expect("kernel TRNG probe 1 failed")
-            .to_array();
-        assert!(
-            s0 != [0; 4] && s0 != [u32::MAX; 4] && s1 != [0; 4] && s1 != [u32::MAX; 4] && s0 != s1,
-            "Dabao kernel TRNG startup health check failed"
-        );
-        Self {
-            trng: bao1x_hal_service::trng::Trng::new(xns)
-                .expect("failed to connect to TRNG manager"),
-        }
-    }
-}
-
-#[cfg(feature = "board-dabao")]
-impl EntropySource for DabaoTrngEntropy {
-    fn fill_random(&mut self, dest: &mut [u8]) {
-        self.trng.fill_bytes_via_next(dest);
-    }
-}
 
 /// Non-hardware simulation wrapping key (never compiled into `board-dabao` firmware).
 #[cfg(not(feature = "board-dabao"))]
@@ -301,7 +190,7 @@ fn main() {
 
     #[cfg(feature = "board-dabao")]
     {
-        let oracle = DabaoKeystoreOracle::new(&xns);
+        let oracle = DabaoKeystoreOracle::new(&xns, KEYSTORE_DOMAIN);
         let wrapping_key = derive_wrapping_key(&oracle)
             .expect("failed to derive chip-bound wrapping key from Dabao keystore");
         log::info!(
@@ -311,7 +200,7 @@ fn main() {
         let kv = RramKvStore::open(backend)
             .map_err(|(e, _)| e)
             .expect("failed to open RramKvStore over Dabao keystore");
-        let rng = baosk_crypto::CheckedEntropy::new(DabaoTrngEntropy::new(&xns));
+        let rng = checked_dabao_trng(&xns);
         let store = EncryptedPersist::new(kv, &wrapping_key, rng);
         serve_loop(sid, store);
     }

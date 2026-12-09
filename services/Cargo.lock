@@ -220,6 +220,7 @@ dependencies = [
  "baosk-store",
  "baosk-store-svc",
  "baosk-usb",
+ "baosk-xous-trng",
  "getrandom 0.2.12",
  "log",
  "serde_json",
@@ -274,11 +275,10 @@ dependencies = [
 name = "baosk-store-svc"
 version = "0.1.0"
 dependencies = [
- "bao1x-hal",
- "bao1x-hal-service",
  "baosk-crypto",
  "baosk-store",
- "keystore",
+ "baosk-xous-keystore",
+ "baosk-xous-trng",
  "log",
  "utralib",
  "xous",
@@ -290,6 +290,25 @@ dependencies = [
 [[package]]
 name = "baosk-usb"
 version = "0.1.0"
+
+[[package]]
+name = "baosk-xous-keystore"
+version = "0.1.0"
+dependencies = [
+ "baosk-store",
+ "keystore",
+ "xous-api-names",
+]
+
+[[package]]
+name = "baosk-xous-trng"
+version = "0.1.0"
+dependencies = [
+ "bao1x-hal-service",
+ "baosk-crypto",
+ "xous",
+ "xous-api-names",
+]
 
 [[package]]
 name = "bare-metal"

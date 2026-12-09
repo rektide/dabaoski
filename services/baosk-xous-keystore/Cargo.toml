@@ -1,0 +1,11 @@
+[package]
+name = "baosk-xous-keystore"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Dabao Xous keystore AES ParBlock oracle and RRAM slot backend for baosk services"
+
+[dependencies]
+baosk-store.workspace = true
+xous-names.workspace = true
+keystore.workspace = true

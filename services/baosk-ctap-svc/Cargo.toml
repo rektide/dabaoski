@@ -14,6 +14,7 @@ baosk-env.workspace = true
 
 baosk-store-svc.workspace = true
 baosk-presence-svc.workspace = true
+baosk-xous-trng = { workspace = true, optional = true }
 
 utralib = { workspace = true, optional = true }
 xous-names.workspace = true
@@ -43,6 +44,7 @@ bao1x = ["utralib/bao1x", "usb-bao1x/bao1x", "aes?/bao1x"]
 board-dabao = [
     "dep:bao1x-hal-service",
     "dep:bao1x-hal",
+    "dep:baosk-xous-trng",
     "bao1x-hal-service/board-dabao",
     "bao1x-hal/board-dabao",
     "usb-bao1x/board-dabao",
