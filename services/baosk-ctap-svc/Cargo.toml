@@ -6,7 +6,6 @@ license.workspace = true
 description = "Xous CTAP2 authenticator service owning usb-bao1x FIDO HID and OpenSK"
 
 [dependencies]
-baosk-store.workspace = true
 baosk-usb.workspace = true
 baosk-crypto.workspace = true
 baosk-presence.workspace = true
@@ -14,7 +13,7 @@ baosk-env.workspace = true
 
 baosk-store-svc.workspace = true
 baosk-presence-svc.workspace = true
-baosk-xous-trng = { workspace = true, optional = true }
+baosk-crypto-svc.workspace = true
 
 utralib = { workspace = true, optional = true }
 xous-names.workspace = true
@@ -28,10 +27,6 @@ bao1x-api.workspace = true
 bao1x-hal = { workspace = true, optional = true }
 bao1x-hal-service = { workspace = true, optional = true }
 usb-bao1x.workspace = true
-aes = { workspace = true, optional = true }
-
-# Upstream OpenSK library (`djmdjm/OpenSK@es384`). Enable in Milestone 2.
-# opensk.workspace = true
 
 [build-dependencies]
 serde_json = "1"
@@ -40,14 +35,13 @@ ureq = "2"
 
 [features]
 default = ["ctap-bringup"]
-bao1x = ["utralib/bao1x", "usb-bao1x/bao1x", "aes?/bao1x"]
+bao1x = ["utralib/bao1x", "usb-bao1x/bao1x"]
 board-dabao = [
     "dep:bao1x-hal-service",
     "dep:bao1x-hal",
-    "dep:baosk-xous-trng",
     "bao1x-hal-service/board-dabao",
     "bao1x-hal/board-dabao",
     "usb-bao1x/board-dabao",
 ]
-hw-aes = ["dep:aes", "baosk-crypto/hw-aes"]
+hw-aes = ["baosk-crypto/hw-aes"]
 ctap-bringup = []

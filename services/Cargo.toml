@@ -5,6 +5,7 @@ members = [
     "baosk-xous-keystore",
     "baosk-store-svc",
     "baosk-presence-svc",
+    "baosk-crypto-svc",
     "baosk-ctap-svc",
 ]
 
@@ -17,9 +18,9 @@ license = "Apache-2.0 OR MIT"
 # Host-testable core crates from repo root
 baosk-store = { path = "../crates/baosk-store", features = ["xous"] }
 baosk-usb = { path = "../crates/baosk-usb", features = ["xous"] }
-baosk-crypto = { path = "../crates/baosk-crypto", features = ["xous", "es384"] }
+baosk-crypto = { path = "../crates/baosk-crypto", default-features = false, features = ["std", "xous", "es384"] }
 baosk-presence = { path = "../crates/baosk-presence", features = ["xous"] }
-baosk-env = { path = "../crates/baosk-env", features = ["xous"] }
+baosk-env = { path = "../crates/baosk-env", default-features = false, features = ["std", "xous"] }
 
 # Shared Xous hardware root-of-trust library crates (0 extra processes)
 baosk-xous-trng = { path = "baosk-xous-trng" }
@@ -28,6 +29,7 @@ baosk-xous-keystore = { path = "baosk-xous-keystore" }
 # Inter-service client libraries (lib targets of sibling Xous service crates)
 baosk-store-svc = { path = "baosk-store-svc" }
 baosk-presence-svc = { path = "baosk-presence-svc" }
+baosk-crypto-svc = { path = "baosk-crypto-svc", default-features = false }
 
 # Xous OS & Dabao services pinned to xous-core origin/dev@ce9a96e16
 utralib = { version = "0.1.27", default-features = false }

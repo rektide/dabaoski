@@ -1,7 +1,9 @@
 //! `baosk-ctap-svc` — Xous CTAP2 authenticator service for Dabao (Baochip-1x).
 //!
 //! Owns the `usb-bao1x` FIDO HID interface and delegates RRAM persistence to
-//! `baosk-store-svc` and physical user presence / LED wink to `baosk-presence-svc`.
+//! `baosk-store-svc`, physical user presence / LED wink to `baosk-presence-svc`,
+//! and all private-key ECC + HW `Zkn` AES-256 + TRNG operations to
+//! `baosk-crypto-svc`.
 //!
 //! Event-driven architecture (full OpenSK mode):
 //! - Registers a local Xous callback server `SID` with `baosk-presence-svc` so
@@ -19,12 +21,13 @@
 //! - Without `ctap-bringup` (`--no-default-features --features bao1x,board-dabao`):
 //!   runs full `opensk::Ctap<BaoskEnv<...>>` (CTAP2.1 + ES256 + ES384).
 
+use baosk_crypto_svc::CryptoClient;
+#[cfg(not(feature = "ctap-bringup"))]
+use baosk_crypto_svc::RemoteCrypto;
 use baosk_presence_svc::PresenceClient;
 use baosk_store_svc::StoreClient;
 use usb_bao1x::{RawFidoReport, UsbDeviceState, UsbHid};
 
-#[cfg(all(not(feature = "ctap-bringup"), not(feature = "board-dabao")))]
-use baosk_crypto::CheckedEntropy;
 #[cfg(not(feature = "ctap-bringup"))]
 use baosk_env::{
     BaoskEnv, clock::ClockProvider, customization::BaoskCustomization, opensk::Ctap, poll_hid_once,
@@ -35,8 +38,6 @@ use baosk_presence::api::PresenceEvent;
 use baosk_presence::{PresenceOutcome, PresenceProvider};
 #[cfg(not(feature = "ctap-bringup"))]
 use baosk_usb::{FidoTransport, HidPacket, RecvOutcome, TransportError};
-#[cfg(all(not(feature = "ctap-bringup"), feature = "board-dabao"))]
-use baosk_xous_trng::checked_dabao_trng;
 #[cfg(not(feature = "ctap-bringup"))]
 use std::cell::RefCell;
 #[cfg(not(feature = "ctap-bringup"))]
@@ -104,18 +105,19 @@ fn main() {
         log::error!("baosk-store-svc init failed: {e}");
     }
     let presence = PresenceClient::new(&xns).expect("failed to connect to baosk-presence-svc");
+    let crypto = CryptoClient::init(&xns).expect("failed to connect to baosk-crypto-svc");
     let usb = UsbHid::new();
 
     wait_for_usb_configured(&usb, &tt);
 
     #[cfg(feature = "ctap-bringup")]
     {
-        let _ = (store, presence, soft_reset);
+        let _ = (store, presence, crypto, soft_reset);
         run_ctap_bringup_worker(usb);
     }
 
     #[cfg(not(feature = "ctap-bringup"))]
-    run_opensk_service(store, presence, usb, soft_reset);
+    run_opensk_service(store, presence, crypto, usb, soft_reset);
 }
 
 /// Milestone 1 bring-up worker: owns `usb-bao1x` FIDO HID and runs
@@ -345,6 +347,7 @@ impl ClockProvider for TicktimerClock {
 fn run_opensk_service(
     store: StoreClient,
     presence: PresenceClient,
+    crypto: CryptoClient,
     usb: UsbHid,
     soft_reset: bool,
 ) -> ! {
@@ -394,16 +397,9 @@ fn run_opensk_service(
         let clock = TicktimerClock::new();
         let backoff_tt = ticktimer::Ticktimer::new().expect("failed to connect to ticktimer");
 
-        #[cfg(feature = "board-dabao")]
-        let rng = {
-            let xns = xous_names::XousNames::new().expect("failed to connect to xous-names");
-            checked_dabao_trng(&xns)
-        };
+        let rng = crypto.entropy();
 
-        #[cfg(not(feature = "board-dabao"))]
-        let rng = CheckedEntropy::new(baosk_crypto::TestEntropy::new(0xBA05_0002));
-
-        let env = BaoskEnv::new(
+        let env: BaoskEnv<_, _, _, _, _, RemoteCrypto> = BaoskEnv::new(
             store,
             transport,
             rng,
