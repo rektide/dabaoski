@@ -61,24 +61,29 @@ An important security trade-off on Baochip-1x:
 
 ### Dabao Detached App RRAM Budget (`APP_RRAM_LEN = 872.75 KiB`)
 
-| Configuration | RRAM Payload (incl. SLH-DSA sig) | Free Headroom |
-| --- | ---: | ---: |
-| 3 services (`ctap-bringup`, `panic = "unwind"`) | 416.5 KiB | **456.2 KiB** |
-| 3 services (full OpenSK `es384`, `panic = "unwind"`) | 724.5 KiB | **148.2 KiB** |
-| 3 services (full OpenSK `es384`, `panic = "abort"` — reclaims ~128 KiB unwind tables) | ~596.5 KiB | **~276 KiB** |
-| **Projected 4 services** (+ isolated `baosk-crypto-svc`, `panic = "abort"`) | **~690–710 KiB** | **~160–180 KiB** |
+All 3-service rows below are **empirically measured** on `rustc 1.100.1` (`opt-level = "z"`, `lto = true`, `codegen-units = 1`, `xous-app-uf2`) against stock `APP_RRAM_LEN = 893,696 B` (`872.75 KiB`). Default `services/Cargo.toml` keeps `panic = "unwind"` for serial panic backtraces during bring-up; `betrusted-io/rust`'s prebuilt `1.100.1` sysroot includes `libpanic_abort`, so `CARGO_PROFILE_RELEASE_PANIC=abort` works directly on stable `cargo +1.100.1` with zero `-Zbuild-std` required:
 
-*(Moving `p256`/`p384`/`aes`/`hmac`/`hkdf`/`sha2` into `baosk-crypto-svc` relocates ~180–220 KiB of crypto code out of `baosk-ctap-svc` rather than duplicating it, paying mainly the ~90–100 KiB base Rust `std` footprint of the 4th ELF — and optional `--cfg aes_backend_soft="compact"` / `--cfg sha2_backend_soft="compact"` gives even more headroom.)*
+| Configuration | RRAM Payload (`xous-app-uf2`) | With SLH-DSA Sig (+3,856 B) | Budget Used | Free Headroom |
+| --- | ---: | ---: | ---: | ---: |
+| 3 services (`ctap-bringup`, default `panic = "unwind"`) | 380.75 KiB | 384.52 KiB | 44.1% | **488.2 KiB** |
+| 3 services (`ctap-bringup`, `panic = "abort"`) | 324.75 KiB | 328.52 KiB | 37.6% | **544.2 KiB** |
+| 3 services (full OpenSK `es384`, default `panic = "unwind"`) | 764.75 KiB | 768.52 KiB | 88.1% | **104.2 KiB** |
+| 3 services (full OpenSK `es384`, `unwind` + compact AES/SHA-2) | 716.75 KiB | 720.52 KiB | 82.6% | **152.2 KiB** |
+| 3 services (full OpenSK `es384`, `panic = "abort"` — verified **−140.0 KiB**) | 624.75 KiB | 628.52 KiB | 72.0% | **244.2 KiB** |
+| 3 services (full OpenSK `es384`, `panic = "abort"` + compact AES/SHA-2 — verified **−188.0 KiB**) | 576.75 KiB | 580.52 KiB | 66.5% | **292.2 KiB** |
+| **Projected 4 services** (+ isolated `baosk-crypto-svc`, `panic = "abort"` + compact AES/SHA-2) | **~660–680 KiB** | **~664–684 KiB** | **~76–78%** | **~189–209 KiB** |
+
+*(Moving `p256`/`p384`/`aes`/`hmac`/`hkdf`/`sha2` into `baosk-crypto-svc` relocates ~180–220 KiB of crypto code out of `baosk-ctap-svc` rather than duplicating it, paying mainly the ~85–95 KiB base Rust `std` footprint of the 4th ELF under `panic = "abort"`. Note that under `panic = "abort"`, a small ~10–29 KiB residual `.eh_frame`/`.gcc_except_table` remains per ELF because `betrusted-io/rust`'s prebuilt `libstd` is compiled with unwind tables.)*
 
 ---
 
 ## 3. Architectural Upgrades Roadmap
 
 ### Upgrade A — Event-Driven User Presence via Local Xous Server SID (`baosk-xqj.2`)
-Currently `baosk-ctap-svc` polls `PresenceOpcode::Poll` in a loop. Because Xous has no POSIX `select()` across two blocking `send_message` calls from one thread, the idiomatic Xous way to multiplex **physical button/captouch interrupts** AND **incoming USB `CTAPHID_CANCEL` packets** is:
-- Create a small **local Xous server SID** inside `baosk-ctap-svc` (acting as a single event queue).
-- Register a scalar callback hook with `baosk-presence-svc` (mirroring `usb-bao1x`'s `register_u2f_observer` pattern) so GPIO/BIO interrupts push `PresenceConfirmed` / `PresenceDeclined` directly into `baosk-ctap-svc`'s local SID.
-- Have a dedicated USB RX helper thread forward incoming 64-byte reports into that same local SID, and replace the startup `tt.sleep_ms(500)` with clean USB readiness handling.
+Implemented at the IPC/multiplexer layer (with physical Dabao GPIO/BIO `PresenceHardware` driver plug-in remaining for hardware bring-up):
+- `baosk-ctap-svc` creates a **local Xous callback server SID** (`xous::create_server()`) and registers its 128-bit SID words with `baosk-presence-svc` via a single blocking scalar (`PresenceOpcode::RegisterListener`).
+- `baosk-presence-svc` connects once to the client SID and pushes non-blocking scalar `PRESENCE_EVENT_OPCODE` notifications (`PresenceEvent`) whenever `PresenceStateMachine<H: PresenceHardware>` resolves a check — eliminating `PresenceOpcode::Poll` IPC traffic in steady state.
+- A dedicated thin USB RX reader thread blocks on `usb.u2f_wait_incoming()` (avoiding upstream's untested `u2f_wait_incoming_timeout`) and multiplexes 64-byte HID reports alongside presence events into the OpenSK worker, while startup polls `usb.status() == UsbDeviceState::Configured` (capped) instead of sleeping blindly.
 - Result: zero busy-polling, immediate wake on either touch or `CTAPHID_CANCEL`, and clean keepalive (`0xBB`) pacing.
 
 ### Upgrade B — Isolated Signing & Key Vault Service: `baosk-crypto-svc` (`baosk-uyc.2`)
@@ -94,6 +99,6 @@ OpenSK's `api::crypto` and `api::key_store` traits give us a remarkably clean ze
 - **Security payoff:** Even a memory-disclosure or RCE bug in USB/CBOR parsing cannot exfiltrate raw ES256/ES384 private keys.
 
 ### Upgrade C — Binary Density & Hardening
-- Switch `services/Cargo.toml` to `panic = "abort"` (with an optional debug profile keeping unwind when debugging panics over serial), immediately reclaiming ~128 KiB of RRAM.
+- Keep default `panic = "unwind"` in `services/Cargo.toml` during bring-up so serial panic backtraces remain intact, and opt into `CARGO_PROFILE_RELEASE_PANIC=abort` (verified **−140.0 KiB** across the 3 services with stock `1.100.1` `libpanic_abort`, zero `-Zbuild-std`) plus `RUSTFLAGS='--cfg aes_backend_soft="compact" --cfg sha2_backend_soft="compact"'` (verified **−48.0 KiB** additional) when adding `baosk-crypto-svc` or tightening release builds.
 - Evaluate making `baosk-presence-svc` thinner (or `no_std`) if future ML-DSA (`baosk-uyc.1`) needs additional RRAM space inside stock 872 KiB `APP_RRAM_LEN`.
 - Keep `baosk-kg6` (custom `xous-core` image) strictly optional for future scenarios that genuinely need OS-level changes (e.g., PID-enforced `keystore` slot partitioning, stripping keyboard HID/CDC serial from `usb-bao1x`, or multi-megabyte PQC firmware).

@@ -149,33 +149,61 @@ On Dabao (`libs/bao1x-api/src/offsets/dabao.rs` in `xous-core@ce9a96e16`):
 - **`APP_RRAM_LEN = 0xD_A000 + 768 = 893,696` bytes (`872.75 KiB`)** (`892,928` B payload + `768` B sigblock)
 - Optional post-pended SLH-DSA signature (`xous-tools 0.1.3` PQ dual-signing): `SIGNATURE_PQ_LENGTH = 3,856` bytes
 
-### Verified Measurements (`rustc 1.100.1`, `opt-level = "z"`, `lto = true`, `codegen-units = 1`, default `panic = "unwind"`)
+### Verified Measurements (`rustc 1.100.1`, `opt-level = "z"`, `lto = true`, `codegen-units = 1`)
 
-#### Per-Service ELF & MiniELF Sizes
+Default `services/Cargo.toml` intentionally keeps **`panic = "unwind"`** so Xous prints serial stack backtraces during bring-up. Because `betrusted-io/rust`'s prebuilt `1.100.1` `riscv32imac-unknown-xous-elf` sysroot ships `libpanic_abort-*.rlib` alongside `libpanic_unwind-*.rlib`, `CARGO_PROFILE_RELEASE_PANIC=abort` works directly on stable `cargo +1.100.1` **without `-Zbuild-std` or editing `services/Cargo.toml`**.
 
-| Service | Raw ELF on Disk | `.text` + `.rodata` + unwind (`llvm-size text`) | `.data` | `.bss` | `xous-app-uf2` MiniELF (`IniF`) |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| `baosk-store-svc` | 327,120 B | 156,226 B | 556 B | 136 B | 156,928 B (153 KiB) |
-| `baosk-presence-svc` | 196,604 B | 98,088 B | 556 B | 136 B | 98,784 B (96 KiB) |
-| `baosk-ctap-svc` (`ctap-bringup`) | 290,924 B | 145,222 B | 636 B | 144 B | 146,012 B (142 KiB) |
-| `baosk-ctap-svc` (**full OpenSK `es384`**) | 872,644 B | 460,422 B | 636 B | 152 B | 461,220 B (450 KiB) |
+Optional compact software crypto flags (`RUSTFLAGS='--cfg aes_backend_soft="compact" --cfg sha2_backend_soft="compact"'`, supported by `aes 0.9.4` and `sha2 0.11.3` used inside OpenSK) disable manual round unrolling and reclaim an additional ~48 KiB of `.text`.
+
+#### Per-Service ELF & MiniELF Sizes (`panic = "unwind"` Default vs. `panic = "abort"` & Compact Crypto)
+
+| Service & Build Flags | Raw ELF on Disk | `llvm-size` `text` | `.data` | `.bss` | `xous-app-uf2` MiniELF (`IniF`) | Delta vs. Default |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `baosk-store-svc` (default `unwind`) | 345,864 B | 161,136 B | 556 B | 136 B | 161,832 B (158 KiB) | — |
+| `baosk-store-svc` (`panic = "abort"`) | 304,408 B | 135,998 B | 484 B | 136 B | 136,624 B (133 KiB) | **−25,208 B (−24.6 KiB)** |
+| `baosk-presence-svc` (default `unwind`) | 201,884 B | 100,330 B | 556 B | 136 B | 101,032 B (98 KiB) | — |
+| `baosk-presence-svc` (`panic = "abort"`) | 176,216 B | 86,486 B | 484 B | 136 B | 87,112 B (85 KiB) | **−13,920 B (−13.6 KiB)** |
+| `baosk-ctap-svc` (`ctap-bringup`, default `unwind`) | 220,864 B | 108,060 B | 556 B | 136 B | 108,756 B (106 KiB) | — |
+| `baosk-ctap-svc` (`ctap-bringup`, `panic = "abort"`) | — | 93,212 B | 484 B | 144 B | 93,840 B (91 KiB) | **−14,916 B (−14.6 KiB)** |
+| `baosk-ctap-svc` (**full OpenSK `es384`**, default `unwind`) | 971,132 B | 502,938 B | 652 B | 152 B | 503,756 B (491 KiB) | — |
+| `baosk-ctap-svc` (**full OpenSK `es384`**, `unwind` + compact AES/SHA-2) | 918,168 B | 452,024 B | 652 B | 152 B | 452,836 B (442 KiB) | **−50,920 B (−49.7 KiB)** |
+| `baosk-ctap-svc` (**full OpenSK `es384`**, `panic = "abort"`) | 815,592 B | 399,680 B | 576 B | 152 B | 400,408 B (391 KiB) | **−103,348 B (−100.9 KiB)** |
+| `baosk-ctap-svc` (**full OpenSK `es384`**, `panic = "abort"` + compact AES/SHA-2) | 763,668 B | 349,222 B | 576 B | 152 B | 349,952 B (341 KiB) | **−153,804 B (−150.2 KiB)** |
 
 #### Combined Multi-ELF `apps.uf2` Footprint vs. `APP_RRAM_LEN` (893,696 B)
 
-| Build Mode | UF2 File Size | UF2 Blocks (`0xa7d76373`) | RRAM Footprint (`xous-tools 0.1.2`) | Est. with SLH-DSA Sig (+3,856 B) | Budget Used | Remaining Headroom |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| **Mode A (`ctap-bringup`)** | 845,312 B | 1,651 | **422,656 B** (412.75 KiB) | 426,512 B (416.52 KiB) | **47.7%** | **467,184 B (456.2 KiB)** |
-| **Mode B (full OpenSK `es384`)** | 1,476,096 B | 2,883 | **738,048 B** (720.75 KiB) | 741,904 B (724.52 KiB) | **83.0%** | **151,792 B (148.2 KiB)** |
+| Build Mode & Flags | UF2 File Size | UF2 Blocks (`0xa7d76373`) | RRAM Footprint (`xous-tools 0.1.2`) | Est. with SLH-DSA Sig (+3,856 B) | Budget Used | Remaining Headroom | Delta vs. Mode B Default |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| **Mode A (`ctap-bringup`, default `unwind`)** | 779,776 B | 1,523 | **389,888 B** (380.75 KiB) | 393,744 B (384.52 KiB) | **44.1%** | **499,952 B (488.2 KiB)** | −384.0 KiB |
+| **Mode A (`ctap-bringup`, `panic = "abort"`)** | 665,088 B | 1,299 | **332,544 B** (324.75 KiB) | 336,400 B (328.52 KiB) | **37.6%** | **557,296 B (544.2 KiB)** | −440.0 KiB |
+| **Mode B (full OpenSK `es384`, default `unwind`)** | 1,566,208 B | 3,059 | **783,104 B** (764.75 KiB) | 786,960 B (768.52 KiB) | **88.1%** | **106,736 B (104.2 KiB)** | — |
+| **Mode B (full OpenSK `es384`, `unwind` + compact AES/SHA-2)** | 1,467,904 B | 2,867 | **733,952 B** (716.75 KiB) | 737,808 B (720.52 KiB) | **82.6%** | **155,888 B (152.2 KiB)** | **−48.0 KiB** |
+| **Mode B (full OpenSK `es384`, `panic = "abort"`)** | 1,279,488 B | 2,499 | **639,744 B** (624.75 KiB) | 643,600 B (628.52 KiB) | **72.0%** | **250,096 B (244.2 KiB)** | **−140.0 KiB** |
+| **Mode B (full OpenSK `es384`, `panic = "abort"` + compact AES/SHA-2)** | 1,181,184 B | 2,307 | **590,592 B** (576.75 KiB) | 594,448 B (580.52 KiB) | **66.5%** | **299,248 B (292.2 KiB)** | **−188.0 KiB** |
 
-Target RRAM write range verified from UF2 headers:
-- Mode A: `0x602ffd00..0x60367000`
-- Mode B: `0x602ffd00..0x603b4000` (limit: `0x603da000`)
+Target RRAM write ranges verified from UF2 headers (limit: `0x603da000`):
+- Mode A (`unwind` / `abort`): `0x602ffd00..0x6035f000` / `0x602ffd00..0x60351000`
+- Mode B (`unwind` / `abort` / `abort`+compact): `0x602ffd00..0x603bf000` / `0x602ffd00..0x6039c000` / `0x602ffd00..0x60390000`
+
+#### Reproducing the Size-Optimized Build (Without Editing `services/Cargo.toml`)
+
+```bash
+CARGO_PROFILE_RELEASE_PANIC=abort \
+RUSTFLAGS='--cfg aes_backend_soft="compact" --cfg sha2_backend_soft="compact"' \
+cargo +1.100.1 build \
+  --manifest-path services/Cargo.toml \
+  --release \
+  --target riscv32imac-unknown-xous-elf \
+  --no-default-features \
+  --features baosk-ctap-svc/bao1x,baosk-ctap-svc/board-dabao,baosk-store-svc/board-dabao,baosk-presence-svc/board-dabao
+```
 
 ### Budget Takeaways & When to Use a Custom `xous-core` Image (`baosk-kg6`)
 
-1. **All 3 isolated Xous services with full OpenSK CTAP2.1 + ES256 + ES384 fit inside stock Dabao's 872 KiB `APP_RRAM_LEN` with ~148 KiB of headroom** — even with `panic = "unwind"` left enabled so Xous prints stack backtraces on serial console.
-2. **Low-effort extra headroom (+128 KiB):** Across the 3 services, unwind tables (`.eh_frame` + `.eh_frame_hdr` + `.gcc_except_table`) consume **131,004 B (127.9 KiB)** (`28.2 KiB` in `baosk-store-svc`, `15.4 KiB` in `baosk-presence-svc`, `84.3 KiB` in `baosk-ctap-svc`). Setting `panic = "abort"` in `services/Cargo.toml`'s `[profile.release]` reclaims ~128 KiB immediately (raising headroom to ~276 KiB) at the cost of panic backtraces.
-3. **Custom `xous-core` Dabao image (`baosk-kg6`) is NOT required for M1–M4.** Defer `baosk-kg6` to Milestone 5 — you only need it when adding post-quantum **ML-DSA** (`fips204`/`ml-dsa`), splitting out a 4th `std` service (`baosk-crypto-svc`), or building a production-signed image with kernel-bound anti-rollback.
+1. **All 3 isolated Xous services with full OpenSK CTAP2.1 + ES256 + ES384 (including the event-driven presence SID + USB RX multiplexer) fit inside stock Dabao's 872 KiB `APP_RRAM_LEN` with 104.2 KiB of headroom** — even with default `panic = "unwind"` left enabled so Xous prints stack backtraces on serial console.
+2. **Verified `panic = "abort"` savings (−140.0 KiB, zero `-Zbuild-std` needed):** Because `betrusted-io/rust`'s prebuilt `1.100.1` sysroot includes `libpanic_abort`, passing `CARGO_PROFILE_RELEASE_PANIC=abort` reclaims **143,360 B (140.0 KiB)** across the 3 services (removing both user-crate unwind tables and `.text` landing-pad cleanup code, raising headroom from 104.2 KiB to **244.2 KiB**). A small residual `.eh_frame`/`.gcc_except_table` (~13.5 KiB / ~9.9 KiB / ~28.8 KiB) remains from prebuilt `libstd` itself.
+3. **Verified compact AES/SHA-2 savings (−48.0 KiB additional):** Adding `RUSTFLAGS='--cfg aes_backend_soft="compact" --cfg sha2_backend_soft="compact"'` trims another **49,152 B (48.0 KiB)** from `baosk-ctap-svc` (`aes 0.9.4` + `sha2 0.11.3`), bringing combined full OpenSK `es384` RRAM usage down to **576.75 KiB (66.5% with SLH-DSA sig) and 292.2 KiB of free headroom** — enough room to add a 4th isolated `std` service (`baosk-crypto-svc`) inside stock upstream-signed Dabao firmware.
+4. **Custom `xous-core` Dabao image (`baosk-kg6`) is NOT required for M1–M4.** Defer `baosk-kg6` to Milestone 5 — you only need it when adding post-quantum **ML-DSA** (`fips204`/`ml-dsa`) if the combined footprint exceeds 872 KiB, or when building a production-signed image with kernel-bound anti-rollback.
 
 ---
 
@@ -404,5 +432,5 @@ To confirm `u2f_wait_incoming_timeout` works on your Dabao:
 | Services crash or hang immediately after `apps.uf2` flash | ABI mismatch between `xous.uf2` on Dabao and `xous-core@ce9a96e16` in `services/Cargo.toml` | Rebuild/reflash `loader.uf2` and `xous.uf2` from exact commit `ce9a96e16c18aaff69a3a17635c177c3e4026df6`. |
 | `Permission denied` on `/dev/hidrawX` or `/dev/ttyACM0` | Missing udev rule or board not replugged after reload | Install `70-baochip-dabao.rules`, run `udevadm control --reload-rules && udevadm trigger`, and replug Dabao. |
 | `fido2-token -L` shows nothing in Mode A (`ctap-bringup`) | Bring-up responder only implements `CTAPHID_INIT`/`PING` (`caps = 0x00`, no CBOR) | Verify with the Python `INIT`/`PING` script in §7.4, or build Mode B (`--no-default-features`) for full CTAP2.1. |
-| `xous-app-uf2` output exceeds 872 KiB (`APP_RRAM_LEN`) | Extra crates or unwind tables pushed RRAM footprint past `0xDA000` | Check `llvm-size` on the 3 ELFs; add `panic = "abort"` to `services/Cargo.toml` `[profile.release]` (~128 KiB saved), or migrate to an integrated `xous-core` build (`baosk-kg6`). |
+| `xous-app-uf2` output exceeds 872 KiB (`APP_RRAM_LEN`) | Extra crates or unwind tables pushed RRAM footprint past `0xDA000` | Check `llvm-size` on the 3 ELFs; build with `CARGO_PROFILE_RELEASE_PANIC=abort` (−140.0 KiB verified) and/or `RUSTFLAGS='--cfg aes_backend_soft="compact" --cfg sha2_backend_soft="compact"'` (−48.0 KiB additional), or migrate to an integrated `xous-core` build (`baosk-kg6`). |
 | `usb.u2f_send` returns `AccessDenied` | Another Xous process already claimed the FIDO HID interface | Ensure stock `dabao-console` is not bundled in `apps.uf2` alongside `baosk-ctap-svc`. |
