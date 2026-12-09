@@ -31,11 +31,13 @@ Instead of bundling everything into one monolithic application binary, `baosk` s
 
 ### Why These Three Services?
 
-| Service | Owned Resource / Responsibility | Isolation Gain |
+| Service / Crate | Owned Resource / Responsibility | Isolation Gain |
 | --- | --- | --- |
-| [`baosk-store-svc`](baosk-store-svc/README.md) | Exclusive writer over Dabao RRAM app slots `128..1536` (44 KiB) + `keystore` encryption-at-rest wrapping | Prevents multi-process slot corruption; isolates RRAM layout/compaction and wrapping key context from the USB parser (`max_conns = Some(1)`). |
-| [`baosk-presence-svc`](baosk-presence-svc/README.md) | Physical confirmation input (GPIO button or BIO captouch) + WS2812 LED wink/prompt | Isolates hardware I/O, debouncing, and LED animations; prevents a USB/CBOR bug from spoofing hardware button registers (`max_conns = Some(1)`). |
+| [`baosk-store-svc`](baosk-store-svc/README.md) | Exclusive writer over Dabao RRAM app slots `128..1536` (44 KiB) + `keystore` wrapping (`domain = "baosk-store-v1"`) | Prevents multi-process slot corruption; isolates RRAM layout/compaction and storage wrapping key (`max_conns = Some(1)`). |
+| [`baosk-presence-svc`](baosk-presence-svc/README.md) | Physical confirmation input (GPIO button or BIO captouch) + WS2812 LED wink/prompt | Isolates hardware I/O and pushes event-driven callbacks to `baosk-ctap-svc`'s local SID (`max_conns = Some(1)`). |
+| `baosk-crypto-svc` | Isolated ES256/ES384 keygen & signing, ECDH, hardware RISC-V `Zkn` AES-256, `GetRandom`, opaque wrapped key handles (`domain = "baosk-crypto-v1"`) | Zero raw ES256/ES384 private keys or crypto tables ever enter `baosk-ctap-svc` (`max_conns = Some(1)`). |
 | [`baosk-ctap-svc`](baosk-ctap-svc/README.md) | Owns the `usb-bao1x` FIDO HID endpoint (PID-bound) and runs `opensk::Ctap<BaoskEnv>` | Confines untrusted host CBOR/CTAPHID parsing to an unprivileged process with narrow IPC capabilities. |
+| [`baosk-xous-sha2`](baosk-xous-sha2/README.md) *(lib)* | Xous-safe Baochip-1x SCE ComboHash hardware SHA-256 / SHA-384 / SHA-512 (`digest 0.11`) | Ready for single-owner MMIO use inside `baosk-crypto-svc` once verified on Dabao silicon. |
 
 *(See [`docs/XOUS_ARCHITECTURE.md`](../docs/XOUS_ARCHITECTURE.md) for the full microkernel trust-boundary analysis, event-driven presence SID design, and how a 4th isolated `baosk-crypto-svc` fits inside stock Dabao's 872 KiB `APP_RRAM_LEN` via `panic = "abort"` without forking upstream-signed `xous-core`.)*
 

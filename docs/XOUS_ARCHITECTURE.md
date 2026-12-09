@@ -71,9 +71,11 @@ All 3-service rows below are **empirically measured** on `rustc 1.100.1` (`opt-l
 | 3 services (full OpenSK `es384`, `unwind` + compact AES/SHA-2) | 716.75 KiB | 720.52 KiB | 82.6% | **152.2 KiB** |
 | 3 services (full OpenSK `es384`, `panic = "abort"` — verified **−140.0 KiB**) | 624.75 KiB | 628.52 KiB | 72.0% | **244.2 KiB** |
 | 3 services (full OpenSK `es384`, `panic = "abort"` + compact AES/SHA-2 — verified **−188.0 KiB**) | 576.75 KiB | 580.52 KiB | 66.5% | **292.2 KiB** |
-| **Projected 4 services** (+ isolated `baosk-crypto-svc`, `panic = "abort"` + compact AES/SHA-2) | **~660–680 KiB** | **~664–684 KiB** | **~76–78%** | **~189–209 KiB** |
+| **4 services (+ `baosk-crypto-svc`, default `panic = "unwind"`)** | **888.75 KiB** | — | **101.8%** | **−16.0 KiB** *(over by unwind tables)* |
+| **4 services (+ `baosk-crypto-svc`, `panic = "abort"` — verified)** | **728.75 KiB** | *(included)* | **83.5%** | **+144.0 KiB** |
+| **4 services (+ `baosk-crypto-svc`, `panic = "abort"` + compact SHA-2 — verified)** | **672.75 KiB** | *(included)* | **77.1%** | **+200.0 KiB** |
 
-*(Moving `p256`/`p384`/`aes`/`hmac`/`hkdf`/`sha2` into `baosk-crypto-svc` relocates ~180–220 KiB of crypto code out of `baosk-ctap-svc` rather than duplicating it, paying mainly the ~85–95 KiB base Rust `std` footprint of the 4th ELF under `panic = "abort"`. Note that under `panic = "abort"`, a small ~10–29 KiB residual `.eh_frame`/`.gcc_except_table` remains per ELF because `betrusted-io/rust`'s prebuilt `libstd` is compiled with unwind tables.)*
+*(Moving `p256`/`p384`/`chacha20poly1305`/`aes` into `baosk-crypto-svc` removes **0** `p256`/`p384`/`aes` symbols from `baosk-ctap-svc` and emits **112** hardware RISC-V `Zkn` `aes32*` instructions inside `baosk-crypto-svc`; Option B direct `"_TRNG manager_"` IPC leaves **0** `chacha8` symbols across all 4 ELFs. Under `panic = "abort"`, a small ~10–29 KiB residual `.eh_frame`/`.gcc_except_table` remains per ELF from prebuilt `libstd`.)*
 
 ---
 
@@ -86,17 +88,12 @@ Implemented at the IPC/multiplexer layer (with physical Dabao GPIO/BIO `Presence
 - A dedicated thin USB RX reader thread blocks on `usb.u2f_wait_incoming()` (avoiding upstream's untested `u2f_wait_incoming_timeout`) and multiplexes 64-byte HID reports alongside presence events into the OpenSK worker, while startup polls `usb.status() == UsbDeviceState::Configured` (capped) instead of sleeping blindly.
 - Result: zero busy-polling, immediate wake on either touch or `CTAPHID_CANCEL`, and clean keepalive (`0xBB`) pacing.
 
-### Upgrade B — Isolated Signing & Key Vault Service: `baosk-crypto-svc` (`baosk-uyc.2`)
-Currently `baosk-ctap-svc` unwraps and signs with ES256 and ES384 private keys in the same address space that parses untrusted host CBOR.
-
-OpenSK's `api::crypto` and `api::key_store` traits give us a remarkably clean zero-fork isolation seam:
-- **Opaque Wrapped Key Handles:** OpenSK calls `SecretKey::export() -> Vec<u8>` to persist a key and passes those exact bytes back to `SecretKey::import(bytes)` — OpenSK **never inspects the raw scalar bytes**.
-- Inside `baosk-crypto-svc` (registered with `max_conns = Some(1)`):
-  - `baosk-crypto-svc` derives its own chip-bound domain key via `keystore` (`ParBlock` `AesOracle`, domain `"baosk-crypto-v1"` — separate from `"baosk-store-v1"`!).
-  - `GenerateKey(ES256 | ES384)` generates the key inside `baosk-crypto-svc` using `CheckedEntropy`, returns the public key coordinates + an **AEAD-wrapped opaque key handle** (`export()` bytes).
-  - `Sign(handle, msg_hash)` unwraps the handle inside `baosk-crypto-svc`, computes the ECDSA signature, zeroizes the scalar immediately, and returns only the DER signature over Xous IPC.
-  - `Ecdh` (for ClientPIN v1/v2) and `KeyStore` PIN-hash / `cred_random` operations can live in `baosk-crypto-svc` too so neither credential private keys nor master wrapping keys ever enter `baosk-ctap-svc`'s address space!
-- **Security payoff:** Even a memory-disclosure or RCE bug in USB/CBOR parsing cannot exfiltrate raw ES256/ES384 private keys.
+### Upgrade B — Isolated Signing & Key Vault Service: `baosk-crypto-svc` (`baosk-uyc.2`) — **Implemented**
+`baosk-ctap-svc` no longer holds any `p256`, `p384`, `aes`, or `chacha20poly1305` code or raw private keys. Using OpenSK's opaque `SecretKey::export()` handle seam (zero fork of upstream `opensk`):
+- `services/baosk-crypto-svc` registers `_baosk crypto vault_` (`max_conns = Some(1)`), derives its own chip-bound domain key via `baosk-xous-keystore` (`ParBlock` `AesOracle`, domain `"baosk-crypto-v1"`), uses `baosk-xous-trng` (direct OS `"_TRNG manager_"` IPC + `CheckedEntropy`), and executes hardware RISC-V **`Zkn` AES-256** (`112` `aes32*` instructions) for `Aes256` CBC.
+- `GenerateEcdsa256` / `GenerateEcdsa384` / `EcdhGenerate` return public coordinates + AEAD-wrapped opaque handles (`60 B` ES256 / `76 B` ES384 — verified to fit inside OpenSK's `CBOR_CREDENTIAL_ID_SIZE = 241 B` even with max 64 B `credBlob`).
+- `SignEcdsa256` / `SignEcdsa384` / `EcdhAgree` unwrap the scalar inside `baosk-crypto-svc`, compute the signature/shared secret, and zeroize immediately.
+- **Hardware SHA-2 ready (`services/baosk-xous-sha2`, `baosk-uyc.3`):** Standalone Xous-safe Baochip-1x SCE ComboHash crate (`digest 0.11`, `HwSha256`/`HwSha384`/`HwSha512`) maps the two Sv32 MMIO pages (`0x4002_b000` + `0x4002_0000`) with RTL-verified `IFSTART = 0` stateless context switching, `Mutex` serialization, SRAM scrubbing, and hardware SHA-384 via `HashFunction::Sha512` + `SHA384_IV_BE` — ready to plug into `baosk-crypto-svc` once verified on real silicon!
 
 ### Upgrade C — Binary Density & Hardening
 - Keep default `panic = "unwind"` in `services/Cargo.toml` during bring-up so serial panic backtraces remain intact, and opt into `CARGO_PROFILE_RELEASE_PANIC=abort` (verified **−140.0 KiB** across the 3 services with stock `1.100.1` `libpanic_abort`, zero `-Zbuild-std`) plus `RUSTFLAGS='--cfg aes_backend_soft="compact" --cfg sha2_backend_soft="compact"'` (verified **−48.0 KiB** additional) when adding `baosk-crypto-svc` or tightening release builds.
