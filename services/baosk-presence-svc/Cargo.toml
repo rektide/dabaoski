@@ -1,0 +1,27 @@
+[package]
+name = "baosk-presence-svc"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Xous user-presence and LED wink service (client lib + server bin) for baosk on Dabao"
+
+[lib]
+name = "baosk_presence_svc"
+path = "src/lib.rs"
+
+[[bin]]
+name = "baosk-presence-svc"
+path = "src/main.rs"
+
+[dependencies]
+baosk-presence.workspace = true
+xous.workspace = true
+xous-names.workspace = true
+log-server.workspace = true
+log.workspace = true
+bio-lib = { workspace = true, optional = true }
+
+[features]
+default = []
+board-dabao = []
+bio = ["dep:bio-lib"]

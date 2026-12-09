@@ -1,0 +1,59 @@
+[workspace]
+resolver = "2"
+members = [
+    "baosk-store-svc",
+    "baosk-presence-svc",
+    "baosk-ctap-svc",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0 OR MIT"
+
+[workspace.dependencies]
+# Host-testable core crates from repo root
+baosk-store = { path = "../crates/baosk-store", features = ["xous"] }
+baosk-usb = { path = "../crates/baosk-usb", features = ["xous"] }
+baosk-crypto = { path = "../crates/baosk-crypto", features = ["xous", "es384"] }
+baosk-presence = { path = "../crates/baosk-presence", features = ["xous"] }
+baosk-env = { path = "../crates/baosk-env", features = ["xous"] }
+
+# Inter-service client libraries (lib targets of sibling Xous service crates)
+baosk-store-svc = { path = "baosk-store-svc" }
+baosk-presence-svc = { path = "baosk-presence-svc" }
+
+# Xous OS & Dabao services pinned to xous-core origin/dev@ce9a96e16
+utralib = { version = "0.1.27", default-features = false }
+xous-names = { package = "xous-api-names", version = "0.9.73" }
+ticktimer = { package = "xous-api-ticktimer", version = "0.9.72" }
+xous = "0.9.71"
+xous-ipc = "0.10.12"
+log-server = { package = "xous-api-log", version = "0.1.71" }
+log = "0.4.14"
+getrandom = "=0.2.12"
+
+bao1x-api = { git = "https://github.com/betrusted-io/xous-core", rev = "ce9a96e16c18aaff69a3a17635c177c3e4026df6" }
+bao1x-hal = { features = ["std"], git = "https://github.com/betrusted-io/xous-core", rev = "ce9a96e16c18aaff69a3a17635c177c3e4026df6" }
+bao1x-hal-service = { git = "https://github.com/betrusted-io/xous-core", rev = "ce9a96e16c18aaff69a3a17635c177c3e4026df6" }
+usb-bao1x = { git = "https://github.com/betrusted-io/xous-core", rev = "ce9a96e16c18aaff69a3a17635c177c3e4026df6" }
+keystore = { features = ["board-dabao"], git = "https://github.com/betrusted-io/xous-core", rev = "ce9a96e16c18aaff69a3a17635c177c3e4026df6" }
+bio-lib = { features = ["ws2812", "captouch"], git = "https://github.com/betrusted-io/xous-core", rev = "ce9a96e16c18aaff69a3a17635c177c3e4026df6" }
+aes = { default-features = false, git = "https://github.com/betrusted-io/xous-core", rev = "ce9a96e16c18aaff69a3a17635c177c3e4026df6" }
+
+# Upstream OpenSK (`djmdjm/OpenSK@es384`, rev 46a7593d) is inherited via `baosk-env`
+# and `baosk-store` from the root workspace Cargo.toml.
+
+[patch.crates-io.xous]
+git = "https://github.com/betrusted-io/xous-core"
+rev = "ce9a96e16c18aaff69a3a17635c177c3e4026df6"
+
+[patch.crates-io.getrandom]
+git = "https://github.com/betrusted-io/xous-core"
+rev = "ce9a96e16c18aaff69a3a17635c177c3e4026df6"
+
+[profile.release]
+# Optimize for code density to fit multiple Xous services inside Dabao's 872 KiB APP_RRAM_LEN.
+opt-level = "z"
+lto = true
+codegen-units = 1
