@@ -19,6 +19,8 @@ pub mod rng;
 pub use baosk_presence as user_presence;
 #[cfg(feature = "ctap22")]
 pub use baosk_ctap22;
+#[cfg(feature = "vendor-commands")]
+pub use baosk_vendor;
 pub use opensk;
 
 use alloc::borrow::Cow;
@@ -441,6 +443,29 @@ where
     fn boots_after_soft_reset(&self) -> bool {
         self.soft_reset
     }
+
+    #[cfg(feature = "vendor-commands")]
+    fn process_vendor_command(
+        &mut self,
+        bytes: &[u8],
+        channel: opensk::ctap::Channel,
+    ) -> Option<Vec<u8>> {
+        let extra_caps = (if cfg!(feature = "ed25519") {
+            baosk_vendor::capability_flags::CAP_ED25519
+        } else {
+            0
+        }) | (if cfg!(any(feature = "large-blobs-2k", feature = "large-blobs-4k")) {
+            baosk_vendor::capability_flags::CAP_LARGE_BLOBS
+        } else {
+            0
+        }) | (if cfg!(feature = "ctap22") {
+            baosk_vendor::capability_flags::CAP_CTAP22
+        } else {
+            0
+        });
+        let config = baosk_vendor::VendorConfig::default().with_extra_capabilities(extra_caps);
+        baosk_vendor::process_vendor_command(self, bytes, channel, &config)
+    }
 }
 
 /// Process a single incoming CTAPHID packet from `ctap.env().hid_connection()`
@@ -629,6 +654,7 @@ mod tests {
         BaoskCustomization {
             enforce_always_uv: false,
             default_cred_protect: None,
+            use_batch_attestation: false,
             ..BaoskCustomization::dabao_default()
         }
     }

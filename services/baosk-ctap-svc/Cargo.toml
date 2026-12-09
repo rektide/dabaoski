@@ -68,3 +68,13 @@ ctap22-pin-complexity = ["baosk-env/ctap22-pin-complexity"]
 ctap22-pin-min-classes-2 = ["baosk-env/ctap22-pin-min-classes-2"]
 ctap22-pin-forbid-trivial = ["baosk-env/ctap22-pin-forbid-trivial"]
 ctap22-third-party-payment = ["baosk-env/ctap22-third-party-payment"]
+
+# Opt-in batch attestation mode propagated to `baosk-env` (OFF by default; default = self-attestation).
+attestation-batch = ["baosk-env/attestation-batch"]
+
+# Opt-in vendor CTAP2 commands (0x40..=0x7F) propagated to `baosk-env` / `baosk-vendor` (all OFF by default).
+vendor-commands = ["baosk-env/vendor-commands"]
+vendor-telemetry = ["baosk-env/vendor-telemetry"]
+vendor-provisioning = ["baosk-env/vendor-provisioning"]
+vendor-provisioning-dev-unlock = ["baosk-env/vendor-provisioning-dev-unlock"]
+vendor-raw-sign = ["baosk-env/vendor-raw-sign"]

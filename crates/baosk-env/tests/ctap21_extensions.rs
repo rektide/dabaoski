@@ -109,6 +109,7 @@ fn baseline_customization() -> BaoskCustomization {
         default_cred_protect: None,
         allows_pin_protocol_v1: true,
         default_min_pin_length: 4,
+        use_batch_attestation: false,
         ..BaoskCustomization::dabao_default()
     }
 }
@@ -1517,6 +1518,7 @@ fn ctap21_policy_subfeatures_advertised_and_enforced() {
             default_min_pin_length: 6,
             default_cred_protect: Some(CredentialProtectionPolicy::UserVerificationRequired),
             max_supported_resident_keys: 64,
+            use_batch_attestation: false,
             ..BaoskCustomization::dabao_default()
         };
         assert!(strict_cfg.is_valid() && strict_cfg.check_invariants());

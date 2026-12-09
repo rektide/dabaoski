@@ -72,9 +72,11 @@ dependencies = [
  "baosk-presence",
  "baosk-store",
  "baosk-usb",
+ "baosk-vendor",
  "ed25519-compact",
  "opensk",
  "p256",
+ "p384",
  "sk-cbor",
 ]
 
@@ -96,6 +98,18 @@ dependencies = [
 [[package]]
 name = "baosk-usb"
 version = "0.1.0"
+
+[[package]]
+name = "baosk-vendor"
+version = "0.1.0"
+dependencies = [
+ "opensk",
+ "p256",
+ "p384",
+ "rand_core",
+ "sk-cbor",
+ "zeroize",
+]
 
 [[package]]
 name = "base16ct"

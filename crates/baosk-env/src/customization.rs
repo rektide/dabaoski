@@ -9,6 +9,24 @@ use opensk::api::customization::Customization;
 use opensk::api::persist::keys as persist_keys;
 use opensk::ctap::data_formats::{CredentialProtectionPolicy, EnterpriseAttestationMode};
 
+/// Default Dabao authenticator AAGUID (`f9ecb29a-ecd3-412e-a212-a7b62eb18a83`).
+///
+/// Genuine RFC 4122 version-4 / variant-1 UUIDv4:
+/// - `byte[6] = 0x41` (`(byte[6] & 0x0F) | 0x40` -> Version 4)
+/// - `byte[8] = 0xA2` (`(byte[8] & 0x3F) | 0x80` -> RFC 4122 Variant 1)
+pub const DEFAULT_DABAO_AAGUID: [u8; 16] = [
+    0xF9, 0xEC, 0xB2, 0x9A, 0xEC, 0xD3, 0x41, 0x2E,
+    0xA2, 0x12, 0xA7, 0xB6, 0x2E, 0xB1, 0x8A, 0x83,
+];
+
+/// Validate that a 16-byte AAGUID is a non-nil RFC 4122 version-4 / variant-1 UUIDv4.
+pub const fn is_valid_rfc4122_v4_aaguid(aaguid: &[u8; 16]) -> bool {
+    let version_ok = (aaguid[6] & 0xF0) == 0x40;
+    let variant_ok = (aaguid[8] & 0xC0) == 0x80;
+    // A valid v4/variant-1 UUID can never be all-zeros because byte[6] >= 0x40 and byte[8] >= 0x80.
+    version_ok && variant_ok
+}
+
 /// Plaintext byte capacity of each OpenSK `LARGE_BLOB_SHARDS` key (`2000..2004`)
 /// under `baosk-store::EncryptedPersist` (`1023 B wasefire-store cap - 28 B ChaCha20-Poly1305 AEAD = 995 B`).
 pub const LARGE_BLOB_SHARD_PLAINTEXT_LEN: usize = 995;
@@ -36,7 +54,7 @@ pub trait LargeBlobPolicy {
 /// Configuration values advertised by `baosk` in CTAP2 `authenticatorGetInfo`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct BaoskCustomization {
-    /// Authenticator Attestation GUID (16 bytes). Replace with a unique generated UUIDv4.
+    /// Authenticator Attestation GUID (16-byte RFC 4122 UUIDv4).
     pub aaguid: [u8; 16],
     /// Maximum discoverable (resident) credentials stored in RRAM.
     /// Sized conservatively for Dabao's 44 KiB reserved app-slot partition
@@ -60,6 +78,10 @@ pub struct BaoskCustomization {
     /// does not request a higher level.
     /// (`None` / level 1 by default; `Some(UserVerificationRequired)` with `cred-protect-strict`).
     pub default_cred_protect: Option<CredentialProtectionPolicy>,
+    /// Whether FIDO2 `MakeCredential` uses batch attestation (`x5c` + attestation private key
+    /// stored in OpenSK persistent keys `1..=4`) instead of privacy-preserving self-attestation.
+    /// (`false` by default; `true` with `attestation-batch`).
+    pub use_batch_attestation: bool,
 }
 
 impl BaoskCustomization {
@@ -93,11 +115,7 @@ impl BaoskCustomization {
         };
 
         Self {
-            // Development placeholder AAGUID — replace before production!
-            aaguid: [
-                0xBA, 0x05, 0xCA, 0xFE, 0x00, 0x01, 0x40, 0x00,
-                0x80, 0x00, 0xDA, 0xBA, 0x00, 0x00, 0x00, 0x01,
-            ],
+            aaguid: DEFAULT_DABAO_AAGUID,
             max_supported_resident_keys,
             max_msg_size: 2048,
             max_large_blob_array_size,
@@ -105,7 +123,25 @@ impl BaoskCustomization {
             allows_pin_protocol_v1: !cfg!(feature = "strict-pin-v2"),
             enforce_always_uv: cfg!(feature = "enforce-always-uv"),
             default_cred_protect,
+            use_batch_attestation: cfg!(feature = "attestation-batch"),
         }
+    }
+
+    /// Override the default AAGUID (builder helper).
+    pub const fn with_aaguid(mut self, aaguid: [u8; 16]) -> Self {
+        self.aaguid = aaguid;
+        self
+    }
+
+    /// Enable or disable batch attestation (builder helper).
+    ///
+    /// When `false` (the default), `MakeCredential` uses self-attestation (no pre-provisioned
+    /// X.509 certificate required, maximum privacy). When `true`, `MakeCredential` signs
+    /// attestation statements with the batch attestation private key and certificate stored in
+    /// OpenSK persistent keys `1..=4`.
+    pub const fn with_batch_attestation(mut self, use_batch_attestation: bool) -> Self {
+        self.use_batch_attestation = use_batch_attestation;
+        self
     }
 
     /// Validate all OpenSK `Customization` invariants (`libraries/opensk/src/api/customization.rs`)
@@ -198,7 +234,7 @@ impl Customization for BaoskCustomization {
     }
 
     fn use_batch_attestation(&self) -> bool {
-        false
+        self.use_batch_attestation
     }
 
     fn use_signature_counter(&self) -> bool {
@@ -272,6 +308,48 @@ mod tests {
         };
         assert_eq!(cfg.max_large_blob_array_size, expected_lb);
         assert_eq!(LARGE_BLOB_4K_MAX_SIZE, 3980);
+        assert_eq!(cfg.use_batch_attestation(), cfg!(feature = "attestation-batch"));
+        assert_eq!(cfg.aaguid, DEFAULT_DABAO_AAGUID);
+    }
+
+    #[test]
+    fn default_dabao_aaguid_is_valid_rfc4122_uuid_v4() {
+        let aaguid = DEFAULT_DABAO_AAGUID;
+        assert_ne!(aaguid, [0u8; 16]);
+        // Must not be the old development placeholder (`BA 05 CA FE ...`).
+        assert_ne!(&aaguid[..4], &[0xBA, 0x05, 0xCA, 0xFE]);
+        // RFC 4122 Section 4.4: version 4 in upper nibble of byte 6, variant 1 (10xxxxxx) in byte 8.
+        assert_eq!(aaguid[6] & 0xF0, 0x40, "UUIDv4 version nibble must be 0x4");
+        assert_eq!((aaguid[6] & 0x0F) | 0x40, aaguid[6]);
+        assert_eq!(aaguid[8] & 0xC0, 0x80, "UUIDv4 variant bits must be RFC 4122 (10xxxxxx)");
+        assert_eq!((aaguid[8] & 0x3F) | 0x80, aaguid[8]);
+        assert!(is_valid_rfc4122_v4_aaguid(&aaguid));
+
+        // Builder helper `with_aaguid` & `with_batch_attestation`.
+        let custom_aaguid = [
+            0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x47, 0x88,
+            0x99, 0xAA, 0xBB, 0xCC, 0xDD, 0xEE, 0xFF, 0x00,
+        ];
+        assert!(is_valid_rfc4122_v4_aaguid(&custom_aaguid));
+        let cfg = BaoskCustomization::dabao_default()
+            .with_aaguid(custom_aaguid)
+            .with_batch_attestation(true);
+        assert_eq!(cfg.aaguid, custom_aaguid);
+        assert!(cfg.use_batch_attestation());
+        assert!(cfg.check_invariants());
+
+        let self_att = cfg.with_batch_attestation(false);
+        assert!(!self_att.use_batch_attestation());
+        assert!(self_att.check_invariants());
+
+        // Negative RFC 4122 checks.
+        let mut bad_ver = aaguid;
+        bad_ver[6] = 0x31; // version 3
+        assert!(!is_valid_rfc4122_v4_aaguid(&bad_ver));
+
+        let mut bad_var = aaguid;
+        bad_var[8] = 0xC2; // variant 2 (Microsoft)
+        assert!(!is_valid_rfc4122_v4_aaguid(&bad_var));
     }
 
     #[test]

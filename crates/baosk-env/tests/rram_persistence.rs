@@ -36,6 +36,7 @@ fn boot_ctap(backend: MemSlotBackend, wrapping_key: &WrappingKey, boot_seed: u64
     let customization = BaoskCustomization {
         enforce_always_uv: false,
         default_cred_protect: None,
+        use_batch_attestation: false,
         ..BaoskCustomization::dabao_default()
     };
     let env = BaoskEnv::new(

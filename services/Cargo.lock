@@ -270,6 +270,7 @@ dependencies = [
  "baosk-ctap22",
  "baosk-presence",
  "baosk-usb",
+ "baosk-vendor",
  "opensk",
  "sk-cbor",
 ]
@@ -324,6 +325,15 @@ dependencies = [
 [[package]]
 name = "baosk-usb"
 version = "0.1.0"
+
+[[package]]
+name = "baosk-vendor"
+version = "0.1.0"
+dependencies = [
+ "opensk",
+ "sk-cbor",
+ "zeroize",
+]
 
 [[package]]
 name = "baosk-xous-keystore"

@@ -10,6 +10,7 @@ baosk-usb.workspace = true
 baosk-crypto = { workspace = true, default-features = false }
 baosk-presence.workspace = true
 baosk-ctap22 = { workspace = true, default-features = false, optional = true }
+baosk-vendor = { workspace = true, default-features = false, optional = true }
 opensk.workspace = true
 sk-cbor.workspace = true
 
@@ -18,6 +19,7 @@ baosk-crypto = { path = "../baosk-crypto" }
 baosk-store = { path = "../baosk-store" }
 ed25519-compact = { version = "1", default-features = false }
 p256 = { version = "0.14.0", default-features = false, features = ["ecdsa"] }
+p384 = { version = "0.14.0", default-features = false, features = ["ecdsa"] }
 
 [features]
 default = ["std", "software-crypto"]
@@ -26,6 +28,7 @@ std = [
     "baosk-crypto/std",
     "baosk-presence/std",
     "baosk-ctap22?/std",
+    "baosk-vendor?/std",
 ]
 software-crypto = ["opensk/software_crypto"]
 ed25519 = ["opensk/ed25519", "opensk/ed25519-compact", "baosk-crypto/ed25519"]
@@ -68,3 +71,15 @@ ctap22-pin-complexity = ["ctap22", "baosk-ctap22/pin-complexity"]
 ctap22-pin-min-classes-2 = ["ctap22-pin-complexity", "baosk-ctap22/pin-min-classes-2"]
 ctap22-pin-forbid-trivial = ["ctap22-pin-complexity", "baosk-ctap22/pin-forbid-trivial"]
 ctap22-third-party-payment = ["ctap22", "baosk-ctap22/third-party-payment"]
+
+# Opt-in batch attestation mode (OFF by default: default = privacy-preserving self-attestation).
+# When enabled, `BaoskCustomization::dabao_default()` sets `use_batch_attestation = true`,
+# using the attestation key and X.509 certificate provisioned in OpenSK persistent keys 1..=4.
+attestation-batch = []
+
+# Opt-in vendor CTAP2 commands (0x40..=0x7F) via isolated `baosk-vendor` crate (all OFF by default).
+vendor-commands = ["dep:baosk-vendor"]
+vendor-telemetry = ["vendor-commands", "baosk-vendor/telemetry"]
+vendor-provisioning = ["vendor-commands", "baosk-vendor/provisioning"]
+vendor-provisioning-dev-unlock = ["vendor-provisioning", "baosk-vendor/provisioning-dev-unlock"]
+vendor-raw-sign = ["vendor-commands", "baosk-vendor/raw-sign"]

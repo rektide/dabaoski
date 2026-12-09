@@ -577,6 +577,7 @@ fn large_blobs_e2e_multi_chunk_pin_integrity_and_rram_reboot() {
         max_large_blob_array_size: LARGE_BLOB_2K_MAX_SIZE,
         enforce_always_uv: false,
         default_cred_protect: None,
+        use_batch_attestation: false,
         ..BaoskCustomization::dabao_default()
     };
     assert!(cfg_2k.is_valid());
