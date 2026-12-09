@@ -1962,6 +1962,9 @@ mod tests {
         let vault_key = VaultWrappingKey::new([0xC2; 32]);
         with_host_vault(vault_key, 0xC7A2_2026, || {
             let mut ctap = make_vault_host_ctap();
+            // This test explicitly exercises both PIN/UV Protocol V1 and V2 parity
+            // even when compiled under `--features strict-pin-v2`.
+            ctap.env().customization.allows_pin_protocol_v1 = true;
             let (cid, _) = ctaphid_init(&mut ctap);
 
             // 1. Create a real ES256 credential with `"hmac-secret": true` via CTAP2 MakeCredential.
