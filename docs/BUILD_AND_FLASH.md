@@ -185,7 +185,46 @@ Target RRAM write ranges verified from UF2 headers (limit: `0x603da000`):
 - Mode A (`unwind` / `abort`): `0x602ffd00..0x6035f000` / `0x602ffd00..0x60351000`
 - Mode B (`unwind` / `abort` / `abort`+compact): `0x602ffd00..0x603bf000` / `0x602ffd00..0x6039c000` / `0x602ffd00..0x60390000`
 
-#### Reproducing the Size-Optimized Build (Without Editing `services/Cargo.toml`)
+#### 4-Service Isolated Crypto Vault + Hardware ComboHash SHA-2 Spike (`baosk-uyc.4`)
+
+With `baosk-crypto-svc` added as the 4th isolated service (`baosk-store-svc`, `baosk-presence-svc`, `baosk-crypto-svc`, `baosk-ctap-svc`), `baosk-crypto-svc` **defaults on `board-dabao` to Baochip-1x SCE ComboHash hardware SHA-2** (`services/baosk-xous-sha2`: `HwSha256` + `HwSha384`) for both ES256/ES384 message hashing and RFC 6979 deterministic nonce generation (running a startup NIST FIPS 180-4 KAT self-test before serving IPC). Passing `--features baosk-crypto-svc/software-sha2` (OFF by default) swaps back to RustCrypto software `sha2 0.11` for A/B benchmarking or bring-up fallback.
+
+`baosk-ctap-svc` intentionally retains `LocalSha256` for small 32-byte CTAP2/HMAC/HKDF hashes to avoid per-hash IPC round-trips and preserve **single-process MMIO ownership** of ComboHash (`0x4002_b000` + `0x4002_0000`) inside `baosk-crypto-svc`.
+
+| `baosk-crypto-svc` Configuration (`rustc 1.100.1`, `opt-level = "z"`, `lto = true`, `cgu = 1`) | Raw ELF | `llvm-size` `text` (`.text`) | `.data` | `.bss` | `baosk-crypto-svc` MiniELF (`IniF`) | 4-ELF `apps.uf2` (RRAM Payload) | With SLH-DSA Sig (+3,856 B) | Budget Used (`872.75 KiB`) | Remaining Headroom | Delta vs. `software-sha2` |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| **Default HW ComboHash (`panic = "unwind"`)** | 455,844 B | 215,068 B | 592 B | 136 B | **215,804 B (210 KiB)** | **873,216 B (852.75 KiB)** | 877,072 B (856.52 KiB) | **98.1%** | **+16.2 KiB** (+20.0 KiB raw) | **−40.0 KiB (−40,960 B)** |
+| Opt-in `software-sha2` (`panic = "unwind"`) | — | 256,232 B | 556 B | 136 B | 256,932 B (250 KiB) | 914,176 B (892.75 KiB) | 918,032 B (896.52 KiB) | 102.3% | *−20.0 KiB (over)* | — |
+| **Default HW ComboHash (`panic = "abort"`)** | 402,112 B | 179,990 B (140,588 B) | 520 B | 136 B | **180,648 B (176 KiB)** | **705,280 B (688.75 KiB)** | 709,136 B (692.52 KiB) | **79.4%** | **+180.2 KiB** (+184.0 KiB raw) | **−40.0 KiB (−40,960 B)** |
+| Opt-in `software-sha2` (`panic = "abort"`) | 432,300 B | 222,666 B (183,732 B) | 484 B | 136 B | 223,288 B (218 KiB) | 746,240 B (728.75 KiB) | 750,096 B (732.52 KiB) | 83.9% | +140.2 KiB (+144.0 KiB raw) | — |
+
+**LTO & Hardware Symbol Verification (`llvm-nm` / `llvm-objdump`):**
+- **Default HW ComboHash `baosk-crypto-svc`:** **0** `sha2::` symbols (`sha2::sha256::compress256`, `sha2::sha512::compress512`, and `sha2::consts::SHA256_RK` are 100% dead-code-eliminated by LTO; `baosk-crypto` no longer enables `p256/sha256` or `p384/sha384`). Instead, LTO links `baosk_xous_sha2::device::{compress256, compress512}`, `ComboHashDriver<XousComboHashRegs>::run_batch`, `rfc6979::hmac_drbg::HmacDrbg<HwSha256>`, and `HmacDrbg<HwSha384>`, alongside all **112** hardware RISC-V `Zkn` `aes32*` instructions.
+- **Result:** Replacing software SHA-256 + SHA-384 with SCE ComboHash reclaims **42,640 B (41.6 KiB)** from `baosk-crypto-svc`'s MiniELF (**40,960 B / 40.0 KiB / 160 UF2 blocks** from `apps.uf2`), bringing the 4-service `panic = "abort"` footprint down to **688.75 KiB** and even allowing all 4 isolated services to fit inside stock Dabao's 872.75 KiB `APP_RRAM_LEN` under default `panic = "unwind"` (**852.75 KiB**, +20.0 KiB raw headroom).
+
+#### Reproducing the 4-Service Builds (HW ComboHash Default vs. Opt-In `software-sha2`)
+
+```bash
+# Default: 4 services with hardware SCE ComboHash SHA-2 + Zkn AES-256 (panic = "abort")
+CARGO_PROFILE_RELEASE_PANIC=abort \
+cargo +1.100.1 build \
+  --manifest-path services/Cargo.toml \
+  --release \
+  --target riscv32imac-unknown-xous-elf \
+  --no-default-features \
+  --features baosk-ctap-svc/bao1x,baosk-ctap-svc/board-dabao,baosk-store-svc/board-dabao,baosk-presence-svc/board-dabao,baosk-crypto-svc/bao1x,baosk-crypto-svc/board-dabao
+
+# Opt-in A/B fallback: swap baosk-crypto-svc back to RustCrypto software sha2 0.11
+CARGO_PROFILE_RELEASE_PANIC=abort \
+cargo +1.100.1 build \
+  --manifest-path services/Cargo.toml \
+  --release \
+  --target riscv32imac-unknown-xous-elf \
+  --no-default-features \
+  --features baosk-ctap-svc/bao1x,baosk-ctap-svc/board-dabao,baosk-store-svc/board-dabao,baosk-presence-svc/board-dabao,baosk-crypto-svc/bao1x,baosk-crypto-svc/board-dabao,baosk-crypto-svc/software-sha2
+```
+
+#### Reproducing the 3-Service Size-Optimized Build (Without Editing `services/Cargo.toml`)
 
 ```bash
 CARGO_PROFILE_RELEASE_PANIC=abort \

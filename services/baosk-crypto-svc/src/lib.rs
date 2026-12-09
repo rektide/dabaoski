@@ -101,8 +101,11 @@ pub struct XousCryptoTransport;
 
 /// OpenSK [`opensk::api::crypto::Crypto`] implementation backed by `baosk-crypto-svc`.
 ///
-/// Generic over `H` (`Sha256`, defaulting to [`LocalSha256`]) so a hardware SHA-256
-/// adapter can be plugged in without changing the asymmetric/AES vault wiring.
+/// Generic over `H` (`Sha256`, defaulting to [`LocalSha256`]). `baosk-ctap-svc`
+/// intentionally keeps [`LocalSha256`] for small 32-byte CTAP2/HMAC/HKDF hashes
+/// (avoiding per-hash IPC round-trips), while `baosk-crypto-svc` retains exclusive
+/// single-process MMIO ownership of Baochip-1x's SCE ComboHash engine for ES256/ES384
+/// signing and RFC 6979 nonce generation.
 pub type RemoteCrypto<H = LocalSha256> = DelegatedCrypto<XousCryptoTransport, H>;
 
 impl CryptoTransport for XousCryptoTransport {

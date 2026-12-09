@@ -14,10 +14,17 @@ pub mod pqc;
 pub mod vault;
 
 pub use api::{CryptoError, CryptoOpcode, CryptoStatus, SERVER_NAME_BAOSK_CRYPTO};
-#[cfg(all(feature = "std", feature = "opensk-crypto", feature = "vault", feature = "soft-aes"))]
+#[cfg(all(
+    feature = "std",
+    feature = "opensk-crypto",
+    feature = "vault",
+    feature = "soft-aes"
+))]
 pub use opensk_impl::host_vault::{HostVaultEntropy, VaultCrypto, with_host_vault};
+#[cfg(all(feature = "vault", feature = "soft-sha2"))]
+pub use vault::SoftVaultHashers;
 #[cfg(feature = "vault")]
-pub use vault::{BlockCipher256, CryptoVault, VaultWrappingKey};
+pub use vault::{BlockCipher256, CryptoVault, VaultHashers, VaultWrappingKey};
 
 use core::fmt;
 use core::ptr;

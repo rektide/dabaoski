@@ -26,6 +26,7 @@ baosk-env = { path = "../crates/baosk-env", default-features = false, features =
 # Shared Xous hardware root-of-trust library crates (0 extra processes)
 baosk-xous-trng = { path = "baosk-xous-trng" }
 baosk-xous-keystore = { path = "baosk-xous-keystore" }
+baosk-xous-sha2 = { path = "baosk-xous-sha2" }
 
 # Inter-service client libraries (lib targets of sibling Xous service crates)
 baosk-store-svc = { path = "baosk-store-svc" }

@@ -3,7 +3,7 @@ name = "baosk-crypto-svc"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "Xous isolated cryptographic vault service (opaque ES256/ES384/ECDH key handles + HW Zkn AES-256) for baosk on Dabao"
+description = "Xous isolated cryptographic vault service (opaque ES256/ES384/ECDH key handles, HW Zkn AES-256, HW SCE ComboHash SHA-2) for baosk on Dabao"
 
 [lib]
 name = "baosk_crypto_svc"
@@ -28,6 +28,7 @@ log = { workspace = true, optional = true }
 utralib = { workspace = true, optional = true }
 baosk-xous-trng = { workspace = true, optional = true }
 baosk-xous-keystore = { workspace = true, optional = true }
+baosk-xous-sha2 = { workspace = true, optional = true }
 
 [features]
 default = ["server"]
@@ -38,7 +39,7 @@ server = [
     "dep:log-server",
     "dep:log",
 ]
-bao1x = ["aes?/bao1x"]
+bao1x = ["aes?/bao1x", "baosk-xous-sha2?/bao1x"]
 board-dabao = [
     "server",
     "dep:utralib",
@@ -46,4 +47,8 @@ board-dabao = [
     "utralib/std",
     "dep:baosk-xous-trng",
     "dep:baosk-xous-keystore",
+    "dep:baosk-xous-sha2",
 ]
+# Opt-in fallback to RustCrypto software SHA-2 (`sha2 0.11`) for A/B benchmarking or bring-up fallback.
+# OFF by default: Dabao (`board-dabao`) uses Baochip-1x SCE ComboHash hardware SHA-2 via `baosk-xous-sha2`.
+software-sha2 = ["baosk-crypto/soft-sha2"]

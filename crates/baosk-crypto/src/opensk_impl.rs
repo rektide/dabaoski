@@ -531,10 +531,10 @@ pub mod host_vault {
     };
     #[cfg(feature = "es384")]
     use crate::api::KeyGen384Wire;
-    use crate::vault::{CryptoVault, SoftAes256Block, VaultWrappingKey};
+    use crate::vault::{CryptoVault, SoftAes256Block, SoftVaultHashers, VaultWrappingKey};
     use crate::{CheckedEntropy, EntropySource, TestEntropy};
 
-    type HostVault = CryptoVault<SoftAes256Block, CheckedEntropy<TestEntropy>>;
+    type HostVault = CryptoVault<SoftAes256Block, CheckedEntropy<TestEntropy>, SoftVaultHashers>;
 
     std::thread_local! {
         static HOST_VAULT: RefCell<Option<HostVault>> = const { RefCell::new(None) };

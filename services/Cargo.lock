@@ -195,6 +195,8 @@ name = "baosk-crypto"
 version = "0.1.0"
 dependencies = [
  "chacha20poly1305",
+ "digest 0.11.3",
+ "ecdsa",
  "opensk",
  "p256",
  "p384",
@@ -212,6 +214,7 @@ dependencies = [
  "baosk-crypto",
  "baosk-store",
  "baosk-xous-keystore",
+ "baosk-xous-sha2",
  "baosk-xous-trng",
  "log",
  "utralib",
@@ -1589,7 +1592,6 @@ dependencies = [
  "elliptic-curve",
  "primefield",
  "primeorder",
- "sha2 0.11.3",
 ]
 
 [[package]]
@@ -1603,7 +1605,6 @@ dependencies = [
  "fiat-crypto",
  "primefield",
  "primeorder",
- "sha2 0.11.3",
 ]
 
 [[package]]

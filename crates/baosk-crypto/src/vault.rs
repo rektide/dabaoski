@@ -1,9 +1,11 @@
 //! Isolated opaque-key-handle cryptographic vault engine (`baosk-uyc.2`).
 //!
 //! [`CryptoVault`] owns the 32-byte ChaCha20-Poly1305 key-vault wrapping key,
-//! all raw elliptic-curve private scalars (`p256` / `p384`), and a pluggable
+//! all raw elliptic-curve private scalars (`p256` / `p384`), a pluggable
 //! [`BlockCipher256`] AES-256 backend (software on host; RISC-V **`Zkn`**
-//! hardware AES-256 in `baosk-crypto-svc` on Dabao).
+//! hardware AES-256 in `baosk-crypto-svc` on Dabao), and pluggable
+//! [`VaultHashers`] SHA-256/SHA-384 backends (software on host / opt-in
+//! `software-sha2`; Baochip-1x SCE ComboHash hardware SHA-2 by default on Dabao).
 //!
 //! Private scalars NEVER leave [`CryptoVault`]: every generated key is wrapped
 //! under the vault's chip-bound 256-bit key with a fresh 96-bit random nonce
@@ -22,7 +24,9 @@ use core::marker::PhantomData;
 
 use chacha20poly1305::aead::inout::InOutBuf;
 use chacha20poly1305::{AeadInOut, ChaCha20Poly1305, Key, KeyInit, Nonce, Tag};
-use p256::ecdsa::signature::{SignatureEncoding as _, Signer as _};
+use digest::Digest;
+use digest::block_api::BlockSizeUser;
+use ecdsa::signature::SignatureEncoding as _;
 use p256::elliptic_curve::Generate as _;
 use p256::elliptic_curve::sec1::ToSec1Point as _;
 use rand_core::{Infallible, TryCryptoRng, TryRng};
@@ -31,10 +35,11 @@ use zeroize::{Zeroize, ZeroizeOnDrop, Zeroizing};
 use crate::EntropySource;
 use crate::api::{
     AES_BLOCK_LEN, AES_KEY_LEN, Aes256CbcWire, CryptoError, CryptoOpcode, CryptoStatus,
-    EcdhAgreeWire, GeneratedKey256, GeneratedKey384, GetRandomWire, KeyGen256Wire, KeyGen384Wire,
-    MAX_SIGN_MSG_LEN, P256_FIELD_LEN, P384_FIELD_LEN, SignWire, WRAPPED_ECDH_HANDLE_LEN,
-    WRAPPED_ES256_HANDLE_LEN, WRAPPED_ES384_HANDLE_LEN,
+    EcdhAgreeWire, GeneratedKey256, GetRandomWire, KeyGen256Wire, KeyGen384Wire, MAX_SIGN_MSG_LEN,
+    P256_FIELD_LEN, SignWire, WRAPPED_ECDH_HANDLE_LEN, WRAPPED_ES256_HANDLE_LEN,
 };
+#[cfg(feature = "es384")]
+use crate::api::{GeneratedKey384, P384_FIELD_LEN, WRAPPED_ES384_HANDLE_LEN};
 
 /// Wrapping key length in bytes (256 bits).
 pub const VAULT_KEY_LEN: usize = 32;
@@ -143,6 +148,34 @@ impl BlockCipher256 for SoftAes256Block {
     }
 }
 
+/// Pluggable SHA-2 digest backends for [`CryptoVault`] ECDSA signing
+/// (both message hashing and RFC 6979 deterministic nonce generation).
+///
+/// - Host tests and `--features software-sha2` builds use [`SoftVaultHashers`]
+///   (RustCrypto software `sha2 0.11`).
+/// - Dabao `baosk-crypto-svc` (default) plugs in Baochip-1x SCE ComboHash
+///   hardware `baosk_xous_sha2::{HwSha256, HwSha384}`.
+pub trait VaultHashers {
+    /// SHA-256 digest used for ES256 (NIST P-256) message hashing and RFC 6979 `k` generation.
+    type Sha256: Digest<OutputSize = digest::consts::U32> + BlockSizeUser;
+
+    /// SHA-384 digest used for ES384 (NIST P-384) message hashing and RFC 6979 `k` generation.
+    #[cfg(feature = "es384")]
+    type Sha384: Digest<OutputSize = digest::consts::U48> + BlockSizeUser;
+}
+
+/// Software SHA-256 / SHA-384 [`VaultHashers`] backed by RustCrypto `sha2 0.11`.
+#[cfg(feature = "soft-sha2")]
+pub struct SoftVaultHashers;
+
+#[cfg(feature = "soft-sha2")]
+impl VaultHashers for SoftVaultHashers {
+    type Sha256 = sha2::Sha256;
+
+    #[cfg(feature = "es384")]
+    type Sha384 = sha2::Sha384;
+}
+
 /// Thin `rand_core 0.10` adapter over `&mut R` for `p256`/`p384` key generation.
 struct VaultRngAdapter<'a, R>(&'a mut R);
 
@@ -172,20 +205,22 @@ impl<R: EntropySource> TryCryptoRng for VaultRngAdapter<'_, R> {}
 /// Host-testable isolated cryptographic vault engine.
 ///
 /// Owns the ChaCha20-Poly1305 wrapping cipher (`ZeroizeOnDrop` via
-/// `chacha20poly1305/zeroize`) and the health-checked entropy source `R`.
-pub struct CryptoVault<A, R> {
+/// `chacha20poly1305/zeroize`), the health-checked entropy source `R`, the
+/// pluggable AES-256 block cipher `A`, and the pluggable SHA-2 hashers `H`.
+pub struct CryptoVault<A, R, H> {
     cipher: ChaCha20Poly1305,
     rng: R,
     _aes: PhantomData<A>,
+    _hashers: PhantomData<H>,
 }
 
-impl<A, R> fmt::Debug for CryptoVault<A, R> {
+impl<A, R, H> fmt::Debug for CryptoVault<A, R, H> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("CryptoVault").finish_non_exhaustive()
     }
 }
 
-impl<A: BlockCipher256, R: EntropySource> CryptoVault<A, R> {
+impl<A: BlockCipher256, R: EntropySource, H: VaultHashers> CryptoVault<A, R, H> {
     /// Construct a new vault with chip-bound `wrapping_key` and entropy source `rng`.
     pub fn new(wrapping_key: &VaultWrappingKey, rng: R) -> Self {
         let mut key_arr = Key::from(*wrapping_key.as_bytes());
@@ -195,6 +230,7 @@ impl<A: BlockCipher256, R: EntropySource> CryptoVault<A, R> {
             cipher,
             rng,
             _aes: PhantomData,
+            _hashers: PhantomData,
         }
     }
 
@@ -203,20 +239,20 @@ impl<A: BlockCipher256, R: EntropySource> CryptoVault<A, R> {
         self.rng.fill_random(dest);
     }
 
-    fn wrap_scalar<const N: usize, const H: usize>(
+    fn wrap_scalar<const N: usize, const HANDLE: usize>(
         &mut self,
         tag: KeyAlgTag,
         scalar: &[u8; N],
-    ) -> Result<[u8; H], CryptoError> {
+    ) -> Result<[u8; HANDLE], CryptoError> {
         const {
-            assert!(H == NONCE_LEN + N + TAG_LEN);
+            assert!(HANDLE == NONCE_LEN + N + TAG_LEN);
         }
         let aad = build_handle_aad(tag);
         let mut nonce_bytes = Zeroizing::new([0u8; NONCE_LEN]);
         self.rng.fill_random(&mut *nonce_bytes);
         let nonce = Nonce::from(*nonce_bytes);
 
-        let mut handle = [0u8; H];
+        let mut handle = [0u8; HANDLE];
         handle[..NONCE_LEN].copy_from_slice(&*nonce_bytes);
         handle[NONCE_LEN..NONCE_LEN + N].copy_from_slice(scalar);
 
@@ -232,13 +268,13 @@ impl<A: BlockCipher256, R: EntropySource> CryptoVault<A, R> {
         Ok(handle)
     }
 
-    fn unwrap_scalar<const N: usize, const H: usize>(
+    fn unwrap_scalar<const N: usize, const HANDLE: usize>(
         &self,
         tag: KeyAlgTag,
-        handle: &[u8; H],
+        handle: &[u8; HANDLE],
     ) -> Result<Zeroizing<[u8; N]>, CryptoError> {
         const {
-            assert!(H == NONCE_LEN + N + TAG_LEN);
+            assert!(HANDLE == NONCE_LEN + N + TAG_LEN);
         }
         let aad = build_handle_aad(tag);
         let mut nonce_bytes = [0u8; NONCE_LEN];
@@ -261,14 +297,15 @@ impl<A: BlockCipher256, R: EntropySource> CryptoVault<A, R> {
 
     /// Generate an ES256 (NIST P-256) signing keypair and return `(wrapped_handle, x, y)`.
     pub fn generate_ecdsa256(&mut self) -> Result<GeneratedKey256, CryptoError> {
-        let signing_key = {
+        let secret_key = {
             let mut rng = VaultRngAdapter(&mut self.rng);
-            p256::ecdsa::SigningKey::generate_from_rng(&mut rng)
+            p256::SecretKey::generate_from_rng(&mut rng)
         };
-        let (x, y) = p256_verifying_coords(&p256::ecdsa::VerifyingKey::from(&signing_key))?;
+        let point = secret_key.public_key().to_sec1_point(false);
+        let (x, y) = p256_point_coords(&point)?;
         let mut raw_scalar = Zeroizing::new([0u8; P256_FIELD_LEN]);
-        raw_scalar.copy_from_slice(signing_key.to_bytes().as_slice());
-        drop(signing_key);
+        raw_scalar.copy_from_slice(secret_key.to_bytes().as_slice());
+        drop(secret_key);
 
         let handle = self.wrap_scalar::<P256_FIELD_LEN, WRAPPED_ES256_HANDLE_LEN>(
             KeyAlgTag::EcdsaP256,
@@ -286,12 +323,14 @@ impl<A: BlockCipher256, R: EntropySource> CryptoVault<A, R> {
             KeyAlgTag::EcdsaP256,
             handle,
         )?;
-        let signing_key = p256::ecdsa::SigningKey::from_slice(&*scalar)
+        let secret_key = p256::SecretKey::from_bytes((&*scalar).into())
             .map_err(|_| CryptoError::CryptoError)?;
-        p256_verifying_coords(&p256::ecdsa::VerifyingKey::from(&signing_key))
+        let point = secret_key.public_key().to_sec1_point(false);
+        p256_point_coords(&point)
     }
 
-    /// Unwrap an ES256 handle, sign `msg` (RFC 6979 deterministic ECDSA-SHA256),
+    /// Unwrap an ES256 handle, sign `msg` (RFC 6979 deterministic ECDSA-SHA256
+    /// using `H::Sha256` for both message hashing and nonce derivation),
     /// immediately zeroize the scalar, and return the ASN.1 DER signature.
     pub fn sign_ecdsa256(
         &self,
@@ -305,25 +344,30 @@ impl<A: BlockCipher256, R: EntropySource> CryptoVault<A, R> {
             KeyAlgTag::EcdsaP256,
             handle,
         )?;
-        let signing_key = p256::ecdsa::SigningKey::from_slice(&*scalar)
+        let secret_key = p256::SecretKey::from_bytes((&*scalar).into())
             .map_err(|_| CryptoError::CryptoError)?;
-        let sig: p256::ecdsa::Signature = signing_key
-            .try_sign(msg)
-            .map_err(|_| CryptoError::CryptoError)?;
+        let nonzero = Zeroizing::new(secret_key.to_nonzero_scalar());
+        drop(secret_key);
+
+        let digest = <H::Sha256 as Digest>::digest(msg);
+        let (sig, _recid) = ecdsa::hazmat::sign_prehashed_rfc6979::<p256::NistP256, H::Sha256>(
+            &nonzero, &digest, &[],
+        );
         Ok(sig.to_der().to_vec())
     }
 
     /// Generate an ES384 (NIST P-384) signing keypair and return `(wrapped_handle, x, y)`.
     #[cfg(feature = "es384")]
     pub fn generate_ecdsa384(&mut self) -> Result<GeneratedKey384, CryptoError> {
-        let signing_key = {
+        let secret_key = {
             let mut rng = VaultRngAdapter(&mut self.rng);
-            p384::ecdsa::SigningKey::generate_from_rng(&mut rng)
+            p384::SecretKey::generate_from_rng(&mut rng)
         };
-        let (x, y) = p384_verifying_coords(&p384::ecdsa::VerifyingKey::from(&signing_key))?;
+        let point = secret_key.public_key().to_sec1_point(false);
+        let (x, y) = p384_point_coords(&point)?;
         let mut raw_scalar = Zeroizing::new([0u8; P384_FIELD_LEN]);
-        raw_scalar.copy_from_slice(signing_key.to_bytes().as_slice());
-        drop(signing_key);
+        raw_scalar.copy_from_slice(secret_key.to_bytes().as_slice());
+        drop(secret_key);
 
         let handle = self.wrap_scalar::<P384_FIELD_LEN, WRAPPED_ES384_HANDLE_LEN>(
             KeyAlgTag::EcdsaP384,
@@ -342,12 +386,14 @@ impl<A: BlockCipher256, R: EntropySource> CryptoVault<A, R> {
             KeyAlgTag::EcdsaP384,
             handle,
         )?;
-        let signing_key = p384::ecdsa::SigningKey::from_bytes((&*scalar).into())
+        let secret_key = p384::SecretKey::from_bytes((&*scalar).into())
             .map_err(|_| CryptoError::CryptoError)?;
-        p384_verifying_coords(&p384::ecdsa::VerifyingKey::from(&signing_key))
+        let point = secret_key.public_key().to_sec1_point(false);
+        p384_point_coords(&point)
     }
 
-    /// Unwrap an ES384 handle, sign `msg` (RFC 6979 deterministic ECDSA-SHA384),
+    /// Unwrap an ES384 handle, sign `msg` (RFC 6979 deterministic ECDSA-SHA384
+    /// using `H::Sha384` for both message hashing and nonce derivation),
     /// immediately zeroize the scalar, and return the ASN.1 DER signature.
     #[cfg(feature = "es384")]
     pub fn sign_ecdsa384(
@@ -362,11 +408,15 @@ impl<A: BlockCipher256, R: EntropySource> CryptoVault<A, R> {
             KeyAlgTag::EcdsaP384,
             handle,
         )?;
-        let signing_key = p384::ecdsa::SigningKey::from_bytes((&*scalar).into())
+        let secret_key = p384::SecretKey::from_bytes((&*scalar).into())
             .map_err(|_| CryptoError::CryptoError)?;
-        let sig: p384::ecdsa::Signature = signing_key
-            .try_sign(msg)
-            .map_err(|_| CryptoError::CryptoError)?;
+        let nonzero = Zeroizing::new(secret_key.to_nonzero_scalar());
+        drop(secret_key);
+
+        let digest = <H::Sha384 as Digest>::digest(msg);
+        let (sig, _recid) = ecdsa::hazmat::sign_prehashed_rfc6979::<p384::NistP384, H::Sha384>(
+            &nonzero, &digest, &[],
+        );
         Ok(sig.to_der().to_vec())
     }
 
@@ -724,18 +774,10 @@ fn p256_point_coords(
     Ok((x, y))
 }
 
-fn p256_verifying_coords(
-    vk: &p256::ecdsa::VerifyingKey,
-) -> Result<([u8; P256_FIELD_LEN], [u8; P256_FIELD_LEN]), CryptoError> {
-    let point = vk.to_sec1_point(false);
-    p256_point_coords(&point)
-}
-
 #[cfg(feature = "es384")]
-fn p384_verifying_coords(
-    vk: &p384::ecdsa::VerifyingKey,
+fn p384_point_coords(
+    point: &p384::Sec1Point,
 ) -> Result<([u8; P384_FIELD_LEN], [u8; P384_FIELD_LEN]), CryptoError> {
-    let point = vk.to_sec1_point(false);
     let x_bytes = point.x().ok_or(CryptoError::CryptoError)?;
     let y_bytes = point.y().ok_or(CryptoError::CryptoError)?;
     let mut x = [0u8; P384_FIELD_LEN];
@@ -745,13 +787,17 @@ fn p384_verifying_coords(
     Ok((x, y))
 }
 
-#[cfg(all(test, feature = "soft-aes"))]
+#[cfg(all(test, feature = "soft-aes", feature = "soft-sha2"))]
 mod tests {
     use super::*;
     use crate::{CheckedEntropy, TestEntropy};
-    use p256::ecdsa::signature::Verifier as _;
+    use core::sync::atomic::{AtomicUsize, Ordering};
+    use p256::ecdsa::signature::{Signer as _, Verifier as _};
 
-    fn make_vault(key_byte: u8, seed: u64) -> CryptoVault<SoftAes256Block, CheckedEntropy<TestEntropy>> {
+    fn make_vault(
+        key_byte: u8,
+        seed: u64,
+    ) -> CryptoVault<SoftAes256Block, CheckedEntropy<TestEntropy>, SoftVaultHashers> {
         let key = VaultWrappingKey::new([key_byte; VAULT_KEY_LEN]);
         CryptoVault::new(&key, CheckedEntropy::new(TestEntropy::new(seed)))
     }
@@ -918,5 +964,216 @@ mod tests {
         let mut rnd = [0u8; 32];
         GetRandomWire::decode_reply_into(&mut page, &mut rnd).unwrap();
         assert_ne!(rnd, [0u8; 32]);
+    }
+
+    // Custom Digest wrappers that count every finalize() call to prove CryptoVault
+    // routes BOTH message hashing AND RFC 6979 HMAC-DRBG through `VaultHashers`.
+    static CUSTOM_SHA256_FINALIZES: AtomicUsize = AtomicUsize::new(0);
+    #[cfg(feature = "es384")]
+    static CUSTOM_SHA384_FINALIZES: AtomicUsize = AtomicUsize::new(0);
+
+    #[derive(Clone, Default)]
+    struct CountingSha256(sha2::Sha256);
+
+    impl digest::HashMarker for CountingSha256 {}
+
+    impl digest::OutputSizeUser for CountingSha256 {
+        type OutputSize = digest::consts::U32;
+    }
+
+    impl BlockSizeUser for CountingSha256 {
+        type BlockSize = <sha2::Sha256 as BlockSizeUser>::BlockSize;
+    }
+
+    impl digest::Update for CountingSha256 {
+        fn update(&mut self, data: &[u8]) {
+            digest::Update::update(&mut self.0, data);
+        }
+    }
+
+    impl digest::Reset for CountingSha256 {
+        fn reset(&mut self) {
+            digest::Reset::reset(&mut self.0);
+        }
+    }
+
+    impl digest::FixedOutput for CountingSha256 {
+        fn finalize_into(self, out: &mut digest::Output<Self>) {
+            CUSTOM_SHA256_FINALIZES.fetch_add(1, Ordering::Relaxed);
+            digest::FixedOutput::finalize_into(self.0, out);
+        }
+    }
+
+    impl digest::FixedOutputReset for CountingSha256 {
+        fn finalize_into_reset(&mut self, out: &mut digest::Output<Self>) {
+            CUSTOM_SHA256_FINALIZES.fetch_add(1, Ordering::Relaxed);
+            digest::FixedOutputReset::finalize_into_reset(&mut self.0, out);
+        }
+    }
+
+    #[cfg(feature = "es384")]
+    #[derive(Clone, Default)]
+    struct CountingSha384(sha2::Sha384);
+
+    #[cfg(feature = "es384")]
+    impl digest::HashMarker for CountingSha384 {}
+
+    #[cfg(feature = "es384")]
+    impl digest::OutputSizeUser for CountingSha384 {
+        type OutputSize = digest::consts::U48;
+    }
+
+    #[cfg(feature = "es384")]
+    impl BlockSizeUser for CountingSha384 {
+        type BlockSize = <sha2::Sha384 as BlockSizeUser>::BlockSize;
+    }
+
+    #[cfg(feature = "es384")]
+    impl digest::Update for CountingSha384 {
+        fn update(&mut self, data: &[u8]) {
+            digest::Update::update(&mut self.0, data);
+        }
+    }
+
+    #[cfg(feature = "es384")]
+    impl digest::Reset for CountingSha384 {
+        fn reset(&mut self) {
+            digest::Reset::reset(&mut self.0);
+        }
+    }
+
+    #[cfg(feature = "es384")]
+    impl digest::FixedOutput for CountingSha384 {
+        fn finalize_into(self, out: &mut digest::Output<Self>) {
+            CUSTOM_SHA384_FINALIZES.fetch_add(1, Ordering::Relaxed);
+            digest::FixedOutput::finalize_into(self.0, out);
+        }
+    }
+
+    #[cfg(feature = "es384")]
+    impl digest::FixedOutputReset for CountingSha384 {
+        fn finalize_into_reset(&mut self, out: &mut digest::Output<Self>) {
+            CUSTOM_SHA384_FINALIZES.fetch_add(1, Ordering::Relaxed);
+            digest::FixedOutputReset::finalize_into_reset(&mut self.0, out);
+        }
+    }
+
+    struct CountingVaultHashers;
+
+    impl VaultHashers for CountingVaultHashers {
+        type Sha256 = CountingSha256;
+
+        #[cfg(feature = "es384")]
+        type Sha384 = CountingSha384;
+    }
+
+    #[test]
+    fn custom_vault_hashers_match_rfc6979_and_reference_es256_es384() {
+        let key = VaultWrappingKey::new([0x88; VAULT_KEY_LEN]);
+        let mut vault = CryptoVault::<SoftAes256Block, _, CountingVaultHashers>::new(
+            &key,
+            CheckedEntropy::new(TestEntropy::new(0x6979)),
+        );
+
+        // RFC 6979 Appendix A.2.5 (NIST P-256 + SHA-256)
+        let p256_x: [u8; 32] = [
+            0xc9, 0xaf, 0xa9, 0xd8, 0x45, 0xba, 0x75, 0x16, 0x6b, 0x5c, 0x21, 0x57, 0x67, 0xb1,
+            0xd6, 0x93, 0x4e, 0x50, 0xc3, 0xdb, 0x36, 0xe8, 0x9b, 0x12, 0x7b, 0x8a, 0x62, 0x2b,
+            0x12, 0x0f, 0x67, 0x21,
+        ];
+        let p256_handle = vault
+            .wrap_scalar::<P256_FIELD_LEN, WRAPPED_ES256_HANDLE_LEN>(KeyAlgTag::EcdsaP256, &p256_x)
+            .unwrap();
+        let ref_p256 = p256::ecdsa::SigningKey::from_bytes((&p256_x).into()).unwrap();
+
+        let long_msg = [0x42u8; 600];
+        for msg in [&b""[..], b"sample", b"test", &long_msg[..]] {
+            let before = CUSTOM_SHA256_FINALIZES.load(Ordering::Relaxed);
+            let vault_der = vault.sign_ecdsa256(&p256_handle, msg).unwrap();
+            let after = CUSTOM_SHA256_FINALIZES.load(Ordering::Relaxed);
+            // At least 1 message digest + multiple RFC 6979 HMAC-DRBG calls (>4).
+            assert!(
+                after - before >= 4,
+                "expected custom SHA-256 hasher to drive message hash + RFC 6979, got {} calls",
+                after - before
+            );
+
+            let ref_sig: p256::ecdsa::Signature = ref_p256.sign(msg);
+            assert_eq!(
+                vault_der,
+                ref_sig.to_der().to_vec(),
+                "ES256 DER mismatch vs reference p256::ecdsa::SigningKey"
+            );
+        }
+
+        // Exact RFC 6979 Appendix A.2.5 raw (r || s) check on b"sample"
+        let sample_sig256 =
+            p256::ecdsa::Signature::from_der(&vault.sign_ecdsa256(&p256_handle, b"sample").unwrap())
+                .unwrap();
+        assert_eq!(
+            sample_sig256.to_bytes().as_slice(),
+            &[
+                0xef, 0xd4, 0x8b, 0x2a, 0xac, 0xb6, 0xa8, 0xfd, 0x11, 0x40, 0xdd, 0x9c, 0xd4, 0x5e,
+                0x81, 0xd6, 0x9d, 0x2c, 0x87, 0x7b, 0x56, 0xaa, 0xf9, 0x91, 0xc3, 0x4d, 0x0e, 0xa8,
+                0x4e, 0xaf, 0x37, 0x16, 0xf7, 0xcb, 0x1c, 0x94, 0x2d, 0x65, 0x7c, 0x41, 0xd4, 0x36,
+                0xc7, 0xa1, 0xb6, 0xe2, 0x9f, 0x65, 0xf3, 0xe9, 0x00, 0xdb, 0xb9, 0xaf, 0xf4, 0x06,
+                0x4d, 0xc4, 0xab, 0x2f, 0x84, 0x3a, 0xcd, 0xa8,
+            ]
+        );
+
+        #[cfg(feature = "es384")]
+        {
+            // RFC 6979 Appendix A.2.6 (NIST P-384 + SHA-384)
+            let p384_x: [u8; 48] = [
+                0x6b, 0x9d, 0x3d, 0xad, 0x2e, 0x1b, 0x8c, 0x1c, 0x05, 0xb1, 0x98, 0x75, 0xb6, 0x65,
+                0x9f, 0x4d, 0xe2, 0x3c, 0x3b, 0x66, 0x7b, 0xf2, 0x97, 0xba, 0x9a, 0xa4, 0x77, 0x40,
+                0x78, 0x71, 0x37, 0xd8, 0x96, 0xd5, 0x72, 0x4e, 0x4c, 0x70, 0xa8, 0x25, 0xf8, 0x72,
+                0xc9, 0xea, 0x60, 0xd2, 0xed, 0xf5,
+            ];
+            let p384_handle = vault
+                .wrap_scalar::<P384_FIELD_LEN, WRAPPED_ES384_HANDLE_LEN>(
+                    KeyAlgTag::EcdsaP384,
+                    &p384_x,
+                )
+                .unwrap();
+            let ref_p384 = p384::ecdsa::SigningKey::from_bytes((&p384_x).into()).unwrap();
+
+            for msg in [&b""[..], b"sample", b"test", &long_msg[..]] {
+                let before = CUSTOM_SHA384_FINALIZES.load(Ordering::Relaxed);
+                let vault_der = vault.sign_ecdsa384(&p384_handle, msg).unwrap();
+                let after = CUSTOM_SHA384_FINALIZES.load(Ordering::Relaxed);
+                assert!(
+                    after - before >= 4,
+                    "expected custom SHA-384 hasher to drive message hash + RFC 6979, got {} calls",
+                    after - before
+                );
+
+                let ref_sig: p384::ecdsa::Signature = ref_p384.sign(msg);
+                assert_eq!(
+                    vault_der,
+                    ref_sig.to_der().to_vec(),
+                    "ES384 DER mismatch vs reference p384::ecdsa::SigningKey"
+                );
+            }
+
+            // Exact RFC 6979 Appendix A.2.6 raw (r || s) check on b"sample"
+            let sample_sig384 = p384::ecdsa::Signature::from_der(
+                &vault.sign_ecdsa384(&p384_handle, b"sample").unwrap(),
+            )
+            .unwrap();
+            assert_eq!(
+                sample_sig384.to_bytes().as_slice(),
+                &[
+                    0x94, 0xed, 0xbb, 0x92, 0xa5, 0xec, 0xb8, 0xaa, 0xd4, 0x73, 0x6e, 0x56, 0xc6,
+                    0x91, 0x91, 0x6b, 0x3f, 0x88, 0x14, 0x06, 0x66, 0xce, 0x9f, 0xa7, 0x3d, 0x64,
+                    0xc4, 0xea, 0x95, 0xad, 0x13, 0x3c, 0x81, 0xa6, 0x48, 0x15, 0x2e, 0x44, 0xac,
+                    0xf9, 0x6e, 0x36, 0xdd, 0x1e, 0x80, 0xfa, 0xbe, 0x46, 0x99, 0xef, 0x4a, 0xeb,
+                    0x15, 0xf1, 0x78, 0xce, 0xa1, 0xfe, 0x40, 0xdb, 0x26, 0x03, 0x13, 0x8f, 0x13,
+                    0x0e, 0x74, 0x0a, 0x19, 0x62, 0x45, 0x26, 0x20, 0x3b, 0x63, 0x51, 0xd0, 0xa3,
+                    0xa9, 0x4f, 0xa3, 0x29, 0xc1, 0x45, 0x78, 0x6e, 0x67, 0x9e, 0x7b, 0x82, 0xc7,
+                    0x1a, 0x38, 0x62, 0x8a, 0xc8,
+                ]
+            );
+        }
     }
 }
