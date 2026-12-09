@@ -1,0 +1,86 @@
+# baosk — Multi-Service OpenSK CTAP2 Authenticator for Dabao (Baochip-1x / Xous)
+
+`baosk` is a multi-crate, **Xous-native multi-service** Rust repository for building a modern **FIDO2 / CTAP2.1** hardware authenticator on the **Dabao (Baochip-1x)** embedded board running **Xous**, powered by [`opensk`](https://github.com/djmdjm/OpenSK/tree/es384) (with **ES384 / P-384** enabled), **RRAM/ReRAM** persistent storage, and a roadmap toward hardware crypto offload and post-quantum **ML-DSA** (`draft-vitap-ml-dsa-webauthn`).
+
+## Wait — Why Did the Xous Code Look Like CTAP1?
+
+- `usb-bao1x` names its raw 64-byte HID methods `u2f_wait_incoming()`, `u2f_wait_incoming_timeout()`, and `u2f_send()`.
+- `apps-dabao/dabao-console/src/ctap.rs` only handles CTAPHID `INIT` (`0x86`) and `PING` (`0x81`).
+
+Those names are historical from U2F/CTAP1, and `ctap.rs` is just a transport smoke test. **CTAP2 (FIDO2) rides over the exact same 64-byte USB HID FIDO Usage Page (`0xF1D0`) pipe**, carrying CBOR inside CTAPHID `CBOR` (`0x90`) frames. `opensk` (`libraries/opensk` from `djmdjm/OpenSK@es384`) is a **full CTAP2.1 authenticator** (`MakeCredential`, `GetAssertion`, `GetInfo`, `ClientPIN` v1/v2, `CredentialManagement`, `AuthenticatorConfig`, `LargeBlobs`, `Reset`, ES256 + **ES384 (P-384)** + optional Ed25519), with legacy CTAP1 gated behind its `ctap1` feature.
+
+## Xous-Native Multi-Service Architecture
+
+Rather than putting everything into one monolithic binary, `baosk` separates **host-testable core libraries & IPC APIs (`crates/`)** from **isolated Xous microkernel services (`services/`)** following the `xous-core/services/*` (`lib.rs` client + `main.rs` server) pattern:
+
+```
+baosk/
+├── Cargo.toml                      # Host-testable library workspace (`cargo test` on x86_64)
+├── crates/                         # Pure Rust libraries + Xous IPC API contracts
+│   ├── baosk-store/                # RRAM 32B slot geometry, SlotBackend, RramPageStorage, KV IPC API
+│   ├── baosk-usb/                  # 64B FidoTransport trait, CTAPHID bring-up responder, usb-bao1x notes
+│   ├── baosk-crypto/               # TRNG bridge contract, ES256/ES384/EdDSA, ML-DSA sizing math
+│   ├── baosk-presence/             # UserPresence / Wink traits + Xous IPC API
+│   └── baosk-env/                  # OpenSK `Env` adapter composing service clients (or host mocks)
+└── services/                       # Dedicated Xous services workspace (riscv32imac-unknown-xous-elf)
+    ├── Cargo.toml                  # Shared Xous `[patch.crates-io]` & `opt-level = "z"` release profile
+    ├── baosk-store-svc/            # Xous service owning RRAM slots 128..1536 + keystore wrapping (max_conns=1)
+    ├── baosk-presence-svc/         # Xous service owning GPIO button / BIO captouch + WS2812 LED (max_conns=1)
+    └── baosk-ctap-svc/             # Xous service owning usb-bao1x FIDO HID + OpenSK Ctap<BaoskEnv>
+```
+
+### Component & Operational Guides
+
+- [`docs/XOUS_ARCHITECTURE.md`](docs/XOUS_ARCHITECTURE.md) — **Xous microkernel architecture**, trust boundaries, `max_conns = Some(1)` sealing, upstream-signed OS trade-offs, event-driven SID multiplexing, and opaque-handle `baosk-crypto-svc` design.
+- [`docs/BUILD_AND_FLASH.md`](docs/BUILD_AND_FLASH.md) — **End-to-end build, packaging, flashing, udev, serial console, CTAPHID verification, and 872 KiB RRAM budget runbook** (verified with Rust `1.100.1` + `xous-core@ce9a96e16`).
+- [`services/README.md`](services/README.md) — Process topology, XousNames `max_conns = Some(1)` capability isolation, multi-ELF `xous-app-uf2` packaging, and Dabao's 872 KiB `APP_RRAM_LEN` budget.
+- [`crates/baosk-store/README.md`](crates/baosk-store/README.md) — Dabao has no PDDB/SPI flash; covers 32-byte RRAM slots (`128..1536`, 44 KiB avoiding BIO `0..123`), `wasefire-store` vs. RRAM-native log, and encryption over `PartitionAccess::Open`.
+- [`crates/baosk-usb/README.md`](crates/baosk-usb/README.md) — `usb-bao1x` FIDO HID vs. HAL/baremetal layers, PID binding, and testing `u2f_wait_incoming_timeout`.
+- [`crates/baosk-crypto/README.md`](crates/baosk-crypto/README.md) — `djmdjm/OpenSK@es384` (P-384), bypassing `getrandom 0.2` vs. `rand_core 0.10` via direct `_TRNG manager_` IPC, HW AES offload, and ML-DSA (`draft-vitap-ml-dsa-webauthn`) sizing.
+- [`crates/baosk-presence/README.md`](crates/baosk-presence/README.md) — Isolating physical button/BIO captouch & WS2812 wink LED in `baosk-presence-svc`.
+- [`crates/baosk-env/README.md`](crates/baosk-env/README.md) — Mapping every `opensk::env::Env` trait to Xous service clients, `sk-cbor` vs. `cbor4ii`, and OpenSK's synchronous UP thread model.
+
+## Quick Start
+
+### 1. Run Host Library Tests (No Xous Toolchain Needed)
+
+```bash
+cargo test --workspace
+```
+
+### 2. Build & Package All Three Xous Services (`apps.uf2`)
+
+`xous-app-uf2` supports multiple `--elf` flags, bundling all three isolated Xous services into a single detached `apps.uf2`. See [`docs/BUILD_AND_FLASH.md`](docs/BUILD_AND_FLASH.md) for the complete toolchain, flashing, udev, and verification guide:
+
+```bash
+# One-time setup (services/rust-toolchain.toml pins 1.100.1)
+rustup toolchain install 1.100.1
+rustup target add --toolchain 1.100.1 riscv32imac-unknown-none-elf
+cargo +1.100.1 install xous-tools
+
+# Build all 3 Xous service ELFs — full OpenSK CTAP2.1 + ES256 + ES384
+# (drop `--no-default-features` and add `baosk-ctap-svc/ctap-bringup` for M1 INIT/PING bring-up)
+cargo +1.100.1 build \
+  --manifest-path services/Cargo.toml \
+  --release \
+  --target riscv32imac-unknown-xous-elf \
+  --no-default-features \
+  --features baosk-ctap-svc/bao1x,baosk-ctap-svc/board-dabao,baosk-store-svc/board-dabao,baosk-presence-svc/board-dabao
+
+# Bundle all 3 ELFs into apps.uf2
+xous-app-uf2 \
+  --elf services/target/riscv32imac-unknown-xous-elf/release/baosk-store-svc \
+  --elf services/target/riscv32imac-unknown-xous-elf/release/baosk-presence-svc \
+  --elf services/target/riscv32imac-unknown-xous-elf/release/baosk-ctap-svc
+```
+
+> **ABI Matching:** The `loader.uf2` and `xous.uf2` on your Dabao must match the `xous-core` revision pinned in [`services/Cargo.toml`](services/Cargo.toml) (`ce9a96e16`). Flashing developer firmware erases factory-provisioned secrets.
+
+## Development Roadmap (Tracked in Beads: `baosk`)
+
+Run `bd list` or `bd ready` to inspect the active epics and tasks:
+1. **M1 (`baosk-ugy`) — Toolchain, Multi-Service Packaging & USB CTAPHID Bring-up**
+2. **M2 (`baosk-dtd`) — OpenSK `es384` Cross-Compilation & In-Memory `BaoskEnv`**
+3. **M3 (`baosk-llj`) — `baosk-store-svc` RRAM Persistent KV Store & At-Rest Encryption**
+4. **M4 (`baosk-xqj`) — Hardware TRNG, `baosk-presence-svc` (Button/BIO + Wink) & Reset Reason**
+5. **M5 (`baosk-uyc`) — Hardening, HW Crypto Offload, Optional `baosk-crypto-svc` & ML-DSA**
