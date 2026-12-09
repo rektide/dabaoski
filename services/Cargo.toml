@@ -3,6 +3,7 @@ resolver = "2"
 members = [
     "baosk-xous-trng",
     "baosk-xous-keystore",
+    "baosk-xous-sha2",
     "baosk-store-svc",
     "baosk-presence-svc",
     "baosk-crypto-svc",
