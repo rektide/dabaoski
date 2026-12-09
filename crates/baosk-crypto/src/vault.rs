@@ -18,6 +18,8 @@
 //! `sign_ecdsa256` or an ES256 handle to `ecdh_agree`) fails Poly1305 tag
 //! verification immediately because `alg_tag` is authenticated in the AAD.
 
+#[cfg(feature = "ml-dsa")]
+use alloc::boxed::Box;
 use alloc::vec::Vec;
 use core::fmt;
 use core::marker::PhantomData;
@@ -40,6 +42,13 @@ use crate::api::{
 };
 #[cfg(feature = "es384")]
 use crate::api::{GeneratedKey384, P384_FIELD_LEN, WRAPPED_ES384_HANDLE_LEN};
+#[cfg(feature = "ml-dsa")]
+use crate::api::{
+    GeneratedMlDsa44, GeneratedMlDsa65, MlDsaKeyGenWire, MlDsaSignWire, WRAPPED_ML_DSA44_HANDLE_LEN,
+    WRAPPED_ML_DSA65_HANDLE_LEN,
+};
+#[cfg(feature = "ml-dsa")]
+use crate::pqc::{ML_DSA_44, ML_DSA_65, ML_DSA_SEED_LEN};
 
 /// Wrapping key length in bytes (256 bits).
 pub const VAULT_KEY_LEN: usize = 32;
@@ -59,6 +68,10 @@ enum KeyAlgTag {
     #[cfg(feature = "es384")]
     EcdsaP384 = 2,
     EcdhP256 = 3,
+    #[cfg(feature = "ml-dsa")]
+    MlDsa44 = 4,
+    #[cfg(feature = "ml-dsa")]
+    MlDsa65 = 5,
 }
 
 fn build_handle_aad(tag: KeyAlgTag) -> [u8; 20] {
@@ -466,6 +479,188 @@ impl<A: BlockCipher256, R: EntropySource, H: VaultHashers> CryptoVault<A, R, H> 
         Ok(out)
     }
 
+    /// Generate a FIPS 204 ML-DSA-44 keypair from a fresh 32-byte TRNG seed `xi`,
+    /// returning `(wrapped_seed_handle[60], encoded_public_key[1312])`.
+    ///
+    /// Only the 32-byte FIPS 204 seed is wrapped into the opaque handle (`12 B nonce +
+    /// 32 B seed + 16 B Poly1305 tag = 60 B`, bound to `KeyAlgTag::MlDsa44`); the expanded
+    /// signing key and seed are zeroized immediately on drop.
+    #[cfg(feature = "ml-dsa")]
+    pub fn generate_ml_dsa44(&mut self) -> Result<GeneratedMlDsa44, CryptoError> {
+        self.generate_ml_dsa_inner::<ml_dsa::MlDsa44, { ML_DSA_44.public_key_bytes }>(
+            KeyAlgTag::MlDsa44,
+        )
+    }
+
+    /// Unwrap an ML-DSA-44 seed handle and deterministically re-derive its 1,312-byte public key.
+    #[cfg(feature = "ml-dsa")]
+    pub fn ml_dsa44_public_key(
+        &self,
+        handle: &[u8; WRAPPED_ML_DSA44_HANDLE_LEN],
+    ) -> Result<Box<[u8; ML_DSA_44.public_key_bytes]>, CryptoError> {
+        self.ml_dsa_public_key_inner::<ml_dsa::MlDsa44, { ML_DSA_44.public_key_bytes }>(
+            KeyAlgTag::MlDsa44,
+            handle,
+        )
+    }
+
+    /// Unwrap an ML-DSA-44 seed handle and compute a FIPS 204 hedged (randomized) signature
+    /// (`2,420 B`) over `msg` with empty context string (`b""`).
+    #[cfg(feature = "ml-dsa")]
+    pub fn sign_ml_dsa44(
+        &mut self,
+        handle: &[u8; WRAPPED_ML_DSA44_HANDLE_LEN],
+        msg: &[u8],
+    ) -> Result<Box<[u8; ML_DSA_44.signature_bytes]>, CryptoError> {
+        self.sign_ml_dsa_hedged_inner::<ml_dsa::MlDsa44, { ML_DSA_44.signature_bytes }>(
+            KeyAlgTag::MlDsa44,
+            handle,
+            msg,
+        )
+    }
+
+    /// Unwrap an ML-DSA-44 seed handle and compute a FIPS 204 deterministic signature
+    /// (`2,420 B`) over `msg` with empty context string (`b""`).
+    #[cfg(feature = "ml-dsa")]
+    pub fn sign_ml_dsa44_deterministic(
+        &self,
+        handle: &[u8; WRAPPED_ML_DSA44_HANDLE_LEN],
+        msg: &[u8],
+    ) -> Result<Box<[u8; ML_DSA_44.signature_bytes]>, CryptoError> {
+        self.sign_ml_dsa_deterministic_inner::<ml_dsa::MlDsa44, { ML_DSA_44.signature_bytes }>(
+            KeyAlgTag::MlDsa44,
+            handle,
+            msg,
+        )
+    }
+
+    /// Generate a FIPS 204 ML-DSA-65 keypair from a fresh 32-byte TRNG seed `xi`,
+    /// returning `(wrapped_seed_handle[60], encoded_public_key[1952])`.
+    ///
+    /// Only the 32-byte FIPS 204 seed is wrapped into the opaque handle (`12 B nonce +
+    /// 32 B seed + 16 B Poly1305 tag = 60 B`, bound to `KeyAlgTag::MlDsa65`); the expanded
+    /// signing key and seed are zeroized immediately on drop.
+    #[cfg(feature = "ml-dsa")]
+    pub fn generate_ml_dsa65(&mut self) -> Result<GeneratedMlDsa65, CryptoError> {
+        self.generate_ml_dsa_inner::<ml_dsa::MlDsa65, { ML_DSA_65.public_key_bytes }>(
+            KeyAlgTag::MlDsa65,
+        )
+    }
+
+    /// Unwrap an ML-DSA-65 seed handle and deterministically re-derive its 1,952-byte public key.
+    #[cfg(feature = "ml-dsa")]
+    pub fn ml_dsa65_public_key(
+        &self,
+        handle: &[u8; WRAPPED_ML_DSA65_HANDLE_LEN],
+    ) -> Result<Box<[u8; ML_DSA_65.public_key_bytes]>, CryptoError> {
+        self.ml_dsa_public_key_inner::<ml_dsa::MlDsa65, { ML_DSA_65.public_key_bytes }>(
+            KeyAlgTag::MlDsa65,
+            handle,
+        )
+    }
+
+    /// Unwrap an ML-DSA-65 seed handle and compute a FIPS 204 hedged (randomized) signature
+    /// (`3,309 B`) over `msg` with empty context string (`b""`).
+    #[cfg(feature = "ml-dsa")]
+    pub fn sign_ml_dsa65(
+        &mut self,
+        handle: &[u8; WRAPPED_ML_DSA65_HANDLE_LEN],
+        msg: &[u8],
+    ) -> Result<Box<[u8; ML_DSA_65.signature_bytes]>, CryptoError> {
+        self.sign_ml_dsa_hedged_inner::<ml_dsa::MlDsa65, { ML_DSA_65.signature_bytes }>(
+            KeyAlgTag::MlDsa65,
+            handle,
+            msg,
+        )
+    }
+
+    /// Unwrap an ML-DSA-65 seed handle and compute a FIPS 204 deterministic signature
+    /// (`3,309 B`) over `msg` with empty context string (`b""`).
+    #[cfg(feature = "ml-dsa")]
+    pub fn sign_ml_dsa65_deterministic(
+        &self,
+        handle: &[u8; WRAPPED_ML_DSA65_HANDLE_LEN],
+        msg: &[u8],
+    ) -> Result<Box<[u8; ML_DSA_65.signature_bytes]>, CryptoError> {
+        self.sign_ml_dsa_deterministic_inner::<ml_dsa::MlDsa65, { ML_DSA_65.signature_bytes }>(
+            KeyAlgTag::MlDsa65,
+            handle,
+            msg,
+        )
+    }
+
+    #[cfg(feature = "ml-dsa")]
+    #[inline(never)]
+    fn generate_ml_dsa_inner<P: ml_dsa::MlDsaParams, const PK_LEN: usize>(
+        &mut self,
+        tag: KeyAlgTag,
+    ) -> Result<([u8; crate::pqc::WRAPPED_ML_DSA_HANDLE_LEN], Box<[u8; PK_LEN]>), CryptoError> {
+        let mut seed = Zeroizing::new([0u8; ML_DSA_SEED_LEN]);
+        self.rng.fill_random(&mut *seed);
+
+        let pk = ml_dsa_derive_public_key::<P, PK_LEN>(&seed)?;
+        let handle = self
+            .wrap_scalar::<ML_DSA_SEED_LEN, { crate::pqc::WRAPPED_ML_DSA_HANDLE_LEN }>(tag, &seed)?;
+        Ok((handle, pk))
+    }
+
+    #[cfg(feature = "ml-dsa")]
+    #[inline(never)]
+    fn ml_dsa_public_key_inner<P: ml_dsa::MlDsaParams, const PK_LEN: usize>(
+        &self,
+        tag: KeyAlgTag,
+        handle: &[u8; crate::pqc::WRAPPED_ML_DSA_HANDLE_LEN],
+    ) -> Result<Box<[u8; PK_LEN]>, CryptoError> {
+        let seed = self
+            .unwrap_scalar::<ML_DSA_SEED_LEN, { crate::pqc::WRAPPED_ML_DSA_HANDLE_LEN }>(
+                tag, handle,
+            )?;
+        ml_dsa_derive_public_key::<P, PK_LEN>(&seed)
+    }
+
+    #[cfg(feature = "ml-dsa")]
+    #[inline(never)]
+    fn sign_ml_dsa_hedged_inner<P: ml_dsa::MlDsaParams, const SIG_LEN: usize>(
+        &mut self,
+        tag: KeyAlgTag,
+        handle: &[u8; crate::pqc::WRAPPED_ML_DSA_HANDLE_LEN],
+        msg: &[u8],
+    ) -> Result<Box<[u8; SIG_LEN]>, CryptoError> {
+        if msg.len() > MAX_SIGN_MSG_LEN {
+            return Err(CryptoError::InvalidArgument);
+        }
+        let seed = self
+            .unwrap_scalar::<ML_DSA_SEED_LEN, { crate::pqc::WRAPPED_ML_DSA_HANDLE_LEN }>(
+                tag, handle,
+            )?;
+        // Keep `from_seed` (~60–86 KiB RV32IMAC stack frame) and `sign_randomized` in
+        // separate non-inlined sibling frames so their peak stack footprints never overlap.
+        let sk = ml_dsa_expand_seed::<P>(&seed);
+        drop(seed);
+        let mut rng = VaultRngAdapter(&mut self.rng);
+        ml_dsa_sign_expanded_randomized::<P, _, SIG_LEN>(&sk, msg, &mut rng)
+    }
+
+    #[cfg(feature = "ml-dsa")]
+    #[inline(never)]
+    fn sign_ml_dsa_deterministic_inner<P: ml_dsa::MlDsaParams, const SIG_LEN: usize>(
+        &self,
+        tag: KeyAlgTag,
+        handle: &[u8; crate::pqc::WRAPPED_ML_DSA_HANDLE_LEN],
+        msg: &[u8],
+    ) -> Result<Box<[u8; SIG_LEN]>, CryptoError> {
+        if msg.len() > MAX_SIGN_MSG_LEN {
+            return Err(CryptoError::InvalidArgument);
+        }
+        let seed = self
+            .unwrap_scalar::<ML_DSA_SEED_LEN, { crate::pqc::WRAPPED_ML_DSA_HANDLE_LEN }>(
+                tag, handle,
+            )?;
+        let sk = ml_dsa_expand_seed::<P>(&seed);
+        drop(seed);
+        ml_dsa_sign_expanded_deterministic::<P, SIG_LEN>(&sk, msg)
+    }
+
     /// Encrypt `data` in place using AES-256-CBC via the configured [`BlockCipher256`].
     pub fn aes256_cbc_encrypt(
         &self,
@@ -758,6 +953,104 @@ impl<A: BlockCipher256, R: EntropySource, H: VaultHashers> CryptoVault<A, R, H> 
                     }
                 }
             },
+            #[cfg(feature = "ml-dsa")]
+            CryptoOpcode::GenerateMlDsa44 => match self.generate_ml_dsa44() {
+                Ok((handle, pk)) => {
+                    let _ = MlDsaKeyGenWire::encode_reply(CryptoStatus::Ok, &handle, &*pk, page);
+                }
+                Err(err) => {
+                    let _ = MlDsaKeyGenWire::encode_reply(
+                        CryptoStatus::from(err),
+                        &[0u8; WRAPPED_ML_DSA44_HANDLE_LEN],
+                        &[],
+                        page,
+                    );
+                }
+            },
+            #[cfg(feature = "ml-dsa")]
+            CryptoOpcode::MlDsa44PublicKey => {
+                let result = MlDsaKeyGenWire::decode_public_key_request(page)
+                    .and_then(|handle| self.ml_dsa44_public_key(&handle).map(|pk| (handle, pk)));
+                match result {
+                    Ok((handle, pk)) => {
+                        let _ =
+                            MlDsaKeyGenWire::encode_reply(CryptoStatus::Ok, &handle, &*pk, page);
+                    }
+                    Err(err) => {
+                        let _ = MlDsaKeyGenWire::encode_reply(
+                            CryptoStatus::from(err),
+                            &[0u8; WRAPPED_ML_DSA44_HANDLE_LEN],
+                            &[],
+                            page,
+                        );
+                    }
+                }
+            }
+            #[cfg(feature = "ml-dsa")]
+            CryptoOpcode::SignMlDsa44 => {
+                let result = MlDsaSignWire::decode_request(page).and_then(|(handle, msg)| {
+                    // Copy message out so `self.sign_ml_dsa44` can borrow `&mut self` without
+                    // aliasing the shared IPC page slice.
+                    let msg_copy = msg.to_vec();
+                    self.sign_ml_dsa44(&handle, &msg_copy)
+                });
+                match result {
+                    Ok(sig) => {
+                        let _ = MlDsaSignWire::encode_reply(CryptoStatus::Ok, &*sig, page);
+                    }
+                    Err(err) => {
+                        let _ = MlDsaSignWire::encode_reply(CryptoStatus::from(err), &[], page);
+                    }
+                }
+            }
+            #[cfg(feature = "ml-dsa")]
+            CryptoOpcode::GenerateMlDsa65 => match self.generate_ml_dsa65() {
+                Ok((handle, pk)) => {
+                    let _ = MlDsaKeyGenWire::encode_reply(CryptoStatus::Ok, &handle, &*pk, page);
+                }
+                Err(err) => {
+                    let _ = MlDsaKeyGenWire::encode_reply(
+                        CryptoStatus::from(err),
+                        &[0u8; WRAPPED_ML_DSA65_HANDLE_LEN],
+                        &[],
+                        page,
+                    );
+                }
+            },
+            #[cfg(feature = "ml-dsa")]
+            CryptoOpcode::MlDsa65PublicKey => {
+                let result = MlDsaKeyGenWire::decode_public_key_request(page)
+                    .and_then(|handle| self.ml_dsa65_public_key(&handle).map(|pk| (handle, pk)));
+                match result {
+                    Ok((handle, pk)) => {
+                        let _ =
+                            MlDsaKeyGenWire::encode_reply(CryptoStatus::Ok, &handle, &*pk, page);
+                    }
+                    Err(err) => {
+                        let _ = MlDsaKeyGenWire::encode_reply(
+                            CryptoStatus::from(err),
+                            &[0u8; WRAPPED_ML_DSA65_HANDLE_LEN],
+                            &[],
+                            page,
+                        );
+                    }
+                }
+            }
+            #[cfg(feature = "ml-dsa")]
+            CryptoOpcode::SignMlDsa65 => {
+                let result = MlDsaSignWire::decode_request(page).and_then(|(handle, msg)| {
+                    let msg_copy = msg.to_vec();
+                    self.sign_ml_dsa65(&handle, &msg_copy)
+                });
+                match result {
+                    Ok(sig) => {
+                        let _ = MlDsaSignWire::encode_reply(CryptoStatus::Ok, &*sig, page);
+                    }
+                    Err(err) => {
+                        let _ = MlDsaSignWire::encode_reply(CryptoStatus::from(err), &[], page);
+                    }
+                }
+            }
         }
     }
 }
@@ -785,6 +1078,64 @@ fn p384_point_coords(
     x.copy_from_slice(x_bytes.as_slice());
     y.copy_from_slice(y_bytes.as_slice());
     Ok((x, y))
+}
+
+#[cfg(feature = "ml-dsa")]
+#[inline(never)]
+fn ml_dsa_expand_seed<P: ml_dsa::MlDsaParams>(seed: &[u8; ML_DSA_SEED_LEN]) -> ml_dsa::SigningKey<P> {
+    ml_dsa::SigningKey::<P>::from_seed(seed.into())
+}
+
+#[cfg(feature = "ml-dsa")]
+#[inline(never)]
+fn ml_dsa_derive_public_key<P: ml_dsa::MlDsaParams, const PK_LEN: usize>(
+    seed: &[u8; ML_DSA_SEED_LEN],
+) -> Result<Box<[u8; PK_LEN]>, CryptoError> {
+    let sk = ml_dsa_expand_seed::<P>(seed);
+    let vk_ref: &ml_dsa::VerifyingKey<P> = sk.as_ref();
+    let pk_enc = vk_ref.encode();
+    box_array_from_slice::<PK_LEN>(pk_enc.as_slice())
+}
+
+#[cfg(feature = "ml-dsa")]
+#[inline(never)]
+fn ml_dsa_sign_expanded_randomized<P: ml_dsa::MlDsaParams, R: TryCryptoRng, const SIG_LEN: usize>(
+    sk: &ml_dsa::SigningKey<P>,
+    msg: &[u8],
+    rng: &mut R,
+) -> Result<Box<[u8; SIG_LEN]>, CryptoError> {
+    let sig = sk
+        .expanded_key()
+        .sign_randomized(msg, &[], rng)
+        .map_err(|_| CryptoError::CryptoError)?;
+    let sig_enc = sig.encode();
+    box_array_from_slice::<SIG_LEN>(sig_enc.as_slice())
+}
+
+#[cfg(feature = "ml-dsa")]
+#[inline(never)]
+fn ml_dsa_sign_expanded_deterministic<P: ml_dsa::MlDsaParams, const SIG_LEN: usize>(
+    sk: &ml_dsa::SigningKey<P>,
+    msg: &[u8],
+) -> Result<Box<[u8; SIG_LEN]>, CryptoError> {
+    let sig = sk
+        .expanded_key()
+        .sign_deterministic(msg, &[])
+        .map_err(|_| CryptoError::CryptoError)?;
+    let sig_enc = sig.encode();
+    box_array_from_slice::<SIG_LEN>(sig_enc.as_slice())
+}
+
+#[cfg(feature = "ml-dsa")]
+fn box_array_from_slice<const N: usize>(slice: &[u8]) -> Result<Box<[u8; N]>, CryptoError> {
+    if slice.len() != N {
+        return Err(CryptoError::CryptoError);
+    }
+    let mut vec = Vec::with_capacity(N);
+    vec.extend_from_slice(slice);
+    vec.into_boxed_slice()
+        .try_into()
+        .map_err(|_| CryptoError::CryptoError)
 }
 
 #[cfg(all(test, feature = "soft-aes", feature = "soft-sha2"))]
@@ -1175,5 +1526,178 @@ mod tests {
                 ]
             );
         }
+    }
+
+    #[cfg(feature = "ml-dsa")]
+    #[test]
+    fn ml_dsa44_and_ml_dsa65_seed_handles_roundtrip_and_aad_isolation() {
+        use crate::pqc::{verify_ml_dsa44, verify_ml_dsa65};
+
+        let mut vault = make_vault(0x4D, 0x2040_0044);
+        let other_vault = make_vault(0x9E, 0x2040_0099);
+
+        // --- ML-DSA-44 ---
+        let (h44, pk44) = vault.generate_ml_dsa44().unwrap();
+        assert_eq!(h44.len(), 60);
+        assert_eq!(pk44.len(), ML_DSA_44.public_key_bytes);
+
+        // Deterministic public-key re-derivation from 60 B seed handle matches verbatim.
+        let pk44_rederived = vault.ml_dsa44_public_key(&h44).unwrap();
+        assert_eq!(pk44_rederived, pk44);
+
+        let msg = b"ctap2-ml-dsa-webauthn-authenticator-data||client-data-hash";
+        let sig44_hedged = vault.sign_ml_dsa44(&h44, msg).unwrap();
+        assert_eq!(sig44_hedged.len(), ML_DSA_44.signature_bytes);
+        assert!(verify_ml_dsa44(&pk44, msg, &sig44_hedged));
+        assert!(!verify_ml_dsa44(&pk44, b"tampered-message", &sig44_hedged));
+
+        // Deterministic signing produces reproducible valid FIPS 204 signatures.
+        let sig44_det_a = vault.sign_ml_dsa44_deterministic(&h44, msg).unwrap();
+        let sig44_det_b = vault.sign_ml_dsa44_deterministic(&h44, msg).unwrap();
+        assert_eq!(sig44_det_a, sig44_det_b);
+        assert!(verify_ml_dsa44(&pk44, msg, &sig44_det_a));
+
+        // Flipping a bit in the signature must fail verification.
+        let mut bad_sig44 = sig44_hedged.clone();
+        bad_sig44[0] ^= 0x01;
+        assert!(!verify_ml_dsa44(&pk44, msg, &bad_sig44));
+
+        // --- ML-DSA-65 ---
+        let (h65, pk65) = vault.generate_ml_dsa65().unwrap();
+        assert_eq!(h65.len(), 60);
+        assert_eq!(pk65.len(), ML_DSA_65.public_key_bytes);
+
+        let pk65_rederived = vault.ml_dsa65_public_key(&h65).unwrap();
+        assert_eq!(pk65_rederived, pk65);
+
+        let sig65_hedged = vault.sign_ml_dsa65(&h65, msg).unwrap();
+        assert_eq!(sig65_hedged.len(), ML_DSA_65.signature_bytes);
+        assert!(verify_ml_dsa65(&pk65, msg, &sig65_hedged));
+        assert!(!verify_ml_dsa65(&pk65, b"tampered-message", &sig65_hedged));
+
+        let sig65_det = vault.sign_ml_dsa65_deterministic(&h65, msg).unwrap();
+        assert!(verify_ml_dsa65(&pk65, msg, &sig65_det));
+
+        let mut bad_sig65 = sig65_hedged.clone();
+        bad_sig65[sig65_hedged.len() - 1] ^= 0x80;
+        assert!(!verify_ml_dsa65(&pk65, msg, &bad_sig65));
+
+        // --- AEAD tamper & cross-algorithm domain isolation ---
+        // 1. Swapping ML-DSA-44 <-> ML-DSA-65 fails Poly1305 AAD check.
+        assert_eq!(
+            vault.ml_dsa65_public_key(&h44),
+            Err(CryptoError::AuthFailed)
+        );
+        assert_eq!(
+            vault.sign_ml_dsa65(&h44, msg),
+            Err(CryptoError::AuthFailed)
+        );
+        assert_eq!(
+            vault.ml_dsa44_public_key(&h65),
+            Err(CryptoError::AuthFailed)
+        );
+        assert_eq!(
+            vault.sign_ml_dsa44(&h65, msg),
+            Err(CryptoError::AuthFailed)
+        );
+
+        // 2. Swapping a 60 B ES256 handle into ML-DSA (and vice versa) fails AAD check.
+        let (h_es256, _, _) = vault.generate_ecdsa256().unwrap();
+        assert_eq!(
+            vault.ml_dsa44_public_key(&h_es256),
+            Err(CryptoError::AuthFailed)
+        );
+        assert_eq!(
+            vault.ml_dsa65_public_key(&h_es256),
+            Err(CryptoError::AuthFailed)
+        );
+        assert_eq!(
+            vault.ecdsa256_public_key(&h44),
+            Err(CryptoError::AuthFailed)
+        );
+        assert_eq!(
+            vault.ecdsa256_public_key(&h65),
+            Err(CryptoError::AuthFailed)
+        );
+
+        // 3. Bit-flipped handle fails AEAD tag check.
+        let mut tampered_h44 = h44;
+        tampered_h44[15] ^= 0x04;
+        assert_eq!(
+            vault.ml_dsa44_public_key(&tampered_h44),
+            Err(CryptoError::AuthFailed)
+        );
+        assert_eq!(
+            vault.sign_ml_dsa44(&tampered_h44, msg),
+            Err(CryptoError::AuthFailed)
+        );
+
+        // 4. Different chip wrapping key fails AEAD tag check.
+        assert_eq!(
+            other_vault.ml_dsa44_public_key(&h44),
+            Err(CryptoError::AuthFailed)
+        );
+        assert_eq!(
+            other_vault.ml_dsa65_public_key(&h65),
+            Err(CryptoError::AuthFailed)
+        );
+    }
+
+    #[cfg(feature = "ml-dsa")]
+    #[test]
+    fn ml_dsa_single_page_wire_dispatch_e2e() {
+        use crate::pqc::{verify_ml_dsa44, verify_ml_dsa65};
+
+        let mut vault = make_vault(0x61, 0x2040_BEEF);
+        let mut page = [0u8; 4096];
+        let msg = b"xous-single-page-ipc-ml-dsa-roundtrip";
+
+        // ML-DSA-44 keygen -> public-key lookup -> sign over 1x 4 KiB page
+        MlDsaKeyGenWire::encode_generate_request(&mut page).unwrap();
+        vault.dispatch_wire(CryptoOpcode::GenerateMlDsa44, &mut page);
+        let (h44, pk44_slice) =
+            MlDsaKeyGenWire::decode_reply(&page, ML_DSA_44.public_key_bytes).unwrap();
+        let pk44: [u8; ML_DSA_44.public_key_bytes] = pk44_slice.try_into().unwrap();
+
+        MlDsaKeyGenWire::encode_public_key_request(&h44, &mut page).unwrap();
+        vault.dispatch_wire(CryptoOpcode::MlDsa44PublicKey, &mut page);
+        let (h44_reply, pk44_lookup) =
+            MlDsaKeyGenWire::decode_reply(&page, ML_DSA_44.public_key_bytes).unwrap();
+        assert_eq!(h44_reply, h44);
+        assert_eq!(pk44_lookup, &pk44);
+
+        MlDsaSignWire::encode_request(&h44, msg, &mut page).unwrap();
+        vault.dispatch_wire(CryptoOpcode::SignMlDsa44, &mut page);
+        let sig44_slice = MlDsaSignWire::decode_reply(&page, ML_DSA_44.signature_bytes).unwrap();
+        let sig44: [u8; ML_DSA_44.signature_bytes] = sig44_slice.try_into().unwrap();
+        assert!(verify_ml_dsa44(&pk44, msg, &sig44));
+
+        // ML-DSA-65 keygen -> public-key lookup -> sign over 1x 4 KiB page
+        MlDsaKeyGenWire::encode_generate_request(&mut page).unwrap();
+        vault.dispatch_wire(CryptoOpcode::GenerateMlDsa65, &mut page);
+        let (h65, pk65_slice) =
+            MlDsaKeyGenWire::decode_reply(&page, ML_DSA_65.public_key_bytes).unwrap();
+        let pk65: [u8; ML_DSA_65.public_key_bytes] = pk65_slice.try_into().unwrap();
+
+        MlDsaKeyGenWire::encode_public_key_request(&h65, &mut page).unwrap();
+        vault.dispatch_wire(CryptoOpcode::MlDsa65PublicKey, &mut page);
+        let (h65_reply, pk65_lookup) =
+            MlDsaKeyGenWire::decode_reply(&page, ML_DSA_65.public_key_bytes).unwrap();
+        assert_eq!(h65_reply, h65);
+        assert_eq!(pk65_lookup, &pk65);
+
+        MlDsaSignWire::encode_request(&h65, msg, &mut page).unwrap();
+        vault.dispatch_wire(CryptoOpcode::SignMlDsa65, &mut page);
+        let sig65_slice = MlDsaSignWire::decode_reply(&page, ML_DSA_65.signature_bytes).unwrap();
+        let sig65: [u8; ML_DSA_65.signature_bytes] = sig65_slice.try_into().unwrap();
+        assert!(verify_ml_dsa65(&pk65, msg, &sig65));
+
+        // Cross-algorithm opcode rejection over wire IPC
+        MlDsaSignWire::encode_request(&h44, msg, &mut page).unwrap();
+        vault.dispatch_wire(CryptoOpcode::SignMlDsa65, &mut page);
+        assert_eq!(
+            MlDsaSignWire::decode_reply(&page, ML_DSA_65.signature_bytes),
+            Err(CryptoError::AuthFailed)
+        );
     }
 }

@@ -162,6 +162,8 @@ fn main() {
         log::info!(
             "baosk-crypto-svc: derived chip-bound key-vault wrapping key (domain={CRYPTO_KEYSTORE_DOMAIN})"
         );
+        #[cfg(feature = "ml-dsa")]
+        log::info!("baosk-crypto-svc: opt-in FIPS 204 ML-DSA-44/65 seed-handle vault enabled");
 
         let rng = checked_dabao_trng(&xns);
         let vault = CryptoVault::<ZknAes256Block, _, ActiveVaultHashers>::new(&wrapping_key, rng);

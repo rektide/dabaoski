@@ -40,6 +40,14 @@ pub const WRAPPED_ES384_HANDLE_LEN: usize = P384_FIELD_LEN + WRAPPED_HANDLE_OVER
 /// Opaque wrapped handle length for an ephemeral P-256 ECDH key (`12 + 32 + 16 = 60 B`).
 pub const WRAPPED_ECDH_HANDLE_LEN: usize = P256_FIELD_LEN + WRAPPED_HANDLE_OVERHEAD;
 
+/// Opaque wrapped seed-only handle length for ML-DSA-44 (`12 + 32 + 16 = 60 B`).
+#[cfg(feature = "ml-dsa")]
+pub const WRAPPED_ML_DSA44_HANDLE_LEN: usize = crate::pqc::WRAPPED_ML_DSA_HANDLE_LEN;
+
+/// Opaque wrapped seed-only handle length for ML-DSA-65 (`12 + 32 + 16 = 60 B`).
+#[cfg(feature = "ml-dsa")]
+pub const WRAPPED_ML_DSA65_HANDLE_LEN: usize = crate::pqc::WRAPPED_ML_DSA_HANDLE_LEN;
+
 /// Maximum ASN.1 DER ECDSA signature length (P-256 <= 72 B, P-384 <= 104 B).
 pub const MAX_DER_SIG_LEN: usize = 112;
 
@@ -72,6 +80,20 @@ pub type GeneratedKey384 = (
     [u8; P384_FIELD_LEN],
 );
 
+/// Generated ML-DSA-44 keypair: `(wrapped_seed_handle[60], encoded_public_key[1312])`.
+#[cfg(feature = "ml-dsa")]
+pub type GeneratedMlDsa44 = (
+    [u8; WRAPPED_ML_DSA44_HANDLE_LEN],
+    alloc::boxed::Box<[u8; crate::pqc::ML_DSA_44.public_key_bytes]>,
+);
+
+/// Generated ML-DSA-65 keypair: `(wrapped_seed_handle[60], encoded_public_key[1952])`.
+#[cfg(feature = "ml-dsa")]
+pub type GeneratedMlDsa65 = (
+    [u8; WRAPPED_ML_DSA65_HANDLE_LEN],
+    alloc::boxed::Box<[u8; crate::pqc::ML_DSA_65.public_key_bytes]>,
+);
+
 /// Xous IPC opcodes handled by `baosk-crypto-svc`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[repr(usize)]
@@ -98,6 +120,24 @@ pub enum CryptoOpcode {
     Aes256CbcDecrypt = 9,
     /// Fill caller buffer with health-checked hardware TRNG bytes.
     GetRandom = 10,
+    /// Generate a FIPS 204 ML-DSA-44 keypair -> `(wrapped_seed_handle[60], pk[1312])`.
+    #[cfg(feature = "ml-dsa")]
+    GenerateMlDsa44 = 11,
+    /// Unwrap ML-DSA-44 seed handle and sign message -> signature (`2,420 B`).
+    #[cfg(feature = "ml-dsa")]
+    SignMlDsa44 = 12,
+    /// Unwrap ML-DSA-44 seed handle and deterministically derive public key (`1,312 B`).
+    #[cfg(feature = "ml-dsa")]
+    MlDsa44PublicKey = 13,
+    /// Generate a FIPS 204 ML-DSA-65 keypair -> `(wrapped_seed_handle[60], pk[1952])`.
+    #[cfg(feature = "ml-dsa")]
+    GenerateMlDsa65 = 14,
+    /// Unwrap ML-DSA-65 seed handle and sign message -> signature (`3,309 B`).
+    #[cfg(feature = "ml-dsa")]
+    SignMlDsa65 = 15,
+    /// Unwrap ML-DSA-65 seed handle and deterministically derive public key (`1,952 B`).
+    #[cfg(feature = "ml-dsa")]
+    MlDsa65PublicKey = 16,
 }
 
 impl TryFrom<usize> for CryptoOpcode {
@@ -116,6 +156,18 @@ impl TryFrom<usize> for CryptoOpcode {
             8 => Ok(Self::Aes256CbcEncrypt),
             9 => Ok(Self::Aes256CbcDecrypt),
             10 => Ok(Self::GetRandom),
+            #[cfg(feature = "ml-dsa")]
+            11 => Ok(Self::GenerateMlDsa44),
+            #[cfg(feature = "ml-dsa")]
+            12 => Ok(Self::SignMlDsa44),
+            #[cfg(feature = "ml-dsa")]
+            13 => Ok(Self::MlDsa44PublicKey),
+            #[cfg(feature = "ml-dsa")]
+            14 => Ok(Self::GenerateMlDsa65),
+            #[cfg(feature = "ml-dsa")]
+            15 => Ok(Self::SignMlDsa65),
+            #[cfg(feature = "ml-dsa")]
+            16 => Ok(Self::MlDsa65PublicKey),
             other => Err(other),
         }
     }
@@ -670,17 +722,215 @@ impl GetRandomWire {
     }
 }
 
+/// Zero-copy single-page wire codec for ML-DSA-44 and ML-DSA-65 key generation and
+/// public-key derivation (`GenerateMlDsa44`, `MlDsa44PublicKey`, `GenerateMlDsa65`,
+/// `MlDsa65PublicKey`).
+///
+/// Layout (`2,016` bytes total — fits comfortably in one 4 KiB Xous IPC page):
+/// - `[0]`: `status: u8`
+/// - `[1]`: reserved (`0`)
+/// - `[2..4]`: `pk_len: u16` (LE: `1312` for ML-DSA-44, `1952` for ML-DSA-65)
+/// - `[4..64]`: `handle: [u8; 60]` (wrapped 32-byte FIPS 204 seed)
+/// - `[64..2016]`: `pk` bytes (`0..pk_len` valid)
+#[cfg(feature = "ml-dsa")]
+pub struct MlDsaKeyGenWire;
+
+#[cfg(feature = "ml-dsa")]
+impl MlDsaKeyGenWire {
+    /// Offset of the encoded public key payload (`4 + 60 = 64`).
+    pub const PK_OFFSET: usize = 4 + crate::pqc::WRAPPED_ML_DSA_HANDLE_LEN;
+
+    /// Maximum public key payload length supported on a single page (`1,952 B`, ML-DSA-65).
+    pub const MAX_PK_LEN: usize = crate::pqc::ML_DSA_65.public_key_bytes;
+
+    /// Total wire length in bytes (`64 + 1952 = 2016 <= 4096`).
+    pub const WIRE_LEN: usize = Self::PK_OFFSET + Self::MAX_PK_LEN;
+
+    /// Encode a key-generation request (all zeros).
+    pub fn encode_generate_request(buf: &mut [u8]) -> Result<(), CryptoError> {
+        if buf.len() < Self::WIRE_LEN {
+            return Err(CryptoError::InvalidArgument);
+        }
+        buf[..Self::WIRE_LEN].fill(0);
+        Ok(())
+    }
+
+    /// Encode a public-key derivation request carrying a 60-byte wrapped seed handle.
+    pub fn encode_public_key_request(
+        handle: &[u8; crate::pqc::WRAPPED_ML_DSA_HANDLE_LEN],
+        buf: &mut [u8],
+    ) -> Result<(), CryptoError> {
+        if buf.len() < Self::WIRE_LEN {
+            return Err(CryptoError::InvalidArgument);
+        }
+        buf[0] = CryptoStatus::Ok as u8;
+        buf[1] = 0;
+        buf[2..4].fill(0);
+        buf[4..Self::PK_OFFSET].copy_from_slice(handle);
+        buf[Self::PK_OFFSET..Self::WIRE_LEN].fill(0);
+        Ok(())
+    }
+
+    /// Extract the 60-byte wrapped seed handle from a public-key derivation request.
+    pub fn decode_public_key_request(
+        buf: &[u8],
+    ) -> Result<[u8; crate::pqc::WRAPPED_ML_DSA_HANDLE_LEN], CryptoError> {
+        if buf.len() < Self::WIRE_LEN {
+            return Err(CryptoError::InvalidArgument);
+        }
+        let mut handle = [0u8; crate::pqc::WRAPPED_ML_DSA_HANDLE_LEN];
+        handle.copy_from_slice(&buf[4..Self::PK_OFFSET]);
+        Ok(handle)
+    }
+
+    /// Encode a keygen or public-key reply directly into `buf`.
+    pub fn encode_reply(
+        status: CryptoStatus,
+        handle: &[u8; crate::pqc::WRAPPED_ML_DSA_HANDLE_LEN],
+        pk: &[u8],
+        buf: &mut [u8],
+    ) -> Result<(), CryptoError> {
+        if buf.len() < Self::WIRE_LEN || pk.len() > Self::MAX_PK_LEN {
+            return Err(CryptoError::InvalidArgument);
+        }
+        buf[0] = status as u8;
+        buf[1] = 0;
+        buf[2..4].copy_from_slice(&(pk.len() as u16).to_le_bytes());
+        buf[4..Self::PK_OFFSET].copy_from_slice(handle);
+        buf[Self::PK_OFFSET..Self::PK_OFFSET + pk.len()].copy_from_slice(pk);
+        buf[Self::PK_OFFSET + pk.len()..Self::WIRE_LEN].fill(0);
+        Ok(())
+    }
+
+    /// Decode `(handle, pk_slice)` from a keygen or public-key reply, validating `expected_pk_len`.
+    pub fn decode_reply(
+        buf: &[u8],
+        expected_pk_len: usize,
+    ) -> Result<([u8; crate::pqc::WRAPPED_ML_DSA_HANDLE_LEN], &[u8]), CryptoError> {
+        if buf.len() < Self::WIRE_LEN || expected_pk_len > Self::MAX_PK_LEN {
+            return Err(CryptoError::InvalidArgument);
+        }
+        let status = CryptoStatus::try_from(buf[0]).map_err(|_| CryptoError::IoError)?;
+        status.into_result()?;
+        let pk_len = usize::from(u16::from_le_bytes([buf[2], buf[3]]));
+        if pk_len != expected_pk_len {
+            return Err(CryptoError::CryptoError);
+        }
+        let mut handle = [0u8; crate::pqc::WRAPPED_ML_DSA_HANDLE_LEN];
+        handle.copy_from_slice(&buf[4..Self::PK_OFFSET]);
+        Ok((handle, &buf[Self::PK_OFFSET..Self::PK_OFFSET + pk_len]))
+    }
+}
+
+/// Zero-copy single-page wire codec for [`CryptoOpcode::SignMlDsa44`] and
+/// [`CryptoOpcode::SignMlDsa65`].
+///
+/// Layout (`3,373` bytes total — fits in ONE 4 KiB Xous IPC page with 723 B spare;
+/// ML-DSA-87 at `4,627 B` would require 2 pages or chunked transfer):
+/// - `[0]`: `status: u8`
+/// - `[1]`: `handle_len: u8` (`60`)
+/// - `[2..4]`: `data_len: u16` (LE: request = `msg.len() <= 2048`; reply = `2420` or `3309`)
+/// - `[4..64]`: `handle: [u8; 60]` (zeroed on reply)
+/// - `[64..3373]`: `data` bytes (request = message; reply = encoded ML-DSA signature)
+#[cfg(feature = "ml-dsa")]
+pub struct MlDsaSignWire;
+
+#[cfg(feature = "ml-dsa")]
+impl MlDsaSignWire {
+    /// Fixed header + wrapped seed handle slot length (`4 + 60 = 64`).
+    pub const DATA_OFFSET: usize = 4 + crate::pqc::WRAPPED_ML_DSA_HANDLE_LEN;
+
+    /// Maximum single-page signature payload (`3,309 B`, ML-DSA-65).
+    pub const MAX_SIG_LEN: usize = crate::pqc::ML_DSA_65.signature_bytes;
+
+    /// Total wire length in bytes (`64 + 3309 = 3373 <= 4096`).
+    pub const WIRE_LEN: usize = Self::DATA_OFFSET + Self::MAX_SIG_LEN;
+
+    /// Encode an ML-DSA signing request directly into a single IPC page.
+    pub fn encode_request(
+        handle: &[u8; crate::pqc::WRAPPED_ML_DSA_HANDLE_LEN],
+        msg: &[u8],
+        buf: &mut [u8],
+    ) -> Result<(), CryptoError> {
+        if buf.len() < Self::WIRE_LEN || msg.len() > MAX_SIGN_MSG_LEN {
+            return Err(CryptoError::InvalidArgument);
+        }
+        buf[0] = CryptoStatus::Ok as u8;
+        buf[1] = handle.len() as u8;
+        buf[2..4].copy_from_slice(&(msg.len() as u16).to_le_bytes());
+        buf[4..Self::DATA_OFFSET].copy_from_slice(handle);
+        buf[Self::DATA_OFFSET..Self::DATA_OFFSET + msg.len()].copy_from_slice(msg);
+        buf[Self::DATA_OFFSET + msg.len()..Self::WIRE_LEN].fill(0);
+        Ok(())
+    }
+
+    /// Borrow `(handle, message)` from an ML-DSA signing request buffer.
+    pub fn decode_request(
+        buf: &[u8],
+    ) -> Result<([u8; crate::pqc::WRAPPED_ML_DSA_HANDLE_LEN], &[u8]), CryptoError> {
+        if buf.len() < Self::WIRE_LEN {
+            return Err(CryptoError::InvalidArgument);
+        }
+        let handle_len = usize::from(buf[1]);
+        let msg_len = usize::from(u16::from_le_bytes([buf[2], buf[3]]));
+        if handle_len != crate::pqc::WRAPPED_ML_DSA_HANDLE_LEN || msg_len > MAX_SIGN_MSG_LEN {
+            return Err(CryptoError::InvalidArgument);
+        }
+        let mut handle = [0u8; crate::pqc::WRAPPED_ML_DSA_HANDLE_LEN];
+        handle.copy_from_slice(&buf[4..Self::DATA_OFFSET]);
+        let msg = &buf[Self::DATA_OFFSET..Self::DATA_OFFSET + msg_len];
+        Ok((handle, msg))
+    }
+
+    /// Encode an ML-DSA signing reply directly into `buf`.
+    pub fn encode_reply(
+        status: CryptoStatus,
+        sig: &[u8],
+        buf: &mut [u8],
+    ) -> Result<(), CryptoError> {
+        if buf.len() < Self::WIRE_LEN || sig.len() > Self::MAX_SIG_LEN {
+            return Err(CryptoError::InvalidArgument);
+        }
+        buf[0] = status as u8;
+        buf[1] = 0;
+        buf[2..4].copy_from_slice(&(sig.len() as u16).to_le_bytes());
+        buf[4..Self::DATA_OFFSET].fill(0);
+        buf[Self::DATA_OFFSET..Self::DATA_OFFSET + sig.len()].copy_from_slice(sig);
+        buf[Self::DATA_OFFSET + sig.len()..Self::WIRE_LEN].fill(0);
+        Ok(())
+    }
+
+    /// Borrow the signature bytes from an ML-DSA signing reply buffer, verifying `expected_sig_len`.
+    pub fn decode_reply(buf: &[u8], expected_sig_len: usize) -> Result<&[u8], CryptoError> {
+        if buf.len() < Self::WIRE_LEN || expected_sig_len > Self::MAX_SIG_LEN {
+            return Err(CryptoError::InvalidArgument);
+        }
+        let status = CryptoStatus::try_from(buf[0]).map_err(|_| CryptoError::IoError)?;
+        status.into_result()?;
+        let sig_len = usize::from(u16::from_le_bytes([buf[2], buf[3]]));
+        if sig_len != expected_sig_len {
+            return Err(CryptoError::CryptoError);
+        }
+        Ok(&buf[Self::DATA_OFFSET..Self::DATA_OFFSET + sig_len])
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
     #[test]
     fn opcodes_and_statuses_roundtrip() {
-        for raw in 0..=10 {
+        #[cfg(not(feature = "ml-dsa"))]
+        let max_opcode = 10;
+        #[cfg(feature = "ml-dsa")]
+        let max_opcode = 16;
+
+        for raw in 0..=max_opcode {
             let op = CryptoOpcode::try_from(raw).unwrap();
             assert_eq!(op as usize, raw);
         }
-        assert_eq!(CryptoOpcode::try_from(11), Err(11));
+        assert_eq!(CryptoOpcode::try_from(max_opcode + 1), Err(max_opcode + 1));
 
         for raw in 0..=5 {
             let st = CryptoStatus::try_from(raw).unwrap();
@@ -782,5 +1032,37 @@ mod tests {
             &[0u8; 64],
             "random staging page must be scrubbed after read"
         );
+
+        #[cfg(feature = "ml-dsa")]
+        {
+            const {
+                assert!(MlDsaKeyGenWire::WIRE_LEN == 2016);
+                assert!(MlDsaKeyGenWire::WIRE_LEN <= 4096);
+                assert!(MlDsaSignWire::WIRE_LEN == 3373);
+                assert!(MlDsaSignWire::WIRE_LEN <= 4096);
+            }
+
+            let h = [0x3Cu8; crate::pqc::WRAPPED_ML_DSA_HANDLE_LEN];
+            let fake_pk = [0x65u8; crate::pqc::ML_DSA_65.public_key_bytes];
+            MlDsaKeyGenWire::encode_public_key_request(&h, &mut page).unwrap();
+            assert_eq!(MlDsaKeyGenWire::decode_public_key_request(&page).unwrap(), h);
+            MlDsaKeyGenWire::encode_reply(CryptoStatus::Ok, &h, &fake_pk, &mut page).unwrap();
+            let (dec_h, dec_pk) =
+                MlDsaKeyGenWire::decode_reply(&page, crate::pqc::ML_DSA_65.public_key_bytes)
+                    .unwrap();
+            assert_eq!(dec_h, h);
+            assert_eq!(dec_pk, &fake_pk);
+
+            let msg = b"ml-dsa-ctap2-authenticator-data-plus-client-data-hash";
+            MlDsaSignWire::encode_request(&h, msg, &mut page).unwrap();
+            let (dec_sh, dec_sm) = MlDsaSignWire::decode_request(&page).unwrap();
+            assert_eq!(dec_sh, h);
+            assert_eq!(dec_sm, msg);
+            let fake_sig = [0x7Au8; crate::pqc::ML_DSA_65.signature_bytes];
+            MlDsaSignWire::encode_reply(CryptoStatus::Ok, &fake_sig, &mut page).unwrap();
+            let dec_sig =
+                MlDsaSignWire::decode_reply(&page, crate::pqc::ML_DSA_65.signature_bytes).unwrap();
+            assert_eq!(dec_sig, &fake_sig);
+        }
     }
 }

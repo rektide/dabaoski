@@ -19,6 +19,13 @@ use baosk_crypto::api::{
     P256_FIELD_LEN, P384_FIELD_LEN, SERVER_NAME_BAOSK_CRYPTO, SignWire, WRAPPED_ECDH_HANDLE_LEN,
     WRAPPED_ES256_HANDLE_LEN, WRAPPED_ES384_HANDLE_LEN,
 };
+#[cfg(feature = "ml-dsa")]
+use baosk_crypto::api::{
+    GeneratedMlDsa44, GeneratedMlDsa65, MlDsaKeyGenWire, MlDsaSignWire,
+    WRAPPED_ML_DSA44_HANDLE_LEN, WRAPPED_ML_DSA65_HANDLE_LEN,
+};
+#[cfg(feature = "ml-dsa")]
+use baosk_crypto::pqc::{ML_DSA_44, ML_DSA_65};
 use baosk_crypto::opensk_impl::{CryptoTransport, DelegatedCrypto, LocalSha256};
 use baosk_crypto::EntropySource;
 use xous::CID;
@@ -64,6 +71,116 @@ impl CryptoClient {
     /// Fill `dest` with health-checked random bytes from `baosk-crypto-svc`.
     pub fn fill_random(&self, dest: &mut [u8]) -> Result<(), CryptoError> {
         fill_random_via_cid(self.conn, dest)
+    }
+
+    /// Generate a FIPS 204 ML-DSA-44 keypair over a single 4 KiB Xous IPC page.
+    #[cfg(feature = "ml-dsa")]
+    pub fn generate_ml_dsa44(&self) -> Result<GeneratedMlDsa44, CryptoError> {
+        let mut buf = Buffer::new(MlDsaKeyGenWire::WIRE_LEN);
+        MlDsaKeyGenWire::encode_generate_request(buf.as_mut())?;
+        buf.lend_mut(self.conn, CryptoOpcode::GenerateMlDsa44 as u32)
+            .map_err(|_| CryptoError::IoError)?;
+        let (handle, pk_slice) =
+            MlDsaKeyGenWire::decode_reply(buf.as_ref(), ML_DSA_44.public_key_bytes)?;
+        let pk: Box<[u8; ML_DSA_44.public_key_bytes]> = pk_slice
+            .to_vec()
+            .into_boxed_slice()
+            .try_into()
+            .map_err(|_| CryptoError::CryptoError)?;
+        Ok((handle, pk))
+    }
+
+    /// Derive the 1,312-byte ML-DSA-44 public key from a 60-byte wrapped seed handle.
+    #[cfg(feature = "ml-dsa")]
+    pub fn ml_dsa44_public_key(
+        &self,
+        handle: &[u8; WRAPPED_ML_DSA44_HANDLE_LEN],
+    ) -> Result<Box<[u8; ML_DSA_44.public_key_bytes]>, CryptoError> {
+        let mut buf = Buffer::new(MlDsaKeyGenWire::WIRE_LEN);
+        MlDsaKeyGenWire::encode_public_key_request(handle, buf.as_mut())?;
+        buf.lend_mut(self.conn, CryptoOpcode::MlDsa44PublicKey as u32)
+            .map_err(|_| CryptoError::IoError)?;
+        let (_h, pk_slice) =
+            MlDsaKeyGenWire::decode_reply(buf.as_ref(), ML_DSA_44.public_key_bytes)?;
+        pk_slice
+            .to_vec()
+            .into_boxed_slice()
+            .try_into()
+            .map_err(|_| CryptoError::CryptoError)
+    }
+
+    /// Sign `msg` with an ML-DSA-44 wrapped seed handle over a single 4 KiB Xous IPC page.
+    #[cfg(feature = "ml-dsa")]
+    pub fn sign_ml_dsa44(
+        &self,
+        handle: &[u8; WRAPPED_ML_DSA44_HANDLE_LEN],
+        msg: &[u8],
+    ) -> Result<Box<[u8; ML_DSA_44.signature_bytes]>, CryptoError> {
+        let mut buf = Buffer::new(MlDsaSignWire::WIRE_LEN);
+        MlDsaSignWire::encode_request(handle, msg, buf.as_mut())?;
+        buf.lend_mut(self.conn, CryptoOpcode::SignMlDsa44 as u32)
+            .map_err(|_| CryptoError::IoError)?;
+        let sig_slice = MlDsaSignWire::decode_reply(buf.as_ref(), ML_DSA_44.signature_bytes)?;
+        sig_slice
+            .to_vec()
+            .into_boxed_slice()
+            .try_into()
+            .map_err(|_| CryptoError::CryptoError)
+    }
+
+    /// Generate a FIPS 204 ML-DSA-65 keypair over a single 4 KiB Xous IPC page.
+    #[cfg(feature = "ml-dsa")]
+    pub fn generate_ml_dsa65(&self) -> Result<GeneratedMlDsa65, CryptoError> {
+        let mut buf = Buffer::new(MlDsaKeyGenWire::WIRE_LEN);
+        MlDsaKeyGenWire::encode_generate_request(buf.as_mut())?;
+        buf.lend_mut(self.conn, CryptoOpcode::GenerateMlDsa65 as u32)
+            .map_err(|_| CryptoError::IoError)?;
+        let (handle, pk_slice) =
+            MlDsaKeyGenWire::decode_reply(buf.as_ref(), ML_DSA_65.public_key_bytes)?;
+        let pk: Box<[u8; ML_DSA_65.public_key_bytes]> = pk_slice
+            .to_vec()
+            .into_boxed_slice()
+            .try_into()
+            .map_err(|_| CryptoError::CryptoError)?;
+        Ok((handle, pk))
+    }
+
+    /// Derive the 1,952-byte ML-DSA-65 public key from a 60-byte wrapped seed handle.
+    #[cfg(feature = "ml-dsa")]
+    pub fn ml_dsa65_public_key(
+        &self,
+        handle: &[u8; WRAPPED_ML_DSA65_HANDLE_LEN],
+    ) -> Result<Box<[u8; ML_DSA_65.public_key_bytes]>, CryptoError> {
+        let mut buf = Buffer::new(MlDsaKeyGenWire::WIRE_LEN);
+        MlDsaKeyGenWire::encode_public_key_request(handle, buf.as_mut())?;
+        buf.lend_mut(self.conn, CryptoOpcode::MlDsa65PublicKey as u32)
+            .map_err(|_| CryptoError::IoError)?;
+        let (_h, pk_slice) =
+            MlDsaKeyGenWire::decode_reply(buf.as_ref(), ML_DSA_65.public_key_bytes)?;
+        pk_slice
+            .to_vec()
+            .into_boxed_slice()
+            .try_into()
+            .map_err(|_| CryptoError::CryptoError)
+    }
+
+    /// Sign `msg` with an ML-DSA-65 wrapped seed handle over a single 4 KiB Xous IPC page.
+    #[cfg(feature = "ml-dsa")]
+    pub fn sign_ml_dsa65(
+        &self,
+        handle: &[u8; WRAPPED_ML_DSA65_HANDLE_LEN],
+        msg: &[u8],
+    ) -> Result<Box<[u8; ML_DSA_65.signature_bytes]>, CryptoError> {
+        let mut buf = Buffer::new(MlDsaSignWire::WIRE_LEN);
+        MlDsaSignWire::encode_request(handle, msg, buf.as_mut())?;
+        buf.lend_mut(self.conn, CryptoOpcode::SignMlDsa65 as u32)
+            .map_err(|_| CryptoError::IoError)?;
+        let sig_slice = MlDsaSignWire::decode_reply(buf.as_ref(), ML_DSA_65.signature_bytes)?;
+        sig_slice
+            .to_vec()
+            .into_boxed_slice()
+            .try_into()
+            .map_err(|_| CryptoError::CryptoError)
     }
 }
 

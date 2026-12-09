@@ -36,18 +36,51 @@ Baochip-1x includes hardware crypto peripherals (exposed via Xous services/HAL):
 - **Hardware SHA / Curve25519 / TRNG**: investigate Baochip-1x's `engine-25519` / SHA peripherals in `xous-core` once `SoftwareCrypto` baselines are measured.
 - Note on `subtle`: `opensk` currently specifies `subtle = { version = "2.2", default-features = false, features = ["nightly"] }`. Check during Milestone 2 whether the Xous Rust toolchain (often stable or a specific version matching `betrusted-io/rust` releases) accepts `subtle/nightly` or whether we need a tiny patch on our `opensk` fork removing `"nightly"` (or using `core_hint_black_box`).
 
-## 4. Future Post-Quantum Track: ML-DSA (`draft-vitap-ml-dsa-webauthn`)
+## 4. Post-Quantum Track: FIPS 204 ML-DSA Prototype (`baosk-uyc.1`, `draft-vitap-ml-dsa-webauthn` / RFC 9964)
 
-[`draft-vitap-ml-dsa-webauthn`](https://datatracker.ietf.org/doc/draft-vitap-ml-dsa-webauthn/) specifies **FIPS 204 ML-DSA** (ML-DSA-44 / ML-DSA-65 / ML-DSA-87) for WebAuthn/CTAP. Supporting ML-DSA on Dabao has real embedded constraints we should design around early (captured as constants/tests in `src/pqc.rs`):
+[`draft-vitap-ml-dsa-webauthn`](https://datatracker.ietf.org/doc/draft-vitap-ml-dsa-webauthn/) and **RFC 9964** (`draft-ietf-cose-dilithium`) specify **NIST FIPS 204 ML-DSA** (`ML-DSA-44` = COSE `-48`, `ML-DSA-65` = COSE `-49`, `ML-DSA-87` = COSE `-50`, COSE key type `AKP` / `kty: 7`, `pub: -1`, `priv: -2`) for WebAuthn/CTAP.
 
-| Parameter Set | Public Key | Signature | Seed (Private Key) | Fit in OpenSK 1023 B `Persist` Value? | CTAPHID Packets (59 B cont.) |
-| --- | --- | --- | --- | --- | --- |
-| **ES256 (P-256)** | 64 B | ~72 B DER | 32 B | Trivial (~241 B wrapped ID) | ~2-4 packets |
-| **ES384 (P-384)** | 96 B | ~104 B DER | 48 B | Easy | ~3-5 packets |
-| **ML-DSA-44** | 1,312 B | 2,420 B | 32 B seed | **Seed fits (32 B)!** Public key (1,312 B) exceeds 1,023 B if stored raw, so derive PK from 32 B seed on demand or shard! | ~42+ packets (~2.5 KiB response) |
-| **ML-DSA-65** | 1,952 B | 3,309 B | 32 B seed | **Seed fits (32 B)!** | ~57+ packets (~3.4 KiB response) |
+`baosk-crypto` and `services/baosk-crypto-svc` include a real, working **opt-in `ml-dsa` prototype** (**OFF by default** so default ES256/ES384 firmware has **0** `ml_dsa`/`keccak`/`shake` symbols) backed by RustCrypto `ml-dsa 0.1.2` (`no_std`, `features = ["alloc", "rand_core", "zeroize"]`, zero `pkcs8`/`getrandom` bloat, clean lockfile alignment with `hybrid-array 0.4.15` + `signature 3.0.0` + `rand_core 0.10.1`).
 
-Key architectural takeaways for ML-DSA readiness:
-1. **Store the 32-byte FIPS 204 seed (`xi`), NOT the expanded secret key (2.5-4 KiB).** That keeps RRAM storage tiny and fits inside OpenSK's `CBOR_CREDENTIAL_ID_SIZE` / 1023-byte `Persist` limit!
-2. **Check `Customization::max_msg_size()` and CTAPHID buffer sizes:** A `MakeCredential` or `GetAssertion` response carrying an ML-DSA-44/65 public key or signature requires `max_msg_size >= 4096` bytes (standard OpenSK default is ~1024-2048 B) and heap headroom for keygen/signing stack frames (note RISC-V stack size in Xous threads!).
-3. **Crypto trait extension:** OpenSK's `Crypto` trait will need a new associated type (e.g. `MlDsa44` / `MlDsa65`, following the exact pattern `djmdjm/es384` used to add `Ecdsa384`).
+### 4.1 Seed-Only Opaque Handles & Single-Page Xous IPC Framing
+
+| Parameter Set | COSE `alg` | Public Key | Signature | FIPS 204 Seed (`xi`) | Wrapped Vault Handle | Fits OpenSK `Persist` (1,023 B) & Cred ID (241 B)? | Xous IPC Pages (`4,096 B`) | CTAPHID Packets (59 B cont.) |
+| --- | ---: | ---: | ---: | ---: | ---: | --- | ---: | ---: |
+| **ES256 (P-256)** | `-7` | 64 B | ~72 B DER | 32 B scalar | **60 B** (`tag=1`) | Yes | 1 page (`2,128 B`) | ~2–4 |
+| **ES384 (P-384)** | `-35` | 96 B | ~104 B DER | 48 B scalar | **76 B** (`tag=2`) | Yes | 1 page (`2,128 B`) | ~3–5 |
+| **ML-DSA-44** | `-48` | 1,312 B | 2,420 B | **32 B seed** | **60 B** (`tag=4`) | **Yes!** (PK re-derived from seed on demand) | **1 page** (`2,016 B` keygen / `3,373 B` sign) | 42+ (~2.5 KiB) |
+| **ML-DSA-65** | `-49` | 1,952 B | 3,309 B | **32 B seed** | **60 B** (`tag=5`) | **Yes!** (PK re-derived from seed on demand) | **1 page** (`2,016 B` keygen / `3,373 B` sign) | 57+ (~3.4 KiB) |
+| **ML-DSA-87** | `-50` | 2,592 B | 4,627 B | **32 B seed** | **60 B** (future) | **Yes!** (PK re-derived from seed on demand) | **2 pages** (`4,695 B` sign > `4,096 B`) | 79+ (~4.7 KiB) |
+
+- **Seed-only wrapping (`60 B`):** `CryptoVault` wraps ONLY the 32-byte FIPS 204 seed `xi` under ChaCha20-Poly1305 (`12 B nonce || 32 B ciphertext || 16 B Poly1305 tag = 60 B`) with algorithm-bound AAD (`b"baosk-crypto-key-v1" || [KeyAlgTag]`, where `MlDsa44 = 4`, `MlDsa65 = 5`). Swapping an ML-DSA-44 handle into ML-DSA-65 or an ES256 handle (also 60 B) into ML-DSA immediately fails Poly1305 authentication (`CryptoError::AuthFailed`).
+- **Hedged signing & zeroization:** `sign_ml_dsa44` / `sign_ml_dsa65` expand `xi` inside `CryptoVault`, sign using FIPS 204 hedged randomized signing (`ExpandedSigningKey::sign_randomized` fed by `CheckedEntropy` hardware TRNG for fault/side-channel resistance), and zeroize both `seed` and `SigningKey` on drop via `ml-dsa/zeroize` (`sign_ml_dsa*_deterministic` is also provided for reproducible/KAT testing).
+- **Single-page Xous IPC for ML-DSA-44 & ML-DSA-65:** `MlDsaKeyGenWire::WIRE_LEN = 2,016 B` and `MlDsaSignWire::WIRE_LEN = 3,373 B` both fit in a **single 4 KiB Xous IPC page** (723 B spare for ML-DSA-65 signatures). Only ML-DSA-87 (`4,627 B` signature) requires 2 pages (`8,192 B`) or chunked transfer.
+
+### 4.2 Empirical RV32IMAC Sizing (`baosk-crypto-svc` + 4-Service `apps.uf2`)
+
+Measured on `rustc 1.100.1` (`riscv32imac-unknown-xous-elf`, `opt-level = "z"`, `lto = true`, `codegen-units = 1`, `xous-app-uf2`, hardware SCE ComboHash SHA-2 + `Zkn` AES-256):
+
+| `baosk-crypto-svc` Build | Raw ELF | `llvm-size` `text` (`.text`) | `baosk-crypto-svc` MiniELF (`IniF`) | 4-ELF `apps.uf2` RRAM | With SLH-DSA Sig (+3,856 B) | Stock Dabao `872.75 KiB` Free Headroom | Delta vs. Baseline |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Baseline ES256/ES384 (`panic = "abort"`) | 402,112 B | 179,990 B (140,588 B) | 180,648 B (176 KiB) | 705,280 B (688.75 KiB) | 709,136 B (692.52 KiB) | **+180.2 KiB** (+184.0 KiB raw) | — |
+| **+ Opt-in ML-DSA-44 & ML-DSA-65 (`panic = "abort"`)** | 524,208 B | 224,548 B (178,124 B) | **225,208 B (219 KiB)** | **746,240 B (728.75 KiB)** | **750,096 B (732.52 KiB)** | **+140.2 KiB** (+144.0 KiB raw) | **+43.5 KiB MiniELF / +40.0 KiB RRAM** |
+| + Opt-in ML-DSA-44 & ML-DSA-65 (`panic = "unwind"`) | — | 276,312 B | ~277.0 KiB | ~912.75 KiB *(est.)* | ~916.52 KiB *(over)* | *−43.8 KiB (over)* | *Requires `panic = "abort"`* |
+
+**Key takeaway:** **Both ML-DSA-44 AND ML-DSA-65 fit inside stock upstream-signed Dabao's 872.75 KiB `APP_RRAM_LEN` with +140.2 KiB free (including SLH-DSA dual-sig)** under `CARGO_PROFILE_RELEASE_PANIC=abort`! The **+40.0 KiB** RRAM cost of adding full ML-DSA-44 + ML-DSA-65 + Keccak/SHAKE256 is completely offset by the **−40.0 KiB** reclaimed in `baosk-uyc.4` via hardware SCE ComboHash SHA-2.
+
+### 4.3 RV32IMAC Stack-Frame & Heap Analysis
+
+Disassembling `baosk-crypto-svc` (`llvm-objdump -d`, `riscv32imac-unknown-xous-elf`) revealed a critical embedded stack hazard and confirmed how `#[inline(never)]` frame separation mitigates it against Xous's **`DEFAULT_STACK_SIZE = 128 KiB`** (`xous-core/kernel/src/arch/riscv/process.rs:17`):
+
+- **Before `#[inline(never)]` separation (hazard caught by disassembly):** LLVM inlined ML-DSA-65 signing scratch buffers into `CryptoVault::dispatch_wire` (`87,376 B` = **85.33 KiB** on every IPC call!) which then called `SigningKey<MlDsa65>::from_seed` (`88,592 B` = **86.52 KiB**) + `Vector<6>` callees (`13,376 B` = **13.06 KiB**) -> **~188 KiB worst-case call stack = immediate stack overflow on Xous's 128 KiB main thread stack!**
+- **After `#[inline(never)]` separation (`ml_dsa_expand_seed` and `ml_dsa_sign_expanded_randomized` as non-overlapping sibling frames):**
+  - `baosk_crypto_svc::main`: **2.58 KiB** (`2,640 B`), `serve_loop`: **0.17 KiB** (`176 B`), `CryptoVault::dispatch_wire`: **2.44 KiB** (`2,496 B`, **−82.89 KiB**!), `ml_dsa_derive_public_key::<MlDsa65>`: **1.98 KiB** (`2,032 B`).
+  - **ML-DSA-44 peak frames:** `ml_dsa_expand_seed::<MlDsa44>` = **60.25 KiB** (`61,696 B`), `ml_dsa_sign_expanded_randomized::<MlDsa44>` = **58.50 KiB** (`59,904 B`), max callee `Vector<4>` = **9.06 KiB** (`9,280 B`) -> **~76 KiB worst-case call stack** (fits comfortably in Xous's 128 KiB default stack with ~52 KiB spare; transient heap ~72 KiB via `MaybeBox`).
+  - **ML-DSA-65 peak frames:** `ml_dsa_expand_seed::<MlDsa65>` = **86.52 KiB** (`88,592 B`), `ml_dsa_sign_expanded_randomized::<MlDsa65>` = **82.41 KiB** (`84,384 B`), max callee `Vector<6>` = **13.06 KiB** (`13,376 B`) -> **~109 KiB worst-case call stack** (transient heap ~118 KiB via `MaybeBox`, trivial inside Baochip-1x's 2 MiB SRAM). Because `109 KiB` leaves only ~19 KiB before Xous's 128 KiB limit — and `panic_output` (`20 KiB`) / `XousLogger::log` (`16 KiB`) can exceed that margin — **production ML-DSA-65 in `baosk-crypto-svc` should spawn `serve_loop` on a dedicated `std::thread::Builder::new().stack_size(256 * 1024)` worker thread** (or upstream `ml-dsa` should construct `A_hat`/`ExpandedSigningKey` directly into heap-allocated boxes).
+
+### 4.4 CTAP2 / OpenSK Integration Gaps (Next Steps Once CTAP Standardizes ML-DSA)
+
+1. **COSE `AKP` (`kty: 7`) encoding in `opensk`:** Add `CoseKey::Akp` (`1: 7`, `3: -48/-49/-50`, `-1: bstr(pk)`) to `opensk`'s COSE key serializer/deserializer per RFC 9964 and `draft-vitap-ml-dsa-webauthn`.
+2. **`opensk::api::crypto::Crypto` trait extension:** Add associated `MlDsa44` / `MlDsa65` key types following `djmdjm/OpenSK@es384`'s `Ecdsa384` seam, where `SecretKey::export()` stores the **60-byte wrapped seed handle** inside OpenSK's existing `241 B` credential ID and `1,023 B` `Persist` value budget (never persisting the 1,312–1,952 B public key or 2,560–4,032 B expanded key).
+3. **CTAP2 message buffer sizing (`Customization::max_msg_size()`):** Raise `max_msg_size` to **`>= 4096 B`** (currently `1024–2048 B` for ES256/ES384) and verify CTAPHID TX/RX buffer sizing in `baosk-env` / `opensk` so 2,420 B (`GetAssertion` ML-DSA-44, 42+ packets) and 3,309 B (`GetAssertion` ML-DSA-65, 57+ packets) responses transmit without truncation.
+4. **Xous IPC & stack sizing:** ML-DSA-44 and ML-DSA-65 already work over single-page (`4,096 B`) Xous IPC (`MlDsaKeyGenWire` / `MlDsaSignWire`). Adding ML-DSA-87 (`4,627 B` signature) later would require a 2-page (`8,192 B`) `xous_ipc::Buffer` or two-chunk transfer; enabling ML-DSA-65 in production `baosk-crypto-svc` should run `serve_loop` on a 256 KiB stack thread.
