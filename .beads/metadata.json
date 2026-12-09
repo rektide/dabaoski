@@ -1,0 +1,7 @@
+{
+  "database": "dolt",
+  "backend": "dolt",
+  "dolt_mode": "embedded",
+  "dolt_database": "baosk",
+  "project_id": "fede7c46-9aa0-4b77-ad6f-e00a3951b12b"
+}
