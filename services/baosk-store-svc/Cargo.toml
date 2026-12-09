@@ -17,11 +17,11 @@ path = "src/main.rs"
 baosk-crypto.workspace = true
 baosk-store.workspace = true
 xous.workspace = true
-xous-ipc.workspace = true
 xous-names.workspace = true
 log-server.workspace = true
 log.workspace = true
 utralib = { workspace = true, optional = true }
+ticktimer = { workspace = true, optional = true }
 baosk-xous-trng = { workspace = true, optional = true }
 baosk-xous-keystore = { workspace = true, optional = true }
 
@@ -34,3 +34,5 @@ board-dabao = [
     "dep:baosk-xous-trng",
     "dep:baosk-xous-keystore",
 ]
+# Opt-in hardware verification probe for Dabao app slot 128 persistence & latency (baosk-llj.1).
+hw-slot128-verify = ["board-dabao", "dep:ticktimer"]

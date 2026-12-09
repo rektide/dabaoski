@@ -223,7 +223,6 @@ dependencies = [
  "xous",
  "xous-api-log",
  "xous-api-names",
- "xous-ipc",
 ]
 
 [[package]]
@@ -319,7 +318,7 @@ dependencies = [
  "xous",
  "xous-api-log",
  "xous-api-names",
- "xous-ipc",
+ "xous-api-ticktimer",
 ]
 
 [[package]]

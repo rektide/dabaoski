@@ -17,8 +17,64 @@ use baosk_store::crypto::{
 };
 use baosk_store::opensk::api::persist::{LargeBlobBuffer, Persist, PersistIter};
 use baosk_store::opensk::ctap::status_code::{Ctap2StatusCode, CtapResult};
-use xous::{CID, Message, send_message};
-use xous_ipc::Buffer;
+use xous::{CID, MemoryFlags, MemoryMessage, MemoryRange, MemorySize, Message, send_message};
+
+/// Direct page-aligned Xous IPC buffer for fixed-layout binary wire codecs.
+///
+/// Unlike `xous_ipc::Buffer::new` (whose `used` length starts at `0` for `rkyv`
+/// serialization), `Buffer::new(len)` exposes `&mut [u8]` of length `len`
+/// immediately and volatile-scrubs the page before unmapping on drop.
+struct Buffer {
+    pages: MemoryRange,
+    used: usize,
+}
+
+impl Buffer {
+    fn new(len: usize) -> Self {
+        let len_to_page = ((len + 4095) & !4095).max(4096);
+        let pages = xous::syscall::map_memory(
+            None,
+            None,
+            len_to_page,
+            MemoryFlags::R | MemoryFlags::W,
+        )
+        .expect("baosk-store-svc client: OOM mapping IPC page");
+        Self { pages, used: len }
+    }
+
+    fn as_ref(&self) -> &[u8] {
+        // SAFETY: `pages` is mapped R|W for `>= used` bytes and uniquely owned by `self`.
+        unsafe { &self.pages.as_slice::<u8>()[..self.used] }
+    }
+
+    fn as_mut(&mut self) -> &mut [u8] {
+        // SAFETY: `pages` is mapped R|W for `>= used` bytes and uniquely owned by `self`.
+        unsafe { &mut self.pages.as_slice_mut::<u8>()[..self.used] }
+    }
+
+    fn lend_mut(&mut self, conn: CID, id: u32) -> Result<xous::Result, xous::Error> {
+        let msg = MemoryMessage {
+            id: id as usize,
+            buf: self.pages,
+            offset: None,
+            valid: MemorySize::new(self.used),
+        };
+        send_message(conn, Message::MutableBorrow(msg))
+    }
+}
+
+impl Drop for Buffer {
+    fn drop(&mut self) {
+        let ptr = self.pages.as_mut_ptr();
+        for i in 0..self.used {
+            unsafe {
+                ptr.add(i).write_volatile(0);
+            }
+        }
+        core::sync::atomic::compiler_fence(core::sync::atomic::Ordering::SeqCst);
+        xous::syscall::unmap_memory(self.pages).expect("baosk-store-svc client: unmap failed");
+    }
+}
 
 /// Xous IPC client handle for `baosk-store-svc`.
 #[derive(Debug)]

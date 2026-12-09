@@ -246,28 +246,46 @@ cargo +1.100.1 build \
 
 ---
 
-## 5. Packaging All Three Services into `apps.uf2`
+## 5. Packaging All Four Services into `apps.uf2`
 
-`xous-app-uf2` accepts multiple `--elf` flags and writes `apps.uf2` into the **current working directory** (do not commit `apps.uf2`; `*.uf2` is gitignored).
+> **CRITICAL UPSTREAM BUG — Multi-ELF `xous-app-uf2` (`0.1.2` / `0.1.3`) Off-By-`0x1000` Alignment:**
+>
+> Upstream `xous-app-uf2` hardcodes `detached_offset = (APP_RRAM_START - KERNEL_START) - 0x1000` (`0x25F000`). That `-0x1000` fudge factor only works for single-ELF images where `XArg` (`132 B`) fits before the first ELF's `alignment_offset` (`0x114`/`0x118`). With 4 services, `XArg` grows to `424 B` (`0x1A8 > 0x114`), so `XousArguments::write()` places ELF 0 on page 1 (`0x6030_1114`), while `IniF.load_offset` still points to page 0 (`0x6030_0114`) — shifting every service's XIP mapping off by 4,096 bytes into zeroes.
+>
+> **Verified fix (hardware-validated on Dabao `X6PKYD`):** Package multi-ELF detached apps using `xous-create-detached-app --detached-offset 2494464` (`0x261000` = `APP_RRAM_START - KERNEL_START + 0x1000`, compensating for the `-0x1000` fudge) + `xous-sign-image` from matching `xous-core@ce9a96e16` (which also embeds the PQ SLH-DSA signature):
 
 ```bash
+# Run from your matching xous-core@ce9a96e16 checkout:
 mkdir -p /tmp/baosk-out
-(
-  cd /tmp/baosk-out
-  xous-app-uf2 \
-    --elf "$OLDPWD/services/target/riscv32imac-unknown-xous-elf/release/baosk-store-svc" \
-    --elf "$OLDPWD/services/target/riscv32imac-unknown-xous-elf/release/baosk-presence-svc" \
-    --elf "$OLDPWD/services/target/riscv32imac-unknown-xous-elf/release/baosk-ctap-svc"
-)
+./target/debug/xous-create-detached-app /tmp/baosk-out/app-presign.img \
+  --detached-offset 2494464 \
+  --inif "$BAOSK/services/target/riscv32imac-unknown-xous-elf/release/baosk-store-svc" \
+  --inif "$BAOSK/services/target/riscv32imac-unknown-xous-elf/release/baosk-presence-svc" \
+  --inif "$BAOSK/services/target/riscv32imac-unknown-xous-elf/release/baosk-crypto-svc" \
+  --inif "$BAOSK/services/target/riscv32imac-unknown-xous-elf/release/baosk-ctap-svc"
+
+./target/release/xous-sign-image \
+  --kernel-image /tmp/baosk-out/app-presign.img \
+  --kernel-key devkey/dev.key \
+  --kernel-output /tmp/baosk-out/apps.img \
+  --min-xous-ver v0.9.8-791 \
+  --sig-length 768 \
+  --with-jump \
+  --bao1x \
+  --function-code app \
+  --pq-key devkey/dev-pq.key \
+  --pq-key-cache devkey/dev-pq.cache
+
 ls -lh /tmp/baosk-out/apps.uf2
 ```
 
-Verify the `Programs:` summary printed by `xous-app-uf2`:
-- PID 1: `baosk-store-svc`
+Verify the `Arguments:` summary printed by `xous-create-detached-app`:
+- PID 1: `baosk-store-svc` (`loaded from 00261114` / `00261118` -> physical `0x6030_1114` / `0x6030_1118`)
 - PID 2: `baosk-presence-svc`
-- PID 3: `baosk-ctap-svc`
+- PID 3: `baosk-crypto-svc`
+- PID 4: `baosk-ctap-svc`
 
-> **Signing note (`xous-tools 0.1.2` vs. `xous-core` `tools 0.1.3`):** `xous-tools 0.1.2` (crates.io) signs with the Baochip developer Ed25519 key (`SIGBLOCK_LEN = 768`). `xous-core@ce9a96e16`'s loader accepts devkey Ed25519-only detached apps in developer mode (logging `pq No PQ sig OK`). If you later enable mandatory PQ verification, build `xous-app-uf2` from your matching `xous-core` checkout so the post-pended SLH-DSA signature is included.
+> *(For single-ELF test builds only, standalone `xous-app-uf2 --elf ...` continues to work.)*
 
 ---
 
@@ -440,23 +458,27 @@ fido2-token -L
 fido2-token -I /dev/hidrawX
 ```
 
-Expected `fido2-token -I` output highlights:
-- `proto: 0x02`
-- `version strings: FIDO_2_0, FIDO_2_1_PRE, FIDO_2_1`
-- `aaguid: ba05c001000040008000ba05c0000001` (from `BaoskCustomization::dabao_default()`)
+Expected `fido2-token -I` output highlights (verified on Dabao `X6PKYD`):
+- `proto: 0x02`, `caps: 0x0d (wink, cbor, nomsg)`
+- `version strings: FIDO_2_0, FIDO_2_1`
+- `extension strings: hmac-secret, credProtect, minPinLength, credBlob`
+- `aaguid: f9ecb29aecd3412ea212a7b62eb18a83` (`DEFAULT_DABAO_AAGUID` from `BaoskCustomization::dabao_default()`)
 - `algorithms: es256 (public-key), es384 (public-key)`
 
-> Note: Mode A (`ctap-bringup`) intentionally advertises `capabilities = 0x00` (no `CAPABILITY_CBOR`), so `fido2-token -I` will not see a CTAP2 authenticator in Mode A — use the Python `INIT`/`PING` smoke test above for Mode A.
+Verified real-silicon timings (4 isolated services, HW ComboHash SHA-2 + Zkn AES-256 + ChaCha20-Poly1305 encrypted 44 KiB RRAM):
+- `CTAPHID_INIT` / `CTAPHID_PING`: `3.2–4.1 ms`
+- `MakeCredential` / `GetAssertion` ES256 (`-7`, discoverable RK): `241 ms` / `238–245 ms` (persisted across reboot)
+- `MakeCredential` / `GetAssertion` ES384 (`-35`, discoverable RK): `475 ms` / `465–466 ms` (persisted across reboot)
+- Dabao RRAM `write_app_key(128)`: `~0.2 ms` per 32-byte slot (`1 ms` total for 5 writes); `ParBlock` keystore KDF: `3 ms`
 
-### 7.6 Checking `u2f_wait_incoming_timeout` on Hardware
+> Note: Mode A (`ctap-bringup`) advertises `capabilities = 0x05` (no `CAPABILITY_CBOR`), so `fido2-token -I` will not see a CTAP2 authenticator in Mode A — use the Python `INIT`/`PING` smoke test above for Mode A.
 
-In `xous-core@ce9a96e16`, `usb_bao1x::UsbHid::u2f_wait_incoming_timeout(ms)` carries an upstream comment `/// Note: this variant is not tested.` Full OpenSK mode (`baosk-ctap-svc` Mode B) calls `u2f_wait_incoming_timeout(100)` inside `poll_hid_once` so OpenSK can service keepalives, channel timeouts, and `CTAPHID_CANCEL` during user presence waits.
+### 7.6 Hardware Finding: `u2f_wait_incoming_timeout` Bug in `xous-core@ce9a96e16`
 
-To confirm `u2f_wait_incoming_timeout` works on your Dabao:
-1. Boot Mode B and watch `/dev/ttyACM0` while the device is idle (no host packets sent).
-2. Confirm `baosk-ctap-svc` does **not** log repeated `opensk poll_hid_once error` lines (`xous::Error::Timeout` is cleanly mapped to `RecvOutcome::Timeout`).
-3. Run `fido2-token -I /dev/hidrawX` twice, waiting >5 seconds between runs. Both calls must return immediately without hanging.
-4. If `u2f_wait_incoming_timeout` ever blocks indefinitely or returns an unexpected error on hardware, see [`crates/baosk-usb/README.md`](../crates/baosk-usb/README.md) for the fallback dual-thread RX queue design.
+In `xous-core@ce9a96e16` (`services/usb-bao1x/src/main.rs:204`), `usb_bao1x::UsbHid::u2f_wait_incoming_timeout(ms)` has an **inverted timeout comparison**:
+- `U2fRxDeferred` sets `target = tt.elapsed_ms() + to`, and the timeout thread checks `if tt_lsb >= (now as u32)` — which is immediately true!
+- Verified empirically on Dabao `X6PKYD` with `hw-timeout-verify` (`req = 250 ms`): all 3 probes returned `Err(xous::Error::Timeout)` in **`0–1 ms`**.
+- **Mitigation in `baosk-ctap-svc`:** Full OpenSK mode spawns a dedicated blocking USB RX reader thread calling `usb.u2f_wait_incoming()` and multiplexes HID packets with `baosk-presence-svc` local-SID events via `mpsc::Receiver::recv_timeout`, completely avoiding `u2f_wait_incoming_timeout`.
 
 ---
 

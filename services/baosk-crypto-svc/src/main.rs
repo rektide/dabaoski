@@ -25,7 +25,6 @@ use baosk_crypto::{BlockCipher256, CryptoVault, EntropySource, VaultHashers, Vau
 use baosk_xous_keystore::DabaoKeystoreOracle;
 #[cfg(feature = "board-dabao")]
 use baosk_xous_trng::checked_dabao_trng;
-use xous_ipc::Buffer;
 
 /// Dedicated HKDF domain separator passed to Dabao's Xous `keystore` server.
 ///
@@ -116,8 +115,14 @@ fn serve_loop<R: EntropySource, H: VaultHashers>(
                     }
                     continue;
                 };
-                let mut buf = unsafe { Buffer::from_memory_message_mut(mem) };
-                vault.dispatch_wire(opcode, buf.as_mut());
+                let valid_len = mem
+                    .valid
+                    .map(|v| v.get())
+                    .unwrap_or(mem.buf.len())
+                    .min(mem.buf.len());
+                // SAFETY: `mem.buf` is a valid mutable borrow mapped into this server's address space.
+                let slice = unsafe { &mut mem.buf.as_slice_mut::<u8>()[..valid_len] };
+                vault.dispatch_wire(opcode, slice);
             }
             Err(unknown) => {
                 log::warn!("baosk-crypto-svc: unknown opcode {unknown}");

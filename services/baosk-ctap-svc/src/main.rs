@@ -78,6 +78,79 @@ fn wait_for_usb_configured(usb: &UsbHid, tt: &ticktimer::Ticktimer) {
     }
 }
 
+#[cfg(feature = "hw-serial-ctl")]
+use std::sync::Mutex;
+
+#[cfg(feature = "hw-serial-ctl")]
+#[derive(Clone)]
+struct HwDiagLog {
+    buf: std::sync::Arc<Mutex<String>>,
+}
+
+#[cfg(feature = "hw-serial-ctl")]
+impl HwDiagLog {
+    fn new() -> Self {
+        Self {
+            buf: std::sync::Arc::new(Mutex::new(String::new())),
+        }
+    }
+
+    fn log_line(&self, usb: &UsbHid, line: &str) {
+        log::info!("{line}");
+        let mut framed = String::with_capacity(line.len() + 2);
+        framed.push_str(line);
+        framed.push_str("\r\n");
+        if let Ok(mut guard) = self.buf.lock() {
+            if guard.len() < 3072 {
+                guard.push_str(&framed);
+            }
+        }
+        let _ = usb.serial_send(framed.as_bytes());
+    }
+
+    fn dump_to(&self, usb: &UsbHid) {
+        let snapshot = self
+            .buf
+            .lock()
+            .map(|g| g.clone())
+            .unwrap_or_else(|_| String::from("diag lock poisoned\r\n"));
+        for chunk in snapshot.as_bytes().chunks(512) {
+            let _ = usb.serial_send(chunk);
+        }
+        let _ = usb.serial_send(b"--- END STATUS ---\r\n");
+    }
+
+    fn spawn_serial_ctl(&self) {
+        let diag = self.clone();
+        let _ = std::thread::spawn(move || {
+            let usb = UsbHid::new();
+            loop {
+                let line = usb.serial_wait_ascii(Some('\n'));
+                let cmd = line.trim();
+                if cmd == "status" || cmd.is_empty() {
+                    diag.dump_to(&usb);
+                } else if cmd == "reboot" {
+                    let _ = usb.serial_send(b"[baosk] rebooting to boot1...\r\n");
+                    #[cfg(feature = "board-dabao")]
+                    {
+                        let tt = ticktimer::Ticktimer::new().unwrap();
+                        tt.sleep_ms(50).ok();
+                        let xns = xous_names::XousNames::new().unwrap();
+                        if let Ok(conn) = xns.request_connection("_Suspend/resume manager_") {
+                            // xous_api_susres::api::Opcode::{RebootRequest = 7, RebootSocConfirm = 8}
+                            let _ = xous::send_message(conn, xous::Message::new_scalar(7, 0, 0, 0, 0));
+                            let _ = xous::send_message(conn, xous::Message::new_scalar(8, 0, 0, 0, 0));
+                        }
+                    }
+                } else {
+                    let msg = format!("[baosk] unknown cmd: {cmd:?} (try: status, reboot)\r\n");
+                    let _ = usb.serial_send(msg.as_bytes());
+                }
+            }
+        });
+    }
+}
+
 fn main() {
     log_server::init_wait().unwrap();
     log::set_max_level(log::LevelFilter::Info);
@@ -87,50 +160,143 @@ fn main() {
     let tt = ticktimer::Ticktimer::new().unwrap();
 
     #[cfg(feature = "board-dabao")]
-    let soft_reset = {
+    let (soft_reset, reset_desc) = {
         let hal = bao1x_hal_service::Hal::new();
         hal.set_preemption(true);
         let clk = bao1x_hal_service::ClockManager::new();
         let reason = clk.reset_reason();
         log::info!("baosk-ctap-svc reset_reason: {:?}", reason);
-        reason.sw_chip_reset() || reason.sw_core_reset()
+        (
+            reason.sw_chip_reset() || reason.sw_core_reset(),
+            format!("{reason:?}"),
+        )
     };
 
     #[cfg(not(feature = "board-dabao"))]
-    let soft_reset = false;
+    let (soft_reset, reset_desc) = (false, String::from("hosted"));
+    let _ = &reset_desc;
+
+    let usb = UsbHid::new();
+    wait_for_usb_configured(&usb, &tt);
+
+    #[cfg(feature = "hw-serial-ctl")]
+    let diag = {
+        let d = HwDiagLog::new();
+        d.spawn_serial_ctl();
+        d.log_line(
+            &usb,
+            &format!(
+                "[baosk] ctap-svc PID={} usb={:?} reset_reason={}",
+                xous::process::id(),
+                usb.status(),
+                reset_desc
+            ),
+        );
+        d
+    };
 
     // Connect to sibling baosk Xous services (each enforces max_conns = Some(1)).
+    #[cfg(feature = "hw-serial-ctl")]
+    diag.log_line(&usb, "[baosk] connecting baosk-store-svc...");
     let store = StoreClient::new(&xns).expect("failed to connect to baosk-store-svc");
-    if let Err(e) = store.init() {
+    let store_init_res = store.init();
+    if let Err(e) = &store_init_res {
         log::error!("baosk-store-svc init failed: {e}");
     }
-    let presence = PresenceClient::new(&xns).expect("failed to connect to baosk-presence-svc");
-    let crypto = CryptoClient::init(&xns).expect("failed to connect to baosk-crypto-svc");
-    let usb = UsbHid::new();
+    #[cfg(feature = "hw-serial-ctl")]
+    {
+        let stats_res = store.stats();
+        diag.log_line(
+            &usb,
+            &format!("[baosk] store init={store_init_res:?} stats={stats_res:?}"),
+        );
+        diag.log_line(&usb, "[baosk] connecting baosk-presence-svc...");
+    }
 
-    wait_for_usb_configured(&usb, &tt);
+    let presence = PresenceClient::new(&xns).expect("failed to connect to baosk-presence-svc");
+    #[cfg(feature = "hw-serial-ctl")]
+    diag.log_line(&usb, "[baosk] presence connected; connecting baosk-crypto-svc...");
+
+    let crypto = CryptoClient::init(&xns).expect("failed to connect to baosk-crypto-svc");
+    #[cfg(feature = "hw-serial-ctl")]
+    diag.log_line(&usb, "[baosk] crypto connected OK!");
 
     #[cfg(feature = "ctap-bringup")]
     {
         let _ = (store, presence, crypto, soft_reset);
-        run_ctap_bringup_worker(usb);
+        #[cfg(feature = "hw-serial-ctl")]
+        run_ctap_bringup_worker(usb, &tt, Some(&diag));
+        #[cfg(not(feature = "hw-serial-ctl"))]
+        run_ctap_bringup_worker(usb, &tt);
     }
 
     #[cfg(not(feature = "ctap-bringup"))]
-    run_opensk_service(store, presence, crypto, usb, soft_reset);
+    {
+        #[cfg(feature = "hw-serial-ctl")]
+        diag.log_line(&usb, "[baosk] starting OpenSK CTAP2.1 worker...");
+        run_opensk_service(store, presence, crypto, usb, soft_reset);
+    }
 }
 
 /// Milestone 1 bring-up worker: owns `usb-bao1x` FIDO HID and runs
 /// `baosk_usb::bringup::BringupResponder` (`CTAPHID_INIT` + `CTAPHID_PING`).
 #[cfg(feature = "ctap-bringup")]
-fn run_ctap_bringup_worker(usb: UsbHid) -> ! {
+fn run_ctap_bringup_worker(
+    usb: UsbHid,
+    tt: &ticktimer::Ticktimer,
+    #[cfg(feature = "hw-serial-ctl")] diag: Option<&HwDiagLog>,
+) -> ! {
     log::info!("baosk-ctap-svc CTAPHID bring-up worker started");
     let mut responder = baosk_usb::bringup::BringupResponder::new();
     let mut errcnt = 0usize;
 
+    #[cfg(feature = "hw-timeout-verify")]
+    {
+        for i in 0..3u8 {
+            let t0 = tt.elapsed_ms();
+            let res = usb.u2f_wait_incoming_timeout(250);
+            let dt = tt.elapsed_ms().saturating_sub(t0);
+            let msg = match res {
+                Ok(pkt) => {
+                    if let Some(reply) = responder.process_packet(&pkt.packet) {
+                        let mut resp = RawFidoReport::default();
+                        resp.packet = reply;
+                        let _ = usb.u2f_send(resp);
+                    }
+                    format!(
+                        "HW_VERIFY[baosk-ugy.2]: idle probe #{i} (req=250ms) early rx elapsed={dt}ms"
+                    )
+                }
+                Err(e) => format!(
+                    "HW_VERIFY[baosk-ugy.2]: idle probe #{i} (req=250ms) elapsed={dt}ms -> {e:?}"
+                ),
+            };
+            if let Some(d) = diag {
+                d.log_line(&usb, &msg);
+            } else {
+                log::info!("{msg}");
+            }
+        }
+        if let Some(d) = diag {
+            d.log_line(
+                &usb,
+                "[baosk] bring-up ready: entering blocking u2f_wait_incoming() CTAPHID loop",
+            );
+        }
+    }
+
+    let _ = tt;
+
     loop {
         match usb.u2f_wait_incoming() {
             Ok(msg) => {
+                #[cfg(feature = "hw-serial-ctl")]
+                if let Some(d) = diag {
+                    d.log_line(
+                        &usb,
+                        &format!("[baosk] ctap rx cmd=0x{:02x}", msg.packet[4]),
+                    );
+                }
                 log::debug!("ctap rx: {:02x?}", &msg.packet[..16]);
                 if let Some(reply) = responder.process_packet(&msg.packet) {
                     let mut resp = RawFidoReport::default();

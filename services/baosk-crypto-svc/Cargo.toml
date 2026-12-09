@@ -17,7 +17,6 @@ required-features = ["server"]
 [dependencies]
 baosk-crypto = { workspace = true, features = ["opensk-crypto"] }
 xous.workspace = true
-xous-ipc.workspace = true
 xous-names.workspace = true
 
 # Server-only dependencies (excluded when baosk-ctap-svc imports client lib with default-features = false)

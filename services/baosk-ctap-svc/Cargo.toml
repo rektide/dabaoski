@@ -45,6 +45,10 @@ board-dabao = [
 ]
 hw-aes = ["baosk-crypto/hw-aes"]
 ctap-bringup = []
+# Opt-in USB CDC-ACM diagnostic transcript & software-reboot command for hardware verification.
+hw-serial-ctl = []
+# Opt-in hardware verification probe for usb_bao1x::UsbHid::u2f_wait_incoming_timeout (baosk-ugy.2).
+hw-timeout-verify = ["ctap-bringup", "hw-serial-ctl"]
 # Opt-in Ed25519 (COSE -8) delegated to baosk-crypto-svc (OFF by default).
 ed25519 = ["baosk-env/ed25519", "baosk-crypto-svc/ed25519"]
 
