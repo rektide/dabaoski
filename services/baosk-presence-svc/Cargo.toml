@@ -17,11 +17,45 @@ path = "src/main.rs"
 baosk-presence.workspace = true
 xous.workspace = true
 xous-names.workspace = true
+ticktimer.workspace = true
 log-server.workspace = true
 log.workspace = true
+bao1x-api = { workspace = true, optional = true }
+bao1x-hal = { workspace = true, optional = true }
+utralib = { workspace = true, optional = true }
 bio-lib = { workspace = true, optional = true }
 
 [features]
 default = []
-board-dabao = []
-bio = ["dep:bio-lib"]
+
+# Dabao default: BIO capacitive touch (BIO[1] / PB1) + BIO WS2812 RGB LED (BIO[5] / PB5).
+# Cleanly overridden when `gpio-presence` or `dev-auto-presence` is also enabled.
+board-dabao = ["bio-presence"]
+
+# Mode 1 (default on `board-dabao`): BIO captouch + BIO WS2812 RGB LED.
+bio-presence = [
+    "dep:bio-lib",
+    "dep:bao1x-api",
+    "bao1x-api/std",
+    "dep:bao1x-hal",
+    "bao1x-hal/board-dabao",
+    "dep:utralib",
+    "utralib/bao1x",
+    "utralib/std",
+]
+# Legacy alias for `bio-presence`.
+bio = ["bio-presence"]
+# BIO subfeatures:
+led-dim = []
+captouch-sensitive = []
+
+# Mode 2 (opt-in takeover): Plain GPIO tactile button (PB1) + plain GPIO LED (PB5).
+# Takes precedence over `bio-presence` even when `board-dabao` is enabled.
+gpio-presence = ["dep:bao1x-api", "bao1x-api/std"]
+# GPIO subfeatures:
+gpio-active-high = []
+gpio-led-active-low = []
+
+# Mode 3 (opt-in bring-up ONLY — OFF by default!): auto-confirms UP checks with loud security warning.
+# Highest precedence: overrides both `gpio-presence` and `bio-presence`.
+dev-auto-presence = []

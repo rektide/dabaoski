@@ -1,0 +1,388 @@
+//! Dabao physical user-presence & LED wink hardware backends.
+//!
+//! Compile-time backend selection precedence:
+//! 1. `dev-auto-presence` — bring-up auto-confirm (`AutoAcceptHardware`) with loud warning.
+//! 2. `gpio-presence` — plain GPIO tactile button (`PB1`) + plain GPIO LED (`PB5`).
+//! 3. `bio-presence` (default on `board-dabao`) — BIO captouch (`BIO[1]` / `PB1`) +
+//!    BIO WS2812 RGB LED (`BIO[5]` / `PB5`).
+//! 4. Fallback — fail-safe [`baosk_presence::PendingHardware`] (never spoofs UP).
+
+#[cfg(feature = "dev-auto-presence")]
+mod backend {
+    use baosk_presence::{AutoAcceptHardware, DEFAULT_AUTO_ACCEPT_DELAY_TICKS};
+
+    pub const MODE_NAME: &str = "dev-auto-presence";
+    pub type ActiveHardware = AutoAcceptHardware;
+
+    pub fn init_hardware() -> ActiveHardware {
+        log::warn!("SECURITY WARNING: dev-auto-presence enabled — all UP checks auto-confirm!");
+        AutoAcceptHardware::with_delay_ticks(DEFAULT_AUTO_ACCEPT_DELAY_TICKS)
+    }
+}
+
+#[cfg(all(feature = "gpio-presence", not(feature = "dev-auto-presence")))]
+mod backend {
+    use bao1x_api::{
+        IoGpio, IoSetup, IoxDir, IoxDriveStrength, IoxEnable, IoxFunction, IoxHal, IoxPort,
+        IoxValue,
+    };
+    use baosk_presence::{DEFAULT_DEBOUNCE_TICKS, GpioLogic, PresenceHardware, PresenceOutcome};
+
+    /// Dabao header `PB1` (`BIO1`) — default plain GPIO tactile button input.
+    pub const DEFAULT_BUTTON_PORT: IoxPort = IoxPort::PB;
+    pub const DEFAULT_BUTTON_PIN: u8 = 1;
+
+    /// Dabao header `PB5` (`BIO5`) — default plain GPIO status/wink LED output.
+    pub const DEFAULT_LED_PORT: IoxPort = IoxPort::PB;
+    pub const DEFAULT_LED_PIN: u8 = 5;
+
+    const BUTTON_ACTIVE_HIGH: bool = cfg!(feature = "gpio-active-high");
+    const LED_ACTIVE_LOW: bool = cfg!(feature = "gpio-led-active-low");
+
+    pub const MODE_NAME: &str = "gpio-presence";
+    pub type ActiveHardware = GpioPresenceHardware;
+
+    /// Plain GPIO tactile confirmation button + plain GPIO status/wink LED
+    /// backed by Dabao's userspace `bao1x-api` [`IoxHal`] IPC client.
+    pub struct GpioPresenceHardware {
+        iox: IoxHal,
+        logic: GpioLogic,
+        last_led_high: Option<bool>,
+    }
+
+    impl GpioPresenceHardware {
+        pub fn new() -> Self {
+            let iox = IoxHal::new();
+
+            // Configure button pin as GPIO input with Schmitt trigger.
+            // Enable internal pull-up for default active-low wiring; disable
+            // pull-up when `gpio-active-high` is selected.
+            iox.setup_pin(
+                DEFAULT_BUTTON_PORT,
+                DEFAULT_BUTTON_PIN,
+                Some(IoxDir::Input),
+                Some(IoxFunction::Gpio),
+                Some(IoxEnable::Enable),
+                Some(if BUTTON_ACTIVE_HIGH {
+                    IoxEnable::Disable
+                } else {
+                    IoxEnable::Enable
+                }),
+                None,
+                None,
+            );
+
+            // Configure LED pin as GPIO output (4 mA drive, slow slew).
+            iox.setup_pin(
+                DEFAULT_LED_PORT,
+                DEFAULT_LED_PIN,
+                Some(IoxDir::Output),
+                Some(IoxFunction::Gpio),
+                None,
+                None,
+                Some(IoxEnable::Enable),
+                Some(IoxDriveStrength::Drive4mA),
+            );
+
+            let logic = GpioLogic::new(BUTTON_ACTIVE_HIGH, LED_ACTIVE_LOW, DEFAULT_DEBOUNCE_TICKS);
+            let mut hw = Self {
+                iox,
+                logic,
+                last_led_high: None,
+            };
+            hw.sync_led();
+
+            log::info!(
+                "baosk-presence-svc: gpio-presence ready (button={:?}{} active_{}, led={:?}{} active_{})",
+                DEFAULT_BUTTON_PORT,
+                DEFAULT_BUTTON_PIN,
+                if BUTTON_ACTIVE_HIGH { "high" } else { "low" },
+                DEFAULT_LED_PORT,
+                DEFAULT_LED_PIN,
+                if LED_ACTIVE_LOW { "low" } else { "high" },
+            );
+            hw
+        }
+
+        fn read_button_high(&self) -> bool {
+            IoGpio::get_gpio_pin_value(&self.iox, DEFAULT_BUTTON_PORT, DEFAULT_BUTTON_PIN)
+                == IoxValue::High
+        }
+
+        fn sync_led(&mut self) {
+            let high = self.logic.current_led_pin_high();
+            if self.last_led_high != Some(high) {
+                let val = if high { IoxValue::High } else { IoxValue::Low };
+                IoGpio::set_gpio_pin_value(&self.iox, DEFAULT_LED_PORT, DEFAULT_LED_PIN, val);
+                self.last_led_high = Some(high);
+            }
+        }
+    }
+
+    impl PresenceHardware for GpioPresenceHardware {
+        fn set_check_active(&mut self, active: bool) {
+            let initial_high = self.read_button_high();
+            self.logic.set_check_active(active, initial_high);
+            self.sync_led();
+        }
+
+        fn poll_input(&mut self) -> PresenceOutcome {
+            // Debounced edge qualification runs deterministically in `tick()`.
+            PresenceOutcome::Pending
+        }
+
+        fn set_wink_led(&mut self, active: bool) {
+            self.logic.set_wink(active);
+            self.sync_led();
+        }
+
+        fn tick(&mut self) -> PresenceOutcome {
+            let pin_high = self.read_button_high();
+            let outcome = self.logic.tick(pin_high);
+            self.sync_led();
+            outcome
+        }
+
+        fn on_outcome(&mut self, outcome: PresenceOutcome) {
+            self.logic.on_outcome(outcome);
+            self.sync_led();
+        }
+
+        fn needs_ticks(&self) -> bool {
+            self.logic.needs_ticks()
+        }
+    }
+
+    pub fn init_hardware() -> ActiveHardware {
+        GpioPresenceHardware::new()
+    }
+}
+
+#[cfg(all(
+    feature = "bio-presence",
+    not(feature = "gpio-presence"),
+    not(feature = "dev-auto-presence")
+))]
+mod backend {
+    use std::time::Duration;
+
+    use bao1x_api::IoxPort;
+    use bao1x_api::bio::{IoConfigMode, port_and_pin_to_bio_bit};
+    use baosk_presence::{
+        CaptouchFilter, DEFAULT_CAPTOUCH_THRESHOLD, DEFAULT_DEBOUNCE_TICKS, LedStateMachine,
+        PresenceHardware, PresenceOutcome, RgbColor, SENSITIVE_CAPTOUCH_THRESHOLD,
+    };
+    use bio_lib::captouch::Captouch;
+    use bio_lib::ws2812::{LedVariant, Ws2812};
+
+    /// Dabao default BIO captouch pad pin (`PB1` <-> `BIO[1]`, matching `dabao-console`).
+    pub const DEFAULT_CAPTOUCH_PORT: IoxPort = IoxPort::PB;
+    pub const DEFAULT_CAPTOUCH_PIN: u8 = 1;
+
+    /// Dabao default BIO WS2812 RGB LED pin (`PB5` <-> `BIO[5]`, matching `dabao-console`).
+    pub const DEFAULT_WS2812_PORT: IoxPort = IoxPort::PB;
+    pub const DEFAULT_WS2812_PIN: u8 = 5;
+
+    const CAPTOUCH_THRESHOLD: u32 = if cfg!(feature = "captouch-sensitive") {
+        SENSITIVE_CAPTOUCH_THRESHOLD
+    } else {
+        DEFAULT_CAPTOUCH_THRESHOLD
+    };
+    const LED_DIM: bool = cfg!(feature = "led-dim");
+
+    pub const MODE_NAME: &str = "bio-presence";
+    pub type ActiveHardware = BioPresenceHardware;
+
+    /// Dabao BIO capacitive touch (`bio-lib/captouch`) + BIO WS2812 RGB LED
+    /// (`bio-lib/ws2812`) implementation of [`PresenceHardware`].
+    pub struct BioPresenceHardware {
+        captouch: Option<Captouch>,
+        ws2812: Option<Ws2812>,
+        filter: CaptouchFilter,
+        led: LedStateMachine,
+        check_active: bool,
+        last_led_grb: Option<u32>,
+    }
+
+    impl BioPresenceHardware {
+        pub fn new() -> Self {
+            let cap_bio_pin = port_and_pin_to_bio_bit(DEFAULT_CAPTOUCH_PORT, DEFAULT_CAPTOUCH_PIN)
+                .expect("PB1 maps to BIO[1]");
+            let led_bio_pin = port_and_pin_to_bio_bit(DEFAULT_WS2812_PORT, DEFAULT_WS2812_PIN)
+                .expect("PB5 maps to BIO[5]");
+
+            // Claim and calibrate BIO captouch first (Overwrite sets BIO[1] cleanly).
+            let mut baseline = 0u32;
+            let captouch = match Captouch::new(cap_bio_pin, Some(IoConfigMode::Overwrite)) {
+                Ok(mut cap) => {
+                    cap.set_threshold(CAPTOUCH_THRESHOLD);
+                    match cap.calibrate(Some(Duration::from_millis(200))) {
+                        Ok(cal) if cal > 0 => {
+                            baseline = cal;
+                        }
+                        other => {
+                            log::warn!(
+                                "baosk-presence-svc: captouch calibrate returned {other:?}; averaging raw samples"
+                            );
+                            let mut samples = [0u32; 16];
+                            for slot in &mut samples {
+                                *slot = cap.raw_status();
+                                xous::yield_slice();
+                            }
+                            baseline = CaptouchFilter::compute_baseline(&samples);
+                        }
+                    }
+                    Some(cap)
+                }
+                Err(err) => {
+                    log::error!(
+                        "baosk-presence-svc: failed to init BIO captouch on PB{}/BIO[{}]: {err:?}; failing closed",
+                        DEFAULT_CAPTOUCH_PIN,
+                        cap_bio_pin.value(),
+                    );
+                    None
+                }
+            };
+
+            // Claim WS2812 with `IoConfigMode::SetOnly` so we preserve BIO[1] captouch mapping
+            // (matches `apps-dabao/dabao-console/src/cmds/ws2812.rs`).
+            let ws2812 = match Ws2812::new(LedVariant::B, led_bio_pin, Some(IoConfigMode::SetOnly))
+            {
+                Ok(mut ws) => {
+                    ws.send(&[RgbColor::OFF.to_ws2812_grb()]);
+                    Some(ws)
+                }
+                Err(err) => {
+                    log::error!(
+                        "baosk-presence-svc: failed to init BIO WS2812 on PB{}/BIO[{}]: {err:?}",
+                        DEFAULT_WS2812_PIN,
+                        led_bio_pin.value(),
+                    );
+                    None
+                }
+            };
+
+            let filter = CaptouchFilter::new(baseline, CAPTOUCH_THRESHOLD, DEFAULT_DEBOUNCE_TICKS);
+            let led = LedStateMachine::new(LED_DIM);
+
+            log::info!(
+                "baosk-presence-svc: bio-presence ready (captouch=PB{}/BIO[{}] baseline={} threshold={}, ws2812=PB{}/BIO[{}] dim={})",
+                DEFAULT_CAPTOUCH_PIN,
+                cap_bio_pin.value(),
+                baseline,
+                CAPTOUCH_THRESHOLD,
+                DEFAULT_WS2812_PIN,
+                led_bio_pin.value(),
+                LED_DIM,
+            );
+
+            Self {
+                captouch,
+                ws2812,
+                filter,
+                led,
+                check_active: false,
+                last_led_grb: Some(RgbColor::OFF.to_ws2812_grb()),
+            }
+        }
+
+        fn sync_led(&mut self) {
+            let grb = self.led.current_rgb().to_ws2812_grb();
+            if self.last_led_grb != Some(grb) {
+                if let Some(ws) = self.ws2812.as_mut() {
+                    ws.send(&[grb]);
+                }
+                self.last_led_grb = Some(grb);
+            }
+        }
+    }
+
+    impl PresenceHardware for BioPresenceHardware {
+        fn set_check_active(&mut self, active: bool) {
+            self.check_active = active;
+            if active {
+                let initial_raw = self
+                    .captouch
+                    .as_ref()
+                    .map(Captouch::raw_status)
+                    .unwrap_or(0);
+                self.filter.arm(initial_raw);
+            } else {
+                self.filter.disarm();
+            }
+            self.led.set_check_active(active);
+            self.sync_led();
+        }
+
+        fn poll_input(&mut self) -> PresenceOutcome {
+            // Debounced touch detection runs deterministically on 20 ms ticks.
+            PresenceOutcome::Pending
+        }
+
+        fn set_wink_led(&mut self, active: bool) {
+            self.led.set_wink(active);
+            self.sync_led();
+        }
+
+        fn tick(&mut self) -> PresenceOutcome {
+            self.led.tick();
+            self.sync_led();
+
+            let Some(cap) = self.captouch.as_ref() else {
+                return PresenceOutcome::Pending;
+            };
+            let raw = cap.raw_status();
+            if self.check_active {
+                if self.filter.update(raw) {
+                    return PresenceOutcome::Confirmed;
+                }
+            } else {
+                self.filter.update_idle_baseline(raw);
+            }
+            PresenceOutcome::Pending
+        }
+
+        fn on_outcome(&mut self, outcome: PresenceOutcome) {
+            self.led.trigger_feedback(outcome);
+            self.sync_led();
+        }
+
+        fn needs_ticks(&self) -> bool {
+            self.check_active || self.led.is_animating()
+        }
+    }
+
+    pub fn init_hardware() -> ActiveHardware {
+        BioPresenceHardware::new()
+    }
+}
+
+#[cfg(all(
+    not(feature = "dev-auto-presence"),
+    not(feature = "gpio-presence"),
+    not(feature = "bio-presence")
+))]
+mod backend {
+    use baosk_presence::PendingHardware;
+
+    pub const MODE_NAME: &str = "pending-fallback";
+    pub type ActiveHardware = PendingHardware;
+
+    pub fn init_hardware() -> ActiveHardware {
+        log::info!(
+            "baosk-presence-svc: running with fail-safe PendingHardware (no board feature enabled)"
+        );
+        PendingHardware::new()
+    }
+}
+
+// Acknowledge optional `bio-lib` when `board-dabao` pulls it in alongside a
+// higher-precedence takeover mode (`gpio-presence` or `dev-auto-presence`).
+// LTO eliminates 100% of `bio-lib` symbols (verified via `llvm-nm`).
+#[cfg(all(
+    feature = "bio-presence",
+    any(feature = "gpio-presence", feature = "dev-auto-presence")
+))]
+use bio_lib as _;
+
+pub use backend::{ActiveHardware, MODE_NAME, init_hardware};

@@ -270,12 +270,16 @@ version = "0.1.0"
 name = "baosk-presence-svc"
 version = "0.1.0"
 dependencies = [
+ "bao1x-api",
+ "bao1x-hal",
  "baosk-presence",
  "bio-lib",
  "log",
+ "utralib",
  "xous",
  "xous-api-log",
  "xous-api-names",
+ "xous-api-ticktimer",
 ]
 
 [[package]]

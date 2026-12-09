@@ -4,6 +4,13 @@
 #![cfg_attr(not(feature = "std"), no_std)]
 
 pub mod api;
+pub mod logic;
+
+pub use crate::logic::{
+    AutoAcceptHardware, CaptouchFilter, DEFAULT_AUTO_ACCEPT_DELAY_TICKS,
+    DEFAULT_CAPTOUCH_THRESHOLD, DEFAULT_DEBOUNCE_TICKS, DebounceFilter, FEEDBACK_FLASH_TICKS,
+    GpioLogic, LedStateMachine, LedVisualState, RgbColor, SENSITIVE_CAPTOUCH_THRESHOLD,
+};
 
 use crate::api::PresenceEvent;
 
@@ -77,6 +84,23 @@ pub trait PresenceHardware {
 
     /// Drive the visual identification indicator (`CTAPHID_WINK`).
     fn set_wink_led(&mut self, active: bool);
+
+    /// Advance periodic hardware state (debounce filters & LED animation) by
+    /// one monitor tick (nominally 20 ms) and return any newly-resolved
+    /// presence outcome.
+    fn tick(&mut self) -> PresenceOutcome {
+        self.poll_input()
+    }
+
+    /// Notify hardware of a resolved user-presence outcome so LED indicators
+    /// can render brief confirmation (green) or decline/error (red) feedback.
+    fn on_outcome(&mut self, _outcome: PresenceOutcome) {}
+
+    /// Returns `true` while hardware requires periodic [`PresenceHardware::tick`]
+    /// calls (active check, active wink, or finishing a transient LED flash).
+    fn needs_ticks(&self) -> bool {
+        false
+    }
 }
 
 /// Fail-safe bring-up hardware stub that tracks check/wink state and always
@@ -228,7 +252,19 @@ impl<H: PresenceHardware> PresenceStateMachine<H> {
             return None;
         }
         self.latched_outcome = Some(outcome);
+        self.hardware.on_outcome(outcome);
         Some(PresenceEvent::new(outcome))
+    }
+
+    /// Advance periodic hardware state (debounce + LED animation) by one tick.
+    pub fn tick(&mut self) -> Option<PresenceEvent> {
+        let polled = self.hardware.tick();
+        self.on_hardware_event(polled)
+    }
+
+    /// Returns `true` while periodic 20 ms monitor ticks are needed.
+    pub fn needs_ticks(&self) -> bool {
+        self.check_active || self.wink_active || self.hardware.needs_ticks()
     }
 
     /// Fallback non-blocking poll query (used by `PresenceOpcode::Poll`).
