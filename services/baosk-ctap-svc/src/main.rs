@@ -3,6 +3,15 @@
 //! Owns the `usb-bao1x` FIDO HID interface and delegates RRAM persistence to
 //! `baosk-store-svc` and physical user presence / LED wink to `baosk-presence-svc`.
 //!
+//! Event-driven architecture (full OpenSK mode):
+//! - Registers a local Xous callback server `SID` with `baosk-presence-svc` so
+//!   physical button/captouch confirmations push scalar `PresenceEvent` messages
+//!   directly into this process without IPC polling.
+//! - Spawns a dedicated USB RX reader thread blocking on `usb.u2f_wait_incoming()`
+//!   (avoiding untested `u2f_wait_incoming_timeout`) and multiplexing incoming
+//!   64-byte HID reports alongside presence events so `CTAPHID_CANCEL` or physical
+//!   confirmation both wake `BaoskEnv::wait_with_timeout` immediately.
+//!
 //! Build modes:
 //! - With feature `ctap-bringup` (default during M1 bring-up): runs the lightweight
 //!   `baosk_usb::bringup::BringupResponder` (`CTAPHID_INIT` + `CTAPHID_PING`) so USB HID
@@ -12,20 +21,61 @@
 
 use baosk_presence_svc::PresenceClient;
 use baosk_store_svc::StoreClient;
-use usb_bao1x::{RawFidoReport, UsbHid};
+use usb_bao1x::{RawFidoReport, UsbDeviceState, UsbHid};
 
 #[cfg(all(not(feature = "ctap-bringup"), not(feature = "board-dabao")))]
 use baosk_crypto::CheckedEntropy;
-#[cfg(all(not(feature = "ctap-bringup"), feature = "board-dabao"))]
-use baosk_xous_trng::checked_dabao_trng;
 #[cfg(not(feature = "ctap-bringup"))]
 use baosk_env::{
     BaoskEnv, clock::ClockProvider, customization::BaoskCustomization, opensk::Ctap, poll_hid_once,
 };
 #[cfg(not(feature = "ctap-bringup"))]
-use baosk_presence::PresenceProvider;
+use baosk_presence::api::PresenceEvent;
+#[cfg(not(feature = "ctap-bringup"))]
+use baosk_presence::{PresenceOutcome, PresenceProvider};
 #[cfg(not(feature = "ctap-bringup"))]
 use baosk_usb::{FidoTransport, HidPacket, RecvOutcome, TransportError};
+#[cfg(all(not(feature = "ctap-bringup"), feature = "board-dabao"))]
+use baosk_xous_trng::checked_dabao_trng;
+#[cfg(not(feature = "ctap-bringup"))]
+use std::cell::RefCell;
+#[cfg(not(feature = "ctap-bringup"))]
+use std::collections::VecDeque;
+#[cfg(not(feature = "ctap-bringup"))]
+use std::rc::Rc;
+#[cfg(not(feature = "ctap-bringup"))]
+use std::sync::{Arc, mpsc};
+#[cfg(not(feature = "ctap-bringup"))]
+use std::time::Duration;
+
+/// Poll `usb.status()` briefly until `UsbDeviceState::Configured` (capped at
+/// 500 ms) instead of sleeping unconditionally on boot.
+fn wait_for_usb_configured(usb: &UsbHid, tt: &ticktimer::Ticktimer) {
+    const MAX_WAIT_MS: u64 = 500;
+    const POLL_STEP_MS: usize = 20;
+
+    let start = tt.elapsed_ms();
+    loop {
+        let state = usb.status();
+        if state == UsbDeviceState::Configured {
+            log::info!(
+                "baosk-ctap-svc: USB configured after {} ms",
+                tt.elapsed_ms().saturating_sub(start)
+            );
+            return;
+        }
+        let elapsed = tt.elapsed_ms().saturating_sub(start);
+        if elapsed >= MAX_WAIT_MS {
+            log::info!(
+                "baosk-ctap-svc: USB state is {:?} after {} ms; proceeding",
+                state,
+                elapsed
+            );
+            return;
+        }
+        tt.sleep_ms(POLL_STEP_MS).ok();
+    }
+}
 
 fn main() {
     log_server::init_wait().unwrap();
@@ -54,93 +104,214 @@ fn main() {
         log::error!("baosk-store-svc init failed: {e}");
     }
     let presence = PresenceClient::new(&xns).expect("failed to connect to baosk-presence-svc");
+    let usb = UsbHid::new();
 
-    // Brief settle time for USB enumeration.
-    tt.sleep_ms(500).ok();
+    wait_for_usb_configured(&usb, &tt);
 
     #[cfg(feature = "ctap-bringup")]
     {
-        let _ = (presence, soft_reset);
-        spawn_ctap_bringup_worker();
+        let _ = (store, presence, soft_reset);
+        run_ctap_bringup_worker(usb);
     }
 
     #[cfg(not(feature = "ctap-bringup"))]
-    spawn_opensk_worker(store, presence, soft_reset);
-
-    loop {
-        tt.sleep_ms(2_000).ok();
-    }
+    run_opensk_service(store, presence, usb, soft_reset);
 }
 
 /// Milestone 1 bring-up worker: owns `usb-bao1x` FIDO HID and runs
 /// `baosk_usb::bringup::BringupResponder` (`CTAPHID_INIT` + `CTAPHID_PING`).
 #[cfg(feature = "ctap-bringup")]
-fn spawn_ctap_bringup_worker() {
-    let _ = std::thread::spawn(|| {
-        log::info!("baosk-ctap-svc CTAPHID bring-up worker started");
-        let usb = UsbHid::new();
-        let mut responder = baosk_usb::bringup::BringupResponder::new();
-        let mut errcnt = 0usize;
+fn run_ctap_bringup_worker(usb: UsbHid) -> ! {
+    log::info!("baosk-ctap-svc CTAPHID bring-up worker started");
+    let mut responder = baosk_usb::bringup::BringupResponder::new();
+    let mut errcnt = 0usize;
 
-        loop {
-            match usb.u2f_wait_incoming() {
-                Ok(msg) => {
-                    log::debug!("ctap rx: {:02x?}", &msg.packet[..16]);
-                    if let Some(reply) = responder.process_packet(&msg.packet) {
-                        let mut resp = RawFidoReport::default();
-                        resp.packet = reply;
-                        if let Err(e) = usb.u2f_send(resp) {
-                            log::warn!("ctap tx error: {e:?}");
-                        }
+    loop {
+        match usb.u2f_wait_incoming() {
+            Ok(msg) => {
+                log::debug!("ctap rx: {:02x?}", &msg.packet[..16]);
+                if let Some(reply) = responder.process_packet(&msg.packet) {
+                    let mut resp = RawFidoReport::default();
+                    resp.packet = reply;
+                    if let Err(e) = usb.u2f_send(resp) {
+                        log::warn!("ctap tx error: {e:?}");
                     }
                 }
-                Err(e) => {
-                    if errcnt < 8 {
-                        log::warn!("ctap rx error: {e:?}");
-                    }
-                    errcnt = errcnt.saturating_add(1);
+            }
+            Err(e) => {
+                if errcnt < 8 {
+                    log::warn!("ctap rx error: {e:?}");
+                }
+                errcnt = errcnt.saturating_add(1);
+            }
+        }
+    }
+}
+
+/// Unified event stream feeding the OpenSK worker thread from both the blocking
+/// USB RX reader thread and the local Xous presence-event callback server SID.
+#[cfg(not(feature = "ctap-bringup"))]
+enum MuxEvent {
+    UsbPacket(HidPacket),
+    UsbError(TransportError),
+    Presence(PresenceOutcome),
+}
+
+#[cfg(not(feature = "ctap-bringup"))]
+fn map_usb_error(err: xous::Error) -> TransportError {
+    match err {
+        xous::Error::AccessDenied => TransportError::AccessDenied,
+        xous::Error::ProcessTerminated => TransportError::Disconnected,
+        _ => TransportError::Internal,
+    }
+}
+
+/// Single-threaded event inbox owned by the OpenSK worker and shared via
+/// `Rc<RefCell<_>>` between [`EventUsbTransport`] and [`EventPresenceProvider`].
+#[cfg(not(feature = "ctap-bringup"))]
+struct MuxConsumer {
+    rx: mpsc::Receiver<MuxEvent>,
+    clock: ticktimer::Ticktimer,
+    pending_usb: VecDeque<Result<HidPacket, TransportError>>,
+    check_active: bool,
+    presence_outcome: PresenceOutcome,
+}
+
+#[cfg(not(feature = "ctap-bringup"))]
+impl MuxConsumer {
+    fn new(rx: mpsc::Receiver<MuxEvent>) -> Self {
+        Self {
+            rx,
+            clock: ticktimer::Ticktimer::new().expect("failed to connect to ticktimer"),
+            pending_usb: VecDeque::new(),
+            check_active: false,
+            presence_outcome: PresenceOutcome::Pending,
+        }
+    }
+
+    fn handle_event(&mut self, event: MuxEvent) {
+        match event {
+            MuxEvent::UsbPacket(pkt) => self.pending_usb.push_back(Ok(pkt)),
+            MuxEvent::UsbError(err) => self.pending_usb.push_back(Err(err)),
+            MuxEvent::Presence(outcome) => {
+                if self.check_active
+                    && outcome != PresenceOutcome::Pending
+                    && self.presence_outcome == PresenceOutcome::Pending
+                {
+                    self.presence_outcome = outcome;
                 }
             }
         }
-    });
-}
+    }
 
-#[cfg(not(feature = "ctap-bringup"))]
-struct DabaoUsbTransport {
-    usb: UsbHid,
-}
+    fn drain_nonblocking(&mut self) {
+        while let Ok(ev) = self.rx.try_recv() {
+            self.handle_event(ev);
+        }
+    }
 
-#[cfg(not(feature = "ctap-bringup"))]
-impl DabaoUsbTransport {
-    fn new() -> Self {
-        Self { usb: UsbHid::new() }
+    fn begin_check(&mut self) {
+        self.drain_nonblocking();
+        self.check_active = true;
+        self.presence_outcome = PresenceOutcome::Pending;
+    }
+
+    fn end_check(&mut self) {
+        self.check_active = false;
+        self.presence_outcome = PresenceOutcome::Pending;
+        self.drain_nonblocking();
+    }
+
+    fn poll_presence(&mut self) -> PresenceOutcome {
+        self.drain_nonblocking();
+        self.presence_outcome
+    }
+
+    /// Wait for the next USB HID report, an asynchronous presence resolution
+    /// (returning `RecvOutcome::Timeout` immediately so `BaoskEnv::wait_with_timeout`
+    /// observes the resolved presence outcome with zero latency), or timeout.
+    fn recv_usb(&mut self, timeout_ms: Option<u64>) -> Result<RecvOutcome, TransportError> {
+        let start_ms = self.clock.elapsed_ms();
+        loop {
+            self.drain_nonblocking();
+            if let Some(item) = self.pending_usb.pop_front() {
+                return item.map(RecvOutcome::Packet);
+            }
+            if self.check_active && self.presence_outcome != PresenceOutcome::Pending {
+                return Ok(RecvOutcome::Timeout);
+            }
+
+            match timeout_ms {
+                Some(limit_ms) => {
+                    let elapsed = self.clock.elapsed_ms().saturating_sub(start_ms);
+                    let Some(remaining) = limit_ms.checked_sub(elapsed) else {
+                        return Ok(RecvOutcome::Timeout);
+                    };
+                    if remaining == 0 {
+                        return Ok(RecvOutcome::Timeout);
+                    }
+                    match self.rx.recv_timeout(Duration::from_millis(remaining)) {
+                        Ok(ev) => self.handle_event(ev),
+                        Err(mpsc::RecvTimeoutError::Timeout) => return Ok(RecvOutcome::Timeout),
+                        Err(mpsc::RecvTimeoutError::Disconnected) => {
+                            return Err(TransportError::Disconnected);
+                        }
+                    }
+                }
+                None => match self.rx.recv() {
+                    Ok(ev) => self.handle_event(ev),
+                    Err(_) => return Err(TransportError::Disconnected),
+                },
+            }
+        }
     }
 }
 
 #[cfg(not(feature = "ctap-bringup"))]
-impl FidoTransport for DabaoUsbTransport {
+struct EventUsbTransport {
+    usb: Arc<UsbHid>,
+    mux: Rc<RefCell<MuxConsumer>>,
+}
+
+#[cfg(not(feature = "ctap-bringup"))]
+impl FidoTransport for EventUsbTransport {
     fn send_packet(&mut self, packet: &HidPacket) -> Result<(), TransportError> {
         let mut report = RawFidoReport::default();
         report.packet = *packet;
-        self.usb.u2f_send(report).map_err(|err| match err {
-            xous::Error::AccessDenied => TransportError::AccessDenied,
-            xous::Error::ProcessTerminated => TransportError::Disconnected,
-            _ => TransportError::Internal,
-        })
+        self.usb.u2f_send(report).map_err(map_usb_error)
     }
 
     fn recv_packet(&mut self, timeout_ms: Option<u64>) -> Result<RecvOutcome, TransportError> {
-        let res = match timeout_ms {
-            Some(ms) => self.usb.u2f_wait_incoming_timeout(ms),
-            None => self.usb.u2f_wait_incoming(),
-        };
-        match res {
-            Ok(msg) => Ok(RecvOutcome::Packet(msg.packet)),
-            Err(xous::Error::Timeout) => Ok(RecvOutcome::Timeout),
-            Err(xous::Error::AccessDenied) => Err(TransportError::AccessDenied),
-            Err(xous::Error::ProcessTerminated) => Err(TransportError::Disconnected),
-            Err(_) => Err(TransportError::Internal),
-        }
+        self.mux.borrow_mut().recv_usb(timeout_ms)
+    }
+}
+
+/// Event-driven [`PresenceProvider`] backed by `baosk-presence-svc` plus local
+/// Xous SID scalar callbacks (never calls `PresenceOpcode::Poll` in steady state).
+#[cfg(not(feature = "ctap-bringup"))]
+struct EventPresenceProvider {
+    client: PresenceClient,
+    mux: Rc<RefCell<MuxConsumer>>,
+}
+
+#[cfg(not(feature = "ctap-bringup"))]
+impl PresenceProvider for EventPresenceProvider {
+    fn begin_check(&mut self) {
+        self.mux.borrow_mut().begin_check();
+        self.client.begin_check();
+    }
+
+    fn poll_presence(&mut self) -> PresenceOutcome {
+        self.mux.borrow_mut().poll_presence()
+    }
+
+    fn end_check(&mut self) {
+        self.client.end_check();
+        self.mux.borrow_mut().end_check();
+    }
+
+    fn set_wink(&mut self, active: bool) {
+        self.client.set_wink(active);
     }
 }
 
@@ -165,14 +336,61 @@ impl ClockProvider for TicktimerClock {
     }
 }
 
-/// Full OpenSK CTAP2.1 + ES256/ES384 worker wired to `baosk-store-svc`,
-/// `baosk-presence-svc`, `usb-bao1x`, `ticktimer`, and Dabao's health-checked
-/// hardware TRNG.
+/// Full OpenSK CTAP2.1 + ES256/ES384 service orchestration:
+/// 1. Creates a local Xous callback server `SID` and registers it with `baosk-presence-svc`.
+/// 2. Spawns a thin USB RX reader thread blocking on `usb.u2f_wait_incoming()`.
+/// 3. Spawns the OpenSK CTAP2.1 worker consuming multiplexed USB + presence events.
+/// 4. Serves the local Xous presence-event `SID` directly on the main thread.
 #[cfg(not(feature = "ctap-bringup"))]
-fn spawn_opensk_worker(store: StoreClient, presence: PresenceClient, soft_reset: bool) {
+fn run_opensk_service(
+    store: StoreClient,
+    presence: PresenceClient,
+    usb: UsbHid,
+    soft_reset: bool,
+) -> ! {
+    let event_sid = xous::create_server().expect("failed to create local presence event server");
+    presence
+        .register_listener(event_sid)
+        .expect("failed to register presence event listener");
+
+    let (event_tx, event_rx) = mpsc::channel::<MuxEvent>();
+    let usb = Arc::new(usb);
+
+    // Thin USB RX reader thread: blocks on `u2f_wait_incoming()` so we never
+    // depend on upstream's untested `u2f_wait_incoming_timeout`.
+    let usb_rx = Arc::clone(&usb);
+    let usb_tx = event_tx.clone();
     let _ = std::thread::spawn(move || {
-        log::info!("baosk-ctap-svc OpenSK CTAP2.1 (ES256+ES384) worker started");
-        let usb = DabaoUsbTransport::new();
+        let backoff_tt = ticktimer::Ticktimer::new().expect("failed to connect to ticktimer");
+        loop {
+            match usb_rx.u2f_wait_incoming() {
+                Ok(msg) => {
+                    if usb_tx.send(MuxEvent::UsbPacket(msg.packet)).is_err() {
+                        break;
+                    }
+                }
+                Err(err) => {
+                    if usb_tx.send(MuxEvent::UsbError(map_usb_error(err))).is_err() {
+                        break;
+                    }
+                    backoff_tt.sleep_ms(50).ok();
+                }
+            }
+        }
+    });
+
+    // OpenSK CTAP2.1 worker thread.
+    let _ = std::thread::spawn(move || {
+        log::info!("baosk-ctap-svc OpenSK CTAP2.1 (ES256+ES384) event-driven worker started");
+        let mux = Rc::new(RefCell::new(MuxConsumer::new(event_rx)));
+        let transport = EventUsbTransport {
+            usb,
+            mux: Rc::clone(&mux),
+        };
+        let event_presence = EventPresenceProvider {
+            client: presence,
+            mux,
+        };
         let clock = TicktimerClock::new();
         let backoff_tt = ticktimer::Ticktimer::new().expect("failed to connect to ticktimer");
 
@@ -187,9 +405,9 @@ fn spawn_opensk_worker(store: StoreClient, presence: PresenceClient, soft_reset:
 
         let env = BaoskEnv::new(
             store,
-            usb,
+            transport,
             rng,
-            presence,
+            event_presence,
             clock,
             BaoskCustomization::dabao_default(),
             soft_reset,
@@ -208,7 +426,6 @@ fn spawn_opensk_worker(store: StoreClient, presence: PresenceClient, soft_reset:
                         log::warn!("opensk poll_hid_once error: {code:?}");
                     }
                     errcnt = errcnt.saturating_add(1);
-                    // Avoid tight spin loop if USB is temporarily disconnected.
                     backoff_tt.sleep_ms(50).ok();
                 }
             }
@@ -221,4 +438,30 @@ fn spawn_opensk_worker(store: StoreClient, presence: PresenceClient, soft_reset:
             }
         }
     });
+
+    // Local Xous event server loop receiving scalar PresenceEvent pushes from baosk-presence-svc.
+    loop {
+        let msg = xous::receive_message(event_sid).expect("local presence event receive failed");
+        if let Some(s) = msg.body.scalar_message() {
+            match PresenceEvent::from_scalar(msg.body.id(), s.arg1) {
+                Some(Ok(ev)) => {
+                    if event_tx.send(MuxEvent::Presence(ev.outcome)).is_err() {
+                        log::warn!("baosk-ctap-svc: OpenSK worker channel closed");
+                    }
+                }
+                Some(Err(raw)) => {
+                    log::warn!("baosk-ctap-svc: ignoring invalid presence outcome {raw}");
+                }
+                None => {
+                    log::warn!(
+                        "baosk-ctap-svc: ignoring unexpected local event opcode {}",
+                        msg.body.id()
+                    );
+                }
+            }
+        }
+        if msg.body.is_blocking() {
+            xous::return_scalar(msg.sender, 0).ok();
+        }
+    }
 }
