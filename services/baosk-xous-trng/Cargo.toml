@@ -3,10 +3,9 @@ name = "baosk-xous-trng"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "Dabao hardware TRNG adapter with startup health probes for baosk Xous services"
+description = "Direct Xous _TRNG manager_ IPC entropy adapter with CRNGT health checks"
 
 [dependencies]
 baosk-crypto.workspace = true
 xous.workspace = true
 xous-names.workspace = true
-bao1x-hal-service = { workspace = true, features = ["board-dabao"] }
