@@ -7,21 +7,23 @@ description = "OpenSK Env implementation wiring baosk-usb, baosk-crypto, baosk-p
 
 [dependencies]
 baosk-usb.workspace = true
-baosk-crypto.workspace = true
+baosk-crypto = { workspace = true, default-features = false }
 baosk-presence.workspace = true
 opensk.workspace = true
 
 [dev-dependencies]
+baosk-crypto = { path = "../baosk-crypto" }
 baosk-store = { path = "../baosk-store" }
 sk-cbor.workspace = true
 
 [features]
-default = ["std"]
+default = ["std", "software-crypto"]
 std = [
     "baosk-usb/std",
     "baosk-crypto/std",
     "baosk-presence/std",
 ]
+software-crypto = ["opensk/software_crypto"]
 xous = [
     "baosk-usb/xous",
     "baosk-crypto/xous",

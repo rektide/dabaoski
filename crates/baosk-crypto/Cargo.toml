@@ -3,15 +3,32 @@ name = "baosk-crypto"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "Cryptography, TRNG entropy bridge, ES384 (P-384), and future ML-DSA support for baosk"
+description = "Cryptography, TRNG entropy bridge, isolated key-handle vault, wire IPC protocol, and ES384 (P-384) support for baosk"
 
 [dependencies]
-# Future: wire `opensk::api::crypto::Crypto` + `rand_core = "0.10"` + Baochip TRNG/AES HW offload.
+zeroize = { version = "1", default-features = false }
+
+# Optional OpenSK Crypto trait bridge + local SHA-256 / HMAC-256 / HKDF-256 (no ECC/AES).
+opensk = { workspace = true, optional = true }
+sha2 = { version = "0.11", default-features = false, optional = true }
+subtle = { version = "2.2", default-features = false, optional = true }
+
+# Optional isolated CryptoVault engine (used only by baosk-crypto-svc server and host tests).
+chacha20poly1305 = { version = "0.11", default-features = false, features = ["alloc", "zeroize"], optional = true }
+p256 = { version = "0.14.0", default-features = false, features = ["alloc", "ecdh", "ecdsa"], optional = true }
+p384 = { version = "0.14.0", default-features = false, features = ["ecdsa"], optional = true }
+rand_core = { version = "0.10.1", default-features = false, optional = true }
+
+# Optional software AES-256 block cipher for host CryptoVault (Dabao uses HW Zkn AES-256).
+aes = { version = "0.9", default-features = false, optional = true }
 
 [features]
-default = ["std", "es384"]
+default = ["std", "es384", "opensk-crypto", "vault", "soft-aes"]
 std = []
 es384 = []
 ed25519 = []
 hw-aes = []
 xous = []
+opensk-crypto = ["dep:opensk", "dep:sha2", "dep:subtle"]
+vault = ["dep:chacha20poly1305", "dep:p256", "dep:p384", "dep:rand_core"]
+soft-aes = ["dep:aes"]

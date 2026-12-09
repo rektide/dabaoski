@@ -3,7 +3,21 @@
 
 #![cfg_attr(not(feature = "std"), no_std)]
 
+#[cfg(any(feature = "opensk-crypto", feature = "vault"))]
+extern crate alloc;
+
+pub mod api;
+#[cfg(feature = "opensk-crypto")]
+pub mod opensk_impl;
 pub mod pqc;
+#[cfg(feature = "vault")]
+pub mod vault;
+
+pub use api::{CryptoError, CryptoOpcode, CryptoStatus, SERVER_NAME_BAOSK_CRYPTO};
+#[cfg(all(feature = "std", feature = "opensk-crypto", feature = "vault", feature = "soft-aes"))]
+pub use opensk_impl::host_vault::{HostVaultEntropy, VaultCrypto, with_host_vault};
+#[cfg(feature = "vault")]
+pub use vault::{BlockCipher256, CryptoVault, VaultWrappingKey};
 
 use core::fmt;
 use core::ptr;

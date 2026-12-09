@@ -24,7 +24,10 @@ use baosk_crypto::EntropySource;
 use baosk_presence::{PresenceOutcome, PresenceProvider};
 use baosk_usb::{FidoTransport, RecvOutcome};
 use core::fmt;
+use core::marker::PhantomData;
 use opensk::api::connection::{HidConnection, RecvStatus, UsbEndpoint};
+use opensk::api::crypto::Crypto;
+#[cfg(feature = "software-crypto")]
 use opensk::api::crypto::software_crypto::SoftwareCrypto;
 use opensk::api::key_store;
 use opensk::api::persist::{AAGUID_LENGTH, Persist, PersistIter, keys as persist_keys};
@@ -57,8 +60,12 @@ impl fmt::Write for NullWrite {
 /// - `R`: cryptographic entropy source ([`baosk_crypto::EntropySource`]).
 /// - `UP`: physical user-presence provider ([`baosk_presence::PresenceProvider`]).
 /// - `C`: monotonic millisecond clock ([`clock::ClockProvider`]).
+/// - `CR`: OpenSK cryptographic provider ([`opensk::api::crypto::Crypto`]) —
+///   defaults to `SoftwareCrypto` when the `software-crypto` feature is enabled
+///   on host, or `RemoteCrypto` (backed by `baosk-crypto-svc`) on Dabao.
+#[cfg(feature = "software-crypto")]
 #[derive(Debug)]
-pub struct BaoskEnv<P, U, R, UP, C> {
+pub struct BaoskEnv<P, U, R, UP, C, CR = SoftwareCrypto> {
     pub store: P,
     pub usb: U,
     rng: EntropyRng<R>,
@@ -66,15 +73,31 @@ pub struct BaoskEnv<P, U, R, UP, C> {
     clock: ClockAdapter<C>,
     pub customization: BaoskCustomization,
     pub soft_reset: bool,
+    _crypto: PhantomData<CR>,
 }
 
-impl<P, U, R, UP, C> BaoskEnv<P, U, R, UP, C>
+/// Top-level OpenSK [`Env`] implementation for `baosk` (without `software-crypto` default).
+#[cfg(not(feature = "software-crypto"))]
+#[derive(Debug)]
+pub struct BaoskEnv<P, U, R, UP, C, CR> {
+    pub store: P,
+    pub usb: U,
+    rng: EntropyRng<R>,
+    pub user_presence: UP,
+    clock: ClockAdapter<C>,
+    pub customization: BaoskCustomization,
+    pub soft_reset: bool,
+    _crypto: PhantomData<CR>,
+}
+
+impl<P, U, R, UP, C, CR> BaoskEnv<P, U, R, UP, C, CR>
 where
     P: Persist,
     U: FidoTransport,
     R: EntropySource,
     UP: PresenceProvider,
     C: ClockProvider,
+    CR: Crypto,
 {
     /// Construct a new `BaoskEnv` from its hardware/mock platform components.
     pub fn new(
@@ -94,6 +117,7 @@ where
             clock: ClockAdapter::new(clock),
             customization,
             soft_reset,
+            _crypto: PhantomData,
         }
     }
 
@@ -123,13 +147,14 @@ where
     }
 }
 
-impl<P, U, R, UP, C> Persist for BaoskEnv<P, U, R, UP, C>
+impl<P, U, R, UP, C, CR> Persist for BaoskEnv<P, U, R, UP, C, CR>
 where
     P: Persist,
     U: FidoTransport,
     R: EntropySource,
     UP: PresenceProvider,
     C: ClockProvider,
+    CR: Crypto,
 {
     fn find(&self, key: usize) -> CtapResult<Option<Vec<u8>>> {
         self.store.find(key)
@@ -170,13 +195,14 @@ where
     }
 }
 
-impl<P, U, R, UP, C> HidConnection for BaoskEnv<P, U, R, UP, C>
+impl<P, U, R, UP, C, CR> HidConnection for BaoskEnv<P, U, R, UP, C, CR>
 where
     P: Persist,
     U: FidoTransport,
     R: EntropySource,
     UP: PresenceProvider,
     C: ClockProvider,
+    CR: Crypto,
 {
     fn send(&mut self, buf: &[u8; 64], _endpoint: UsbEndpoint) -> CtapResult<()> {
         self.usb
@@ -196,13 +222,14 @@ where
     }
 }
 
-impl<P, U, R, UP, C> UserPresence for BaoskEnv<P, U, R, UP, C>
+impl<P, U, R, UP, C, CR> UserPresence for BaoskEnv<P, U, R, UP, C, CR>
 where
     P: Persist,
     U: FidoTransport,
     R: EntropySource,
     UP: PresenceProvider,
     C: ClockProvider,
+    CR: Crypto,
 {
     fn check_init(&mut self) {
         self.user_presence.begin_check();
@@ -246,23 +273,25 @@ where
     }
 }
 
-impl<P, U, R, UP, C> key_store::Helper for BaoskEnv<P, U, R, UP, C>
+impl<P, U, R, UP, C, CR> key_store::Helper for BaoskEnv<P, U, R, UP, C, CR>
 where
     P: Persist,
     U: FidoTransport,
     R: EntropySource,
     UP: PresenceProvider,
     C: ClockProvider,
+    CR: Crypto,
 {
 }
 
-impl<P, U, R, UP, C> Env for BaoskEnv<P, U, R, UP, C>
+impl<P, U, R, UP, C, CR> Env for BaoskEnv<P, U, R, UP, C, CR>
 where
     P: Persist,
     U: FidoTransport,
     R: EntropySource,
     UP: PresenceProvider,
     C: ClockProvider,
+    CR: Crypto,
 {
     type Rng = EntropyRng<R>;
     type UserPresence = Self;
@@ -272,7 +301,7 @@ where
     type Customization = BaoskCustomization;
     type HidConnection = Self;
     type Clock = ClockAdapter<C>;
-    type Crypto = SoftwareCrypto;
+    type Crypto = CR;
 
     fn rng(&mut self) -> &mut Self::Rng {
         &mut self.rng
@@ -361,14 +390,33 @@ mod tests {
     const COSE_CRV_P256: i64 = 1;
     const COSE_CRV_P384: i64 = 2;
 
-    type HostEnv<UP = AutoAcceptPresence> =
-        BaoskEnv<MemPersist, MockTransport, TestEntropy, UP, ManualClock>;
+    type HostEnv<UP = AutoAcceptPresence, R = TestEntropy, CR = SoftwareCrypto> =
+        BaoskEnv<MemPersist, MockTransport, R, UP, ManualClock, CR>;
 
     fn make_host_ctap() -> Ctap<HostEnv> {
         let env = BaoskEnv::new(
             MemPersist::new(),
             MockTransport::default(),
             TestEntropy::new(0xBA05_CAFE_2026),
+            AutoAcceptPresence,
+            ManualClock::new(1_000),
+            BaoskCustomization::dabao_default(),
+            false,
+        );
+        Ctap::new(env)
+    }
+
+    fn make_vault_host_ctap() -> Ctap<
+        HostEnv<
+            AutoAcceptPresence,
+            baosk_crypto::HostVaultEntropy,
+            baosk_crypto::VaultCrypto,
+        >,
+    > {
+        let env = BaoskEnv::new(
+            MemPersist::new(),
+            MockTransport::default(),
+            baosk_crypto::HostVaultEntropy,
             AutoAcceptPresence,
             ManualClock::new(1_000),
             BaoskCustomization::dabao_default(),
@@ -407,8 +455,8 @@ mod tests {
 
     /// Push framed CTAPHID request packets into `MockTransport`, pump `Ctap`
     /// via `poll_hid_once`, and reassemble the final (non-keepalive) CTAPHID reply.
-    fn ctaphid_roundtrip<UP: PresenceProvider>(
-        ctap: &mut Ctap<HostEnv<UP>>,
+    fn ctaphid_roundtrip<UP: PresenceProvider, R: EntropySource, CR: Crypto>(
+        ctap: &mut Ctap<HostEnv<UP, R, CR>>,
         cid: [u8; 4],
         cmd: u8,
         payload: &[u8],
@@ -462,7 +510,9 @@ mod tests {
     }
 
     /// Perform CTAPHID_INIT and return `(allocated_cid, capabilities)`.
-    fn ctaphid_init<UP: PresenceProvider>(ctap: &mut Ctap<HostEnv<UP>>) -> ([u8; 4], u8) {
+    fn ctaphid_init<UP: PresenceProvider, R: EntropySource, CR: Crypto>(
+        ctap: &mut Ctap<HostEnv<UP, R, CR>>,
+    ) -> ([u8; 4], u8) {
         let nonce = [0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77, 0x88];
         let (resp_cmd, resp) = ctaphid_roundtrip(ctap, BROADCAST_CID, CTAPHID_INIT, &nonce);
         assert_eq!(resp_cmd, CTAPHID_INIT);
@@ -475,8 +525,8 @@ mod tests {
         (cid, caps)
     }
 
-    fn send_cbor_command<UP: PresenceProvider>(
-        ctap: &mut Ctap<HostEnv<UP>>,
+    fn send_cbor_command<UP: PresenceProvider, R: EntropySource, CR: Crypto>(
+        ctap: &mut Ctap<HostEnv<UP, R, CR>>,
         cid: [u8; 4],
         ctap_cmd: u8,
         cbor_body: Option<cbor::Value>,
@@ -642,7 +692,7 @@ mod tests {
 
     #[test]
     fn construct_host_baosk_env() {
-        let mut env = BaoskEnv::new(
+        let mut env: HostEnv = BaoskEnv::new(
             MemPersist::new(),
             MockTransport::default(),
             TestEntropy::new(1337),
@@ -957,7 +1007,7 @@ mod tests {
             }
         }
 
-        let env = BaoskEnv::new(
+        let env: HostEnv<AlwaysPendingPresence> = BaoskEnv::new(
             MemPersist::new(),
             MockTransport::default(),
             TestEntropy::new(42),
@@ -1001,5 +1051,204 @@ mod tests {
         assert_eq!(resp_pkt[..4], cid);
         assert_eq!(resp_pkt[4], CTAPHID_CBOR | 0x80);
         assert_eq!(resp_pkt[7], Ctap2StatusCode::CTAP2_ERR_KEEPALIVE_CANCEL as u8);
+    }
+
+    #[test]
+    fn end_to_end_ctap21_es256_and_es384_over_isolated_vault_crypto() {
+        use baosk_crypto::{VaultWrappingKey, with_host_vault};
+        use opensk::api::key_store::{CBOR_CREDENTIAL_ID_SIZE, CredentialSource, KeyStore};
+        use opensk::api::private_key::PrivateKey;
+        use opensk::ctap::data_formats::{CredentialProtectionPolicy, SignatureAlgorithm};
+
+        let vault_key = VaultWrappingKey::new([0xC7; 32]);
+        let (es256_cred_id, es384_cred_id, saved_store) =
+            with_host_vault(vault_key.clone(), 0xBA05_A001, || {
+                let mut ctap = make_vault_host_ctap();
+                let (cid, _) = ctaphid_init(&mut ctap);
+
+                // 1. Verify KeyStore::wrap_credential fits 60 B (ES256) and 76 B (ES384)
+                //    opaque handles PLUS maximum 64-byte credBlob inside CBOR_CREDENTIAL_ID_SIZE (241 B).
+                for alg in [SignatureAlgorithm::Es256, SignatureAlgorithm::Es384] {
+                    let pk = PrivateKey::new(ctap.env(), alg).unwrap();
+                    let source = CredentialSource {
+                        wrapped_private_key: pk.to_cbor(),
+                        rp_id_hash: [0x55; 32],
+                        cred_protect_policy: Some(
+                            CredentialProtectionPolicy::UserVerificationRequired,
+                        ),
+                        cred_blob: Some(vec![0xBB; 64]),
+                    };
+                    let wrapped_id = ctap.env().key_store().wrap_credential(source).unwrap();
+                    assert_eq!(
+                        wrapped_id.len(),
+                        CBOR_CREDENTIAL_ID_SIZE,
+                        "wrapped credential ID must match CBOR_CREDENTIAL_ID_SIZE (241 B) for {alg:?}"
+                    );
+                    let unwrapped = ctap
+                        .env()
+                        .key_store()
+                        .unwrap_credential(&wrapped_id, &[0x55; 32])
+                        .unwrap()
+                        .expect("unwrap_credential must succeed");
+                    let restored = PrivateKey::<
+                        HostEnv<
+                            AutoAcceptPresence,
+                            baosk_crypto::HostVaultEntropy,
+                            baosk_crypto::VaultCrypto,
+                        >,
+                    >::from_cbor(unwrapped.wrapped_private_key)
+                    .unwrap();
+                    assert_eq!(restored.export(), pk.export());
+                }
+
+                // 2. Non-resident ES256 MakeCredential + GetAssertion via VaultCrypto
+                let (status, mc256) = send_cbor_command(
+                    &mut ctap,
+                    cid,
+                    CTAP2_MAKE_CREDENTIAL,
+                    Some(make_credential_request(
+                        "vault-es256.example.com",
+                        b"vault-u256",
+                        COSE_ALG_ES256,
+                        false,
+                    )),
+                );
+                assert_eq!(status, Ctap2StatusCode::CTAP2_OK as u8);
+                let p256 = parse_make_credential_response(mc256.unwrap());
+                assert_eq!(p256.cred_id.len(), CBOR_CREDENTIAL_ID_SIZE);
+                assert_eq!(p256.pub_x.len(), 32);
+                assert_eq!(p256.pub_y.len(), 32);
+
+                let (status, ga256) = send_cbor_command(
+                    &mut ctap,
+                    cid,
+                    CTAP2_GET_ASSERTION,
+                    Some(get_assertion_request(
+                        "vault-es256.example.com",
+                        Some(&p256.cred_id),
+                    )),
+                );
+                assert_eq!(status, Ctap2StatusCode::CTAP2_OK as u8);
+                let ga256_map = ga256.unwrap().extract_map().unwrap();
+                let sig256 = cbor_map_get(&ga256_map, cbor_int!(3))
+                    .unwrap()
+                    .clone()
+                    .extract_byte_string()
+                    .unwrap();
+                assert_eq!(sig256[0], 0x30);
+                assert!((68..=72).contains(&sig256.len()));
+
+                // 3. Resident ES384 MakeCredential + discoverable GetAssertion via VaultCrypto
+                let (status, mc384) = send_cbor_command(
+                    &mut ctap,
+                    cid,
+                    CTAP2_MAKE_CREDENTIAL,
+                    Some(make_credential_request(
+                        "vault-es384.example.com",
+                        b"vault-u384",
+                        COSE_ALG_ES384,
+                        true,
+                    )),
+                );
+                assert_eq!(status, Ctap2StatusCode::CTAP2_OK as u8);
+                let p384 = parse_make_credential_response(mc384.unwrap());
+                assert_eq!(p384.cose_alg, COSE_ALG_ES384);
+                assert_eq!(p384.cose_crv, COSE_CRV_P384);
+                assert_eq!(p384.pub_x.len(), 48);
+                assert_eq!(p384.pub_y.len(), 48);
+
+                let (status, ga384) = send_cbor_command(
+                    &mut ctap,
+                    cid,
+                    CTAP2_GET_ASSERTION,
+                    Some(get_assertion_request("vault-es384.example.com", None)),
+                );
+                assert_eq!(status, Ctap2StatusCode::CTAP2_OK as u8);
+                let ga384_map = ga384.unwrap().extract_map().unwrap();
+                let sig384 = cbor_map_get(&ga384_map, cbor_int!(3))
+                    .unwrap()
+                    .clone()
+                    .extract_byte_string()
+                    .unwrap();
+                assert_eq!(sig384[0], 0x30);
+                assert!((96..=105).contains(&sig384.len()));
+
+                (p256.cred_id, p384.cred_id, ctap.env().store.clone())
+            });
+
+        // 4. Simulated reboot with the SAME vault key: both credentials still sign!
+        with_host_vault(vault_key, 0xBA05_A002, || {
+            let env: HostEnv<
+                AutoAcceptPresence,
+                baosk_crypto::HostVaultEntropy,
+                baosk_crypto::VaultCrypto,
+            > = BaoskEnv::new(
+                saved_store.clone(),
+                MockTransport::default(),
+                baosk_crypto::HostVaultEntropy,
+                AutoAcceptPresence,
+                ManualClock::new(2_000),
+                BaoskCustomization::dabao_default(),
+                false,
+            );
+            let mut ctap = Ctap::new(env);
+            let (cid, _) = ctaphid_init(&mut ctap);
+
+            let (status, _) = send_cbor_command(
+                &mut ctap,
+                cid,
+                CTAP2_GET_ASSERTION,
+                Some(get_assertion_request(
+                    "vault-es256.example.com",
+                    Some(&es256_cred_id),
+                )),
+            );
+            assert_eq!(status, Ctap2StatusCode::CTAP2_OK as u8);
+
+            let (status, _) = send_cbor_command(
+                &mut ctap,
+                cid,
+                CTAP2_GET_ASSERTION,
+                Some(get_assertion_request(
+                    "vault-es384.example.com",
+                    Some(&es384_cred_id),
+                )),
+            );
+            assert_eq!(status, Ctap2StatusCode::CTAP2_OK as u8);
+        });
+
+        // 5. Wrong chip/vault wrapping key: opaque handles fail AEAD auth cleanly!
+        with_host_vault(VaultWrappingKey::new([0xFF; 32]), 0xBA05_A003, || {
+            let env: HostEnv<
+                AutoAcceptPresence,
+                baosk_crypto::HostVaultEntropy,
+                baosk_crypto::VaultCrypto,
+            > = BaoskEnv::new(
+                saved_store,
+                MockTransport::default(),
+                baosk_crypto::HostVaultEntropy,
+                AutoAcceptPresence,
+                ManualClock::new(3_000),
+                BaoskCustomization::dabao_default(),
+                false,
+            );
+            let mut ctap = Ctap::new(env);
+            let (cid, _) = ctaphid_init(&mut ctap);
+
+            let (status, _) = send_cbor_command(
+                &mut ctap,
+                cid,
+                CTAP2_GET_ASSERTION,
+                Some(get_assertion_request(
+                    "vault-es256.example.com",
+                    Some(&es256_cred_id),
+                )),
+            );
+            assert_ne!(
+                status,
+                Ctap2StatusCode::CTAP2_OK as u8,
+                "wrong vault wrapping key must reject wrapped ES256 handle"
+            );
+        });
     }
 }
