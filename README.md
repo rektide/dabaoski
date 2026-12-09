@@ -31,6 +31,7 @@ baosk/
 
 ### Component & Operational Guides
 
+- [`docs/FEATURES.md`](docs/FEATURES.md) — **Mix-and-match Feature & Subfeature Catalog** (BIO/GPIO/dev presence, HW ComboHash vs. `software-sha2`, Ed25519, ML-DSA, CTAP 2.1 policies, `large-blobs-2k/4k`, CTAP 2.2, attestation & vendor commands, and ready-to-paste build recipes).
 - [`docs/XOUS_ARCHITECTURE.md`](docs/XOUS_ARCHITECTURE.md) — **Xous microkernel architecture**, trust boundaries, `max_conns = Some(1)` sealing, upstream-signed OS trade-offs, event-driven SID multiplexing, and opaque-handle `baosk-crypto-svc` design.
 - [`docs/BUILD_AND_FLASH.md`](docs/BUILD_AND_FLASH.md) — **End-to-end build, packaging, flashing, udev, serial console, CTAPHID verification, and 872 KiB RRAM budget runbook** (verified with Rust `1.100.1` + `xous-core@ce9a96e16`).
 - [`services/README.md`](services/README.md) — Process topology, XousNames `max_conns = Some(1)` capability isolation, multi-ELF `xous-app-uf2` packaging, and Dabao's 872 KiB `APP_RRAM_LEN` budget.
