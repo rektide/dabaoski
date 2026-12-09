@@ -401,6 +401,16 @@ mod tests {
     type HostEnv<UP = AutoAcceptPresence, R = TestEntropy, CR = SoftwareCrypto> =
         BaoskEnv<MemPersist, MockTransport, R, UP, ManualClock, CR>;
 
+    /// Baseline customization for legacy no-PIN unit tests so they remain green
+    /// even when `--features enforce-always-uv,cred-protect-strict` are enabled.
+    fn test_baseline_customization() -> BaoskCustomization {
+        BaoskCustomization {
+            enforce_always_uv: false,
+            default_cred_protect: None,
+            ..BaoskCustomization::dabao_default()
+        }
+    }
+
     fn make_host_ctap() -> Ctap<HostEnv> {
         let env = BaoskEnv::new(
             MemPersist::new(),
@@ -408,7 +418,7 @@ mod tests {
             TestEntropy::new(0xBA05_CAFE_2026),
             AutoAcceptPresence,
             ManualClock::new(1_000),
-            BaoskCustomization::dabao_default(),
+            test_baseline_customization(),
             false,
         );
         Ctap::new(env)
@@ -427,7 +437,7 @@ mod tests {
             baosk_crypto::HostVaultEntropy,
             AutoAcceptPresence,
             ManualClock::new(1_000),
-            BaoskCustomization::dabao_default(),
+            test_baseline_customization(),
             false,
         );
         Ctap::new(env)
@@ -1044,7 +1054,7 @@ mod tests {
                 ended: false,
             },
             ManualClock::new(0),
-            BaoskCustomization::dabao_default(),
+            test_baseline_customization(),
             false,
         );
         let mut ctap = Ctap::new(env);
@@ -1216,7 +1226,7 @@ mod tests {
                 baosk_crypto::HostVaultEntropy,
                 AutoAcceptPresence,
                 ManualClock::new(2_000),
-                BaoskCustomization::dabao_default(),
+                test_baseline_customization(),
                 false,
             );
             let mut ctap = Ctap::new(env);
@@ -1257,7 +1267,7 @@ mod tests {
                 baosk_crypto::HostVaultEntropy,
                 AutoAcceptPresence,
                 ManualClock::new(3_000),
-                BaoskCustomization::dabao_default(),
+                test_baseline_customization(),
                 false,
             );
             let mut ctap = Ctap::new(env);
@@ -1576,7 +1586,7 @@ mod tests {
                 baosk_crypto::HostVaultEntropy,
                 AutoAcceptPresence,
                 ManualClock::new(2_000),
-                BaoskCustomization::dabao_default(),
+                test_baseline_customization(),
                 false,
             );
             let mut ctap = Ctap::new(env);
@@ -1615,7 +1625,7 @@ mod tests {
                 baosk_crypto::HostVaultEntropy,
                 AutoAcceptPresence,
                 ManualClock::new(3_000),
-                BaoskCustomization::dabao_default(),
+                test_baseline_customization(),
                 false,
             );
             let mut ctap = Ctap::new(env);

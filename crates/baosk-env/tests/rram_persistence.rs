@@ -33,13 +33,18 @@ type RramCtapEnv =
 fn boot_ctap(backend: MemSlotBackend, wrapping_key: &WrappingKey, boot_seed: u64) -> Ctap<RramCtapEnv> {
     let kv = RramKvStore::open(backend).expect("open RramKvStore");
     let store = EncryptedPersist::new(kv, wrapping_key, TestEntropy::new(boot_seed ^ 0xAEAD));
+    let customization = BaoskCustomization {
+        enforce_always_uv: false,
+        default_cred_protect: None,
+        ..BaoskCustomization::dabao_default()
+    };
     let env = BaoskEnv::new(
         store,
         MockTransport::default(),
         TestEntropy::new(boot_seed),
         AutoAcceptPresence,
         ManualClock::new(1_000),
-        BaoskCustomization::dabao_default(),
+        customization,
         false,
     );
     // `Ctap::new(env)` runs `env.persist().init()` automatically on boot.

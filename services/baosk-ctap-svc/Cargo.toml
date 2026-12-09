@@ -47,3 +47,11 @@ hw-aes = ["baosk-crypto/hw-aes"]
 ctap-bringup = []
 # Opt-in Ed25519 (COSE -8) delegated to baosk-crypto-svc (OFF by default).
 ed25519 = ["baosk-env/ed25519", "baosk-crypto-svc/ed25519"]
+
+# Composable CTAP 2.1 policy subfeatures propagated to `baosk-env` (all OFF by default).
+strict-pin-v2 = ["baosk-env/strict-pin-v2"]
+enforce-always-uv = ["baosk-env/enforce-always-uv"]
+min-pin-6 = ["baosk-env/min-pin-6"]
+cred-protect-strict = ["baosk-env/cred-protect-strict"]
+rk-budget-64 = ["baosk-env/rk-budget-64"]
+rk-budget-128 = ["baosk-env/rk-budget-128"]

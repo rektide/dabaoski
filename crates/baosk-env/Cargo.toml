@@ -34,3 +34,16 @@ xous = [
     "baosk-presence/xous",
 ]
 opensk = []
+
+# Composable CTAP 2.1 policy subfeatures (all OFF by default so baseline defaults stay unchanged).
+# - `strict-pin-v2`: disables legacy PIN/UV Auth Protocol v1 (`allows_pin_protocol_v1 = false`).
+# - `enforce-always-uv`: unconditionally enforces `alwaysUv = true` (cannot be toggled off).
+# - `min-pin-6`: raises initial minimum PIN length from 4 to 6 code points (NIST SP 800-63B).
+# - `cred-protect-strict`: defaults new credentials to credProtect level 3 (`UserVerificationRequired`).
+# - `rk-budget-64` / `rk-budget-128`: raises Dabao's resident-key cap from 32 to 64 or 128 (`128` wins if both set).
+strict-pin-v2 = []
+enforce-always-uv = []
+min-pin-6 = []
+cred-protect-strict = []
+rk-budget-64 = []
+rk-budget-128 = []
