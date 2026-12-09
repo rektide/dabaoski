@@ -1,0 +1,1005 @@
+//! OpenSK [`opensk::env::Env`] implementation for `baosk` (Dabao / Baochip-1x / Xous).
+//!
+//! Composes [`baosk_usb::FidoTransport`], [`baosk_crypto::EntropySource`],
+//! [`baosk_presence::PresenceProvider`], [`clock::ClockProvider`], and any
+//! [`opensk::api::persist::Persist`] backend (either [`persist::MemPersist`] on
+//! the host or the RRAM/wasefire-store backend from `baosk-store` on Dabao)
+//! together with [`customization::BaoskCustomization`].
+
+#![cfg_attr(not(feature = "std"), no_std)]
+
+extern crate alloc;
+
+pub mod clock;
+pub mod customization;
+pub mod hid;
+pub mod persist;
+pub mod rng;
+
+pub use baosk_presence as user_presence;
+pub use opensk;
+
+use alloc::vec::Vec;
+use baosk_crypto::EntropySource;
+use baosk_presence::{PresenceOutcome, PresenceProvider};
+use baosk_usb::{FidoTransport, RecvOutcome};
+use core::fmt;
+use opensk::api::connection::{HidConnection, RecvStatus, UsbEndpoint};
+use opensk::api::crypto::software_crypto::SoftwareCrypto;
+use opensk::api::key_store;
+use opensk::api::persist::{AAGUID_LENGTH, Persist, PersistIter, keys as persist_keys};
+use opensk::api::user_presence::{
+    UserPresence, UserPresenceError, UserPresenceWaitResult,
+};
+use opensk::ctap::status_code::{Ctap2StatusCode, CtapResult};
+use opensk::env::Env;
+
+use crate::clock::{ClockAdapter, ClockProvider};
+use crate::customization::BaoskCustomization;
+use crate::rng::EntropyRng;
+
+/// No-op [`core::fmt::Write`] sink for OpenSK debug output.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct NullWrite;
+
+impl fmt::Write for NullWrite {
+    fn write_str(&mut self, _s: &str) -> fmt::Result {
+        Ok(())
+    }
+}
+
+/// Top-level OpenSK [`Env`] implementation for `baosk`.
+///
+/// Generic over:
+/// - `P`: persistent key-value store ([`opensk::api::persist::Persist`]) — e.g.
+///   [`persist::MemPersist`] on host or `baosk-store`'s RRAM backend on Dabao.
+/// - `U`: 64-byte FIDO HID transport ([`baosk_usb::FidoTransport`]).
+/// - `R`: cryptographic entropy source ([`baosk_crypto::EntropySource`]).
+/// - `UP`: physical user-presence provider ([`baosk_presence::PresenceProvider`]).
+/// - `C`: monotonic millisecond clock ([`clock::ClockProvider`]).
+#[derive(Debug)]
+pub struct BaoskEnv<P, U, R, UP, C> {
+    pub store: P,
+    pub usb: U,
+    rng: EntropyRng<R>,
+    pub user_presence: UP,
+    clock: ClockAdapter<C>,
+    pub customization: BaoskCustomization,
+    pub soft_reset: bool,
+}
+
+impl<P, U, R, UP, C> BaoskEnv<P, U, R, UP, C>
+where
+    P: Persist,
+    U: FidoTransport,
+    R: EntropySource,
+    UP: PresenceProvider,
+    C: ClockProvider,
+{
+    /// Construct a new `BaoskEnv` from its hardware/mock platform components.
+    pub fn new(
+        store: P,
+        usb: U,
+        rng: R,
+        user_presence: UP,
+        clock: C,
+        customization: BaoskCustomization,
+        soft_reset: bool,
+    ) -> Self {
+        Self {
+            store,
+            usb,
+            rng: EntropyRng::new(rng),
+            user_presence,
+            clock: ClockAdapter::new(clock),
+            customization,
+            soft_reset,
+        }
+    }
+
+    /// Borrow the underlying [`EntropySource`].
+    pub const fn rng_source(&self) -> &R {
+        self.rng.inner()
+    }
+
+    /// Mutably borrow the underlying [`EntropySource`].
+    pub fn rng_source_mut(&mut self) -> &mut R {
+        self.rng.inner_mut()
+    }
+
+    /// Borrow the underlying [`ClockProvider`].
+    pub const fn clock_source(&self) -> &C {
+        self.clock.inner()
+    }
+
+    /// Mutably borrow the underlying [`ClockProvider`].
+    pub fn clock_source_mut(&mut self) -> &mut C {
+        self.clock.inner_mut()
+    }
+
+    /// Whether the authenticator booted after a software reset rather than power-on.
+    pub const fn boots_after_soft_reset(&self) -> bool {
+        self.soft_reset
+    }
+}
+
+impl<P, U, R, UP, C> Persist for BaoskEnv<P, U, R, UP, C>
+where
+    P: Persist,
+    U: FidoTransport,
+    R: EntropySource,
+    UP: PresenceProvider,
+    C: ClockProvider,
+{
+    fn find(&self, key: usize) -> CtapResult<Option<Vec<u8>>> {
+        self.store.find(key)
+    }
+
+    fn insert(&mut self, key: usize, value: &[u8]) -> CtapResult<()> {
+        self.store.insert(key, value)
+    }
+
+    fn remove(&mut self, key: usize) -> CtapResult<()> {
+        self.store.remove(key)
+    }
+
+    fn iter(&self) -> CtapResult<PersistIter<'_>> {
+        self.store.iter()
+    }
+
+    fn init(&mut self) -> CtapResult<()> {
+        self.store.init()
+    }
+
+    fn reset(&mut self) -> CtapResult<()> {
+        self.store.reset()
+    }
+
+    /// Return the persisted AAGUID if provisioned, otherwise fall back to
+    /// [`BaoskCustomization::aaguid`] without incurring a storage write.
+    fn aaguid(&self) -> CtapResult<[u8; AAGUID_LENGTH]> {
+        if self.store.find(persist_keys::AAGUID)?.is_some() {
+            self.store.aaguid()
+        } else {
+            Ok(self.customization.aaguid)
+        }
+    }
+
+    fn set_aaguid(&mut self, aaguid: &[u8; AAGUID_LENGTH]) -> CtapResult<()> {
+        self.store.set_aaguid(aaguid)
+    }
+}
+
+impl<P, U, R, UP, C> HidConnection for BaoskEnv<P, U, R, UP, C>
+where
+    P: Persist,
+    U: FidoTransport,
+    R: EntropySource,
+    UP: PresenceProvider,
+    C: ClockProvider,
+{
+    fn send(&mut self, buf: &[u8; 64], _endpoint: UsbEndpoint) -> CtapResult<()> {
+        self.usb
+            .send_packet(buf)
+            .map_err(|_| Ctap2StatusCode::CTAP2_ERR_VENDOR_HARDWARE_FAILURE)
+    }
+
+    fn recv(&mut self, buf: &mut [u8; 64], timeout_ms: usize) -> CtapResult<RecvStatus> {
+        match self.usb.recv_packet(Some(timeout_ms as u64)) {
+            Ok(RecvOutcome::Packet(pkt)) => {
+                *buf = pkt;
+                Ok(RecvStatus::Received(UsbEndpoint::MainHid))
+            }
+            Ok(RecvOutcome::Timeout) => Ok(RecvStatus::Timeout),
+            Err(_) => Err(Ctap2StatusCode::CTAP2_ERR_VENDOR_HARDWARE_FAILURE),
+        }
+    }
+}
+
+impl<P, U, R, UP, C> UserPresence for BaoskEnv<P, U, R, UP, C>
+where
+    P: Persist,
+    U: FidoTransport,
+    R: EntropySource,
+    UP: PresenceProvider,
+    C: ClockProvider,
+{
+    fn check_init(&mut self) {
+        self.user_presence.begin_check();
+    }
+
+    fn wait_with_timeout(
+        &mut self,
+        packet: &mut [u8; 64],
+        timeout_ms: usize,
+    ) -> UserPresenceWaitResult {
+        match self.user_presence.poll_presence() {
+            PresenceOutcome::Confirmed => return Ok((Ok(()), RecvStatus::Timeout)),
+            PresenceOutcome::Declined => {
+                return Ok((Err(UserPresenceError::Declined), RecvStatus::Timeout));
+            }
+            PresenceOutcome::Pending => {}
+        }
+
+        // Coordinate USB receive during presence wait so OpenSK can handle
+        // CTAPHID_CANCEL and busy-channel packets cleanly.
+        let recv_status = match self.usb.recv_packet(Some(timeout_ms as u64)) {
+            Ok(RecvOutcome::Packet(pkt)) => {
+                *packet = pkt;
+                RecvStatus::Received(UsbEndpoint::MainHid)
+            }
+            Ok(RecvOutcome::Timeout) => RecvStatus::Timeout,
+            Err(_) => return Err(Ctap2StatusCode::CTAP2_ERR_VENDOR_HARDWARE_FAILURE),
+        };
+
+        let up_result = match self.user_presence.poll_presence() {
+            PresenceOutcome::Confirmed => Ok(()),
+            PresenceOutcome::Declined => Err(UserPresenceError::Declined),
+            PresenceOutcome::Pending => Err(UserPresenceError::Timeout),
+        };
+
+        Ok((up_result, recv_status))
+    }
+
+    fn check_complete(&mut self) {
+        self.user_presence.end_check();
+    }
+}
+
+impl<P, U, R, UP, C> key_store::Helper for BaoskEnv<P, U, R, UP, C>
+where
+    P: Persist,
+    U: FidoTransport,
+    R: EntropySource,
+    UP: PresenceProvider,
+    C: ClockProvider,
+{
+}
+
+impl<P, U, R, UP, C> Env for BaoskEnv<P, U, R, UP, C>
+where
+    P: Persist,
+    U: FidoTransport,
+    R: EntropySource,
+    UP: PresenceProvider,
+    C: ClockProvider,
+{
+    type Rng = EntropyRng<R>;
+    type UserPresence = Self;
+    type Persist = Self;
+    type KeyStore = Self;
+    type Write = NullWrite;
+    type Customization = BaoskCustomization;
+    type HidConnection = Self;
+    type Clock = ClockAdapter<C>;
+    type Crypto = SoftwareCrypto;
+
+    fn rng(&mut self) -> &mut Self::Rng {
+        &mut self.rng
+    }
+
+    fn user_presence(&mut self) -> &mut Self::UserPresence {
+        self
+    }
+
+    fn persist(&mut self) -> &mut Self::Persist {
+        self
+    }
+
+    fn key_store(&mut self) -> &mut Self::KeyStore {
+        self
+    }
+
+    fn clock(&mut self) -> &mut Self::Clock {
+        &mut self.clock
+    }
+
+    fn write(&mut self) -> Self::Write {
+        NullWrite
+    }
+
+    fn customization(&self) -> &Self::Customization {
+        &self.customization
+    }
+
+    fn hid_connection(&mut self) -> &mut Self::HidConnection {
+        self
+    }
+
+    fn boots_after_soft_reset(&self) -> bool {
+        self.soft_reset
+    }
+}
+
+/// Process a single incoming CTAPHID packet from `ctap.env().hid_connection()`
+/// and transmit all generated response packets back over the same connection.
+///
+/// Returns `Ok(true)` if a packet was received and processed, or `Ok(false)` on timeout.
+pub fn poll_hid_once<E: Env>(ctap: &mut opensk::Ctap<E>, timeout_ms: usize) -> CtapResult<bool> {
+    let mut packet = [0u8; 64];
+    match ctap.env().hid_connection().recv(&mut packet, timeout_ms)? {
+        RecvStatus::Timeout => Ok(false),
+        RecvStatus::Received(UsbEndpoint::MainHid) => {
+            let responses = ctap.process_hid_packet(&packet, opensk::Transport::MainHid);
+            for reply in responses {
+                ctap.env()
+                    .hid_connection()
+                    .send(&reply, UsbEndpoint::MainHid)?;
+            }
+            Ok(true)
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::clock::ManualClock;
+    use crate::persist::MemPersist;
+    use alloc::vec;
+    use baosk_crypto::TestEntropy;
+    use baosk_presence::AutoAcceptPresence;
+    use baosk_usb::{HidPacket, MockTransport};
+    use opensk::Ctap;
+    use opensk::ctap::hid::CtapHid;
+    use opensk::ctap::status_code::Ctap2StatusCode;
+    use sk_cbor as cbor;
+    use sk_cbor::{cbor_array, cbor_bytes, cbor_int, cbor_map, cbor_text};
+
+    const BROADCAST_CID: [u8; 4] = [0xFF, 0xFF, 0xFF, 0xFF];
+    const CTAPHID_INIT: u8 = 0x06;
+    const CTAPHID_CBOR: u8 = 0x10;
+    const CTAPHID_CANCEL: u8 = 0x11;
+    const CTAPHID_KEEPALIVE: u8 = 0x3B;
+
+    const CTAP2_MAKE_CREDENTIAL: u8 = 0x01;
+    const CTAP2_GET_ASSERTION: u8 = 0x02;
+    const CTAP2_GET_INFO: u8 = 0x04;
+
+    const COSE_ALG_ES256: i64 = -7;
+    const COSE_ALG_ES384: i64 = -35;
+    const COSE_CRV_P256: i64 = 1;
+    const COSE_CRV_P384: i64 = 2;
+
+    type HostEnv<UP = AutoAcceptPresence> =
+        BaoskEnv<MemPersist, MockTransport, TestEntropy, UP, ManualClock>;
+
+    fn make_host_ctap() -> Ctap<HostEnv> {
+        let env = BaoskEnv::new(
+            MemPersist::new(),
+            MockTransport::default(),
+            TestEntropy::new(0xBA05_CAFE_2026),
+            AutoAcceptPresence,
+            ManualClock::new(1_000),
+            BaoskCustomization::dabao_default(),
+            false,
+        );
+        Ctap::new(env)
+    }
+
+    /// Frame a CTAPHID command and payload into 64-byte init + continuation packets.
+    fn frame_ctaphid_message(cid: [u8; 4], cmd: u8, payload: &[u8]) -> Vec<HidPacket> {
+        assert!(payload.len() <= u16::MAX as usize);
+        let mut packets = Vec::new();
+
+        let mut init = [0u8; 64];
+        init[..4].copy_from_slice(&cid);
+        init[4] = cmd | 0x80;
+        init[5..7].copy_from_slice(&(payload.len() as u16).to_be_bytes());
+        let first_chunk = payload.len().min(57);
+        init[7..7 + first_chunk].copy_from_slice(&payload[..first_chunk]);
+        packets.push(init);
+
+        let mut offset = first_chunk;
+        let mut seq: u8 = 0;
+        while offset < payload.len() {
+            let mut cont = [0u8; 64];
+            cont[..4].copy_from_slice(&cid);
+            cont[4] = seq;
+            let chunk = (payload.len() - offset).min(59);
+            cont[5..5 + chunk].copy_from_slice(&payload[offset..offset + chunk]);
+            packets.push(cont);
+            offset += chunk;
+            seq = seq.checked_add(1).expect("too many CTAPHID packets");
+        }
+        packets
+    }
+
+    /// Push framed CTAPHID request packets into `MockTransport`, pump `Ctap`
+    /// via `poll_hid_once`, and reassemble the final (non-keepalive) CTAPHID reply.
+    fn ctaphid_roundtrip<UP: PresenceProvider>(
+        ctap: &mut Ctap<HostEnv<UP>>,
+        cid: [u8; 4],
+        cmd: u8,
+        payload: &[u8],
+    ) -> (u8, Vec<u8>) {
+        let req_packets = frame_ctaphid_message(cid, cmd, payload);
+        for pkt in req_packets {
+            ctap.env().usb.push_incoming(pkt);
+        }
+        while poll_hid_once(ctap, 100).unwrap() {}
+
+        // Pop packets from MockTransport::tx_log, skipping KEEPALIVE frames.
+        let init_pkt = loop {
+            let pkt = ctap
+                .env()
+                .usb
+                .pop_outgoing()
+                .expect("expected CTAPHID response packet");
+            assert_eq!(pkt[..4], cid, "unexpected response CID");
+            assert_ne!(pkt[4] & 0x80, 0, "expected init packet");
+            let resp_cmd = pkt[4] & 0x7F;
+            if resp_cmd == CTAPHID_KEEPALIVE {
+                continue;
+            }
+            break pkt;
+        };
+
+        let resp_cmd = init_pkt[4] & 0x7F;
+        let total_len = u16::from_be_bytes([init_pkt[5], init_pkt[6]]) as usize;
+        let mut out = Vec::with_capacity(total_len);
+        let first_take = total_len.min(57);
+        out.extend_from_slice(&init_pkt[7..7 + first_take]);
+
+        let mut expected_seq: u8 = 0;
+        while out.len() < total_len {
+            let cont = ctap
+                .env()
+                .usb
+                .pop_outgoing()
+                .expect("expected CTAPHID continuation packet");
+            assert_eq!(cont[..4], cid);
+            assert_eq!(cont[4], expected_seq);
+            let take = (total_len - out.len()).min(59);
+            out.extend_from_slice(&cont[5..5 + take]);
+            expected_seq += 1;
+        }
+        assert!(
+            ctap.env().usb.pop_outgoing().is_none(),
+            "unexpected trailing CTAPHID packet"
+        );
+        (resp_cmd, out)
+    }
+
+    /// Perform CTAPHID_INIT and return `(allocated_cid, capabilities)`.
+    fn ctaphid_init<UP: PresenceProvider>(ctap: &mut Ctap<HostEnv<UP>>) -> ([u8; 4], u8) {
+        let nonce = [0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77, 0x88];
+        let (resp_cmd, resp) = ctaphid_roundtrip(ctap, BROADCAST_CID, CTAPHID_INIT, &nonce);
+        assert_eq!(resp_cmd, CTAPHID_INIT);
+        assert_eq!(resp.len(), 17);
+        assert_eq!(&resp[..8], &nonce);
+        let cid: [u8; 4] = resp[8..12].try_into().unwrap();
+        assert_ne!(cid, [0, 0, 0, 0]);
+        assert_ne!(cid, BROADCAST_CID);
+        let caps = resp[16];
+        (cid, caps)
+    }
+
+    fn send_cbor_command<UP: PresenceProvider>(
+        ctap: &mut Ctap<HostEnv<UP>>,
+        cid: [u8; 4],
+        ctap_cmd: u8,
+        cbor_body: Option<cbor::Value>,
+    ) -> (u8, Option<cbor::Value>) {
+        let mut payload = vec![ctap_cmd];
+        if let Some(val) = cbor_body {
+            cbor::writer::write(val, &mut payload).expect("CBOR encode");
+        }
+        let (resp_cmd, resp) = ctaphid_roundtrip(ctap, cid, CTAPHID_CBOR, &payload);
+        assert_eq!(resp_cmd, CTAPHID_CBOR);
+        assert!(!resp.is_empty(), "empty CTAP2 response");
+        let status = resp[0];
+        let body = if resp.len() > 1 {
+            Some(cbor::reader::read(&resp[1..]).expect("CBOR decode response"))
+        } else {
+            None
+        };
+        (status, body)
+    }
+
+    fn cbor_map_get(map: &[(cbor::Value, cbor::Value)], key: cbor::Value) -> Option<&cbor::Value> {
+        map.iter().find(|(k, _)| *k == key).map(|(_, v)| v)
+    }
+
+    struct ParsedMakeCredential {
+        aaguid: [u8; 16],
+        cred_id: Vec<u8>,
+        cose_alg: i64,
+        cose_crv: i64,
+        pub_x: Vec<u8>,
+        pub_y: Vec<u8>,
+    }
+
+    fn parse_make_credential_response(resp: cbor::Value) -> ParsedMakeCredential {
+        let map = resp.extract_map().expect("MakeCredential response map");
+        let auth_data = cbor_map_get(&map, cbor_int!(2))
+            .expect("authData")
+            .clone()
+            .extract_byte_string()
+            .expect("authData bytes");
+
+        // authData layout: rpIdHash(32) | flags(1) | signCount(4) | aaguid(16) | credIdLen(2) | credId | COSE pubkey
+        assert!(auth_data.len() > 55, "authData too short");
+        let flags = auth_data[32];
+        assert_ne!(flags & 0x01, 0, "UP flag must be set");
+        assert_ne!(flags & 0x40, 0, "AT flag must be set");
+
+        let aaguid: [u8; 16] = auth_data[37..53].try_into().unwrap();
+        let cred_id_len = u16::from_be_bytes([auth_data[53], auth_data[54]]) as usize;
+        let cred_id = auth_data[55..55 + cred_id_len].to_vec();
+        let cose_key_bytes = &auth_data[55 + cred_id_len..];
+        let cose_map = cbor::reader::read(cose_key_bytes)
+            .expect("COSE key CBOR")
+            .extract_map()
+            .expect("COSE key map");
+
+        let kty = cbor_map_get(&cose_map, cbor_int!(1))
+            .expect("kty")
+            .clone()
+            .extract_integer()
+            .expect("kty int");
+        assert_eq!(kty, 2, "expected EC2 key type");
+
+        let cose_alg = cbor_map_get(&cose_map, cbor_int!(3))
+            .expect("alg")
+            .clone()
+            .extract_integer()
+            .expect("alg int");
+        let cose_crv = cbor_map_get(&cose_map, cbor_int!(-1))
+            .expect("crv")
+            .clone()
+            .extract_integer()
+            .expect("crv int");
+        let pub_x = cbor_map_get(&cose_map, cbor_int!(-2))
+            .expect("x")
+            .clone()
+            .extract_byte_string()
+            .expect("x bytes");
+        let pub_y = cbor_map_get(&cose_map, cbor_int!(-3))
+            .expect("y")
+            .clone()
+            .extract_byte_string()
+            .expect("y bytes");
+
+        ParsedMakeCredential {
+            aaguid,
+            cred_id,
+            cose_alg,
+            cose_crv,
+            pub_x,
+            pub_y,
+        }
+    }
+
+    fn make_credential_request(
+        rp_id: &str,
+        user_id: &[u8],
+        alg: i64,
+        resident_key: bool,
+    ) -> cbor::Value {
+        if resident_key {
+            cbor_map! {
+                1 => cbor_bytes!(vec![0xAA; 32]),
+                2 => cbor_map! {
+                    "id" => rp_id,
+                    "name" => "Baosk Test RP",
+                },
+                3 => cbor_map! {
+                    "id" => cbor_bytes!(user_id.to_vec()),
+                    "name" => "alice@example.com",
+                    "displayName" => "Alice",
+                },
+                4 => cbor_array![
+                    cbor_map! {
+                        "alg" => alg,
+                        "type" => "public-key",
+                    }
+                ],
+                7 => cbor_map! {
+                    "rk" => true,
+                },
+            }
+        } else {
+            cbor_map! {
+                1 => cbor_bytes!(vec![0xAA; 32]),
+                2 => cbor_map! {
+                    "id" => rp_id,
+                    "name" => "Baosk Test RP",
+                },
+                3 => cbor_map! {
+                    "id" => cbor_bytes!(user_id.to_vec()),
+                    "name" => "alice@example.com",
+                    "displayName" => "Alice",
+                },
+                4 => cbor_array![
+                    cbor_map! {
+                        "alg" => alg,
+                        "type" => "public-key",
+                    }
+                ],
+            }
+        }
+    }
+
+    fn get_assertion_request(rp_id: &str, cred_id: Option<&[u8]>) -> cbor::Value {
+        match cred_id {
+            Some(id) => cbor_map! {
+                1 => rp_id,
+                2 => cbor_bytes!(vec![0xBB; 32]),
+                3 => cbor_array![
+                    cbor_map! {
+                        "id" => cbor_bytes!(id.to_vec()),
+                        "type" => "public-key",
+                    }
+                ],
+            },
+            None => cbor_map! {
+                1 => rp_id,
+                2 => cbor_bytes!(vec![0xBB; 32]),
+            },
+        }
+    }
+
+    #[test]
+    fn construct_host_baosk_env() {
+        let mut env = BaoskEnv::new(
+            MemPersist::new(),
+            MockTransport::default(),
+            TestEntropy::new(1337),
+            AutoAcceptPresence,
+            ManualClock::default(),
+            BaoskCustomization::dabao_default(),
+            false,
+        );
+        assert!(!env.boots_after_soft_reset());
+        assert_eq!(env.user_presence.poll_presence(), PresenceOutcome::Confirmed);
+        assert_eq!(
+            env.persist().aaguid().unwrap(),
+            BaoskCustomization::dabao_default().aaguid
+        );
+    }
+
+    #[test]
+    fn end_to_end_ctap21_es256_and_es384_over_mock_transport() {
+        let mut ctap = make_host_ctap();
+        let expected_aaguid = BaoskCustomization::dabao_default().aaguid;
+
+        // 1. CTAPHID_INIT
+        let (cid, caps) = ctaphid_init(&mut ctap);
+        assert_ne!(
+            caps & CtapHid::<HostEnv>::CAPABILITY_CBOR,
+            0,
+            "CAPABILITY_CBOR must be advertised"
+        );
+        assert_ne!(
+            caps & CtapHid::<HostEnv>::CAPABILITY_WINK,
+            0,
+            "CAPABILITY_WINK must be advertised"
+        );
+
+        // 2. authenticatorGetInfo (0x04)
+        let (status, info_val) = send_cbor_command(&mut ctap, cid, CTAP2_GET_INFO, None);
+        assert_eq!(status, Ctap2StatusCode::CTAP2_OK as u8);
+        let info_map = info_val
+            .expect("GetInfo payload")
+            .extract_map()
+            .expect("GetInfo CBOR map");
+
+        // Verify versions include FIDO_2_0 and FIDO_2_1.
+        let versions: Vec<alloc::string::String> = cbor_map_get(&info_map, cbor_int!(1))
+            .expect("versions")
+            .clone()
+            .extract_array()
+            .expect("versions array")
+            .into_iter()
+            .map(|v| v.extract_text_string().expect("version string"))
+            .collect();
+        assert!(versions.iter().any(|v| v == "FIDO_2_0"));
+        assert!(versions.iter().any(|v| v == "FIDO_2_1"));
+
+        // Verify AAGUID matches BaoskCustomization::dabao_default().aaguid.
+        let aaguid = cbor_map_get(&info_map, cbor_int!(3))
+            .expect("aaguid")
+            .clone()
+            .extract_byte_string()
+            .expect("aaguid bytes");
+        assert_eq!(aaguid.as_slice(), &expected_aaguid);
+
+        // Verify algorithms list advertises both ES256 (-7) and ES384 (-35).
+        let algorithms = cbor_map_get(&info_map, cbor_int!(10))
+            .expect("algorithms")
+            .clone()
+            .extract_array()
+            .expect("algorithms array");
+        let alg_ids: Vec<i64> = algorithms
+            .into_iter()
+            .map(|entry| {
+                let m = entry.extract_map().expect("algorithm entry map");
+                cbor_map_get(&m, cbor_text!("alg"))
+                    .expect("alg key")
+                    .clone()
+                    .extract_integer()
+                    .expect("alg integer")
+            })
+            .collect();
+        assert!(
+            alg_ids.contains(&COSE_ALG_ES256),
+            "expected ES256 (-7) in algorithms: {alg_ids:?}"
+        );
+        assert!(
+            alg_ids.contains(&COSE_ALG_ES384),
+            "expected ES384 (-35) in algorithms: {alg_ids:?}"
+        );
+
+        // 3. authenticatorMakeCredential (0x01) — ES256 (-7)
+        let (status, mc_es256_val) = send_cbor_command(
+            &mut ctap,
+            cid,
+            CTAP2_MAKE_CREDENTIAL,
+            Some(make_credential_request(
+                "es256.example.com",
+                b"user-es256",
+                COSE_ALG_ES256,
+                false,
+            )),
+        );
+        assert_eq!(status, Ctap2StatusCode::CTAP2_OK as u8);
+        let es256 = parse_make_credential_response(mc_es256_val.expect("ES256 MC response"));
+        assert_eq!(es256.aaguid, expected_aaguid);
+        assert_eq!(es256.cose_alg, COSE_ALG_ES256);
+        assert_eq!(es256.cose_crv, COSE_CRV_P256);
+        assert_eq!(es256.pub_x.len(), 32);
+        assert_eq!(es256.pub_y.len(), 32);
+        assert!(!es256.cred_id.is_empty());
+
+        // 4. authenticatorMakeCredential (0x01) — ES384 (-35, NIST P-384)
+        let (status, mc_es384_val) = send_cbor_command(
+            &mut ctap,
+            cid,
+            CTAP2_MAKE_CREDENTIAL,
+            Some(make_credential_request(
+                "es384.example.com",
+                b"user-es384",
+                COSE_ALG_ES384,
+                false,
+            )),
+        );
+        assert_eq!(status, Ctap2StatusCode::CTAP2_OK as u8);
+        let es384 = parse_make_credential_response(mc_es384_val.expect("ES384 MC response"));
+        assert_eq!(es384.aaguid, expected_aaguid);
+        assert_eq!(es384.cose_alg, COSE_ALG_ES384);
+        assert_eq!(es384.cose_crv, COSE_CRV_P384);
+        assert_eq!(es384.pub_x.len(), 48, "P-384 x coordinate must be 48 bytes");
+        assert_eq!(es384.pub_y.len(), 48, "P-384 y coordinate must be 48 bytes");
+        assert!(!es384.cred_id.is_empty());
+
+        // 5. authenticatorGetAssertion (0x02) — ES256
+        let (status, ga_es256_val) = send_cbor_command(
+            &mut ctap,
+            cid,
+            CTAP2_GET_ASSERTION,
+            Some(get_assertion_request(
+                "es256.example.com",
+                Some(&es256.cred_id),
+            )),
+        );
+        assert_eq!(status, Ctap2StatusCode::CTAP2_OK as u8);
+        let ga_es256_map = ga_es256_val
+            .expect("ES256 GetAssertion response")
+            .extract_map()
+            .unwrap();
+        let sig_es256 = cbor_map_get(&ga_es256_map, cbor_int!(3))
+            .expect("signature")
+            .clone()
+            .extract_byte_string()
+            .unwrap();
+        assert!(!sig_es256.is_empty());
+        assert_eq!(sig_es256[0], 0x30, "DER SEQUENCE tag for ES256 signature");
+        // P-256 DER signatures are 68..=72 bytes.
+        assert!(
+            (68..=72).contains(&sig_es256.len()),
+            "unexpected ES256 DER signature len {}",
+            sig_es256.len()
+        );
+
+        // 6. authenticatorGetAssertion (0x02) — ES384
+        let (status, ga_es384_val) = send_cbor_command(
+            &mut ctap,
+            cid,
+            CTAP2_GET_ASSERTION,
+            Some(get_assertion_request(
+                "es384.example.com",
+                Some(&es384.cred_id),
+            )),
+        );
+        assert_eq!(status, Ctap2StatusCode::CTAP2_OK as u8);
+        let ga_es384_map = ga_es384_val
+            .expect("ES384 GetAssertion response")
+            .extract_map()
+            .unwrap();
+        let sig_es384 = cbor_map_get(&ga_es384_map, cbor_int!(3))
+            .expect("signature")
+            .clone()
+            .extract_byte_string()
+            .unwrap();
+        assert!(!sig_es384.is_empty());
+        assert_eq!(sig_es384[0], 0x30, "DER SEQUENCE tag for ES384 signature");
+        // P-384 DER signatures are ~100..=104 bytes.
+        assert!(
+            (96..=105).contains(&sig_es384.len()),
+            "unexpected ES384 DER signature len {}",
+            sig_es384.len()
+        );
+    }
+
+    #[test]
+    fn resident_es384_credential_storage_and_discovery() {
+        let mut ctap = make_host_ctap();
+        let (cid, _) = ctaphid_init(&mut ctap);
+
+        assert_eq!(ctap.env().store.credential_count(), 0);
+        let baseline_bytes = ctap.env().store.total_value_bytes();
+
+        // Create a discoverable (resident) ES384 credential.
+        let (status, mc_val) = send_cbor_command(
+            &mut ctap,
+            cid,
+            CTAP2_MAKE_CREDENTIAL,
+            Some(make_credential_request(
+                "rk-es384.example.com",
+                b"resident-user-01",
+                COSE_ALG_ES384,
+                true,
+            )),
+        );
+        assert_eq!(status, Ctap2StatusCode::CTAP2_OK as u8);
+        let parsed = parse_make_credential_response(mc_val.expect("resident ES384 MC response"));
+        assert_eq!(parsed.cose_alg, COSE_ALG_ES384);
+        assert_eq!(parsed.cose_crv, COSE_CRV_P384);
+        assert_eq!(parsed.pub_x.len(), 48);
+        assert_eq!(parsed.pub_y.len(), 48);
+
+        // Inspect MemPersist telemetry for RRAM budget planning (Agent 2 / baosk-llj).
+        assert_eq!(ctap.env().store.credential_count(), 1);
+        let (es384_key, es384_len) = ctap
+            .env()
+            .store
+            .credential_entries()
+            .next()
+            .map(|(k, v)| (k, v.len()))
+            .expect("resident ES384 credential stored");
+        let after_es384_bytes = ctap.env().store.total_value_bytes();
+        assert!(es384_len > 0 && es384_len <= persist::MAX_PERSIST_VALUE_LEN);
+        assert!(after_es384_bytes > baseline_bytes);
+
+        // Also store a resident ES256 credential with identical metadata for comparison.
+        let (status, _) = send_cbor_command(
+            &mut ctap,
+            cid,
+            CTAP2_MAKE_CREDENTIAL,
+            Some(make_credential_request(
+                "rk-es256.example.com",
+                b"resident-user-01",
+                COSE_ALG_ES256,
+                true,
+            )),
+        );
+        assert_eq!(status, Ctap2StatusCode::CTAP2_OK as u8);
+        assert_eq!(ctap.env().store.credential_count(), 2);
+        let es256_len = ctap
+            .env()
+            .store
+            .credential_entries()
+            .find(|(k, _)| *k != es384_key)
+            .map(|(_, v)| v.len())
+            .expect("resident ES256 credential stored");
+        // P-384 private key is 48 B vs P-256 32 B (+16 B, plus CBOR length prefix).
+        assert!(
+            es384_len > es256_len,
+            "ES384 resident credential ({es384_len} B) should exceed ES256 ({es256_len} B)"
+        );
+
+        // Authenticate WITHOUT allowList (discoverable resident key lookup).
+        let (status, ga_val) = send_cbor_command(
+            &mut ctap,
+            cid,
+            CTAP2_GET_ASSERTION,
+            Some(get_assertion_request("rk-es384.example.com", None)),
+        );
+        assert_eq!(status, Ctap2StatusCode::CTAP2_OK as u8);
+        let ga_map = ga_val
+            .expect("resident GetAssertion response")
+            .extract_map()
+            .unwrap();
+        let sig = cbor_map_get(&ga_map, cbor_int!(3))
+            .expect("signature")
+            .clone()
+            .extract_byte_string()
+            .unwrap();
+        assert_eq!(sig[0], 0x30);
+        assert!((96..=105).contains(&sig.len()));
+
+        let post_ga_entries = ctap.env().store.len();
+        let post_ga_bytes = ctap.env().store.total_value_bytes();
+        let counter_len = ctap
+            .env()
+            .store
+            .entries()
+            .get(&persist_keys::GLOBAL_SIGNATURE_COUNTER)
+            .map(Vec::len)
+            .unwrap_or(0);
+
+        #[cfg(feature = "std")]
+        std::eprintln!(
+            "Resident credential telemetry: ES384={es384_len} B (key {es384_key}), \
+             ES256={es256_len} B, delta={} B, sig_counter={counter_len} B, \
+             post_ga_entries={post_ga_entries}, post_ga_total_bytes={post_ga_bytes} B",
+            es384_len - es256_len
+        );
+    }
+
+    #[test]
+    fn user_presence_can_be_canceled_via_ctaphid_cancel() {
+        /// Presence provider that always stays pending until canceled.
+        struct AlwaysPendingPresence {
+            begun: bool,
+            ended: bool,
+        }
+        impl PresenceProvider for AlwaysPendingPresence {
+            fn begin_check(&mut self) {
+                self.begun = true;
+            }
+            fn poll_presence(&mut self) -> PresenceOutcome {
+                PresenceOutcome::Pending
+            }
+            fn end_check(&mut self) {
+                self.ended = true;
+            }
+        }
+
+        let env = BaoskEnv::new(
+            MemPersist::new(),
+            MockTransport::default(),
+            TestEntropy::new(42),
+            AlwaysPendingPresence {
+                begun: false,
+                ended: false,
+            },
+            ManualClock::new(0),
+            BaoskCustomization::dabao_default(),
+            false,
+        );
+        let mut ctap = Ctap::new(env);
+        let (cid, _) = ctaphid_init(&mut ctap);
+
+        // Queue a MakeCredential request followed immediately by CTAPHID_CANCEL
+        // on the same channel; OpenSK's check_user_presence reads the CANCEL
+        // packet through BaoskEnv::wait_with_timeout and aborts.
+        let mut mc_payload = vec![CTAP2_MAKE_CREDENTIAL];
+        cbor::writer::write(
+            make_credential_request("cancel.example.com", b"u", COSE_ALG_ES256, false),
+            &mut mc_payload,
+        )
+        .unwrap();
+        for pkt in frame_ctaphid_message(cid, CTAPHID_CBOR, &mc_payload) {
+            ctap.env().usb.push_incoming(pkt);
+        }
+        for pkt in frame_ctaphid_message(cid, CTAPHID_CANCEL, &[]) {
+            ctap.env().usb.push_incoming(pkt);
+        }
+
+        while poll_hid_once(&mut ctap, 100).unwrap() {}
+
+        assert!(ctap.env().user_presence.begun);
+        assert!(ctap.env().user_presence.ended);
+
+        let resp_pkt = ctap
+            .env()
+            .usb
+            .pop_outgoing()
+            .expect("expected CTAP2 cancel error packet");
+        assert_eq!(resp_pkt[..4], cid);
+        assert_eq!(resp_pkt[4], CTAPHID_CBOR | 0x80);
+        assert_eq!(resp_pkt[7], Ctap2StatusCode::CTAP2_ERR_KEEPALIVE_CANCEL as u8);
+    }
+}

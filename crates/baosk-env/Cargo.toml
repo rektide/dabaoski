@@ -1,0 +1,30 @@
+[package]
+name = "baosk-env"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "OpenSK Env implementation wiring baosk-usb, baosk-crypto, baosk-presence, and persistent storage"
+
+[dependencies]
+baosk-usb.workspace = true
+baosk-crypto.workspace = true
+baosk-presence.workspace = true
+opensk.workspace = true
+
+[dev-dependencies]
+baosk-store = { path = "../baosk-store" }
+sk-cbor.workspace = true
+
+[features]
+default = ["std"]
+std = [
+    "baosk-usb/std",
+    "baosk-crypto/std",
+    "baosk-presence/std",
+]
+xous = [
+    "baosk-usb/xous",
+    "baosk-crypto/xous",
+    "baosk-presence/xous",
+]
+opensk = []

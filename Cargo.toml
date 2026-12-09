@@ -1,0 +1,36 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/baosk-store",
+    "crates/baosk-usb",
+    "crates/baosk-crypto",
+    "crates/baosk-presence",
+    "crates/baosk-env",
+]
+# `services/` is a dedicated Xous multi-service workspace excluded from the
+# host-testable root workspace so that:
+#   1. `cargo test` runs cleanly on the host (x86_64) with zero network access
+#      or Xous tier-3 sysroot required.
+#   2. All Xous services (`baosk-store-svc`, `baosk-presence-svc`, `baosk-ctap-svc`)
+#      share one `[patch.crates-io]` for `xous` & `getrandom = "=0.2.12"` and one
+#      `Cargo.lock` matching the target Dabao `xous-core` revision.
+# Build all Xous service ELFs with:
+#   cargo build --manifest-path services/Cargo.toml --release \
+#     --target riscv32imac-unknown-xous-elf --features bao1x,board-dabao
+exclude = [
+    "services",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0 OR MIT"
+
+[workspace.dependencies]
+baosk-usb = { path = "crates/baosk-usb" }
+baosk-crypto = { path = "crates/baosk-crypto" }
+baosk-presence = { path = "crates/baosk-presence" }
+
+# Upstream OpenSK library (`djmdjm/OpenSK`, `es384` branch, rev 46a7593d).
+opensk = { git = "https://github.com/djmdjm/OpenSK", rev = "46a7593d853eb9c31f2380a177610bac229c27b6", default-features = false, features = ["es384", "software_crypto", "config_command"] }
+sk-cbor = { git = "https://github.com/djmdjm/OpenSK", rev = "46a7593d853eb9c31f2380a177610bac229c27b6" }

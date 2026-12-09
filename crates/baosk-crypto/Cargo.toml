@@ -1,0 +1,17 @@
+[package]
+name = "baosk-crypto"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Cryptography, TRNG entropy bridge, ES384 (P-384), and future ML-DSA support for baosk"
+
+[dependencies]
+# Future: wire `opensk::api::crypto::Crypto` + `rand_core = "0.10"` + Baochip TRNG/AES HW offload.
+
+[features]
+default = ["std", "es384"]
+std = []
+es384 = []
+ed25519 = []
+hw-aes = []
+xous = []

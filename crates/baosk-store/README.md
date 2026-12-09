@@ -1,0 +1,72 @@
+# `baosk-store` — RRAM/ReRAM Persistent Storage for Dabao
+
+`baosk-store` provides persistent key-value storage for OpenSK (`opensk::api::persist::Persist`) on the **Dabao (Baochip-1x)** board.
+
+## Why Dabao Storage Is Different from Precursor / Baosec
+
+On Precursor and Baosec, Xous includes **PDDB** backed by external SPI flash. **Stock Dabao has no external SPI flash and no PDDB** (`services/pddb/Cargo.toml` explicitly excludes `board-dabao`, and `libs/bao1x-api/src/offsets/dabao.rs` sets `PDDB_LEN = 0`).
+
+Instead, Dabao gives us **on-chip RRAM (ReRAM)** exposed to ordinary Xous applications via the `keystore` service's application-slot API (`services/keystore/src/lib.rs` on `xous-core` `dev`):
+
+```rust
+keystore.read_app_key(index: usize) -> Result<[u8; 32], xous::Error>
+keystore.write_app_key(index: usize, data: &[u8; 32]) -> Result<(), xous::Error>
+```
+
+## Dabao RRAM Application-Slot Geometry
+
+From `xous-core` (`libs/bao1x-api/src/offsets/common.rs` and `dabao.rs`):
+
+| Property | Value | Notes |
+| --- | --- | --- |
+| Programming unit (slot size) | **32 bytes** | Matches RRC staging/commit buffer (`ALIGNMENT = 32` in `libs/bao1x-hal/src/rram.rs`) |
+| Application partition | Data slots `384..1920` | Exposed as relative app-key indices `0..1536` |
+| Total application capacity | **48 KiB** (`1536 * 32` B) | Shared across all apps on Dabao |
+| Reserved by Dabao BIO loader | Indices `0..123` | `0`: clk, `1`: pins, `2`: code_valid, `3..123`: BIO code (`0xf00` bytes) |
+| Proposed `baosk` reservation | Indices `128..1536` | **1,408 slots = 45,056 bytes (44 KiB)**, leaving `123..128` as a small guard/padding gap |
+
+### Key RRAM Hardware Properties (`libs/bao1x-hal/src/rram.rs`)
+
+- **No flash-style sector erase required:** RRAM bits can be written in either direction (`0 -> 1` and `1 -> 0`) directly in 32-byte units.
+- **Asymmetric read vs. write:** Reads are memory-mapped; writes execute an RRC load/write command sequence inside an interrupt handler under Xous (`rram_handler`) with readback verification and cache flush.
+- **Ownership:** In Xous, the `keystore` service owns `bao1x_hal::rram::Reram` and its IRQ. User applications must go through `keystore::Keystore`, not touch `Reram` directly (direct `Reram` access only applies to baremetal or modifying the `keystore` service itself).
+
+## OpenSK's `Persist` Contract vs. `wasefire-store`
+
+Modern OpenSK (`libraries/opensk/src/api/persist.rs`) decouples persistence into a clean 4-method KV trait:
+
+- `find(&self, key: usize) -> CtapResult<Option<Vec<u8>>>`
+- `insert(&mut self, key: usize, value: &[u8]) -> CtapResult<()>`
+- `remove(&mut self, key: usize) -> CtapResult<()>`
+- `iter(&self) -> CtapResult<PersistIter<'_>>`
+
+Assumptions from OpenSK:
+- Logical keys in `0..4096` (specifically `1..2048` in `persist/keys.rs`: attestation `1..=4`, `RESET_COMPLETION = 20`, `CREDENTIALS = 1700..2000`, `LARGE_BLOB_SHARDS = 2000..2004`, metadata `2037..2048`).
+- Values up to **1023 bytes** each (up to 32 RRAM slots per max-size value).
+- **Power-loss durability:** OpenSK uses a `RESET_COMPLETION` marker to recover interrupted resets; individual `insert`/`remove` calls must not corrupt existing records on sudden USB unplug.
+
+### Should We Use `wasefire-store` or a Custom RRAM-Native Store?
+
+| Option | Pros | Trade-offs / Unknowns |
+| --- | --- | --- |
+| **A. `wasefire-store` (`Storage` trait over RRAM)** | Battle-tested crash-safe, power-loss-atomic KV store already used by upstream OpenSK (`TestEnv` + Wasefire). Zero custom compaction bugs. | Designed for NOR flash (erased=`0xFF`, monotone bit flips, virtual pages). Requires emulating virtual pages (e.g., 10 pages x 4 KiB = 40 KiB, or 20 pages x 2 KiB) over 32-byte RRAM slots and mapping `erase_page` to writing `0xFF` slots. Check `word_size` constraints (4 bytes vs 32-byte RRAM commits — write amplification!). |
+| **B. Custom RRAM-native log / double-buffered slot store** | Tailored to 32-byte overwrite-in-place RRAM (no fake `0xFF` page erases, minimal write amplification, smaller overhead inside 44 KiB). | Must design, prove, and fuzz power-loss atomicity, CRC/MAC verification, garbage collection, and key-index recovery ourselves. |
+
+**Recommended Strategy:**
+1. Start with an in-memory `MemSlotBackend` (already in this crate) for host tests and bring-up.
+2. Prototype **Option A (`wasefire-store::Storage`)** over `SlotBackend` first (fast path to crash-safe OpenSK `Persist`), benchmarking virtual page size (`2 KiB` vs `4 KiB`) and write count on real Dabao RRAM.
+3. Keep `SlotBackend` clean so we can swap in **Option B** if `wasefire-store`'s flash-oriented overhead is too heavy for 44 KiB RRAM or RRAM endurance.
+
+## Security Warning: `PartitionAccess::Open`
+
+In `xous-core`, the `APPLICATION` data range (`384..1920`) is marked `PartitionAccess::Open` — **any Xous process can read or write any application slot**, and `read_app_key`/`write_app_key` store raw plaintext bytes!
+
+Therefore, before storing real authenticator secrets on Dabao, `baosk-store` (or `baosk-env`'s `KeyStore`) **must** protect data at rest:
+- Use `keystore::Keystore::new_key(&xns, "baosk-store")` with `wrap_key` / `unwrap_key` (AES-KWP) or AES-GCM / ChaCha20-Poly1305 keyed from a chip-bound derived secret (anchored in `ROOT_SEED` / `UUID`) to encrypt and authenticate records written into RRAM slots.
+- Verify whether `baosk` is the sole user app in the Dabao image or coexists with `dabao-console`/BIO programs.
+
+## Open Questions
+
+- [ ] What is the RRAM write endurance and latency per 32-byte `write_app_key` call on Baochip-1x?
+- [ ] Does `wasefire-store 0.2.4` support 32-byte `word_size`, or must we buffer 4-byte writes into 32-byte RRAM read-modify-write commits?
+- [ ] How many resident keys fit comfortably in 44 KiB after `wasefire-store` compaction headroom (~1-2 spare pages) and ES384/future ML-DSA key sizes?
