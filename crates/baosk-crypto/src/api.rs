@@ -48,6 +48,22 @@ pub const WRAPPED_ML_DSA44_HANDLE_LEN: usize = crate::pqc::WRAPPED_ML_DSA_HANDLE
 #[cfg(feature = "ml-dsa")]
 pub const WRAPPED_ML_DSA65_HANDLE_LEN: usize = crate::pqc::WRAPPED_ML_DSA_HANDLE_LEN;
 
+/// Ed25519 private seed length in bytes (RFC 8032).
+#[cfg(feature = "ed25519")]
+pub const ED25519_SEED_LEN: usize = 32;
+
+/// Ed25519 compressed public key length in bytes (RFC 8032).
+#[cfg(feature = "ed25519")]
+pub const ED25519_PUBLIC_KEY_LEN: usize = 32;
+
+/// Ed25519 raw signature length in bytes (RFC 8032).
+#[cfg(feature = "ed25519")]
+pub const ED25519_SIG_LEN: usize = 64;
+
+/// Opaque wrapped seed-only handle length for Ed25519 (`12 + 32 + 16 = 60 B`).
+#[cfg(feature = "ed25519")]
+pub const WRAPPED_ED25519_HANDLE_LEN: usize = ED25519_SEED_LEN + WRAPPED_HANDLE_OVERHEAD;
+
 /// Maximum ASN.1 DER ECDSA signature length (P-256 <= 72 B, P-384 <= 104 B).
 pub const MAX_DER_SIG_LEN: usize = 112;
 
@@ -94,6 +110,13 @@ pub type GeneratedMlDsa65 = (
     alloc::boxed::Box<[u8; crate::pqc::ML_DSA_65.public_key_bytes]>,
 );
 
+/// Generated Ed25519 keypair: `(wrapped_seed_handle[60], public_key[32])`.
+#[cfg(feature = "ed25519")]
+pub type GeneratedEd25519 = (
+    [u8; WRAPPED_ED25519_HANDLE_LEN],
+    [u8; ED25519_PUBLIC_KEY_LEN],
+);
+
 /// Xous IPC opcodes handled by `baosk-crypto-svc`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[repr(usize)]
@@ -138,6 +161,15 @@ pub enum CryptoOpcode {
     /// Unwrap ML-DSA-65 seed handle and deterministically derive public key (`1,952 B`).
     #[cfg(feature = "ml-dsa")]
     MlDsa65PublicKey = 16,
+    /// Generate an Ed25519 (COSE `-8`) keypair -> `(wrapped_seed_handle[60], pk[32])`.
+    #[cfg(feature = "ed25519")]
+    GenerateEd25519 = 17,
+    /// Unwrap Ed25519 seed handle and sign message -> raw 64-byte RFC 8032 signature.
+    #[cfg(feature = "ed25519")]
+    SignEd25519 = 18,
+    /// Validate Ed25519 seed handle and derive 32-byte public key.
+    #[cfg(feature = "ed25519")]
+    Ed25519PublicKey = 19,
 }
 
 impl TryFrom<usize> for CryptoOpcode {
@@ -168,6 +200,12 @@ impl TryFrom<usize> for CryptoOpcode {
             15 => Ok(Self::SignMlDsa65),
             #[cfg(feature = "ml-dsa")]
             16 => Ok(Self::MlDsa65PublicKey),
+            #[cfg(feature = "ed25519")]
+            17 => Ok(Self::GenerateEd25519),
+            #[cfg(feature = "ed25519")]
+            18 => Ok(Self::SignEd25519),
+            #[cfg(feature = "ed25519")]
+            19 => Ok(Self::Ed25519PublicKey),
             other => Err(other),
         }
     }
@@ -487,15 +525,84 @@ impl EcdhAgreeWire {
     }
 }
 
-/// Zero-copy single-page wire codec for [`CryptoOpcode::SignEcdsa256`] and
-/// [`CryptoOpcode::SignEcdsa384`].
+/// Wire payload for Ed25519 key generation / public-key lookup (`GenerateEd25519`,
+/// `Ed25519PublicKey`).
+///
+/// Layout (`96` bytes total, fits in one 4 KiB Xous page):
+/// - `[0]`: `status: u8`
+/// - `[1..4]`: reserved (`0`)
+/// - `[4..64]`: `handle: [u8; 60]` (wrapped 32-byte Ed25519 seed)
+/// - `[64..96]`: `public_key: [u8; 32]` (RFC 8032 compressed Edwards public key)
+#[cfg(feature = "ed25519")]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Ed25519KeyGenWire {
+    pub status: CryptoStatus,
+    pub handle: [u8; WRAPPED_ED25519_HANDLE_LEN],
+    pub public_key: [u8; ED25519_PUBLIC_KEY_LEN],
+}
+
+#[cfg(feature = "ed25519")]
+impl Ed25519KeyGenWire {
+    /// Fixed encoded wire length in bytes (`96`).
+    pub const WIRE_LEN: usize = 4 + WRAPPED_ED25519_HANDLE_LEN + ED25519_PUBLIC_KEY_LEN;
+
+    /// Construct an empty request for `GenerateEd25519`.
+    pub const fn new_generate() -> Self {
+        Self {
+            status: CryptoStatus::Ok,
+            handle: [0u8; WRAPPED_ED25519_HANDLE_LEN],
+            public_key: [0u8; ED25519_PUBLIC_KEY_LEN],
+        }
+    }
+
+    /// Construct a public-key lookup request for `handle`.
+    pub const fn new_public_key_request(handle: [u8; WRAPPED_ED25519_HANDLE_LEN]) -> Self {
+        Self {
+            status: CryptoStatus::Ok,
+            handle,
+            public_key: [0u8; ED25519_PUBLIC_KEY_LEN],
+        }
+    }
+
+    /// Encode into `buf` (must be at least [`Self::WIRE_LEN`] bytes).
+    pub fn encode(&self, buf: &mut [u8]) -> Result<(), CryptoError> {
+        if buf.len() < Self::WIRE_LEN {
+            return Err(CryptoError::InvalidArgument);
+        }
+        buf[0] = self.status as u8;
+        buf[1..4].fill(0);
+        buf[4..64].copy_from_slice(&self.handle);
+        buf[64..96].copy_from_slice(&self.public_key);
+        Ok(())
+    }
+
+    /// Decode from `buf` (must be at least [`Self::WIRE_LEN`] bytes).
+    pub fn decode(buf: &[u8]) -> Result<Self, CryptoError> {
+        if buf.len() < Self::WIRE_LEN {
+            return Err(CryptoError::InvalidArgument);
+        }
+        let status = CryptoStatus::try_from(buf[0]).map_err(|_| CryptoError::IoError)?;
+        let mut handle = [0u8; WRAPPED_ED25519_HANDLE_LEN];
+        let mut public_key = [0u8; ED25519_PUBLIC_KEY_LEN];
+        handle.copy_from_slice(&buf[4..64]);
+        public_key.copy_from_slice(&buf[64..96]);
+        Ok(Self {
+            status,
+            handle,
+            public_key,
+        })
+    }
+}
+
+/// Zero-copy single-page wire codec for [`CryptoOpcode::SignEcdsa256`],
+/// [`CryptoOpcode::SignEcdsa384`], and (with `ed25519`) `SignEd25519`.
 ///
 /// Layout (`2128` bytes total, fits in one 4 KiB Xous page):
 /// - `[0]`: `status: u8`
-/// - `[1]`: `handle_len: u8` (`60` for ES256 or `76` for ES384)
-/// - `[2..4]`: `data_len: u16` (LE: request = message length `0..=2048`; reply = DER sig len `0..=112`)
+/// - `[1]`: `handle_len: u8` (`60` for ES256/Ed25519 or `76` for ES384)
+/// - `[2..4]`: `data_len: u16` (LE: request = message length `0..=2048`; reply = DER/raw sig len `0..=112`)
 /// - `[4..80]`: `handle` bytes (`0..handle_len` valid)
-/// - `[80..2128]`: `data` bytes (request = message; reply = DER signature)
+/// - `[80..2128]`: `data` bytes (request = message; reply = DER ECDSA or 64 B Ed25519 signature)
 pub struct SignWire;
 
 impl SignWire {
@@ -921,16 +1028,32 @@ mod tests {
 
     #[test]
     fn opcodes_and_statuses_roundtrip() {
-        #[cfg(not(feature = "ml-dsa"))]
-        let max_opcode = 10;
-        #[cfg(feature = "ml-dsa")]
-        let max_opcode = 16;
-
-        for raw in 0..=max_opcode {
+        for raw in 0..=10 {
             let op = CryptoOpcode::try_from(raw).unwrap();
             assert_eq!(op as usize, raw);
         }
-        assert_eq!(CryptoOpcode::try_from(max_opcode + 1), Err(max_opcode + 1));
+
+        for raw in 11..=16 {
+            #[cfg(feature = "ml-dsa")]
+            {
+                let op = CryptoOpcode::try_from(raw).unwrap();
+                assert_eq!(op as usize, raw);
+            }
+            #[cfg(not(feature = "ml-dsa"))]
+            assert_eq!(CryptoOpcode::try_from(raw), Err(raw));
+        }
+
+        for raw in 17..=19 {
+            #[cfg(feature = "ed25519")]
+            {
+                let op = CryptoOpcode::try_from(raw).unwrap();
+                assert_eq!(op as usize, raw);
+            }
+            #[cfg(not(feature = "ed25519"))]
+            assert_eq!(CryptoOpcode::try_from(raw), Err(raw));
+        }
+
+        assert_eq!(CryptoOpcode::try_from(20), Err(20));
 
         for raw in 0..=5 {
             let st = CryptoStatus::try_from(raw).unwrap();
@@ -1063,6 +1186,32 @@ mod tests {
             let dec_sig =
                 MlDsaSignWire::decode_reply(&page, crate::pqc::ML_DSA_65.signature_bytes).unwrap();
             assert_eq!(dec_sig, &fake_sig);
+        }
+
+        #[cfg(feature = "ed25519")]
+        {
+            const {
+                assert!(Ed25519KeyGenWire::WIRE_LEN == 96);
+                assert!(Ed25519KeyGenWire::WIRE_LEN <= 4096);
+            }
+
+            let kg_ed = Ed25519KeyGenWire {
+                status: CryptoStatus::Ok,
+                handle: [0xE1; WRAPPED_ED25519_HANDLE_LEN],
+                public_key: [0xE2; ED25519_PUBLIC_KEY_LEN],
+            };
+            kg_ed.encode(&mut page).unwrap();
+            assert_eq!(Ed25519KeyGenWire::decode(&page).unwrap(), kg_ed);
+
+            let msg = b"openssh-ed25519-sk-authdata-plus-clientdatahash";
+            SignWire::encode_request(&kg_ed.handle, msg, &mut page).unwrap();
+            let (dec_h, dec_m) =
+                SignWire::decode_request(&page, WRAPPED_ED25519_HANDLE_LEN).unwrap();
+            assert_eq!(dec_h, &kg_ed.handle);
+            assert_eq!(dec_m, msg);
+            let fake_ed_sig = [0xEDu8; ED25519_SIG_LEN];
+            SignWire::encode_reply(CryptoStatus::Ok, &fake_ed_sig, &mut page).unwrap();
+            assert_eq!(SignWire::decode_reply(&page).unwrap(), &fake_ed_sig);
         }
     }
 }

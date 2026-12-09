@@ -45,3 +45,5 @@ board-dabao = [
 ]
 hw-aes = ["baosk-crypto/hw-aes"]
 ctap-bringup = []
+# Opt-in Ed25519 (COSE -8) delegated to baosk-crypto-svc (OFF by default).
+ed25519 = ["baosk-env/ed25519", "baosk-crypto-svc/ed25519"]

@@ -24,6 +24,11 @@ use baosk_crypto::api::{
     GeneratedMlDsa44, GeneratedMlDsa65, MlDsaKeyGenWire, MlDsaSignWire,
     WRAPPED_ML_DSA44_HANDLE_LEN, WRAPPED_ML_DSA65_HANDLE_LEN,
 };
+#[cfg(feature = "ed25519")]
+use baosk_crypto::api::{
+    ED25519_PUBLIC_KEY_LEN, ED25519_SIG_LEN, Ed25519KeyGenWire, GeneratedEd25519,
+    WRAPPED_ED25519_HANDLE_LEN,
+};
 #[cfg(feature = "ml-dsa")]
 use baosk_crypto::pqc::{ML_DSA_44, ML_DSA_65};
 use baosk_crypto::opensk_impl::{CryptoTransport, DelegatedCrypto, LocalSha256};
@@ -296,6 +301,47 @@ impl CryptoTransport for XousCryptoTransport {
         let reply = KeyGen384Wire::decode(buf.as_ref())?;
         reply.status.into_result()?;
         Ok((reply.x, reply.y))
+    }
+
+    #[cfg(feature = "ed25519")]
+    fn generate_ed25519() -> Result<GeneratedEd25519, CryptoError> {
+        let conn = crypto_cid()?;
+        let mut buf = Buffer::new(Ed25519KeyGenWire::WIRE_LEN);
+        Ed25519KeyGenWire::new_generate().encode(buf.as_mut())?;
+        buf.lend_mut(conn, CryptoOpcode::GenerateEd25519 as u32)
+            .map_err(|_| CryptoError::IoError)?;
+        let reply = Ed25519KeyGenWire::decode(buf.as_ref())?;
+        reply.status.into_result()?;
+        Ok((reply.handle, reply.public_key))
+    }
+
+    #[cfg(feature = "ed25519")]
+    fn sign_ed25519(
+        handle: &[u8; WRAPPED_ED25519_HANDLE_LEN],
+        msg: &[u8],
+    ) -> Result<[u8; ED25519_SIG_LEN], CryptoError> {
+        let conn = crypto_cid()?;
+        let mut buf = Buffer::new(SignWire::WIRE_LEN);
+        SignWire::encode_request(handle, msg, buf.as_mut())?;
+        buf.lend_mut(conn, CryptoOpcode::SignEd25519 as u32)
+            .map_err(|_| CryptoError::IoError)?;
+        SignWire::decode_reply(buf.as_ref())?
+            .try_into()
+            .map_err(|_| CryptoError::CryptoError)
+    }
+
+    #[cfg(feature = "ed25519")]
+    fn ed25519_public_key(
+        handle: &[u8; WRAPPED_ED25519_HANDLE_LEN],
+    ) -> Result<[u8; ED25519_PUBLIC_KEY_LEN], CryptoError> {
+        let conn = crypto_cid()?;
+        let mut buf = Buffer::new(Ed25519KeyGenWire::WIRE_LEN);
+        Ed25519KeyGenWire::new_public_key_request(*handle).encode(buf.as_mut())?;
+        buf.lend_mut(conn, CryptoOpcode::Ed25519PublicKey as u32)
+            .map_err(|_| CryptoError::IoError)?;
+        let reply = Ed25519KeyGenWire::decode(buf.as_ref())?;
+        reply.status.into_result()?;
+        Ok(reply.public_key)
     }
 
     fn ecdh_generate() -> Result<GeneratedKey256, CryptoError> {

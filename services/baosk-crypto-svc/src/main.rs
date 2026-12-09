@@ -164,6 +164,8 @@ fn main() {
         );
         #[cfg(feature = "ml-dsa")]
         log::info!("baosk-crypto-svc: opt-in FIPS 204 ML-DSA-44/65 seed-handle vault enabled");
+        #[cfg(feature = "ed25519")]
+        log::info!("baosk-crypto-svc: opt-in Ed25519 (COSE -8) seed-handle vault enabled");
 
         let rng = checked_dabao_trng(&xns);
         let vault = CryptoVault::<ZknAes256Block, _, ActiveVaultHashers>::new(&wrapping_key, rng);

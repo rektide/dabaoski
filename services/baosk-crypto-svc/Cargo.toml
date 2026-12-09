@@ -54,3 +54,5 @@ board-dabao = [
 software-sha2 = ["baosk-crypto/soft-sha2"]
 # Opt-in FIPS 204 ML-DSA-44 / ML-DSA-65 prototype (OFF by default so default ES256/ES384 firmware stays lean).
 ml-dsa = ["baosk-crypto/ml-dsa"]
+# Opt-in Ed25519 (COSE -8) vault signing & opaque 60-byte seed handles (OFF by default).
+ed25519 = ["baosk-crypto/ed25519"]

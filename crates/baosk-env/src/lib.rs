@@ -384,11 +384,19 @@ mod tests {
     const CTAP2_MAKE_CREDENTIAL: u8 = 0x01;
     const CTAP2_GET_ASSERTION: u8 = 0x02;
     const CTAP2_GET_INFO: u8 = 0x04;
+    #[cfg(feature = "ed25519")]
+    const CTAP2_GET_NEXT_ASSERTION: u8 = 0x08;
 
     const COSE_ALG_ES256: i64 = -7;
+    const COSE_ALG_EDDSA: i64 = -8;
     const COSE_ALG_ES384: i64 = -35;
+    #[cfg(feature = "ed25519")]
+    const COSE_KTY_OKP: i64 = 1;
+    const COSE_KTY_EC2: i64 = 2;
     const COSE_CRV_P256: i64 = 1;
     const COSE_CRV_P384: i64 = 2;
+    #[cfg(feature = "ed25519")]
+    const COSE_CRV_ED25519: i64 = 6;
 
     type HostEnv<UP = AutoAcceptPresence, R = TestEntropy, CR = SoftwareCrypto> =
         BaoskEnv<MemPersist, MockTransport, R, UP, ManualClock, CR>;
@@ -554,6 +562,7 @@ mod tests {
     struct ParsedMakeCredential {
         aaguid: [u8; 16],
         cred_id: Vec<u8>,
+        cose_kty: i64,
         cose_alg: i64,
         cose_crv: i64,
         pub_x: Vec<u8>,
@@ -583,12 +592,11 @@ mod tests {
             .extract_map()
             .expect("COSE key map");
 
-        let kty = cbor_map_get(&cose_map, cbor_int!(1))
+        let cose_kty = cbor_map_get(&cose_map, cbor_int!(1))
             .expect("kty")
             .clone()
             .extract_integer()
             .expect("kty int");
-        assert_eq!(kty, 2, "expected EC2 key type");
 
         let cose_alg = cbor_map_get(&cose_map, cbor_int!(3))
             .expect("alg")
@@ -605,15 +613,24 @@ mod tests {
             .clone()
             .extract_byte_string()
             .expect("x bytes");
-        let pub_y = cbor_map_get(&cose_map, cbor_int!(-3))
-            .expect("y")
-            .clone()
-            .extract_byte_string()
-            .expect("y bytes");
+        let pub_y = if cose_kty == COSE_KTY_EC2 {
+            cbor_map_get(&cose_map, cbor_int!(-3))
+                .expect("y")
+                .clone()
+                .extract_byte_string()
+                .expect("y bytes")
+        } else {
+            assert!(
+                cbor_map_get(&cose_map, cbor_int!(-3)).is_none(),
+                "OKP COSE key must not contain y coordinate (-3)"
+            );
+            Vec::new()
+        };
 
         ParsedMakeCredential {
             aaguid,
             cred_id,
+            cose_kty,
             cose_alg,
             cose_crv,
             pub_x,
@@ -780,6 +797,16 @@ mod tests {
             alg_ids.contains(&COSE_ALG_ES384),
             "expected ES384 (-35) in algorithms: {alg_ids:?}"
         );
+        #[cfg(feature = "ed25519")]
+        assert!(
+            alg_ids.contains(&COSE_ALG_EDDSA),
+            "expected EdDSA (-8) in algorithms when ed25519 feature is enabled: {alg_ids:?}"
+        );
+        #[cfg(not(feature = "ed25519"))]
+        assert!(
+            !alg_ids.contains(&COSE_ALG_EDDSA),
+            "EdDSA (-8) must NOT be advertised when ed25519 feature is disabled: {alg_ids:?}"
+        );
 
         // 3. authenticatorMakeCredential (0x01) — ES256 (-7)
         let (status, mc_es256_val) = send_cbor_command(
@@ -796,6 +823,7 @@ mod tests {
         assert_eq!(status, Ctap2StatusCode::CTAP2_OK as u8);
         let es256 = parse_make_credential_response(mc_es256_val.expect("ES256 MC response"));
         assert_eq!(es256.aaguid, expected_aaguid);
+        assert_eq!(es256.cose_kty, COSE_KTY_EC2);
         assert_eq!(es256.cose_alg, COSE_ALG_ES256);
         assert_eq!(es256.cose_crv, COSE_CRV_P256);
         assert_eq!(es256.pub_x.len(), 32);
@@ -1248,6 +1276,361 @@ mod tests {
                 status,
                 Ctap2StatusCode::CTAP2_OK as u8,
                 "wrong vault wrapping key must reject wrapped ES256 handle"
+            );
+        });
+    }
+
+    #[cfg(feature = "ed25519")]
+    #[test]
+    fn end_to_end_openssh_ed25519_sk_and_ecdsa_sk_over_vault_crypto() {
+        use baosk_crypto::{VaultWrappingKey, with_host_vault};
+        use opensk::api::key_store::{CBOR_CREDENTIAL_ID_SIZE, CredentialSource, KeyStore};
+        use opensk::api::private_key::PrivateKey;
+        use opensk::ctap::data_formats::{CredentialProtectionPolicy, SignatureAlgorithm};
+        use p256::ecdsa::signature::Verifier as _;
+
+        type VaultEnv = HostEnv<
+            AutoAcceptPresence,
+            baosk_crypto::HostVaultEntropy,
+            baosk_crypto::VaultCrypto,
+        >;
+
+        const SSH_RP_ID: &str = "ssh:";
+        const CLIENT_DATA_HASH: [u8; 32] = [0xBB; 32];
+
+        fn verify_ed25519_assertion(
+            pub_x: &[u8],
+            ga_map: &[(cbor::Value, cbor::Value)],
+        ) {
+            let auth_data = cbor_map_get(ga_map, cbor_int!(2))
+                .expect("authData")
+                .clone()
+                .extract_byte_string()
+                .unwrap();
+            let sig_bytes = cbor_map_get(ga_map, cbor_int!(3))
+                .expect("signature")
+                .clone()
+                .extract_byte_string()
+                .unwrap();
+            assert_eq!(sig_bytes.len(), 64, "Ed25519 signature must be 64 bytes");
+
+            let mut signed = Vec::with_capacity(auth_data.len() + CLIENT_DATA_HASH.len());
+            signed.extend_from_slice(&auth_data);
+            signed.extend_from_slice(&CLIENT_DATA_HASH);
+
+            let pk = ed25519_compact::PublicKey::from_slice(pub_x).unwrap();
+            let sig = ed25519_compact::Signature::from_slice(&sig_bytes).unwrap();
+            pk.verify(&signed, &sig)
+                .expect("independent Ed25519 verification over authData || clientDataHash failed");
+
+            // Flipping 1 bit of signed payload must fail verification.
+            let mut bad_signed = signed;
+            bad_signed[0] ^= 0x01;
+            assert!(pk.verify(&bad_signed, &sig).is_err());
+        }
+
+        fn verify_ecdsa_p256_assertion(
+            pub_x: &[u8],
+            pub_y: &[u8],
+            ga_map: &[(cbor::Value, cbor::Value)],
+        ) {
+            let auth_data = cbor_map_get(ga_map, cbor_int!(2))
+                .expect("authData")
+                .clone()
+                .extract_byte_string()
+                .unwrap();
+            let sig_bytes = cbor_map_get(ga_map, cbor_int!(3))
+                .expect("signature")
+                .clone()
+                .extract_byte_string()
+                .unwrap();
+            assert_eq!(sig_bytes[0], 0x30, "ES256 DER SEQUENCE tag");
+
+            let mut signed = Vec::with_capacity(auth_data.len() + CLIENT_DATA_HASH.len());
+            signed.extend_from_slice(&auth_data);
+            signed.extend_from_slice(&CLIENT_DATA_HASH);
+
+            let x_arr: [u8; 32] = pub_x.try_into().unwrap();
+            let y_arr: [u8; 32] = pub_y.try_into().unwrap();
+            let sec1 =
+                p256::Sec1Point::from_affine_coordinates((&x_arr).into(), (&y_arr).into(), false);
+            let vk = p256::ecdsa::VerifyingKey::from_sec1_point(&sec1).unwrap();
+            let sig = p256::ecdsa::Signature::from_der(&sig_bytes).unwrap();
+            vk.verify(&signed, &sig)
+                .expect("independent ES256 verification over authData || clientDataHash failed");
+
+            let mut bad_signed = signed;
+            bad_signed[0] ^= 0x01;
+            assert!(vk.verify(&bad_signed, &sig).is_err());
+        }
+
+        let vault_key = VaultWrappingKey::new([0xED; 32]);
+        let (non_rk_ed_cred, rk_ed_pub, saved_store) =
+            with_host_vault(vault_key.clone(), 0x5548_2551, || {
+                let mut ctap = make_vault_host_ctap();
+                let (cid, _) = ctaphid_init(&mut ctap);
+
+                // 1. GetInfo advertises EdDSA (-8) alongside ES256 (-7) and ES384 (-35).
+                let (status, info_val) = send_cbor_command(&mut ctap, cid, CTAP2_GET_INFO, None);
+                assert_eq!(status, Ctap2StatusCode::CTAP2_OK as u8);
+                let info_map = info_val.unwrap().extract_map().unwrap();
+                let alg_ids: Vec<i64> = cbor_map_get(&info_map, cbor_int!(10))
+                    .expect("algorithms")
+                    .clone()
+                    .extract_array()
+                    .unwrap()
+                    .into_iter()
+                    .map(|entry| {
+                        let m = entry.extract_map().unwrap();
+                        cbor_map_get(&m, cbor_text!("alg"))
+                            .unwrap()
+                            .clone()
+                            .extract_integer()
+                            .unwrap()
+                    })
+                    .collect();
+                assert!(alg_ids.contains(&COSE_ALG_ES256), "missing ES256: {alg_ids:?}");
+                assert!(alg_ids.contains(&COSE_ALG_ES384), "missing ES384: {alg_ids:?}");
+                assert!(alg_ids.contains(&COSE_ALG_EDDSA), "missing EdDSA (-8): {alg_ids:?}");
+
+                // 2. Credential wrapping + cross-algorithm handle tampering checks.
+                let ed_pk = PrivateKey::new(ctap.env(), SignatureAlgorithm::Eddsa).unwrap();
+                let es256_pk = PrivateKey::new(ctap.env(), SignatureAlgorithm::Es256).unwrap();
+                assert_eq!(ed_pk.export().len(), baosk_crypto::api::WRAPPED_ED25519_HANDLE_LEN);
+                assert!(
+                    PrivateKey::<VaultEnv>::from_raw(SignatureAlgorithm::Es256, &ed_pk.export())
+                        .is_err(),
+                    "Ed25519 handle must be rejected when imported as ES256"
+                );
+                assert!(
+                    PrivateKey::<VaultEnv>::from_raw(SignatureAlgorithm::Eddsa, &es256_pk.export())
+                        .is_err(),
+                    "ES256 handle must be rejected when imported as Ed25519"
+                );
+                let wrapped_id = ctap
+                    .env()
+                    .key_store()
+                    .wrap_credential(CredentialSource {
+                        wrapped_private_key: ed_pk.to_cbor(),
+                        rp_id_hash: [0x22; 32],
+                        cred_protect_policy: Some(
+                            CredentialProtectionPolicy::UserVerificationRequired,
+                        ),
+                        cred_blob: Some(vec![0xCC; 64]),
+                    })
+                    .unwrap();
+                assert_eq!(wrapped_id.len(), CBOR_CREDENTIAL_ID_SIZE);
+
+                // 3. OpenSSH non-resident `ed25519-sk` (rp.id = "ssh:", alg = -8, rk = false)
+                let (status, mc_ed_val) = send_cbor_command(
+                    &mut ctap,
+                    cid,
+                    CTAP2_MAKE_CREDENTIAL,
+                    Some(make_credential_request(
+                        SSH_RP_ID,
+                        b"ssh-nonrk-ed25519",
+                        COSE_ALG_EDDSA,
+                        false,
+                    )),
+                );
+                assert_eq!(status, Ctap2StatusCode::CTAP2_OK as u8);
+                let non_rk_ed = parse_make_credential_response(mc_ed_val.unwrap());
+                assert_eq!(non_rk_ed.cose_kty, COSE_KTY_OKP);
+                assert_eq!(non_rk_ed.cose_alg, COSE_ALG_EDDSA);
+                assert_eq!(non_rk_ed.cose_crv, COSE_CRV_ED25519);
+                assert_eq!(non_rk_ed.pub_x.len(), 32);
+                assert!(non_rk_ed.pub_y.is_empty());
+                assert_eq!(non_rk_ed.cred_id.len(), CBOR_CREDENTIAL_ID_SIZE);
+
+                let (status, ga_ed_val) = send_cbor_command(
+                    &mut ctap,
+                    cid,
+                    CTAP2_GET_ASSERTION,
+                    Some(get_assertion_request(SSH_RP_ID, Some(&non_rk_ed.cred_id))),
+                );
+                assert_eq!(status, Ctap2StatusCode::CTAP2_OK as u8);
+                let ga_ed_map = ga_ed_val.unwrap().extract_map().unwrap();
+                verify_ed25519_assertion(&non_rk_ed.pub_x, &ga_ed_map);
+
+                // 4. OpenSSH non-resident `ecdsa-sk` (rp.id = "ssh:", alg = -7, rk = false)
+                let (status, mc_ec_val) = send_cbor_command(
+                    &mut ctap,
+                    cid,
+                    CTAP2_MAKE_CREDENTIAL,
+                    Some(make_credential_request(
+                        SSH_RP_ID,
+                        b"ssh-nonrk-ecdsa",
+                        COSE_ALG_ES256,
+                        false,
+                    )),
+                );
+                assert_eq!(status, Ctap2StatusCode::CTAP2_OK as u8);
+                let non_rk_ec = parse_make_credential_response(mc_ec_val.unwrap());
+                assert_eq!(non_rk_ec.cose_kty, COSE_KTY_EC2);
+                assert_eq!(non_rk_ec.cose_alg, COSE_ALG_ES256);
+                assert_eq!(non_rk_ec.cose_crv, COSE_CRV_P256);
+                assert_eq!(non_rk_ec.pub_x.len(), 32);
+                assert_eq!(non_rk_ec.pub_y.len(), 32);
+
+                let (status, ga_ec_val) = send_cbor_command(
+                    &mut ctap,
+                    cid,
+                    CTAP2_GET_ASSERTION,
+                    Some(get_assertion_request(SSH_RP_ID, Some(&non_rk_ec.cred_id))),
+                );
+                assert_eq!(status, Ctap2StatusCode::CTAP2_OK as u8);
+                let ga_ec_map = ga_ec_val.unwrap().extract_map().unwrap();
+                verify_ecdsa_p256_assertion(&non_rk_ec.pub_x, &non_rk_ec.pub_y, &ga_ec_map);
+
+                // 5. OpenSSH discoverable (resident) `ed25519-sk` + `ecdsa-sk` under rp.id = "ssh:"
+                let (status, rk_ed_val) = send_cbor_command(
+                    &mut ctap,
+                    cid,
+                    CTAP2_MAKE_CREDENTIAL,
+                    Some(make_credential_request(
+                        SSH_RP_ID,
+                        b"openssh-resident-ed25519-sk",
+                        COSE_ALG_EDDSA,
+                        true,
+                    )),
+                );
+                assert_eq!(status, Ctap2StatusCode::CTAP2_OK as u8);
+                let rk_ed = parse_make_credential_response(rk_ed_val.unwrap());
+                assert_eq!(rk_ed.cose_kty, COSE_KTY_OKP);
+                assert_eq!(rk_ed.cose_alg, COSE_ALG_EDDSA);
+                assert_eq!(rk_ed.cose_crv, COSE_CRV_ED25519);
+                assert_eq!(rk_ed.pub_x.len(), 32);
+
+                let (status, rk_ec_val) = send_cbor_command(
+                    &mut ctap,
+                    cid,
+                    CTAP2_MAKE_CREDENTIAL,
+                    Some(make_credential_request(
+                        SSH_RP_ID,
+                        b"openssh-resident-ecdsa-sk",
+                        COSE_ALG_ES256,
+                        true,
+                    )),
+                );
+                assert_eq!(status, Ctap2StatusCode::CTAP2_OK as u8);
+                let rk_ec = parse_make_credential_response(rk_ec_val.unwrap());
+                assert_eq!(rk_ec.cose_kty, COSE_KTY_EC2);
+                assert_eq!(rk_ec.cose_alg, COSE_ALG_ES256);
+                assert_eq!(ctap.env().store.credential_count(), 2);
+
+                // Discoverable GetAssertion without allowList returns both resident keys
+                // via GetAssertion (numberOfCredentials = 2) + GetNextAssertion (0x08).
+                let (status, ga1_val) = send_cbor_command(
+                    &mut ctap,
+                    cid,
+                    CTAP2_GET_ASSERTION,
+                    Some(get_assertion_request(SSH_RP_ID, None)),
+                );
+                assert_eq!(status, Ctap2StatusCode::CTAP2_OK as u8);
+                let ga1_map = ga1_val.unwrap().extract_map().unwrap();
+                let num_creds = cbor_map_get(&ga1_map, cbor_int!(5))
+                    .expect("numberOfCredentials")
+                    .clone()
+                    .extract_integer()
+                    .unwrap();
+                assert_eq!(num_creds, 2);
+
+                let (status, ga2_val) =
+                    send_cbor_command(&mut ctap, cid, CTAP2_GET_NEXT_ASSERTION, None);
+                assert_eq!(status, Ctap2StatusCode::CTAP2_OK as u8);
+                let ga2_map = ga2_val.unwrap().extract_map().unwrap();
+
+                let mut verified_ed = false;
+                let mut verified_ec = false;
+                for ga_map in [&ga1_map, &ga2_map] {
+                    let cred_desc = cbor_map_get(ga_map, cbor_int!(1))
+                        .expect("credential descriptor")
+                        .clone()
+                        .extract_map()
+                        .unwrap();
+                    let returned_id = cbor_map_get(&cred_desc, cbor_text!("id"))
+                        .expect("cred id")
+                        .clone()
+                        .extract_byte_string()
+                        .unwrap();
+                    if returned_id == rk_ed.cred_id {
+                        verify_ed25519_assertion(&rk_ed.pub_x, ga_map);
+                        verified_ed = true;
+                    } else if returned_id == rk_ec.cred_id {
+                        verify_ecdsa_p256_assertion(&rk_ec.pub_x, &rk_ec.pub_y, ga_map);
+                        verified_ec = true;
+                    } else {
+                        panic!("unexpected resident credential ID returned for ssh:");
+                    }
+                }
+                assert!(verified_ed && verified_ec);
+
+                (non_rk_ed, rk_ed, ctap.env().store.clone())
+            });
+
+        // 6. Simulated reboot with same vault key: both non-resident and resident ed25519-sk sign & verify!
+        with_host_vault(vault_key, 0x5548_2552, || {
+            let env: VaultEnv = BaoskEnv::new(
+                saved_store.clone(),
+                MockTransport::default(),
+                baosk_crypto::HostVaultEntropy,
+                AutoAcceptPresence,
+                ManualClock::new(2_000),
+                BaoskCustomization::dabao_default(),
+                false,
+            );
+            let mut ctap = Ctap::new(env);
+            let (cid, _) = ctaphid_init(&mut ctap);
+
+            let (status, ga_non_rk) = send_cbor_command(
+                &mut ctap,
+                cid,
+                CTAP2_GET_ASSERTION,
+                Some(get_assertion_request(SSH_RP_ID, Some(&non_rk_ed_cred.cred_id))),
+            );
+            assert_eq!(status, Ctap2StatusCode::CTAP2_OK as u8);
+            verify_ed25519_assertion(
+                &non_rk_ed_cred.pub_x,
+                &ga_non_rk.unwrap().extract_map().unwrap(),
+            );
+
+            let (status, ga_rk) = send_cbor_command(
+                &mut ctap,
+                cid,
+                CTAP2_GET_ASSERTION,
+                Some(get_assertion_request(SSH_RP_ID, Some(&rk_ed_pub.cred_id))),
+            );
+            assert_eq!(status, Ctap2StatusCode::CTAP2_OK as u8);
+            verify_ed25519_assertion(
+                &rk_ed_pub.pub_x,
+                &ga_rk.unwrap().extract_map().unwrap(),
+            );
+        });
+
+        // 7. Wrong vault key rejects wrapped Ed25519 handle cleanly.
+        with_host_vault(VaultWrappingKey::new([0x11; 32]), 0x5548_2553, || {
+            let env: VaultEnv = BaoskEnv::new(
+                saved_store,
+                MockTransport::default(),
+                baosk_crypto::HostVaultEntropy,
+                AutoAcceptPresence,
+                ManualClock::new(3_000),
+                BaoskCustomization::dabao_default(),
+                false,
+            );
+            let mut ctap = Ctap::new(env);
+            let (cid, _) = ctaphid_init(&mut ctap);
+
+            let (status, _) = send_cbor_command(
+                &mut ctap,
+                cid,
+                CTAP2_GET_ASSERTION,
+                Some(get_assertion_request(SSH_RP_ID, Some(&non_rk_ed_cred.cred_id))),
+            );
+            assert_ne!(
+                status,
+                Ctap2StatusCode::CTAP2_OK as u8,
+                "wrong vault wrapping key must reject wrapped Ed25519 handle"
             );
         });
     }

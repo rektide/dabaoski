@@ -30,6 +30,11 @@ aes = { version = "0.9", default-features = false, optional = true }
 # `zeroize` scrubs seeds and expanded secret key polynomials on drop.
 ml-dsa = { version = "0.1", default-features = false, features = ["alloc", "rand_core", "zeroize"], optional = true }
 
+# Optional Ed25519 (RFC 8032 / COSE alg -8) signing backend for CryptoVault (OFF by default).
+# Pure-Rust no_std, zero transitive dependencies (~12-18 KiB on RV32IMAC); matches OpenSK's
+# `software_crypto_ed25519` crate choice without pulling a duplicate `digest 0.10` tree.
+ed25519-compact = { version = "1", default-features = false, optional = true }
+
 [dev-dependencies]
 # Full p256/p384 ECDSA VerifyingKey + reference RFC 6979 SigningKey for host unit tests only.
 p256 = { version = "0.14.0", default-features = false, features = ["ecdsa"] }
@@ -39,7 +44,7 @@ p384 = { version = "0.14.0", default-features = false, features = ["ecdsa"] }
 default = ["std", "es384", "opensk-crypto", "vault", "soft-aes", "soft-sha2"]
 std = []
 es384 = []
-ed25519 = []
+ed25519 = ["opensk?/ed25519", "dep:ed25519-compact"]
 hw-aes = []
 xous = []
 opensk-crypto = ["dep:opensk", "soft-sha2", "dep:subtle"]

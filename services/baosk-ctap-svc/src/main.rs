@@ -384,6 +384,11 @@ fn run_opensk_service(
 
     // OpenSK CTAP2.1 worker thread.
     let _ = std::thread::spawn(move || {
+        #[cfg(feature = "ed25519")]
+        log::info!(
+            "baosk-ctap-svc OpenSK CTAP2.1 (ES256+ES384+Ed25519) event-driven worker started"
+        );
+        #[cfg(not(feature = "ed25519"))]
         log::info!("baosk-ctap-svc OpenSK CTAP2.1 (ES256+ES384) event-driven worker started");
         let mux = Rc::new(RefCell::new(MuxConsumer::new(event_rx)));
         let transport = EventUsbTransport {

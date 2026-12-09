@@ -12,6 +12,8 @@ use core::marker::PhantomData;
 
 use opensk::api::crypto::aes256::Aes256;
 use opensk::api::crypto::ec_signing::{self, EcPublicKey, EcSecretKey, EcSignature, Ecdsa};
+#[cfg(feature = "ed25519")]
+use opensk::api::crypto::ec_signing::{Ed25519, EdPublicKey, EdSecretKey, EdSignature};
 use opensk::api::crypto::ecdh::{self, Ecdh};
 use opensk::api::crypto::hkdf256::Hkdf256;
 use opensk::api::crypto::hmac256::Hmac256;
@@ -33,6 +35,10 @@ use crate::api::{
 };
 #[cfg(feature = "es384")]
 use crate::api::{GeneratedKey384, P384_FIELD_LEN, WRAPPED_ES384_HANDLE_LEN};
+#[cfg(feature = "ed25519")]
+use crate::api::{
+    ED25519_PUBLIC_KEY_LEN, ED25519_SIG_LEN, GeneratedEd25519, WRAPPED_ED25519_HANDLE_LEN,
+};
 
 /// SHA-256 block size in bytes (512 bits).
 const SHA256_BLOCK_LEN: usize = 64;
@@ -171,6 +177,20 @@ pub trait CryptoTransport: 'static {
         handle: &[u8; WRAPPED_ES384_HANDLE_LEN],
     ) -> Result<([u8; P384_FIELD_LEN], [u8; P384_FIELD_LEN]), CryptoError>;
 
+    #[cfg(feature = "ed25519")]
+    fn generate_ed25519() -> Result<GeneratedEd25519, CryptoError>;
+
+    #[cfg(feature = "ed25519")]
+    fn sign_ed25519(
+        handle: &[u8; WRAPPED_ED25519_HANDLE_LEN],
+        msg: &[u8],
+    ) -> Result<[u8; ED25519_SIG_LEN], CryptoError>;
+
+    #[cfg(feature = "ed25519")]
+    fn ed25519_public_key(
+        handle: &[u8; WRAPPED_ED25519_HANDLE_LEN],
+    ) -> Result<[u8; ED25519_PUBLIC_KEY_LEN], CryptoError>;
+
     fn ecdh_generate() -> Result<GeneratedKey256, CryptoError>;
 
     fn ecdh_agree(
@@ -202,6 +222,8 @@ impl<T: CryptoTransport, H: Sha256> Crypto for DelegatedCrypto<T, H> {
     type Ecdsa = DelegatedEcdsa<T>;
     #[cfg(feature = "es384")]
     type Ecdsa384 = DelegatedEcdsa384<T>;
+    #[cfg(feature = "ed25519")]
+    type Ed25519 = DelegatedEd25519<T>;
     type Sha256 = H;
     type Hmac256 = GenericHmac256<H>;
     type Hkdf256 = GenericHkdf256<H>;
@@ -518,6 +540,94 @@ impl EcPublicKey<EC_P384_FIELD_SIZE> for DelegatedEcdsa384PublicKey {
     }
 }
 
+/// Delegated Ed25519 (COSE `-8` / RFC 8032) signing family.
+#[cfg(feature = "ed25519")]
+pub struct DelegatedEd25519<T: CryptoTransport>(PhantomData<T>);
+
+#[cfg(feature = "ed25519")]
+impl<T: CryptoTransport> Ed25519 for DelegatedEd25519<T> {
+    type SecretKey = DelegatedEd25519SecretKey<T>;
+    type PublicKey = DelegatedEd25519PublicKey;
+    type Signature = DelegatedEd25519Signature;
+}
+
+/// Ed25519 signing key holding ONLY an opaque 60-byte AEAD-wrapped seed handle and
+/// cached 32-byte public key (ZERO raw private seeds or `ed25519-compact` code in caller).
+#[cfg(feature = "ed25519")]
+pub struct DelegatedEd25519SecretKey<T: CryptoTransport> {
+    handle: [u8; WRAPPED_ED25519_HANDLE_LEN],
+    public_key: [u8; EC_FIELD_SIZE],
+    _transport: PhantomData<T>,
+}
+
+#[cfg(feature = "ed25519")]
+impl<T: CryptoTransport> EdSecretKey for DelegatedEd25519SecretKey<T> {
+    type PublicKey = DelegatedEd25519PublicKey;
+    type Signature = DelegatedEd25519Signature;
+
+    fn random(_rng: &mut impl Rng) -> Result<Self, ec_signing::Error> {
+        let (handle, public_key) = T::generate_ed25519().map_err(|_| ec_signing::Error)?;
+        Ok(Self {
+            handle,
+            public_key,
+            _transport: PhantomData,
+        })
+    }
+
+    fn public_key(&self) -> Self::PublicKey {
+        DelegatedEd25519PublicKey {
+            bytes: self.public_key,
+        }
+    }
+
+    fn sign(&self, message: &[u8]) -> Result<Self::Signature, ec_signing::Error> {
+        let bytes = T::sign_ed25519(&self.handle, message).map_err(|_| ec_signing::Error)?;
+        Ok(DelegatedEd25519Signature { bytes })
+    }
+
+    fn export(&self) -> Vec<u8> {
+        self.handle.to_vec()
+    }
+
+    fn import(bytes: &[u8]) -> Option<Self> {
+        let handle: [u8; WRAPPED_ED25519_HANDLE_LEN] = bytes.try_into().ok()?;
+        let public_key = T::ed25519_public_key(&handle).ok()?;
+        Some(Self {
+            handle,
+            public_key,
+            _transport: PhantomData,
+        })
+    }
+}
+
+/// Ed25519 compressed 32-byte public key.
+#[cfg(feature = "ed25519")]
+pub struct DelegatedEd25519PublicKey {
+    bytes: [u8; EC_FIELD_SIZE],
+}
+
+#[cfg(feature = "ed25519")]
+impl EdPublicKey for DelegatedEd25519PublicKey {
+    type Signature = DelegatedEd25519Signature;
+
+    fn to_slice(&self, x: &mut [u8; EC_FIELD_SIZE]) {
+        x.copy_from_slice(&self.bytes);
+    }
+}
+
+/// Raw 64-byte RFC 8032 Ed25519 signature returned by the vault.
+#[cfg(feature = "ed25519")]
+pub struct DelegatedEd25519Signature {
+    bytes: [u8; ED25519_SIG_LEN],
+}
+
+#[cfg(feature = "ed25519")]
+impl EdSignature for DelegatedEd25519Signature {
+    fn to_bytes(&self) -> Vec<u8> {
+        self.bytes.to_vec()
+    }
+}
+
 /// Host-side wire-loopback vault transport & [`VaultCrypto`] type for end-to-end
 /// testing of `opensk::Ctap` over the exact single-page IPC wire protocol.
 #[cfg(all(feature = "std", feature = "vault", feature = "soft-aes"))]
@@ -531,6 +641,8 @@ pub mod host_vault {
     };
     #[cfg(feature = "es384")]
     use crate::api::KeyGen384Wire;
+    #[cfg(feature = "ed25519")]
+    use crate::api::Ed25519KeyGenWire;
     use crate::vault::{CryptoVault, SoftAes256Block, SoftVaultHashers, VaultWrappingKey};
     use crate::{CheckedEntropy, EntropySource, TestEntropy};
 
@@ -659,6 +771,41 @@ pub mod host_vault {
             let reply = KeyGen384Wire::decode(&page)?;
             reply.status.into_result()?;
             Ok((reply.x, reply.y))
+        }
+
+        #[cfg(feature = "ed25519")]
+        fn generate_ed25519() -> Result<GeneratedEd25519, CryptoError> {
+            let mut page = [0u8; Ed25519KeyGenWire::WIRE_LEN];
+            Ed25519KeyGenWire::new_generate().encode(&mut page)?;
+            dispatch(CryptoOpcode::GenerateEd25519, &mut page)?;
+            let reply = Ed25519KeyGenWire::decode(&page)?;
+            reply.status.into_result()?;
+            Ok((reply.handle, reply.public_key))
+        }
+
+        #[cfg(feature = "ed25519")]
+        fn sign_ed25519(
+            handle: &[u8; WRAPPED_ED25519_HANDLE_LEN],
+            msg: &[u8],
+        ) -> Result<[u8; ED25519_SIG_LEN], CryptoError> {
+            let mut page = alloc::vec![0u8; SignWire::WIRE_LEN];
+            SignWire::encode_request(handle, msg, &mut page)?;
+            dispatch(CryptoOpcode::SignEd25519, &mut page)?;
+            SignWire::decode_reply(&page)?
+                .try_into()
+                .map_err(|_| CryptoError::CryptoError)
+        }
+
+        #[cfg(feature = "ed25519")]
+        fn ed25519_public_key(
+            handle: &[u8; WRAPPED_ED25519_HANDLE_LEN],
+        ) -> Result<[u8; ED25519_PUBLIC_KEY_LEN], CryptoError> {
+            let mut page = [0u8; Ed25519KeyGenWire::WIRE_LEN];
+            Ed25519KeyGenWire::new_public_key_request(*handle).encode(&mut page)?;
+            dispatch(CryptoOpcode::Ed25519PublicKey, &mut page)?;
+            let reply = Ed25519KeyGenWire::decode(&page)?;
+            reply.status.into_result()?;
+            Ok(reply.public_key)
         }
 
         fn ecdh_generate() -> Result<GeneratedKey256, CryptoError> {
@@ -804,6 +951,59 @@ mod tests {
                 assert_eq!(
                     sk384.sign(b"hello-384").unwrap().to_der(),
                     imp384.sign(b"hello-384").unwrap().to_der()
+                );
+            }
+
+            // Ed25519 export/import determinism, signing, and cross-algorithm isolation
+            #[cfg(feature = "ed25519")]
+            {
+                let sk_ed =
+                    <DelegatedEd25519<HostVaultTransport> as Ed25519>::SecretKey::random(&mut rng)
+                        .unwrap();
+                let exp_ed = sk_ed.export();
+                assert_eq!(exp_ed.len(), WRAPPED_ED25519_HANDLE_LEN);
+                assert_eq!(exp_ed, sk_ed.export());
+                let imp_ed =
+                    <DelegatedEd25519<HostVaultTransport> as Ed25519>::SecretKey::import(&exp_ed)
+                        .unwrap();
+                assert_eq!(imp_ed.export(), exp_ed);
+
+                let mut pk1 = [0u8; EC_FIELD_SIZE];
+                let mut pk2 = [0u8; EC_FIELD_SIZE];
+                sk_ed.public_key().to_slice(&mut pk1);
+                imp_ed.public_key().to_slice(&mut pk2);
+                assert_eq!(pk1, pk2);
+
+                let sig1 = sk_ed.sign(b"hello-ed25519").unwrap().to_bytes();
+                let sig2 = imp_ed.sign(b"hello-ed25519").unwrap().to_bytes();
+                assert_eq!(sig1.len(), ED25519_SIG_LEN);
+                assert_eq!(sig1, sig2);
+
+                // Independent RFC 8032 verification
+                let vpk = ed25519_compact::PublicKey::from_slice(&pk1).unwrap();
+                let vsig = ed25519_compact::Signature::from_slice(&sig1).unwrap();
+                vpk.verify(b"hello-ed25519", &vsig).unwrap();
+
+                // Tampered Ed25519 handle rejected at import()
+                let mut bad_ed = exp_ed.clone();
+                bad_ed[10] ^= 0x80;
+                assert!(
+                    <DelegatedEd25519<HostVaultTransport> as Ed25519>::SecretKey::import(&bad_ed)
+                        .is_none()
+                );
+
+                // Cross-algorithm handle swap rejected at import()
+                assert!(
+                    <DelegatedEcdsa<HostVaultTransport> as Ecdsa>::SecretKey::import(&exp_ed)
+                        .is_none(),
+                    "Ed25519 handle must be rejected by ES256 import"
+                );
+                assert!(
+                    <DelegatedEd25519<HostVaultTransport> as Ed25519>::SecretKey::import(
+                        &sk256.export()
+                    )
+                    .is_none(),
+                    "ES256 handle must be rejected by Ed25519 import"
                 );
             }
 

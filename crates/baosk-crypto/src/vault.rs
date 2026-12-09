@@ -42,6 +42,11 @@ use crate::api::{
 };
 #[cfg(feature = "es384")]
 use crate::api::{GeneratedKey384, P384_FIELD_LEN, WRAPPED_ES384_HANDLE_LEN};
+#[cfg(feature = "ed25519")]
+use crate::api::{
+    ED25519_PUBLIC_KEY_LEN, ED25519_SEED_LEN, ED25519_SIG_LEN, Ed25519KeyGenWire, GeneratedEd25519,
+    WRAPPED_ED25519_HANDLE_LEN,
+};
 #[cfg(feature = "ml-dsa")]
 use crate::api::{
     GeneratedMlDsa44, GeneratedMlDsa65, MlDsaKeyGenWire, MlDsaSignWire, WRAPPED_ML_DSA44_HANDLE_LEN,
@@ -72,6 +77,8 @@ enum KeyAlgTag {
     MlDsa44 = 4,
     #[cfg(feature = "ml-dsa")]
     MlDsa65 = 5,
+    #[cfg(feature = "ed25519")]
+    Ed25519 = 6,
 }
 
 fn build_handle_aad(tag: KeyAlgTag) -> [u8; 20] {
@@ -477,6 +484,62 @@ impl<A: BlockCipher256, R: EntropySource, H: VaultHashers> CryptoVault<A, R, H> 
         let mut out = [0u8; P256_FIELD_LEN];
         out.copy_from_slice(shared.raw_secret_bytes().as_slice());
         Ok(out)
+    }
+
+    /// Generate an Ed25519 (COSE `-8` / RFC 8032) signing keypair from a fresh 32-byte TRNG seed
+    /// and return `(wrapped_seed_handle[60], public_key[32])`.
+    ///
+    /// Only the 32-byte Ed25519 seed is wrapped inside the opaque ChaCha20-Poly1305 handle
+    /// (`12 B nonce || 32 B seed || 16 B tag = 60 B`, bound to `KeyAlgTag::Ed25519 = 6`).
+    /// Both the seed and expanded keypair are zeroized immediately on drop.
+    #[cfg(feature = "ed25519")]
+    pub fn generate_ed25519(&mut self) -> Result<GeneratedEd25519, CryptoError> {
+        let mut seed = Zeroizing::new([0u8; ED25519_SEED_LEN]);
+        self.rng.fill_random(&mut *seed);
+
+        let kp = ed25519_keypair_from_seed(&seed)?;
+        let pk: [u8; ED25519_PUBLIC_KEY_LEN] = *kp.0.pk;
+        drop(kp);
+
+        let handle = self.wrap_scalar::<ED25519_SEED_LEN, WRAPPED_ED25519_HANDLE_LEN>(
+            KeyAlgTag::Ed25519,
+            &seed,
+        )?;
+        Ok((handle, pk))
+    }
+
+    /// Validate an Ed25519 wrapped seed handle and derive its 32-byte public key.
+    #[cfg(feature = "ed25519")]
+    pub fn ed25519_public_key(
+        &self,
+        handle: &[u8; WRAPPED_ED25519_HANDLE_LEN],
+    ) -> Result<[u8; ED25519_PUBLIC_KEY_LEN], CryptoError> {
+        let seed = self.unwrap_scalar::<ED25519_SEED_LEN, WRAPPED_ED25519_HANDLE_LEN>(
+            KeyAlgTag::Ed25519,
+            handle,
+        )?;
+        let kp = ed25519_keypair_from_seed(&seed)?;
+        Ok(*kp.0.pk)
+    }
+
+    /// Unwrap an Ed25519 seed handle, compute a deterministic RFC 8032 signature (`64 B`)
+    /// over `msg`, and immediately zeroize the unwrapped seed and expanded keypair.
+    #[cfg(feature = "ed25519")]
+    pub fn sign_ed25519(
+        &self,
+        handle: &[u8; WRAPPED_ED25519_HANDLE_LEN],
+        msg: &[u8],
+    ) -> Result<[u8; ED25519_SIG_LEN], CryptoError> {
+        if msg.len() > MAX_SIGN_MSG_LEN {
+            return Err(CryptoError::InvalidArgument);
+        }
+        let seed = self.unwrap_scalar::<ED25519_SEED_LEN, WRAPPED_ED25519_HANDLE_LEN>(
+            KeyAlgTag::Ed25519,
+            handle,
+        )?;
+        let kp = ed25519_keypair_from_seed(&seed)?;
+        let sig = kp.0.sk.sign(msg, None);
+        Ok(*sig)
     }
 
     /// Generate a FIPS 204 ML-DSA-44 keypair from a fresh 32-byte TRNG seed `xi`,
@@ -1051,6 +1114,61 @@ impl<A: BlockCipher256, R: EntropySource, H: VaultHashers> CryptoVault<A, R, H> 
                     }
                 }
             }
+            #[cfg(feature = "ed25519")]
+            CryptoOpcode::GenerateEd25519 => {
+                let mut reply = Ed25519KeyGenWire::new_generate();
+                match self.generate_ed25519() {
+                    Ok((handle, pk)) => {
+                        reply.status = CryptoStatus::Ok;
+                        reply.handle = handle;
+                        reply.public_key = pk;
+                    }
+                    Err(err) => reply.status = CryptoStatus::from(err),
+                }
+                let _ = reply.encode(page);
+            }
+            #[cfg(feature = "ed25519")]
+            CryptoOpcode::Ed25519PublicKey => {
+                let mut wire = match Ed25519KeyGenWire::decode(page) {
+                    Ok(w) => w,
+                    Err(err) => {
+                        let mut reply = Ed25519KeyGenWire::new_generate();
+                        reply.status = CryptoStatus::from(err);
+                        let _ = reply.encode(page);
+                        return;
+                    }
+                };
+                match self.ed25519_public_key(&wire.handle) {
+                    Ok(pk) => {
+                        wire.status = CryptoStatus::Ok;
+                        wire.public_key = pk;
+                    }
+                    Err(err) => {
+                        wire.status = CryptoStatus::from(err);
+                        wire.public_key = [0u8; ED25519_PUBLIC_KEY_LEN];
+                    }
+                }
+                let _ = wire.encode(page);
+            }
+            #[cfg(feature = "ed25519")]
+            CryptoOpcode::SignEd25519 => {
+                let result = SignWire::decode_request(page, WRAPPED_ED25519_HANDLE_LEN).and_then(
+                    |(handle_slice, msg)| {
+                        let handle: [u8; WRAPPED_ED25519_HANDLE_LEN] = handle_slice
+                            .try_into()
+                            .map_err(|_| CryptoError::InvalidArgument)?;
+                        self.sign_ed25519(&handle, msg)
+                    },
+                );
+                match result {
+                    Ok(sig) => {
+                        let _ = SignWire::encode_reply(CryptoStatus::Ok, &sig, page);
+                    }
+                    Err(err) => {
+                        let _ = SignWire::encode_reply(CryptoStatus::from(err), &[], page);
+                    }
+                }
+            }
         }
     }
 }
@@ -1078,6 +1196,34 @@ fn p384_point_coords(
     x.copy_from_slice(x_bytes.as_slice());
     y.copy_from_slice(y_bytes.as_slice());
     Ok((x, y))
+}
+
+/// RAII wrapper ensuring `ed25519_compact::SecretKey` (seed + pk) is scrubbed on drop.
+#[cfg(feature = "ed25519")]
+struct ZeroizingEd25519KeyPair(ed25519_compact::KeyPair);
+
+#[cfg(feature = "ed25519")]
+impl Drop for ZeroizingEd25519KeyPair {
+    fn drop(&mut self) {
+        self.0.sk.zeroize();
+    }
+}
+
+#[cfg(feature = "ed25519")]
+impl ZeroizeOnDrop for ZeroizingEd25519KeyPair {}
+
+#[cfg(feature = "ed25519")]
+fn ed25519_keypair_from_seed(
+    seed: &[u8; ED25519_SEED_LEN],
+) -> Result<ZeroizingEd25519KeyPair, CryptoError> {
+    // Guard against `ed25519_compact::KeyPair::from_seed`'s panic on an all-zero seed.
+    if seed.iter().all(|&b| b == 0) {
+        return Err(CryptoError::CryptoError);
+    }
+    let mut ed_seed = ed25519_compact::Seed::new(*seed);
+    let kp = ed25519_compact::KeyPair::from_seed(ed_seed);
+    ed_seed.zeroize();
+    Ok(ZeroizingEd25519KeyPair(kp))
 }
 
 #[cfg(feature = "ml-dsa")]
@@ -1699,5 +1845,109 @@ mod tests {
             MlDsaSignWire::decode_reply(&page, ML_DSA_65.signature_bytes),
             Err(CryptoError::AuthFailed)
         );
+    }
+
+    #[cfg(feature = "ed25519")]
+    #[test]
+    fn ed25519_generate_pubkey_sign_verify_tamper_and_cross_alg_isolation() {
+        let mut vault = make_vault(0x88, 0xED25_5190);
+        let (handle, pk) = vault.generate_ed25519().unwrap();
+        assert_eq!(handle.len(), WRAPPED_ED25519_HANDLE_LEN);
+        assert_eq!(pk.len(), ED25519_PUBLIC_KEY_LEN);
+        assert_eq!(vault.ed25519_public_key(&handle).unwrap(), pk);
+
+        let msg = b"openssh-ed25519-sk-assertion-payload";
+        let sig1 = vault.sign_ed25519(&handle, msg).unwrap();
+        let sig2 = vault.sign_ed25519(&handle, msg).unwrap();
+        assert_eq!(sig1, sig2, "RFC 8032 Ed25519 signing must be deterministic");
+
+        // Independent verification via ed25519-compact PublicKey
+        let ed_pk = ed25519_compact::PublicKey::from_slice(&pk).unwrap();
+        let ed_sig = ed25519_compact::Signature::from_slice(&sig1).unwrap();
+        ed_pk.verify(msg, &ed_sig).unwrap();
+        assert!(ed_pk.verify(b"tampered-message", &ed_sig).is_err());
+
+        // 1-bit tamper in handle fails Poly1305 authentication
+        let mut tampered = handle;
+        tampered[25] ^= 0x01;
+        assert_eq!(vault.sign_ed25519(&tampered, msg), Err(CryptoError::AuthFailed));
+        assert_eq!(
+            vault.ed25519_public_key(&tampered),
+            Err(CryptoError::AuthFailed)
+        );
+
+        // Wrong vault wrapping key fails authentication
+        let other_vault = make_vault(0x89, 0xED25_5191);
+        assert_eq!(
+            other_vault.sign_ed25519(&handle, msg),
+            Err(CryptoError::AuthFailed)
+        );
+        assert_eq!(
+            other_vault.ed25519_public_key(&handle),
+            Err(CryptoError::AuthFailed)
+        );
+
+        // Cross-algorithm handle confusion MUST fail AEAD AAD authentication
+        // even though ES256, ECDH, and Ed25519 all use 60-byte handles!
+        let (es256_h, _, _) = vault.generate_ecdsa256().unwrap();
+        let (ecdh_h, ecdh_x, ecdh_y) = vault.ecdh_generate().unwrap();
+        assert_eq!(
+            vault.sign_ecdsa256(&handle, msg),
+            Err(CryptoError::AuthFailed),
+            "Ed25519 handle must not be usable as ES256"
+        );
+        assert_eq!(
+            vault.ecdsa256_public_key(&handle),
+            Err(CryptoError::AuthFailed),
+            "Ed25519 handle must not derive ES256 pubkey"
+        );
+        assert_eq!(
+            vault.ecdh_agree(&handle, &ecdh_x, &ecdh_y),
+            Err(CryptoError::AuthFailed),
+            "Ed25519 handle must not be usable as ECDH"
+        );
+        assert_eq!(
+            vault.sign_ed25519(&es256_h, msg),
+            Err(CryptoError::AuthFailed),
+            "ES256 handle must not be usable as Ed25519"
+        );
+        assert_eq!(
+            vault.ed25519_public_key(&es256_h),
+            Err(CryptoError::AuthFailed),
+            "ES256 handle must not derive Ed25519 pubkey"
+        );
+        assert_eq!(
+            vault.sign_ed25519(&ecdh_h, msg),
+            Err(CryptoError::AuthFailed),
+            "ECDH handle must not be usable as Ed25519"
+        );
+
+        // Wire dispatch roundtrip for GenerateEd25519, Ed25519PublicKey, SignEd25519
+        let mut page = [0u8; 4096];
+        Ed25519KeyGenWire::new_generate().encode(&mut page).unwrap();
+        vault.dispatch_wire(CryptoOpcode::GenerateEd25519, &mut page);
+        let kg = Ed25519KeyGenWire::decode(&page).unwrap();
+        assert_eq!(kg.status, CryptoStatus::Ok);
+
+        Ed25519KeyGenWire::new_public_key_request(kg.handle)
+            .encode(&mut page)
+            .unwrap();
+        vault.dispatch_wire(CryptoOpcode::Ed25519PublicKey, &mut page);
+        let pk_reply = Ed25519KeyGenWire::decode(&page).unwrap();
+        assert_eq!(pk_reply.status, CryptoStatus::Ok);
+        assert_eq!(pk_reply.public_key, kg.public_key);
+
+        SignWire::encode_request(&kg.handle, b"wire-ed25519", &mut page).unwrap();
+        vault.dispatch_wire(CryptoOpcode::SignEd25519, &mut page);
+        let wire_sig = SignWire::decode_reply(&page).unwrap();
+        assert_eq!(wire_sig.len(), ED25519_SIG_LEN);
+        let w_pk = ed25519_compact::PublicKey::from_slice(&kg.public_key).unwrap();
+        let w_sig = ed25519_compact::Signature::from_slice(wire_sig).unwrap();
+        w_pk.verify(b"wire-ed25519", &w_sig).unwrap();
+
+        // Cross-alg wire rejection (ES256 handle sent to SignEd25519)
+        SignWire::encode_request(&es256_h, b"forged", &mut page).unwrap();
+        vault.dispatch_wire(CryptoOpcode::SignEd25519, &mut page);
+        assert_eq!(SignWire::decode_reply(&page), Err(CryptoError::AuthFailed));
     }
 }

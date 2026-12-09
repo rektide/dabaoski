@@ -14,6 +14,8 @@ opensk.workspace = true
 [dev-dependencies]
 baosk-crypto = { path = "../baosk-crypto" }
 baosk-store = { path = "../baosk-store" }
+ed25519-compact = { version = "1", default-features = false }
+p256 = { version = "0.14.0", default-features = false, features = ["ecdsa"] }
 sk-cbor.workspace = true
 
 [features]
@@ -24,6 +26,8 @@ std = [
     "baosk-presence/std",
 ]
 software-crypto = ["opensk/software_crypto"]
+ed25519 = ["opensk/ed25519", "opensk/ed25519-compact", "baosk-crypto/ed25519"]
+software-crypto-ed25519 = ["software-crypto", "ed25519", "opensk/software_crypto_ed25519"]
 xous = [
     "baosk-usb/xous",
     "baosk-crypto/xous",
