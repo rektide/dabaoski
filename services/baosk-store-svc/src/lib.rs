@@ -4,12 +4,18 @@
 //! [`opensk::api::persist::Persist`] implementation over Xous IPC (`xous_ipc::Buffer`)
 //! so `baosk-ctap-svc` can plug `StoreClient` straight into `BaoskEnv`.
 
+use std::borrow::Cow;
+
 use baosk_store::StoreError;
 use baosk_store::api::{
     FindWire, InsertWire, ListKeysWire, MAX_KV_KEY, SERVER_NAME_BAOSK_STORE, StoreOpcode,
     StoreStats, StoreStatus,
 };
-use baosk_store::opensk::api::persist::{Persist, PersistIter};
+use baosk_store::crypto::{
+    ENCRYPTED_LARGE_BLOB_SHARD_LEN, MAX_ENCRYPTED_LARGE_BLOB_ARRAY_SIZE, commit_large_blob_sharded,
+    get_large_blob_sharded,
+};
+use baosk_store::opensk::api::persist::{LargeBlobBuffer, Persist, PersistIter};
 use baosk_store::opensk::ctap::status_code::{Ctap2StatusCode, CtapResult};
 use xous::{CID, Message, send_message};
 use xous_ipc::Buffer;
@@ -165,5 +171,29 @@ impl Persist for StoreClient {
 
     fn reset(&mut self) -> CtapResult<()> {
         StoreClient::reset(self).map_err(store_err_to_ctap)
+    }
+
+    fn get_large_blob<'a>(
+        &self,
+        offset: usize,
+        byte_count: usize,
+        buffer: Option<&'a LargeBlobBuffer>,
+    ) -> CtapResult<Option<Cow<'a, [u8]>>> {
+        get_large_blob_sharded(
+            self,
+            offset,
+            byte_count,
+            buffer,
+            ENCRYPTED_LARGE_BLOB_SHARD_LEN,
+        )
+    }
+
+    fn commit_large_blob_array(&mut self, buffer: &LargeBlobBuffer) -> CtapResult<()> {
+        commit_large_blob_sharded(
+            self,
+            buffer,
+            ENCRYPTED_LARGE_BLOB_SHARD_LEN,
+            MAX_ENCRYPTED_LARGE_BLOB_ARRAY_SIZE,
+        )
     }
 }

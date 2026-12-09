@@ -10,13 +10,13 @@ baosk-usb.workspace = true
 baosk-crypto = { workspace = true, default-features = false }
 baosk-presence.workspace = true
 opensk.workspace = true
+sk-cbor.workspace = true
 
 [dev-dependencies]
 baosk-crypto = { path = "../baosk-crypto" }
 baosk-store = { path = "../baosk-store" }
 ed25519-compact = { version = "1", default-features = false }
 p256 = { version = "0.14.0", default-features = false, features = ["ecdsa"] }
-sk-cbor.workspace = true
 
 [features]
 default = ["std", "software-crypto"]
@@ -47,3 +47,14 @@ min-pin-6 = []
 cred-protect-strict = []
 rk-budget-64 = []
 rk-budget-128 = []
+
+# Opt-in CTAP 2.1 `largeBlobs` (`largeBlobKey` + `authenticatorLargeBlobs` 0x0C), OFF by default.
+# Under `EncryptedPersist` (ChaCha20-Poly1305: 28 B AEAD overhead per 1023 B `wasefire-store` entry),
+# OpenSK's 4 `LARGE_BLOB_SHARDS` keys (`2000..2004`) hold at most `4 * 995 = 3,980` bytes.
+# - `large-blobs`: alias for `large-blobs-2k` (2048 B array; 3 encrypted shards).
+# - `large-blobs-2k`: enables `largeBlobs` with `max_large_blob_array_size = 2048`.
+# - `large-blobs-4k`: enables `largeBlobs` with `max_large_blob_array_size = 3980`
+#   (exact 4-shard encrypted ceiling; takes precedence over `large-blobs-2k` if both enabled).
+large-blobs = ["large-blobs-2k"]
+large-blobs-2k = []
+large-blobs-4k = []

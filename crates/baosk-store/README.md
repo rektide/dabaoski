@@ -65,6 +65,19 @@ Therefore, before storing real authenticator secrets on Dabao, `baosk-store` (or
 - Use `keystore::Keystore::new_key(&xns, "baosk-store")` with `wrap_key` / `unwrap_key` (AES-KWP) or AES-GCM / ChaCha20-Poly1305 keyed from a chip-bound derived secret (anchored in `ROOT_SEED` / `UUID`) to encrypt and authenticate records written into RRAM slots.
 - Verify whether `baosk` is the sole user app in the Dabao image or coexists with `dabao-console`/BIO programs.
 
+## Encrypted `largeBlobs` Shard Math & 44 KiB RRAM Budget
+
+`EncryptedPersist` (`src/crypto.rs`) wraps every KV value with ChaCha20-Poly1305 (`12 B nonce + 16 B tag = 28 B` overhead, key-bound AAD), capping per-entry plaintext at **`1023 - 28 = 995` bytes** (`MAX_ENCRYPTED_PLAINTEXT_LEN`).
+
+OpenSK's default `Persist::{get_large_blob, commit_large_blob_array}` uses 1,023-byte shards across `keys::LARGE_BLOB_SHARDS = 2000..2004` (4 keys), which would exceed `EncryptedPersist`'s 995-byte plaintext limit on any large blob `> 995` B. To prevent AEAD ceiling errors while remaining 100% compatible with upstream OpenSK:
+
+- `EncryptedPersist` (and `baosk-store-svc`'s `StoreClient`) override `get_large_blob` and `commit_large_blob_array` via `get_large_blob_sharded` / `commit_large_blob_sharded` using **`ENCRYPTED_LARGE_BLOB_SHARD_LEN = 995` bytes** per shard.
+- Across all 4 shard keys (`2000..2004`), the exact encrypted maximum is **`MAX_ENCRYPTED_LARGE_BLOB_ARRAY_SIZE = 4 × 995 = 3,980` bytes** (each full shard encrypts to exactly `1,023` bytes = `257` `wasefire-store` words).
+- Measured Dabao 44 KiB RRAM (`22` virtual pages × `2 KiB` = `10,411` usable words = `41,644` B) budget alongside baseline metadata and 158 B encrypted ES384 resident credentials (`186` B ciphertext / `48` words each):
+  - **No `largeBlobs` (default):** `0` words used -> **215** encrypted ES384 RKs fit.
+  - **`2,048` B (`large-blobs-2k`, 3 shards: `995 + 995 + 58` B):** `537` words (`2,148` B) -> **204** encrypted ES384 RKs still fit.
+  - **`3,980` B (`large-blobs-4k`, 4 shards: `4 × 995` B):** `1,028` words (`4,112` B) -> **194** encrypted ES384 RKs still fit.
+
 ## Open Questions
 
 - [ ] What is the RRAM write endurance and latency per 32-byte `write_app_key` call on Baochip-1x?

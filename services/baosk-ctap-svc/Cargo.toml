@@ -55,3 +55,8 @@ min-pin-6 = ["baosk-env/min-pin-6"]
 cred-protect-strict = ["baosk-env/cred-protect-strict"]
 rk-budget-64 = ["baosk-env/rk-budget-64"]
 rk-budget-128 = ["baosk-env/rk-budget-128"]
+
+# Opt-in CTAP 2.1 `largeBlobs` (`largeBlobKey` + `authenticatorLargeBlobs` 0x0C), OFF by default.
+large-blobs = ["baosk-env/large-blobs"]
+large-blobs-2k = ["baosk-env/large-blobs-2k"]
+large-blobs-4k = ["baosk-env/large-blobs-4k"]

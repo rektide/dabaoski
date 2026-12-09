@@ -19,14 +19,16 @@
 //! RV32IMAC core without hardware AES/CLMUL table side channels, adds minimal code size,
 //! and shares `cipher 0.5` / `zeroize 1.x` cleanly with OpenSK's dependency graph.
 
+use alloc::borrow::Cow;
 use alloc::vec;
 use alloc::vec::Vec;
+use core::cmp;
 use core::fmt;
 
 use baosk_crypto::EntropySource;
 use chacha20poly1305::aead::inout::InOutBuf;
 use chacha20poly1305::{AeadInOut, ChaCha20Poly1305, Key, KeyInit, Nonce, Tag};
-use opensk::api::persist::{Persist, PersistIter};
+use opensk::api::persist::{LargeBlobBuffer, Persist, PersistIter, keys};
 use opensk::ctap::status_code::{Ctap2StatusCode, CtapResult};
 use zeroize::{Zeroize, ZeroizeOnDrop};
 
@@ -47,6 +49,81 @@ pub const AEAD_OVERHEAD: usize = NONCE_LEN + TAG_LEN;
 /// Maximum plaintext value length in bytes that fits under `wasefire-store`'s
 /// 1023-byte entry limit after adding [`AEAD_OVERHEAD`] (`1023 - 28 = 995` B).
 pub const MAX_ENCRYPTED_PLAINTEXT_LEN: usize = MAX_KV_VALUE_LEN - AEAD_OVERHEAD;
+
+/// Plaintext byte capacity of each OpenSK `LARGE_BLOB_SHARDS` key (`2000..2004`)
+/// when stored through [`EncryptedPersist`] (`995` B plaintext -> `1023` B ciphertext).
+pub const ENCRYPTED_LARGE_BLOB_SHARD_LEN: usize = MAX_ENCRYPTED_PLAINTEXT_LEN;
+
+/// Maximum serialized CTAP 2.1 `largeBlobs` array size that fits across OpenSK's
+/// 4 `LARGE_BLOB_SHARDS` keys (`2000..2004`) under [`EncryptedPersist`]:
+/// `4 * 995 = 3,980` bytes (each full shard encrypts to the exact `1023`-byte
+/// `wasefire-store` entry cap).
+pub const MAX_ENCRYPTED_LARGE_BLOB_ARRAY_SIZE: usize =
+    ENCRYPTED_LARGE_BLOB_SHARD_LEN * (keys::LARGE_BLOB_SHARDS.end - keys::LARGE_BLOB_SHARDS.start);
+
+/// Read a sharded CTAP 2.1 `largeBlobs` slice from `store` using `shard_len`-byte shards
+/// across `opensk::api::persist::keys::LARGE_BLOB_SHARDS`.
+///
+/// Mirrors OpenSK's default `Persist::get_large_blob` logic while honoring a custom
+/// `shard_len` (specifically [`ENCRYPTED_LARGE_BLOB_SHARD_LEN`] = `995` B so encrypted
+/// writes never trip `wasefire-store`'s `1023`-byte entry cap).
+pub fn get_large_blob_sharded<'a, P: Persist>(
+    store: &P,
+    mut offset: usize,
+    byte_count: usize,
+    buffer: Option<&'a LargeBlobBuffer>,
+    shard_len: usize,
+) -> CtapResult<Option<Cow<'a, [u8]>>> {
+    if let Some(buffer) = buffer {
+        let start = cmp::min(offset, buffer.len());
+        let end = cmp::min(offset.saturating_add(byte_count), buffer.len());
+        return Ok(Some(Cow::from(&buffer[start..end])));
+    }
+    let mut result = Vec::with_capacity(byte_count);
+    for key in keys::LARGE_BLOB_SHARDS {
+        let value = store.find(key)?.unwrap_or_default();
+        if key == keys::LARGE_BLOB_SHARDS.start && value.is_empty() {
+            return Ok(None);
+        }
+        if offset < value.len() {
+            let end = cmp::min(offset.saturating_add(byte_count - result.len()), value.len());
+            result.extend_from_slice(&value[offset..end]);
+        }
+        if result.len() == byte_count || value.len() < shard_len {
+            break;
+        }
+        offset = offset.saturating_sub(shard_len);
+    }
+    Ok(Some(Cow::from(result)))
+}
+
+/// Commit a serialized CTAP 2.1 `largeBlobs` array to `store` using `shard_len`-byte
+/// shards across `opensk::api::persist::keys::LARGE_BLOB_SHARDS`, enforcing `max_size`.
+pub fn commit_large_blob_sharded<P: Persist>(
+    store: &mut P,
+    buffer: &LargeBlobBuffer,
+    shard_len: usize,
+    max_size: usize,
+) -> CtapResult<()> {
+    let shard_capacity =
+        shard_len.saturating_mul(keys::LARGE_BLOB_SHARDS.end - keys::LARGE_BLOB_SHARDS.start);
+    let effective_max = cmp::min(max_size, shard_capacity);
+    if buffer.len() > effective_max {
+        return Err(Ctap2StatusCode::CTAP2_ERR_LARGE_BLOB_STORAGE_FULL);
+    }
+    let mut offset = 0;
+    for key in keys::LARGE_BLOB_SHARDS {
+        let cur_len = cmp::min(buffer.len().saturating_sub(offset), shard_len);
+        let slice = &buffer[offset..offset + cur_len];
+        if slice.is_empty() {
+            store.remove(key)?;
+        } else {
+            store.insert(key, slice)?;
+        }
+        offset += cur_len;
+    }
+    Ok(())
+}
 
 /// Domain separation prefix bound into every entry's AEAD AAD.
 const AAD_DOMAIN: &[u8; 16] = b"baosk-store-v1\0\0";
@@ -238,6 +315,30 @@ impl<P: Persist, R: EntropySource> Persist for EncryptedPersist<P, R> {
     fn iter(&self) -> CtapResult<PersistIter<'_>> {
         self.inner.iter()
     }
+
+    fn get_large_blob<'a>(
+        &self,
+        offset: usize,
+        byte_count: usize,
+        buffer: Option<&'a LargeBlobBuffer>,
+    ) -> CtapResult<Option<Cow<'a, [u8]>>> {
+        get_large_blob_sharded(
+            self,
+            offset,
+            byte_count,
+            buffer,
+            ENCRYPTED_LARGE_BLOB_SHARD_LEN,
+        )
+    }
+
+    fn commit_large_blob_array(&mut self, buffer: &LargeBlobBuffer) -> CtapResult<()> {
+        commit_large_blob_sharded(
+            self,
+            buffer,
+            ENCRYPTED_LARGE_BLOB_SHARD_LEN,
+            MAX_ENCRYPTED_LARGE_BLOB_ARRAY_SIZE,
+        )
+    }
 }
 
 #[cfg(test)]
@@ -373,5 +474,82 @@ mod tests {
         assert_eq!(debug_str, "WrappingKey([REDACTED])");
         assert!(!debug_str.contains("ab"));
         assert!(!debug_str.contains("AB"));
+    }
+
+    #[test]
+    fn encrypted_large_blob_sharding_respects_995b_aead_limit() {
+        assert_eq!(ENCRYPTED_LARGE_BLOB_SHARD_LEN, 995);
+        assert_eq!(MAX_ENCRYPTED_LARGE_BLOB_ARRAY_SIZE, 3980);
+
+        let backend = MemSlotBackend::new_dabao_default();
+        let raw = RramKvStore::open(backend).unwrap();
+        let key = test_key(0x7B);
+        let mut store = EncryptedPersist::new(raw, &key, TestEntropy::new(77));
+
+        // 1. 2 KiB blob (large-blobs-2k): spans 3 shards (995 + 995 + 58 = 2048 B).
+        let blob_2k: Vec<u8> = (0..2048).map(|i| ((i * 37) & 0xFF) as u8).collect();
+        store.commit_large_blob_array(&blob_2k).unwrap();
+        assert_eq!(store.inner().find(2000).unwrap().unwrap().len(), 1023);
+        assert_eq!(store.inner().find(2001).unwrap().unwrap().len(), 1023);
+        assert_eq!(store.inner().find(2002).unwrap().unwrap().len(), 58 + AEAD_OVERHEAD);
+        assert_eq!(store.inner().find(2003).unwrap(), None);
+
+        // Read full blob and cross-shard slices.
+        assert_eq!(
+            store.get_large_blob(0, 2048, None).unwrap().unwrap().as_ref(),
+            blob_2k.as_slice()
+        );
+        assert_eq!(
+            store.get_large_blob(990, 20, None).unwrap().unwrap().as_ref(),
+            &blob_2k[990..1010]
+        );
+        assert_eq!(
+            store.get_large_blob(1985, 63, None).unwrap().unwrap().as_ref(),
+            &blob_2k[1985..2048]
+        );
+
+        // 2. Max 4-shard encrypted blob (3980 B = 4 * 995 B): all 4 shards exact 1023 B ciphertext.
+        let blob_max: Vec<u8> = (0..MAX_ENCRYPTED_LARGE_BLOB_ARRAY_SIZE)
+            .map(|i| ((i * 13 + 7) & 0xFF) as u8)
+            .collect();
+        store.commit_large_blob_array(&blob_max).unwrap();
+        for shard_key in keys::LARGE_BLOB_SHARDS {
+            assert_eq!(store.inner().find(shard_key).unwrap().unwrap().len(), 1023);
+        }
+        assert_eq!(
+            store
+                .get_large_blob(0, MAX_ENCRYPTED_LARGE_BLOB_ARRAY_SIZE, None)
+                .unwrap()
+                .unwrap()
+                .as_ref(),
+            blob_max.as_slice()
+        );
+
+        // 3. One byte over 3980 B is rejected without corrupting existing 3980 B blob.
+        let oversized = vec![0x55; MAX_ENCRYPTED_LARGE_BLOB_ARRAY_SIZE + 1];
+        assert_eq!(
+            store.commit_large_blob_array(&oversized),
+            Err(Ctap2StatusCode::CTAP2_ERR_LARGE_BLOB_STORAGE_FULL)
+        );
+        assert_eq!(
+            store
+                .get_large_blob(0, MAX_ENCRYPTED_LARGE_BLOB_ARRAY_SIZE, None)
+                .unwrap()
+                .unwrap()
+                .as_ref(),
+            blob_max.as_slice()
+        );
+
+        // 4. Shrinking blob removes trailing shards cleanly.
+        let small = vec![0xAA; 64];
+        store.commit_large_blob_array(&small).unwrap();
+        assert!(store.inner().find(2000).unwrap().is_some());
+        assert_eq!(store.inner().find(2001).unwrap(), None);
+        assert_eq!(store.inner().find(2002).unwrap(), None);
+        assert_eq!(store.inner().find(2003).unwrap(), None);
+        assert_eq!(
+            store.get_large_blob(0, 128, None).unwrap().unwrap().as_ref(),
+            small.as_slice()
+        );
     }
 }

@@ -34,6 +34,35 @@ Every associated type on `opensk::env::Env` (`libraries/opensk/src/env/mod.rs` o
 - You **do not** need to replace `sk-cbor` to run OpenSK — OpenSK's entire CTAP2 command parser, serializer, COSE key encoding, and credential IDs already use `sk-cbor` and pass FIDO conformance rules (deterministic CTAP2 CBOR map ordering).
 - Where `cbor4ii` (`1.2.5`) *could* be useful later: if we add custom vendor HID commands (`Env::process_vendor_command`) or a custom on-RRAM record format in `baosk-store` where serde-based streaming CBOR is nicer than `sk-cbor`'s `Value` DOM.
 
+## Composable CTAP 2.1 Policy & `largeBlobs` Cargo Features
+
+All policy and storage-extension features are **OFF by default** so Dabao's conservative baseline (`32` resident keys, PIN v1+v2, `alwaysUv = false`, `minPinLength = 4`, `largeBlobs` disabled) stays unchanged unless explicitly opted into (and every feature is propagated to `services/baosk-ctap-svc/Cargo.toml`):
+
+| Feature | Effect on `BaoskCustomization::dabao_default()` | Notes |
+| --- | --- | --- |
+| `strict-pin-v2` | `allows_pin_protocol_v1 = false` | FIPS / modern PIN/UV Auth Protocol v2 only |
+| `enforce-always-uv` | `enforce_always_uv = true` | Unconditionally enforces `alwaysUv` (`toggleAlwaysUv` denied) |
+| `min-pin-6` | `default_min_pin_length = 6` | NIST SP 800-63B minimum PIN length |
+| `cred-protect-strict` | `default_cred_protect = Some(UserVerificationRequired)` | Defaults new RKs to `credProtect` level 3 |
+| `rk-budget-64` | `max_supported_resident_keys = 64` | Raises RK cap from `32` to `64` |
+| `rk-budget-128` | `max_supported_resident_keys = 128` | Raises RK cap to `128` (takes precedence over `rk-budget-64`) |
+| `large-blobs` / `large-blobs-2k` | `max_large_blob_array_size = 2048` | Enables `largeBlobKey` + `authenticatorLargeBlobs` (`0x0C`) with 2 KiB cap (3 encrypted shards) |
+| `large-blobs-4k` | `max_large_blob_array_size = 3980` | Exact 4-shard encrypted RRAM ceiling (`4 * 995 B`; takes precedence over `large-blobs-2k`) |
+
+### `largeBlobs` Sharding Invariant & Dabao 44 KiB RRAM Budget
+
+OpenSK shards serialized `largeBlobs` arrays across `keys::LARGE_BLOB_SHARDS = 2000..2004` (4 keys) assuming 1,023 B per raw KV entry (`4 * 1023 = 4,092` B). Because `baosk-store`'s `EncryptedPersist` adds **28 bytes** of ChaCha20-Poly1305 AEAD framing (`12 B nonce + 16 B Poly1305 tag`) per entry, each encrypted shard holds at most **`1023 - 28 = 995` bytes** of plaintext (`ENCRYPTED_LARGE_BLOB_SHARD_LEN = 995`), making the exact 4-shard encrypted ceiling **`4 * 995 = 3,980` bytes** (`LARGE_BLOB_4K_MAX_SIZE = 3980`).
+
+Both `EncryptedPersist` and `baosk-store-svc`'s `StoreClient` override `Persist::{get_large_blob, commit_large_blob_array}` with 995-byte sharding, and `BaoskEnv` + `poll_hid_once` align `GetInfo` (`largeBlobs`, `largeBlobKey`, `maxSerializedLargeBlobArray`) and `0x0C` limits with `max_large_blob_array_size`.
+
+Measured on Dabao's 44 KiB RRAM partition (`10,411` usable `wasefire-store` words = `41,644` B, with baseline metadata + 158 B ES384 resident keys):
+
+| Mode | Max `largeBlobs` Array | Encrypted Shards (`2000..2004`) | `wasefire-store` Footprint | Remaining 158 B ES384 RKs |
+| --- | --- | --- | --- | --- |
+| Default (`large-blobs` OFF) | `0` B (disabled) | `0` | `0` words (`0` B) | **215** |
+| `large-blobs` / `large-blobs-2k` | `2,048` B | 3 (`995 + 995 + 58` B) | `537` words (`2,148` B, 5.2%) | **204** |
+| `large-blobs-4k` | `3,980` B | 4 (`4 × 995` B) | `1,028` words (`4,112` B, 9.9%) | **194** |
+
 ## Open Questions for Dabao Hardware
 
 - [ ] **User Presence Input on Dabao:** Which physical input should confirm UP? Dabao's on-board button (if wired to GPIO), BIO capacitive touch (`bio-lib/captouch` — note BIO uses app slots `0..123`!), or an external GPIO button?

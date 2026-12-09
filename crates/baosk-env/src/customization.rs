@@ -6,7 +6,32 @@
 use alloc::string::String;
 use alloc::vec::Vec;
 use opensk::api::customization::Customization;
+use opensk::api::persist::keys as persist_keys;
 use opensk::ctap::data_formats::{CredentialProtectionPolicy, EnterpriseAttestationMode};
+
+/// Plaintext byte capacity of each OpenSK `LARGE_BLOB_SHARDS` key (`2000..2004`)
+/// under `baosk-store::EncryptedPersist` (`1023 B wasefire-store cap - 28 B ChaCha20-Poly1305 AEAD = 995 B`).
+pub const LARGE_BLOB_SHARD_PLAINTEXT_LEN: usize = 995;
+
+/// Default opt-in CTAP 2.1 `largeBlobs` array budget when `large-blobs` / `large-blobs-2k`
+/// is enabled (2048 B = 3 encrypted shards: `995 + 995 + 58` B).
+pub const LARGE_BLOB_2K_MAX_SIZE: usize = 2048;
+
+/// Maximum CTAP 2.1 `largeBlobs` array budget when `large-blobs-4k` is enabled:
+/// `4 * 995 = 3,980` B across OpenSK's 4 `LARGE_BLOB_SHARDS` keys (`2000..2004`),
+/// guaranteeing every encrypted shard stays at or below `wasefire-store`'s `1023`-byte cap.
+pub const LARGE_BLOB_4K_MAX_SIZE: usize =
+    LARGE_BLOB_SHARD_PLAINTEXT_LEN * (persist_keys::LARGE_BLOB_SHARDS.end - persist_keys::LARGE_BLOB_SHARDS.start);
+
+/// Minimum non-zero `maxSerializedLargeBlobArray` mandated by CTAP 2.1 Section 6.4.
+pub const LARGE_BLOB_MIN_ENABLED_SIZE: usize = 1024;
+
+/// Policy extension exposing the configured `largeBlobs` array byte cap (`0` = disabled)
+/// so [`crate::poll_hid_once`] can keep `authenticatorGetInfo` aligned with `baosk`'s
+/// opt-in `large-blobs` feature flags.
+pub trait LargeBlobPolicy {
+    fn max_large_blob_array_size(&self) -> usize;
+}
 
 /// Configuration values advertised by `baosk` in CTAP2 `authenticatorGetInfo`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -59,6 +84,14 @@ impl BaoskCustomization {
             None
         };
 
+        let max_large_blob_array_size = if cfg!(feature = "large-blobs-4k") {
+            LARGE_BLOB_4K_MAX_SIZE
+        } else if cfg!(feature = "large-blobs-2k") {
+            LARGE_BLOB_2K_MAX_SIZE
+        } else {
+            0
+        };
+
         Self {
             // Development placeholder AAGUID — replace before production!
             aaguid: [
@@ -67,7 +100,7 @@ impl BaoskCustomization {
             ],
             max_supported_resident_keys,
             max_msg_size: 2048,
-            max_large_blob_array_size: 0,
+            max_large_blob_array_size,
             default_min_pin_length,
             allows_pin_protocol_v1: !cfg!(feature = "strict-pin-v2"),
             enforce_always_uv: cfg!(feature = "enforce-always-uv"),
@@ -75,13 +108,17 @@ impl BaoskCustomization {
         }
     }
 
-    /// Validate all OpenSK `Customization` invariants (`libraries/opensk/src/api/customization.rs`).
+    /// Validate all OpenSK `Customization` invariants (`libraries/opensk/src/api/customization.rs`)
+    /// plus `baosk`'s encrypted 4-shard `largeBlobs` budget (`0` or `1024..=3980`).
     pub const fn is_valid(&self) -> bool {
         self.default_min_pin_length >= 4
             && self.default_min_pin_length <= 63
             && self.max_msg_size >= 1024
             && self.max_msg_size <= 7609
             && self.max_supported_resident_keys <= 300
+            && (self.max_large_blob_array_size == 0
+                || (self.max_large_blob_array_size >= LARGE_BLOB_MIN_ENABLED_SIZE
+                    && self.max_large_blob_array_size <= LARGE_BLOB_4K_MAX_SIZE))
     }
 
     /// Runtime invariant check covering every method on [`Customization`], mirroring
@@ -114,6 +151,12 @@ impl BaoskCustomization {
 impl Default for BaoskCustomization {
     fn default() -> Self {
         Self::dabao_default()
+    }
+}
+
+impl LargeBlobPolicy for BaoskCustomization {
+    fn max_large_blob_array_size(&self) -> usize {
+        self.max_large_blob_array_size
     }
 }
 
@@ -219,6 +262,16 @@ mod tests {
             32
         };
         assert_eq!(cfg.max_supported_resident_keys(), expected_rk);
+
+        let expected_lb = if cfg!(feature = "large-blobs-4k") {
+            LARGE_BLOB_4K_MAX_SIZE
+        } else if cfg!(feature = "large-blobs-2k") {
+            LARGE_BLOB_2K_MAX_SIZE
+        } else {
+            0
+        };
+        assert_eq!(cfg.max_large_blob_array_size, expected_lb);
+        assert_eq!(LARGE_BLOB_4K_MAX_SIZE, 3980);
     }
 
     #[test]
@@ -273,5 +326,25 @@ mod tests {
         };
         assert!(!bad_msg.is_valid());
         assert!(!bad_msg.check_invariants());
+
+        let bad_lb_small = BaoskCustomization {
+            max_large_blob_array_size: 512,
+            ..BaoskCustomization::dabao_default()
+        };
+        assert!(!bad_lb_small.is_valid());
+
+        let bad_lb_over_aead = BaoskCustomization {
+            max_large_blob_array_size: LARGE_BLOB_4K_MAX_SIZE + 1,
+            ..BaoskCustomization::dabao_default()
+        };
+        assert!(!bad_lb_over_aead.is_valid());
+
+        for valid_lb in [0usize, 1024, LARGE_BLOB_2K_MAX_SIZE, LARGE_BLOB_4K_MAX_SIZE] {
+            let cfg = BaoskCustomization {
+                max_large_blob_array_size: valid_lb,
+                ..BaoskCustomization::dabao_default()
+            };
+            assert!(cfg.is_valid() && cfg.check_invariants());
+        }
     }
 }

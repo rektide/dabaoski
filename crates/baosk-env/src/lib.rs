@@ -19,6 +19,7 @@ pub mod rng;
 pub use baosk_presence as user_presence;
 pub use opensk;
 
+use alloc::borrow::Cow;
 use alloc::vec::Vec;
 use baosk_crypto::EntropySource;
 use baosk_presence::{PresenceOutcome, PresenceProvider};
@@ -30,15 +31,18 @@ use opensk::api::crypto::Crypto;
 #[cfg(feature = "software-crypto")]
 use opensk::api::crypto::software_crypto::SoftwareCrypto;
 use opensk::api::key_store;
-use opensk::api::persist::{AAGUID_LENGTH, Persist, PersistIter, keys as persist_keys};
+use opensk::api::persist::{
+    AAGUID_LENGTH, LargeBlobBuffer, Persist, PersistIter, keys as persist_keys,
+};
 use opensk::api::user_presence::{
     UserPresence, UserPresenceError, UserPresenceWaitResult,
 };
 use opensk::ctap::status_code::{Ctap2StatusCode, CtapResult};
 use opensk::env::Env;
+use sk_cbor as cbor;
 
 use crate::clock::{ClockAdapter, ClockProvider};
-use crate::customization::BaoskCustomization;
+use crate::customization::{BaoskCustomization, LargeBlobPolicy};
 use crate::rng::EntropyRng;
 
 /// No-op [`core::fmt::Write`] sink for OpenSK debug output.
@@ -193,6 +197,56 @@ where
     fn set_aaguid(&mut self, aaguid: &[u8; AAGUID_LENGTH]) -> CtapResult<()> {
         self.store.set_aaguid(aaguid)
     }
+
+    fn init_large_blob(&mut self, expected_length: usize) -> CtapResult<LargeBlobBuffer> {
+        let max_size = self.customization.max_large_blob_array_size;
+        if max_size == 0 {
+            return Err(Ctap2StatusCode::CTAP1_ERR_INVALID_COMMAND);
+        }
+        if expected_length > max_size {
+            return Err(Ctap2StatusCode::CTAP2_ERR_LARGE_BLOB_STORAGE_FULL);
+        }
+        self.store.init_large_blob(expected_length)
+    }
+
+    fn write_large_blob_chunk(
+        &mut self,
+        offset: usize,
+        chunk: &[u8],
+        buffer: &mut LargeBlobBuffer,
+    ) -> CtapResult<()> {
+        let max_size = self.customization.max_large_blob_array_size;
+        if max_size == 0 {
+            return Err(Ctap2StatusCode::CTAP1_ERR_INVALID_COMMAND);
+        }
+        if offset.saturating_add(chunk.len()) > max_size {
+            return Err(Ctap2StatusCode::CTAP2_ERR_LARGE_BLOB_STORAGE_FULL);
+        }
+        self.store.write_large_blob_chunk(offset, chunk, buffer)
+    }
+
+    fn get_large_blob<'a>(
+        &self,
+        offset: usize,
+        byte_count: usize,
+        buffer: Option<&'a LargeBlobBuffer>,
+    ) -> CtapResult<Option<Cow<'a, [u8]>>> {
+        if self.customization.max_large_blob_array_size == 0 && buffer.is_none() {
+            return Err(Ctap2StatusCode::CTAP1_ERR_INVALID_COMMAND);
+        }
+        self.store.get_large_blob(offset, byte_count, buffer)
+    }
+
+    fn commit_large_blob_array(&mut self, buffer: &LargeBlobBuffer) -> CtapResult<()> {
+        let max_size = self.customization.max_large_blob_array_size;
+        if max_size == 0 {
+            return Err(Ctap2StatusCode::CTAP1_ERR_INVALID_COMMAND);
+        }
+        if buffer.len() > max_size {
+            return Err(Ctap2StatusCode::CTAP2_ERR_LARGE_BLOB_STORAGE_FULL);
+        }
+        self.store.commit_large_blob_array(buffer)
+    }
 }
 
 impl<P, U, R, UP, C, CR> HidConnection for BaoskEnv<P, U, R, UP, C, CR>
@@ -343,13 +397,30 @@ where
 /// Process a single incoming CTAPHID packet from `ctap.env().hid_connection()`
 /// and transmit all generated response packets back over the same connection.
 ///
+/// Aligns `authenticatorGetInfo` (`0x04`) `largeBlobs` / `largeBlobKey` /
+/// `maxSerializedLargeBlobArray` fields with [`LargeBlobPolicy::max_large_blob_array_size`],
+/// since upstream OpenSK advertises `largeBlobs: true` unconditionally.
+///
 /// Returns `Ok(true)` if a packet was received and processed, or `Ok(false)` on timeout.
-pub fn poll_hid_once<E: Env>(ctap: &mut opensk::Ctap<E>, timeout_ms: usize) -> CtapResult<bool> {
+pub fn poll_hid_once<E>(ctap: &mut opensk::Ctap<E>, timeout_ms: usize) -> CtapResult<bool>
+where
+    E: Env,
+    E::Customization: LargeBlobPolicy,
+{
     let mut packet = [0u8; 64];
     match ctap.env().hid_connection().recv(&mut packet, timeout_ms)? {
         RecvStatus::Timeout => Ok(false),
         RecvStatus::Received(UsbEndpoint::MainHid) => {
-            let responses = ctap.process_hid_packet(&packet, opensk::Transport::MainHid);
+            let max_large_blob = ctap.env().customization().max_large_blob_array_size();
+            let is_get_info = is_ctaphid_get_info_packet(&packet);
+            let responses: Vec<[u8; 64]> = ctap
+                .process_hid_packet(&packet, opensk::Transport::MainHid)
+                .collect();
+            let responses = if is_get_info {
+                patch_get_info_hid_response(&responses, max_large_blob).unwrap_or(responses)
+            } else {
+                responses
+            };
             for reply in responses {
                 ctap.env()
                     .hid_connection()
@@ -358,6 +429,108 @@ pub fn poll_hid_once<E: Env>(ctap: &mut opensk::Ctap<E>, timeout_ms: usize) -> C
             Ok(true)
         }
     }
+}
+
+/// Returns `true` when `packet` is a single-frame CTAPHID_CBOR `authenticatorGetInfo` (`0x04`).
+fn is_ctaphid_get_info_packet(packet: &[u8; 64]) -> bool {
+    const CTAPHID_CBOR_INIT: u8 = 0x80 | 0x10;
+    const CTAP2_GET_INFO: u8 = 0x04;
+    packet[4] == CTAPHID_CBOR_INIT && packet[5] == 0x00 && packet[6] == 0x01 && packet[7] == CTAP2_GET_INFO
+}
+
+/// Patch the CBOR `authenticatorGetInfo` response payload inside CTAPHID reply packets
+/// so `largeBlobs`, `largeBlobKey`, and `maxSerializedLargeBlobArray` match `max_large_blob`.
+fn patch_get_info_hid_response(
+    packets: &[[u8; 64]],
+    max_large_blob: usize,
+) -> Option<Vec<[u8; 64]>> {
+    const CTAPHID_CBOR_INIT: u8 = 0x80 | 0x10;
+    let first = packets.first()?;
+    if first[4] != CTAPHID_CBOR_INIT {
+        return None;
+    }
+    let cid: [u8; 4] = first[..4].try_into().ok()?;
+    let total_len = u16::from_be_bytes([first[5], first[6]]) as usize;
+    if total_len < 2 {
+        return None;
+    }
+
+    let mut payload = Vec::with_capacity(total_len);
+    let first_take = total_len.min(57);
+    payload.extend_from_slice(&first[7..7 + first_take]);
+    for (idx, cont) in packets.iter().skip(1).enumerate() {
+        if cont[..4] != cid || cont[4] != idx as u8 {
+            return None;
+        }
+        let take = (total_len - payload.len()).min(59);
+        payload.extend_from_slice(&cont[5..5 + take]);
+    }
+    if payload.len() != total_len || payload[0] != Ctap2StatusCode::CTAP2_OK as u8 {
+        return None;
+    }
+
+    let mut map = cbor::reader::read(&payload[1..]).ok()?.extract_map()?;
+
+    if max_large_blob == 0 {
+        // Remove `"largeBlobKey"` from extensions (key 2).
+        if let Some((_, ext_val)) = map.iter_mut().find(|(k, _)| *k == cbor::cbor_int!(2))
+            && let Some(mut exts) = ext_val.clone().extract_array()
+        {
+            exts.retain(|v| v != &cbor::cbor_text!("largeBlobKey"));
+            *ext_val = cbor::cbor_array_vec!(exts);
+        }
+        // Set `"largeBlobs"` to `false` in options (key 4).
+        if let Some((_, opts_val)) = map.iter_mut().find(|(k, _)| *k == cbor::cbor_int!(4))
+            && let Some(mut opts) = opts_val.clone().extract_map()
+        {
+            if let Some((_, v)) = opts
+                .iter_mut()
+                .find(|(k, _)| *k == cbor::cbor_text!("largeBlobs"))
+            {
+                *v = cbor::cbor_bool!(false);
+            }
+            *opts_val = cbor::Value::map(opts);
+        }
+        // Omit `maxSerializedLargeBlobArray` (key 0x0B = 11) when disabled.
+        map.retain(|(k, _)| *k != cbor::cbor_int!(0x0B));
+    } else {
+        // Advertise the exact configured `maxSerializedLargeBlobArray` cap (key 0x0B = 11).
+        if let Some((_, v)) = map.iter_mut().find(|(k, _)| *k == cbor::cbor_int!(0x0B)) {
+            *v = cbor::cbor_unsigned!(max_large_blob as u64);
+        } else {
+            map.push((cbor::cbor_int!(0x0B), cbor::cbor_unsigned!(max_large_blob as u64)));
+        }
+    }
+
+    let mut new_payload = Vec::with_capacity(payload.len());
+    new_payload.push(Ctap2StatusCode::CTAP2_OK as u8);
+    cbor::writer::write(cbor::Value::map(map), &mut new_payload).ok()?;
+    if new_payload.len() > u16::MAX as usize {
+        return None;
+    }
+
+    let mut out = Vec::new();
+    let mut init = [0u8; 64];
+    init[..4].copy_from_slice(&cid);
+    init[4] = CTAPHID_CBOR_INIT;
+    init[5..7].copy_from_slice(&(new_payload.len() as u16).to_be_bytes());
+    let first_chunk = new_payload.len().min(57);
+    init[7..7 + first_chunk].copy_from_slice(&new_payload[..first_chunk]);
+    out.push(init);
+
+    let mut offset = first_chunk;
+    let mut seq: u8 = 0;
+    while offset < new_payload.len() {
+        let mut cont = [0u8; 64];
+        cont[..4].copy_from_slice(&cid);
+        cont[4] = seq;
+        let chunk = (new_payload.len() - offset).min(59);
+        cont[5..5 + chunk].copy_from_slice(&new_payload[offset..offset + chunk]);
+        out.push(cont);
+        offset += chunk;
+        seq = seq.checked_add(1)?;
+    }
+    Some(out)
 }
 
 #[cfg(test)]

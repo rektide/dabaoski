@@ -261,6 +261,7 @@ dependencies = [
  "baosk-presence",
  "baosk-usb",
  "opensk",
+ "sk-cbor",
 ]
 
 [[package]]
