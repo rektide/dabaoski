@@ -1,6 +1,6 @@
-# baosk — Multi-Service OpenSK CTAP2 Authenticator for Dabao (Baochip-1x / Xous)
+# le-baoski — Multi-Service OpenSK CTAP2 Authenticator for Dabao (Baochip-1x / Xous)
 
-`baosk` is a multi-crate, **Xous-native multi-service** Rust repository for building a modern **FIDO2 / CTAP2.1** hardware authenticator on the **Dabao (Baochip-1x)** embedded board running **Xous**, powered by [`opensk`](https://github.com/djmdjm/OpenSK/tree/es384) (with **ES384 / P-384** enabled), **RRAM/ReRAM** persistent storage, and a roadmap toward hardware crypto offload and post-quantum **ML-DSA** (`draft-vitap-ml-dsa-webauthn`).
+`le-baoski` (Baochip-1x + OpenSK, with a quiet nod to *The Big Lebowski* — a hardware key that ties the stack together) is a multi-crate, **Xous-native multi-service** Rust repository for building a modern **FIDO2 / CTAP2.1** hardware authenticator on the **Dabao (Baochip-1x)** embedded board running **Xous**, powered by [`opensk`](https://github.com/djmdjm/OpenSK/tree/es384) (with **ES384 / P-384** enabled), **RRAM/ReRAM** persistent storage, and a roadmap toward hardware crypto offload and post-quantum **ML-DSA** (`draft-vitap-ml-dsa-webauthn`). Internal Rust crate, service binary, Xous IPC, and keystore domain identifiers retain the compact `baosk-*` prefix for wire and flashed-silicon stability.
 
 ## Wait — Why Did the Xous Code Look Like CTAP1?
 
@@ -11,10 +11,10 @@ Those names are historical from U2F/CTAP1, and `ctap.rs` is just a transport smo
 
 ## Xous-Native Multi-Service Architecture
 
-Rather than putting everything into one monolithic binary, `baosk` separates **host-testable core libraries & IPC APIs (`crates/`)** from **isolated Xous microkernel services (`services/`)** following the `xous-core/services/*` (`lib.rs` client + `main.rs` server) pattern:
+Rather than putting everything into one monolithic binary, `le-baoski` separates **host-testable core libraries & IPC APIs (`crates/`)** from **isolated Xous microkernel services (`services/`)** following the `xous-core/services/*` (`lib.rs` client + `main.rs` server) pattern:
 
 ```
-baosk/
+le-baoski/
 ├── Cargo.toml                      # Host-testable library workspace (`cargo test` on x86_64)
 ├── crates/                         # Pure Rust libraries + Xous IPC API contracts
 │   ├── baosk-store/                # RRAM 32B slot geometry, SlotBackend, RramPageStorage, KV IPC API
