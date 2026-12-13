@@ -9,7 +9,7 @@ generated:
   at: "2026-12-13"
 sources:
   - resource: "opencode://ses_d92a96153ffe6I34Qs5PLxSyYl"
-    title: "Kit implementation, offline MDX verification and optional Chromium widths after Xous feedback"
+    title: "Kit implementation, offline verification, extra test widths and locked predictions for Xous"
   - resource: /blog/kit/design0.gpt63a.md
     title: "Author interface and reader sandbox contract"
   - resource: /blog/wave0/xous0.gpt63a.md
@@ -65,7 +65,10 @@ the beat graph.
   caption; Previous follows the explicit edge and restores the destination
   caption. Predictions update `guess` without changing the caption turn. A
   later caption function receives the guess, Previous preserves it, and
-  Replay clears it.
+  Replay clears it. To keep the choice visible for comparison on a later
+  beat, reuse the same prediction prompt and options with `locked: true`.
+  The disabled group shows the existing selection and keeps the same space.
+  A beat without `prediction` shows no group.
 
 ## Pack and try a draft
 

@@ -3,6 +3,8 @@ import { print, stock } from "./print.ts"
 
 type Beat = "predict" | "loan" | "returned"
 
+const prediction = { prompt: "What will the reader see on loan?", options: ["SUN only", "SUN and MOON"] }
+
 const star = (x: number, y: number, size: number) => svg`
   <path transform="translate(${x} ${y}) scale(${size})" d="M0 -7Q.8 -.8 5 0Q.8 .8 0 7Q-.8 .8 -5 0Q-.8 -.8 0 -7Z"/>`
 
@@ -60,11 +62,12 @@ mount<Beat>({
   beats: {
     predict: {
       caption: "Only the sender can read the page. It marks SUN as valid. MOON is at the foot.",
-      prediction: { prompt: "What will the reader see on loan?", options: ["SUN only", "SUN and MOON"] },
+      prediction,
       actions: [{ label: "Show loan", to: "loan" }],
     },
     loan: {
-      caption: guess => `${guess ? `You predicted ${guess}. ` : ""}The whole page: SUN and MOON, read only. The sender loses access. “Valid” is advice.`,
+      caption: "The whole page: SUN and MOON, read only. The sender loses access. “Valid” is advice.",
+      prediction: { ...prediction, locked: true },
       previous: "predict",
       actions: [{ label: "Return page", to: "returned" }],
     },

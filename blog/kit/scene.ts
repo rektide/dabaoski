@@ -11,7 +11,7 @@ import { controls } from "./style.ts"
 export { css, html, svg } from "lit"
 
 type Action<B> = { label: string; to: B; say?: string }
-type Prediction = { prompt: string; options: readonly string[] }
+type Prediction = { prompt: string; options: readonly string[]; locked?: boolean }
 
 export type Scene<B extends string> = {
   title: string
@@ -115,13 +115,13 @@ class PostScene<B extends string> extends SignalWatcher(LitElement) {
             ?? (typeof caption === "function" ? caption(guess) : caption)}</span>`))}
         </p>
         ${prediction ? this.renderPrediction(prediction, guess) : nothing}
-        <div class="actions">
+        ${actions.length ? html`<div class="actions">
           ${repeat(actions, action => action.label, action => html`
             <button type="button" @click=${() => this.advance(action.to, action.say)}>
               ${action.label}
             </button>
           `)}
-        </div>
+        </div>` : nothing}
         <div class="navigation">
           <button type="button" id="previous" ?disabled=${previous === undefined}
             @click=${() => previous !== undefined && this.advance(previous)}>Previous</button>
@@ -133,13 +133,16 @@ class PostScene<B extends string> extends SignalWatcher(LitElement) {
 
   renderPrediction(prediction: Prediction, guess?: string) {
     return html`
-      <fieldset>
-        <legend>${prediction.prompt} <span>(optional)</span></legend>
+      <fieldset ?disabled=${prediction.locked}>
+        <legend>${prediction.prompt} <span class="prediction-state">
+          <span>(optional)</span><span>(locked)</span>
+        </span></legend>
         <div class="options">
           ${repeat(prediction.options, option => option, (option, index) => html`
             <label for=${`guess-${index}`}>
               <input type="radio" name="prediction" id=${`guess-${index}`}
-                .value=${option} .checked=${guess === option} @change=${this.recordGuess} />
+                .value=${option} .checked=${guess === option}
+                @change=${prediction.locked ? nothing : this.recordGuess} />
               ${option}
             </label>
           `)}

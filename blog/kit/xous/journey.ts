@@ -16,6 +16,11 @@ async function pin(prop: Locator) {
   }
 }
 
+const centerY = (action: Locator) => action.evaluate(node => {
+  const { y, height } = node.getBoundingClientRect()
+  return y + scrollY + height / 2
+})
+
 const journey: Journey = async ({ page, frames, touch, motion, width, textScale, checkStill }) => {
   assert.equal(frames.length, 2)
   const [slips, lamps] = frames
@@ -95,46 +100,71 @@ const journey: Journey = async ({ page, frames, touch, motion, width, textScale,
 
   const checkSheet = await pin(lamps.locator(".sheet"))
   const radio = (name: string) => lamps.getByRole("radio", { name, exact: true })
+  const options = ["SUN only", "SUN and MOON"] as const
+  const checkPrediction = async (guess: typeof options[number] | undefined, locked: boolean) => {
+    const state = locked ? "locked" : "optional"
+    const group = lamps.getByRole("group", { name: `What will the reader see on loan? (${state})`, exact: true })
+    assert.ok(await group.isVisible())
+    const labels = group.locator("label")
+    assert.deepEqual((await labels.allInnerTexts()).map(label => label.trim()), [...options])
+    for (const name of options) {
+      assert.ok(await radio(name).isVisible())
+      assert.equal(await radio(name).isDisabled(), locked)
+      assert.equal(await radio(name).isChecked(), name === guess)
+    }
+    if (locked) {
+      assert.ok(await labels.evaluateAll(nodes => nodes.every(node => getComputedStyle(node).pointerEvents === "none")))
+    }
+  }
   const lights = async (sender: number) => {
     await checkSheet()
     assert.deepEqual(await opacity(lamps, ".sender .light, .reader .light"), [sender, sender, 1 - sender, 1 - sender])
   }
-  for (const guess of [undefined, "SUN only", "SUN and MOON"]) {
+  let largestShift = 0
+  for (const guess of [undefined, ...options]) {
     await still(lamps, "predict", "MOON is at the foot")
     await lights(1)
-    assert.equal(await lamps.locator(":checked").count(), 0)
+    await checkPrediction(undefined, false)
     if (guess) {
       if (touch) await radio(guess).tap()
       else await radio("SUN only").press(guess === "SUN only" ? "Space" : "ArrowRight")
       assert.ok(await radio(guess).isChecked())
       await checkSheet()
     }
+    const showY = await centerY(button(lamps, "Show loan"))
     await act(lamps, "Show loan")
     await still(lamps, "loan", "whole page: SUN and MOON, read only")
-    const result = await lamps.getByRole("status").innerText()
-    assert.equal(result.startsWith("You predicted"), !!guess)
-    if (guess) assert.ok(result.includes(guess))
+    await checkPrediction(guess, true)
+    if (!touch) assert.ok(await button(lamps, "Return page").evaluate(node => node.matches(":focus")))
+    if (textScale === 1) {
+      const shift = Math.abs(await centerY(button(lamps, "Return page")) - showY)
+      assert.ok(shift <= 8, `${width}px, ${guess ?? "no guess"}: Show loan → Return page moved ${shift}px`)
+      largestShift = Math.max(largestShift, shift)
+    }
     await lights(0)
     await act(lamps, "Return page")
     await still(lamps, "returned", "same page again")
+    assert.equal(await lamps.locator("fieldset, .actions").count(), 0)
     if (!touch) assert.ok(await button(lamps, "Previous").evaluate(node => node.matches(":focus")))
     await lights(1)
     await act(lamps, "Previous")
     await still(lamps, "loan", "loses access")
+    await checkPrediction(guess, true)
     await lights(0)
     await act(lamps, "Previous")
     await still(lamps, "predict", "Only the sender")
-    if (guess) assert.ok(await radio(guess).isChecked())
+    await checkPrediction(guess, false)
     await lights(1)
     await act(lamps, "Replay")
-    assert.equal(await lamps.locator(":checked").count(), 0)
+    await checkPrediction(undefined, false)
   }
   if (!touch) {
     await button(slips, "Replay").focus()
     await page.keyboard.press("Tab")
     assert.ok(await radio("SUN only").evaluate(node => node.matches(":focus")), "Tab enters next frame")
   }
-  console.log(`${width}px ${motion} ${textScale}×: Slips ≤ ${heights.get(slips)}px; Lamps ≤ ${heights.get(lamps)}px`)
+  const shift = textScale === 1 ? `; loan-action movement ≤ ${largestShift}px` : ""
+  console.log(`${width}px ${motion} ${textScale}×: Slips ≤ ${heights.get(slips)}px; Lamps ≤ ${heights.get(lamps)}px${shift}`)
 }
 
 export default journey

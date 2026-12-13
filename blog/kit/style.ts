@@ -93,7 +93,7 @@ export const controls = css`
   }
 
   @media (hover: hover) {
-    button:hover:enabled, label:hover { background: #dce9db; }
+    button:hover:enabled, fieldset:enabled label:hover { background: #dce9db; }
   }
 
   button:active:enabled {
@@ -128,7 +128,15 @@ export const controls = css`
     font-weight: 650;
   }
 
-  legend span { font-weight: 400; }
+  .prediction-state {
+    display: inline-grid;
+    font-weight: 400;
+  }
+
+  /* Let both suffixes size the same slot so switching state cannot rewrap the legend. */
+  .prediction-state > span { grid-area: 1 / 1; }
+  fieldset:disabled .prediction-state > :first-child,
+  fieldset:enabled .prediction-state > :last-child { visibility: hidden; }
 
   label {
     display: flex;
@@ -139,12 +147,33 @@ export const controls = css`
 
   label:has(input:checked) { background: #e7efe5; }
 
+  fieldset:disabled label {
+    pointer-events: none;
+    cursor: default;
+  }
+
   input[type="radio"] {
     flex: none;
     inline-size: 1em;
     block-size: 1em;
     margin: 0;
     accent-color: var(--accent);
+  }
+
+  /* Keep the frozen choice legible while retaining native disabled/checked semantics. */
+  fieldset:disabled input[type="radio"] {
+    appearance: none;
+    display: grid;
+    place-items: center;
+    border: 1px solid currentColor;
+    border-radius: 50%;
+    color: var(--accent);
+  }
+
+  fieldset:disabled input[type="radio"]:checked::after {
+    content: "";
+    border: .25em solid currentColor;
+    border-radius: 50%;
   }
 
   @media (forced-colors: active) {
