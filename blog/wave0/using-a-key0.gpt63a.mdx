@@ -1,0 +1,80 @@
+---
+format: leafbud-mdx/5
+title: Can I unplug my security key now?
+publication: null
+"@leafbud": {id: "acb63706-882f-497e-89d3-c1b71a2cc635", state: draft}
+---
+
+**Yes.** Once the website has signed you in, you can usually put the key back in your pocket. You’ll still be signed in. If you’re on a borrowed computer, that last part matters.
+
+This is for anyone who’s been offered a choice between a phone and a USB security key and wondered what, exactly, they’re being asked to plug in.
+
+When GitHub introduced passkeys, [one reader asked](https://github.com/orgs/community/discussions/67791#discussioncomment-7106272):
+
+> is it simply any old usb memory stick? How big does it have to be? Can I store other stuff on it as well and use it as normal? Does it have to be in the machine all the time I am on github?
+
+Those questions go together beautifully. If the computer is reading a file off a stick, of course you’d want to know how big the file is and when it’s safe to pull the stick out.
+
+So let’s follow one sign-in. Pay attention to what stays behind.
+
+# The first time, you introduce the key
+
+Say you’re already signed in on your laptop. You go to the account’s security settings, choose **Add a passkey**, and pick the USB security key when your browser asks where to save it.
+
+That last choice matters. Your laptop, your phone and your password manager might all offer to do the job. If you choose the security key, that’s the thing you’ll need to bring to a different computer.
+
+The key makes a pair of keys for this account at this site. One is public. The site keeps it. The other is private. The security key uses it to sign things.
+
+Here’s what makes the pair useful: a site with the public key can check a signature without having the ability to make one.
+
+An ordinary USB drive lets your computer read and copy files. A security key lets your computer ask it to **do a job**. The computer can get a signature without getting the private key that made it. Putting an empty USB drive in the socket won’t give it that ability, however many gigabytes it has.
+
+# The next time, the site asks a fresh question
+
+Now you’re at a different computer. You visit the same site, choose to sign in with a passkey and plug in the key.
+
+The site sends a fresh random challenge. Your browser checks which site is asking and puts together a request for the key. You might see a prompt for the security key’s PIN, a request to touch the key, or both.
+
+Anyone holding the key can tap it. The PIN is something the person who found your key on the train probably doesn’t know. You enter it in the browser or system security prompt so the key can check it. The website doesn’t get it.
+
+The key signs an answer tied to this site and this challenge. The site checks the signature against the public key it kept. Yesterday’s perfectly good answer won’t do for today’s challenge.
+
+Once the site accepts the answer, it starts a **session**. Usually your browser keeps a cookie so the site can recognize that session as you go from page to page. That’s why you don’t have to touch the key every time you open a new tab.
+
+# What stays behind
+
+**On the site:** a way to check your key’s future answers.
+
+**In the browser:** a way to keep using the session you just started.
+
+**In your pocket:** the ability to answer the next challenge, even on another computer.
+
+Unplugging takes the third one away. It leaves the other two right where they were. On a shared computer, sign out of the site before you leave. A site may also ask for the key again during a session, for instance before changing your security settings.
+
+# Why we’re building le-baoski
+
+That little pause while the computer waits for you is where two open source projects meet.
+
+**OpenSK** knows how to conduct the key’s side of the conversation. **Xous** is an operating system that lets small programs on the same chip do different jobs and send one another messages. In le-baoski, one program can be listening for a touch while another keeps up with the computer. Even while the key waits for you, you can change your mind and press Cancel.
+
+We’re putting those pieces together on a little board called Dabao. It gives us a way to open up the part of signing in that usually disappears into a USB socket.
+
+# Checking claims · Optional
+
+Curious how we can tell what the key remembered? Otherwise, skip to **Before you rely on one**.
+
+In one le-baoski test, we give a simulated key a new account, use it, then throw away the running program’s state. A fresh instance gets the same simulated storage and the same secret for unlocking it.
+
+Here’s the interesting bit: we tell it the site’s name, but we don’t hand it the identifier of the credential we just made. It finds the right one anyway. That’s what *discoverable* means here. It’s how a key can help you choose an account before you’ve even typed your username.
+
+This experiment runs on a development computer. It tests what the software remembers across a simulated restart. To see what happens when you pull power on a real board, you have to do that experiment too.
+
+# Before you rely on one
+
+Try one question about an account you care about: **If I left my key on the train, how would I sign in tomorrow?**
+
+A passkey saved to a physical security key travels with it. A synced passkey in a password manager can be available on several devices. Both can look like “Sign in with a passkey” on the very same website.
+
+If you’re using a physical key, check the site’s recovery options while you’re signed in. If it lets you register a second key, you can give that key its own introduction. Test it in another browser while you still have your first session open. Keep the spare somewhere else.
+
+You now know why that works, too. The site can keep two public keys for you. Your two security keys never have to meet.
