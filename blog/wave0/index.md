@@ -6,7 +6,7 @@ resource: /blog/wave0/index.md
 status: draft
 generated: { by: "model:openai/gpt-6.3-astra", at: 2026-12-13 }
 sources:
-  - { resource: "opencode://ses_d930e056fffeVGOWId7pPDKo66", title: "Campaign direction, reader primer, editorial assembly and first private draft handoff" }
+  - { resource: "opencode://ses_d930e056fffeVGOWId7pPDKo66", title: "Campaign direction, reader primer, editorial assembly, private draft handoff and offline Firefox scene checks" }
   - { resource: "agy://9b417bb9-bae3-46a0-b35e-c2c348ee1125", title: "Original campaign planning and request for independent writing" }
   - { resource: /blog/wave0/lead0.gpt63a.mdx, title: "Launch article" }
   - { resource: /blog/wave0/using-a-key0.gpt63a.mdx, title: "Everyday reader’s route into security keys" }
@@ -14,6 +14,7 @@ sources:
   - { resource: /blog/wave0/ctap0.gpt63a.mdx, title: "CTAP course and native extension subpage" }
   - { resource: /blog/wave0/system0.gpt63a.mdx, title: "The port, seen through a returning credential" }
   - { resource: /blog/kit/design0.gpt63a.md, title: "Author interface and intended behavior of the illustrations" }
+  - { resource: /blog/kit/xous/feedback0.gpt63a.md, title: "The Xous writer’s consumer account and source-to-illustration handoff" }
 ---
 
 # OpenSK meets Xous
@@ -31,7 +32,7 @@ writers and reviewers. The order below is a reading order, not a release log.
    in your pocket. [Reader question and evidence](using-a-key0.gpt63a.md).
 3. **Day 2 · [Meet Xous: the reply that beats your finger](xous0.gpt63a.mdx).**
    Stop just before the tap. One reply has already arrived. What could it mean?
-   [Screenplay, illustration requests and source notes](xous0.gpt63a.md).
+   [Screenplay and source notes](xous0.gpt63a.md) · [Try the two scenes](#try-the-two-scenes).
 
 ## Go deeper
 
@@ -43,6 +44,18 @@ writers and reviewers. The order below is a reading order, not a release log.
   what’s inside, and what still has to survive a reboot?
   [Source map and experiment boundaries](system0.gpt63a.md).
 
+## Try the two scenes
+
+From `blog/kit/`, run `pnpm install --frozen-lockfile` and then
+`pnpm preview xous/post.json` to open the local preview. The
+[placement plan](../kit/xous/post.json) adds illustrations to a generated
+copy. The native article above also works on its own.
+
+- **[Two slips](../kit/xous/slips.ts)** — take the reply, touch the key,
+  then wind back the touch. Which slip stays on the desk?
+- **[Two lamps](../kit/xous/lamps.ts)** — predict what the reader will
+  see. Lend the page and return it. Watch the nick in the paper.
+
 ## For writers
 
 - [Reader key](reader-key.md) — who a post is for, where to rejoin after an
@@ -52,3 +65,6 @@ writers and reviewers. The order below is a reading order, not a release log.
 - [One stage, two slips](../kit/design0.gpt63a.md) — design for step-by-step
   interactive scenes. The first Xous cut at `a2a015b5` is the linear version
   saved in Leaflet before any toolkit work.
+- [Scene kit](../kit/README.md) — build a new illustration or run the
+  [Xous interaction checks](../kit/xous/journey.ts). The [writer's
+  feedback](../kit/xous/feedback0.gpt63a.md) explains the choice of heights.
