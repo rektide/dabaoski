@@ -1,0 +1,135 @@
+---
+format: leafbud-mdx/5
+title: "OpenSK meets Xous: the system design of le-baoski"
+publication: null
+"@leafbud":
+  id: "6587f88c-889d-46da-bd0e-155b04e49b48"
+  state: draft
+---
+
+At registration, a website gets a public key and a credential ID. Come back tomorrow to sign in. Which one makes the return trip down the USB cable?
+
+The site keeps the public key handy to check your signature. It's the **ID** that goes back to the key. In the example we'll follow, it's 241 bytes long. Buried inside it is an encrypted copy of the very thing the security key needs to sign.
+
+**Building a key?** This one's for you. We'll open up those 241 bytes and follow one sign-in through le-baoski, a project to run Google's OpenSK on the Xous operating system on a Dabao board. We'll be reading code and running host tests. There's a particular experiment I'd like to see on the board at the end.
+
+**Using a key:** how can the site hold all those bytes and still need you to plug in the key? **Building sign-in:** what should you do with an ID like that? **Checking claims:** where, exactly, does the private key come out of its wrapping?
+
+## Two ways to start OpenSK
+
+Look at the first line of `main` in [Google's OpenSK applet](https://github.com/google/OpenSK/blob/94b464f12d27429b7b788f222b99c14474e825ea/src/lib.rs#L29-L35):
+
+```rust
+let mut opensk_ctap = opensk::Ctap::new(env::init());
+```
+
+Now look in `services/baosk-ctap-svc/src/main.rs`, well over 500 lines into a different program:
+
+```rust
+let mut ctap = Ctap::new(env);
+```
+
+That's the port in miniature. Much of the work went into making the argument to that function.
+
+OpenSK is an open-source implementation of the authenticator side of FIDO. Its Rust library speaks CTAP, the protocol a computer uses to ask a security key to do things like create a credential or sign in. Feed it a USB report and it can remember a half-received command, check which conversation the next report belongs to, assemble the request, apply the credential rules and produce a sequence of reply packets. You get to keep that whole chain of decisions when you change boards.
+
+The trick is [`Env`](https://github.com/google/OpenSK/blob/94b464f12d27429b7b788f222b99c14474e825ea/libraries/opensk/src/env/mod.rs#L51-L91). It's a Rust trait, a contract for what the library can ask of its surroundings. The implementer gets to choose *types*. A clock can read a timer service. A store can be a map in a test. Go down through `Env` to `Crypto`, then to ECDSA, and you even get to choose **what a signing key is** in the program running CTAP.
+
+Google's applet supplies a `WasefireEnv`. Wasefire is a platform for running embedded applets. Its [private-key API](https://github.com/google/wasefire/blob/e77e91cdf70f7f1b03e030a361c00c5f7c12968b/crates/prelude/src/crypto/ecdsa.rs#L107-L128) already makes room for a key whose exported form is wrapped. You can save it and hand it back later without having to know its internal representation.
+
+There's also history on the Xous side. The [Vault app in Xous](https://github.com/betrusted-io/xous-core/blob/ce9a96e16c18aaff69a3a17635c177c3e4026df6/apps/vault/src/main.rs#L43-L46) records its January 2023 integration of OpenSK and the work of applying patches by hand. Its tree carries a copy of the CTAP code. Its worker waits for the system's persistent database to mount, builds an `XousEnv` and starts taking USB requests.
+
+Le-baoski takes a different route back to that constructor. Cargo pulls in the library from [djmdjm's ES384 branch of OpenSK](https://github.com/djmdjm/OpenSK/tree/46a7593d853eb9c31f2380a177610bac229c27b6/libraries/opensk), pinned at `46a7593d`. That revision supports the larger P-384 signing keys alongside P-256. The program around the library is a new Xous service. We can compare a new library revision against our adapters and tests before moving the pin.
+
+## What fits inside an ID
+
+Suppose a site already knows which account you're using. It can supply a list of credentials it will accept. For this example it registered one **non-discoverable** credential using ES256, the signature algorithm here based on P-256. The key doesn't need to keep a directory entry for the account.
+
+At registration, OpenSK asks for a new signing key. In le-baoski's Xous build the request goes to a separate process, `baosk-crypto-svc`. It generates the key pair and sends back the public coordinates and a 60-byte **handle**. The handle contains the secret number itself, encrypted and authenticated by the crypto service. There's no table of 60-byte names for the service to remember.
+
+OpenSK then does a second, quite different wrapping job. It puts the handle, its algorithm, a hash of the relying party's ID and any applicable credential options into a compact binary record. [OpenSK's key-store helper](https://github.com/djmdjm/OpenSK/blob/46a7593d853eb9c31f2380a177610bac229c27b6/libraries/opensk/src/api/key_store.rs#L133-L208) pads, encrypts and authenticates that record. Here's the packing slip, in bytes:
+
+```text
+241  credential ID the site saves
+       1  format version
+      16  initialization vector
+     192  encrypted record
+            inside, after decryption:
+            60  signing-key handle
+                  12  nonce
+                  32  encrypted P-256 secret
+                  16  authentication tag
+      32  authentication code for the ID
+```
+
+The outer wrapping lets OpenSK recognize a credential it issued for this site. The inner wrapping lets the crypto service lend out the use of a signing key while keeping the raw signing secret out of the CTAP worker's key object.
+
+**Building sign-in:** save the ID exactly as received and give it back intact. The very same OpenSK code can hand out a random 32-byte ID for a discoverable credential whose record lives on the device. Neither layout is a contract with your website.
+
+## The return trip
+
+Tomorrow comes. The board has been unplugged overnight. The site sends a fresh challenge and puts yesterday's ID in `allowCredentials`. The browser and operating system turn that into a `GetAssertion` request for the authenticator.
+
+```text
+computer  ↔  Xous USB service  ↔  baosk-ctap-svc
+                                  OpenSK + BaoskEnv
+                                    ├─ baosk-store-svc
+                                    ├─ baosk-presence-svc
+                                    └─ baosk-crypto-svc
+```
+
+Xous is a microkernel operating system. Here the four `baosk` programs are separate processes on the same Baochip-1x. A client can look up a server by name and use a connection to send it messages. That makes the diagram useful for a question a Rust trait alone can't answer: when a method runs, **whose memory is it working in?**
+
+For a map from the diagram to the code, open `crates/baosk-env/src/lib.rs`. In the `Env` implementation, both `Persist` and `KeyStore` are `Self`. Follow the calls and they split. `find` goes out through a `StoreClient` to another process. `wrap_credential` comes from OpenSK's `key_store::Helper` and runs right here in CTAP, calling on storage and crypto as needed.
+
+**CTAP.** Even four 64-byte USB reports can't carry the ID alone. After headers there's room for 57 bytes in the first and 59 in each continuation: 234 bytes total. A reader thread in `baosk-ctap-svc` takes reports from `usb-bao1x`. The worker feeds them to OpenSK one by one through `poll_hid_once`. OpenSK does the reassembly and [works through the allow list](https://github.com/djmdjm/OpenSK/blob/46a7593d853eb9c31f2380a177610bac229c27b6/libraries/opensk/src/ctap/mod.rs#L1288-L1319). It tries a stored credential first. No match here. Time to open the ID.
+
+**Store.** Where are the keys to that outer wrapping? OpenSK asks `Persist` for a 128-byte master-key record it created on first use. `BaoskEnv` forwards the read to `baosk-store-svc`. On Dabao the service is designed to keep encrypted values in nonvolatile resistive RAM through the Xous keystore. In a nice bit of reuse, the key-value engine underneath is `wasefire-store`. You can use that library without running the Wasefire applet.
+
+The store returns the decrypted value to the CTAP process. Now OpenSK can check the ID's authentication code, decrypt the record and compare its site hash with the request's. Even that work is split: the default `RemoteCrypto` provider computes the authentication code locally and sends the AES decryption job to the crypto service.
+
+So the CTAP process gets to see those master keys. It still has only a handle for the P-256 signing key. The two services ask the Dabao keystore for different key derivation domains: `baosk-store-v1` for stored values and `baosk-crypto-v1` for handles.
+
+**Presence.** Our request requires a fresh indication that someone is there. OpenSK decides when to ask. `baosk-presence-svc` decides what counts as a press. Consider resting your finger on a button before the request arrives. The GPIO implementation samples the button when the check starts. If it's already down, the filter waits for release, then requires a run of active samples. A very long press can be worth zero presses. OpenSK needn't know the electrical polarity of the button to get that result.
+
+**Crypto.** After confirmation, OpenSK advances the global signature counter under Dabao's policy and assembles the authenticator data. It appends the hash of the browser's client data, which ties this signature to the new challenge. Now the worker needs the signing key again.
+
+Look at `DelegatedEcdsaSecretKey` in `crates/baosk-crypto/src/opensk_impl.rs`. Importing the handle asks the crypto service to authenticate and open it and return the public coordinates. Signing sends the handle back **again**, this time with the message. The service opens it again and returns the signature. Two trips, two openings, no live key slot to keep in sync across a reboot.
+
+Notice what's missing from that last request: a button reading, a browser origin, a decision about which account to use. The service takes a handle and a message. Separating the signing secret from the code that parses USB requests is useful. The system still relies on that code to ask for the right signature at the right time.
+
+## Why export has to be boring
+
+**Optional detour · Building a key.** Rejoin at **Unplug it**.
+
+One method on that same key type is easy to skim past:
+
+```rust
+fn export(&self) -> Vec<u8> {
+    self.handle.to_vec()
+}
+```
+
+Why not have the crypto service freshly encrypt the same secret every time? Both versions would open to the same key. Both would sign correctly.
+
+But OpenSK also offers `hmac-secret`, a way to get repeatable secret output from a credential and an input supplied by the client. In this revision, [the derivation hashes the exported bytes](https://github.com/djmdjm/OpenSK/blob/46a7593d853eb9c31f2380a177610bac229c27b6/libraries/opensk/src/ctap/mod.rs#L1188-L1200) and uses that hash as a salt. Change the wrapping and you can change the answer while every signature still verifies.
+
+That's why [the trait requires stable exports](https://github.com/djmdjm/OpenSK/blob/46a7593d853eb9c31f2380a177610bac229c27b6/libraries/opensk/src/api/crypto/ec_signing.rs#L56-L72). The vault uses randomness when it first wraps the key. After that, a very good implementation of `export` is a copy.
+
+## Unplug it
+
+**Checking claims.** There's a version of the overnight experiment you can run without a board. From the project root:
+
+```sh
+cargo nextest run -p baosk-env -E 'test(end_to_end_ctap21_es256_and_es384_over_isolated_vault_crypto)'
+```
+
+I ran it. The test rebuilds the authenticator with a saved in-memory store and the same vault wrapping key. The old ES256 ID works. Then it keeps the store, switches the vault wrapping key and tries the old ID again. This time the assertion fails. Keeping everything needed to open the *outer* wrapping wasn't enough.
+
+That test uses simulated USB, automatic presence and a vault running in the test process. It checks CTAP status on the retries. A separate vault test verifies an ES256 signature with the public key and rejects a handle with one bit flipped. Neither went through a physical USB port.
+
+For the board experiment, first check which program you're running. The CTAP service's default `ctap-bringup` feature selects a small responder that can initialize a channel and echo a short ping. A clean ping can come from a build that never calls `Ctap::new`. For the full worker, the feature selection on `baosk-ctap-svc` is `--no-default-features --features bao1x,board-dabao`.
+
+I'd take a full OpenSK build with the GPIO button option, register once, save the public key and ID on the test computer, and pull power from Dabao. After a cold start, ask for a signature on a fresh challenge with the old ID. Try holding the button down in advance. Release it, press again, and verify the returned assertion against yesterday's public key.
+
+The most interesting thing about those 241 bytes is what has to survive somewhere else. The site can keep them all night. In the morning it still needs the board, and the board still needs a new press.
