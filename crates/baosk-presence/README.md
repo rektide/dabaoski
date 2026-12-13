@@ -28,8 +28,9 @@ All hardware-independent signal processing lives in `crates/baosk-presence/src/l
 
 ## Dabao Hardware Choices & BIO Slot Coexistence
 
-- **Default on `board-dabao` (`bio-presence`):** BIO capacitive touch on `PB1` (`BIO[1]`) + BIO WS2812 RGB LED on `PB5` (`BIO[5]`), matching stock `dabao-console` defaults.
-- **Opt-in plain GPIO (`gpio-presence`):** Tactile button on `PB1` + single-color LED on `PB5` via `bao1x-api::IoxHal` (same two header pins as BIO mode).
+- **Default on `board-dabao` (`bare-presence`):** Bare-board SE-corner BIO capacitive touch on `PB12` (`BIO[12]`, directly above `GND`) with no external LED — works on a stock Dabao with zero external components.
+- **Opt-in breadboard BIO (`bio-presence`):** BIO capacitive touch on `PB1` (`BIO[1]`) + BIO WS2812 RGB LED on `PB5` (`BIO[5]`), matching stock `dabao-console` defaults.
+- **Opt-in plain GPIO (`gpio-presence`):** Tactile button on `PB1` + single-color LED on `PB5` via `bao1x-api::IoxHal` (same two header pins as `bio-presence`).
 - **Opt-in bring-up (`dev-auto-presence`):** Auto-confirms `BeginCheck` with a loud startup security warning for day-1 USB CTAP2 bring-up.
 - **BIO slot coexistence:** `baosk-store-svc` reserves keystore slots `128..1504` (`BAOSK_SLOT_START = 128`), leaving Dabao's BIO app slots `0..123` untouched.
 

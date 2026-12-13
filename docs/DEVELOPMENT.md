@@ -15,7 +15,7 @@ Every hardware or Xous OS dependency in `le-baoski` sits behind a pure-Rust trai
 | **Hardware SHA-2** | `ComboHashRegs`, `ComboHashDriver<R>` (`services/baosk-xous-sha2`) | `MockComboHashRegs` (register-accurate Baochip-1x SCE ComboHash CSR + SRAM state machine) | `XousComboHashRegs` (two 4 KiB Sv32 MMIO pages `0x4002_b000` + `0x4002_0000`) |
 | **Crypto Vault & IPC Wire** | `CryptoVault<C, R, H>`, `CryptoTransport`, fixed binary wire codecs | In-process `LocalVaultTransport` exercising the **exact same wire byte codecs** as Xous IPC | `baosk-crypto-svc` over native Xous `Message::MutableBorrow(MemoryMessage)` + Zkn AES-256 + HW ComboHash |
 | **USB CTAPHID** | `FidoTransport`, `BringupResponder` | `MockTransport` (64 B HID packet queues, cancellation injection, keepalive capture) | `EventUsbTransport` over `usb-bao1x` blocking `u2f_wait_incoming()` + `u2f_send()` |
-| **User Presence & LED** | `PresenceHardware`, `PresenceStateMachine<H>`, `CaptouchFilter`, `GpioLogic`, `LedStateMachine` | `SimulatedHardware`, `AutoAcceptHardware`, `PendingHardware` | `BioPresenceHardware` (`bio-lib` PB1/PB5) or `GpioPresenceHardware` (`IoxHal`) in `baosk-presence-svc` |
+| **User Presence & LED** | `PresenceHardware`, `PresenceStateMachine<H>`, `CaptouchFilter`, `GpioLogic`, `LedStateMachine` | `SimulatedHardware`, `AutoAcceptHardware`, `PendingHardware` | `BarePresenceHardware` (`PB12` captouch, default), `BioPresenceHardware` (`PB1`/`PB5`), or `GpioPresenceHardware` (`IoxHal`) in `baosk-presence-svc` |
 | **Entropy & Clock** | `EntropySource`, `CheckedEntropy<E>`, `ClockProvider` | `TestEntropy`, `ManualClock` (deterministic ms advancement for timeouts & keepalives) | `baosk-xous-trng` (`"_TRNG manager_"` IPC + CRNGT) & `ticktimer::Ticktimer` |
 
 Because the host tests exercise **real OpenSK (`djmdjm/OpenSK@es384`), real `wasefire-store` over simulated 32 B RRAM slots, real ChaCha20-Poly1305 AEAD, real wire serialization, and register-accurate ComboHash simulation**, the only things that cannot be caught on `x86_64` are silicon/OS-specific behaviors (e.g., upstream `xous-app-uf2` offsets, `usb-bao1x` timeout bugs, `xous-ipc::Buffer` `used == 0`, and fresh RRAM non-`0xFF` contents).
@@ -110,7 +110,7 @@ We measure latency at **two layers**:
 
 ### One-Button-Free Automated Dev Cycle (`hw-serial-ctl`)
 
-When iterating on Dabao over USB without a UART cable on `PB13/PB14`, add opt-in feature `baosk-ctap-svc/hw-serial-ctl` (and optionally `baosk-presence-svc/dev-auto-presence` when testing without a touch pad wired to `PB1`):
+When iterating on Dabao over USB without a UART cable on `PB13/PB14`, add opt-in feature `baosk-ctap-svc/hw-serial-ctl` (and optionally `baosk-presence-svc/dev-auto-presence` when running hands-free automated tests without touching `PB12`):
 
 ```bash
 # 1. If Dabao is already running a `hw-serial-ctl` image, reboot straight into boot1 (1d50:6196)

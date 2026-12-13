@@ -6,11 +6,12 @@
 //!   scalar [`PresenceEvent`] notifications to the client's registered callback
 //!   server `SID`.
 //! - A lightweight hardware monitor thread owns the active Dabao hardware
-//!   backend (`BioPresenceHardware`, `GpioPresenceHardware`, `AutoAcceptHardware`,
-//!   or `PendingHardware`), sleeps blocked on its private command `SID` while
-//!   idle, ticks at 20 ms (`ticktimer`) only when a check, wink, or LED feedback
-//!   flash is active, and posts `PRESENCE_EVENT_OPCODE` back to the server `SID`
-//!   when physical user presence resolves.
+//!   backend (`BarePresenceHardware`, `BioPresenceHardware`,
+//!   `GpioPresenceHardware`, `AutoAcceptHardware`, or `PendingHardware`),
+//!   sleeps blocked on its private command `SID` while idle, ticks at 20 ms
+//!   (`ticktimer`) only when a check, wink, or LED feedback flash is active,
+//!   and posts `PRESENCE_EVENT_OPCODE` back to the server `SID` when physical
+//!   user presence resolves.
 
 mod hardware;
 

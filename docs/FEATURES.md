@@ -6,13 +6,14 @@ Because Dabao's stock upstream-signed `APP_RRAM_LEN` is **872.75 KiB** (and its 
 
 ## 1. Presence & Feedback (`services/baosk-presence-svc`)
 
-Precedence (highest wins): `dev-auto-presence` > `gpio-presence` > `bio-presence` (enabled by `board-dabao`) > `PendingHardware`.
+Precedence (highest wins): `dev-auto-presence` > `gpio-presence` > `bio-presence` > `bare-presence` (enabled by `board-dabao`) > `PendingHardware`.
 
 | Feature | Default on `board-dabao` | Behavior & RV32IMAC Size (`panic = "abort"`) |
 | --- | :---: | --- |
-| `board-dabao` / `bio-presence` | **ON** | BIO capacitive touch (`PB1`/`BIO[1]`) + WS2812 RGB LED (`PB5`/`BIO[5]`). ~116.2 KiB MiniELF. |
-| `led-dim` | off | Subfeature: scales WS2812 RGB brightness down for desk comfort. |
-| `captouch-sensitive` | off | Subfeature: lowers captouch delta threshold (`5 -> 2`) for thicker enclosures. |
+| `board-dabao` / `bare-presence` | **ON** | Bare-board Dabao SE-corner BIO capacitive touch (`PB12`/`BIO[12]`, directly above `GND`), no LED (`0` `ws2812` symbols). ~116.6 KiB MiniELF. |
+| `bio-presence` | off | **Takes over `bare-presence`:** breadboard BIO capacitive touch (`PB1`/`BIO[1]`) + WS2812 RGB LED (`PB5`/`BIO[5]`). ~116.2 KiB MiniELF. |
+| `led-dim` | off | Subfeature of `bio-presence`: scales WS2812 RGB brightness down for desk comfort. |
+| `captouch-sensitive` | off | Subfeature of `bare-presence` & `bio-presence`: lowers captouch delta threshold (`5 -> 2`) for lighter touches or thicker enclosures. |
 | `gpio-presence` | off | **Takes over BIO:** plain GPIO button (`PB1`) + plain GPIO LED (`PB5`) via `IoxHal`. Strips 100% of `bio-lib` (~93.3 KiB MiniELF, **−23 KiB** vs BIO). |
 | `gpio-active-high` | off | Subfeature of `gpio-presence`: button is active-high instead of default active-low + pull-up. |
 | `gpio-led-active-low` | off | Subfeature of `gpio-presence`: LED is active-low instead of default active-high. |
@@ -77,7 +78,7 @@ Precedence (highest wins): `dev-auto-presence` > `gpio-presence` > `bio-presence
 
 All commands assume `SKIP_TOOLKIT_INSTALL=1` once the `1.100.1` Xous sysroot is installed (see [`docs/BUILD_AND_FLASH.md`](BUILD_AND_FLASH.md)). Add `CARGO_PROFILE_RELEASE_PANIC=abort` for ~140–160 KiB extra RRAM headroom.
 
-### Recipe A — Default Minimal Passkey Key (ES256 + ES384, BIO Captouch/WS2812, HW ComboHash + Zkn AES)
+### Recipe A — Default Minimal Passkey Key (ES256 + ES384, Bare Dabao `PB12` Captouch, HW ComboHash + Zkn AES)
 ```bash
 CARGO_PROFILE_RELEASE_PANIC=abort cargo +1.100.1 build \
   --manifest-path services/Cargo.toml --release \
@@ -93,12 +94,12 @@ CARGO_PROFILE_RELEASE_PANIC=abort cargo +1.100.1 build \
   --features baosk-ctap-svc/bao1x,baosk-ctap-svc/board-dabao,baosk-ctap-svc/ed25519,baosk-ctap-svc/large-blobs-2k,baosk-ctap-svc/rk-budget-64,baosk-crypto-svc/bao1x,baosk-crypto-svc/board-dabao,baosk-crypto-svc/ed25519,baosk-store-svc/board-dabao,baosk-presence-svc/board-dabao,baosk-presence-svc/gpio-presence
 ```
 
-### Recipe C — Strict Enterprise / Hardened (PIN v2 Only, Min PIN 6, Always UV, `credProtect` Strict, Telemetry)
+### Recipe C — Strict Enterprise / Hardened (PIN v2 Only, Min PIN 6, Always UV, `credProtect` Strict, Telemetry, Breadboard BIO + Dim WS2812)
 ```bash
 CARGO_PROFILE_RELEASE_PANIC=abort cargo +1.100.1 build \
   --manifest-path services/Cargo.toml --release \
   --target riscv32imac-unknown-xous-elf --no-default-features \
-  --features baosk-ctap-svc/bao1x,baosk-ctap-svc/board-dabao,baosk-ctap-svc/strict-pin-v2,baosk-ctap-svc/enforce-always-uv,baosk-ctap-svc/min-pin-6,baosk-ctap-svc/cred-protect-strict,baosk-ctap-svc/vendor-telemetry,baosk-crypto-svc/bao1x,baosk-crypto-svc/board-dabao,baosk-store-svc/board-dabao,baosk-presence-svc/board-dabao,baosk-presence-svc/led-dim
+  --features baosk-ctap-svc/bao1x,baosk-ctap-svc/board-dabao,baosk-ctap-svc/strict-pin-v2,baosk-ctap-svc/enforce-always-uv,baosk-ctap-svc/min-pin-6,baosk-ctap-svc/cred-protect-strict,baosk-ctap-svc/vendor-telemetry,baosk-crypto-svc/bao1x,baosk-crypto-svc/board-dabao,baosk-store-svc/board-dabao,baosk-presence-svc/board-dabao,baosk-presence-svc/bio-presence,baosk-presence-svc/led-dim
 ```
 
 ### Recipe D — Day-1 USB Bring-Up Without Touch Hardware (`dev-auto-presence`)

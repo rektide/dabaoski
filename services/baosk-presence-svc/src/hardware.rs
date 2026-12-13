@@ -3,9 +3,11 @@
 //! Compile-time backend selection precedence:
 //! 1. `dev-auto-presence` — bring-up auto-confirm (`AutoAcceptHardware`) with loud warning.
 //! 2. `gpio-presence` — plain GPIO tactile button (`PB1`) + plain GPIO LED (`PB5`).
-//! 3. `bio-presence` (default on `board-dabao`) — BIO captouch (`BIO[1]` / `PB1`) +
+//! 3. `bio-presence` — breadboard BIO captouch (`BIO[1]` / `PB1`) +
 //!    BIO WS2812 RGB LED (`BIO[5]` / `PB5`).
-//! 4. Fallback — fail-safe [`baosk_presence::PendingHardware`] (never spoofs UP).
+//! 4. `bare-presence` (default on `board-dabao`) — bare-board SE-corner BIO captouch
+//!    (`BIO[12]` / `PB12`, directly above `GND`) with no external LED.
+//! 5. Fallback — fail-safe [`baosk_presence::PendingHardware`] (never spoofs UP).
 
 #[cfg(feature = "dev-auto-presence")]
 mod backend {
@@ -358,9 +360,153 @@ mod backend {
 }
 
 #[cfg(all(
+    feature = "bare-presence",
+    not(feature = "bio-presence"),
+    not(feature = "gpio-presence"),
+    not(feature = "dev-auto-presence")
+))]
+mod backend {
+    use std::time::Duration;
+
+    use bao1x_api::IoxPort;
+    use bao1x_api::bio::{IoConfigMode, port_and_pin_to_bio_bit};
+    use baosk_presence::{
+        CaptouchFilter, DEFAULT_CAPTOUCH_THRESHOLD, DEFAULT_DEBOUNCE_TICKS, PresenceHardware,
+        PresenceOutcome, SENSITIVE_CAPTOUCH_THRESHOLD,
+    };
+    use bio_lib::captouch::Captouch;
+
+    /// Dabao SE-corner BIO captouch pin (`PB12` <-> `BIO[12]`), located directly
+    /// above `GND` on the board edge for bare-board touch without external parts.
+    pub const DEFAULT_CAPTOUCH_PORT: IoxPort = IoxPort::PB;
+    pub const DEFAULT_CAPTOUCH_PIN: u8 = 12;
+
+    const CAPTOUCH_THRESHOLD: u32 = if cfg!(feature = "captouch-sensitive") {
+        SENSITIVE_CAPTOUCH_THRESHOLD
+    } else {
+        DEFAULT_CAPTOUCH_THRESHOLD
+    };
+
+    pub const MODE_NAME: &str = "bare-presence";
+    pub type ActiveHardware = BarePresenceHardware;
+
+    /// Bare-board Dabao SE-corner BIO capacitive touch (`PB12` / `BIO[12]`)
+    /// with no external LED (leaves `PB5` and WS2812 BIO resources untouched).
+    pub struct BarePresenceHardware {
+        captouch: Option<Captouch>,
+        filter: CaptouchFilter,
+        check_active: bool,
+    }
+
+    impl BarePresenceHardware {
+        pub fn new() -> Self {
+            let cap_bio_pin = port_and_pin_to_bio_bit(DEFAULT_CAPTOUCH_PORT, DEFAULT_CAPTOUCH_PIN)
+                .expect("PB12 maps to BIO[12]");
+
+            let mut baseline = 0u32;
+            let captouch = match Captouch::new(cap_bio_pin, Some(IoConfigMode::Overwrite)) {
+                Ok(mut cap) => {
+                    cap.set_threshold(CAPTOUCH_THRESHOLD);
+                    match cap.calibrate(Some(Duration::from_millis(200))) {
+                        Ok(cal) if cal > 0 => {
+                            baseline = cal;
+                        }
+                        other => {
+                            log::warn!(
+                                "baosk-presence-svc: captouch calibrate returned {other:?}; averaging raw samples"
+                            );
+                            let mut samples = [0u32; 16];
+                            for slot in &mut samples {
+                                *slot = cap.raw_status();
+                                xous::yield_slice();
+                            }
+                            baseline = CaptouchFilter::compute_baseline(&samples);
+                        }
+                    }
+                    Some(cap)
+                }
+                Err(err) => {
+                    log::error!(
+                        "baosk-presence-svc: failed to init bare BIO captouch on PB{}/BIO[{}]: {err:?}; failing closed",
+                        DEFAULT_CAPTOUCH_PIN,
+                        cap_bio_pin.value(),
+                    );
+                    None
+                }
+            };
+
+            let filter = CaptouchFilter::new(baseline, CAPTOUCH_THRESHOLD, DEFAULT_DEBOUNCE_TICKS);
+
+            log::info!(
+                "baosk-presence-svc: bare-presence ready (captouch=PB{}/BIO[{}] baseline={} threshold={}, no LED)",
+                DEFAULT_CAPTOUCH_PIN,
+                cap_bio_pin.value(),
+                baseline,
+                CAPTOUCH_THRESHOLD,
+            );
+
+            Self {
+                captouch,
+                filter,
+                check_active: false,
+            }
+        }
+    }
+
+    impl PresenceHardware for BarePresenceHardware {
+        fn set_check_active(&mut self, active: bool) {
+            self.check_active = active;
+            if active {
+                let initial_raw = self
+                    .captouch
+                    .as_ref()
+                    .map(Captouch::raw_status)
+                    .unwrap_or(0);
+                self.filter.arm(initial_raw);
+            } else {
+                self.filter.disarm();
+            }
+        }
+
+        fn poll_input(&mut self) -> PresenceOutcome {
+            // Debounced touch detection runs deterministically on 20 ms ticks.
+            PresenceOutcome::Pending
+        }
+
+        fn set_wink_led(&mut self, _active: bool) {
+            // Bare Dabao has no onboard LED.
+        }
+
+        fn tick(&mut self) -> PresenceOutcome {
+            let Some(cap) = self.captouch.as_ref() else {
+                return PresenceOutcome::Pending;
+            };
+            let raw = cap.raw_status();
+            if self.check_active {
+                if self.filter.update(raw) {
+                    return PresenceOutcome::Confirmed;
+                }
+            } else {
+                self.filter.update_idle_baseline(raw);
+            }
+            PresenceOutcome::Pending
+        }
+
+        fn needs_ticks(&self) -> bool {
+            self.check_active
+        }
+    }
+
+    pub fn init_hardware() -> ActiveHardware {
+        BarePresenceHardware::new()
+    }
+}
+
+#[cfg(all(
     not(feature = "dev-auto-presence"),
     not(feature = "gpio-presence"),
-    not(feature = "bio-presence")
+    not(feature = "bio-presence"),
+    not(feature = "bare-presence")
 ))]
 mod backend {
     use baosk_presence::PendingHardware;
@@ -376,11 +522,12 @@ mod backend {
     }
 }
 
-// Acknowledge optional `bio-lib` when `board-dabao` pulls it in alongside a
-// higher-precedence takeover mode (`gpio-presence` or `dev-auto-presence`).
-// LTO eliminates 100% of `bio-lib` symbols (verified via `llvm-nm`).
+// Acknowledge optional `bio-lib` when `board-dabao` (`bare-presence`) or
+// `bio-presence` pulls it in alongside a higher-precedence takeover mode
+// (`gpio-presence` or `dev-auto-presence`). LTO eliminates 100% of `bio-lib`
+// symbols (verified via `llvm-nm`).
 #[cfg(all(
-    feature = "bio-presence",
+    any(feature = "bare-presence", feature = "bio-presence"),
     any(feature = "gpio-presence", feature = "dev-auto-presence")
 ))]
 use bio_lib as _;
