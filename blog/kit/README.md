@@ -9,11 +9,13 @@ generated:
   at: "2026-12-13"
 sources:
   - resource: "opencode://ses_d92a96153ffe6I34Qs5PLxSyYl"
-    title: "Kit implementation, Chromium fixture journeys and offline MDX verification"
+    title: "Kit implementation, offline MDX verification and optional Chromium widths after Xous feedback"
   - resource: /blog/kit/design0.gpt63a.md
     title: "Author interface and reader sandbox contract"
   - resource: /blog/wave0/xous0.gpt63a.md
     title: "The writer’s illustration and interaction requirements"
+  - resource: /blog/kit/xous/feedback0.gpt63a.md
+    title: "Consumer account of the width breakpoint and frame-height measurements"
 ---
 
 # Post scene kit
@@ -90,6 +92,19 @@ article order; when a beat has rendered, call `await checkStill(frame)` to
 assert its fit and get its content height in px. Use your own locators to test
 persistent props, captions and paths. Set the plan height just above the
 tallest normal-size still; enlarged text may scroll vertically.
+
+Add widths when an illustration changes layout between the standard samples:
+
+```sh
+FRAME_WIDTHS=280,599,600,1024 pnpm test:frames xous/post.json
+```
+
+The added cases run the same journey at normal text size with reduced motion
+and no touch emulation. `FRAME_WIDTHS` takes comma-separated whole CSS-pixel
+widths (1–10,000,000, Chromium’s limit). Spaces around values are fine;
+repeats and widths already in the standard set are skipped. The
+[Xous consumer report](xous/feedback0.gpt63a.md#smallest-useful-change-for-the-builder)
+shows why the still at 599 px matters even when the one at 600 px fits.
 
 From the **repository root**, check the generated candidate offline:
 

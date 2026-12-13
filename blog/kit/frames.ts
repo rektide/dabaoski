@@ -7,15 +7,35 @@ import { chromium } from "playwright"
 import type { FrameLocator, Page } from "playwright"
 import { pack, sandbox } from "./pack.ts"
 
-const cases = [
-  { width: 320, motion: "reduce", textScale: 1, touch: false },
-  { width: 390, motion: "reduce", textScale: 1, touch: false },
-  { width: 720, motion: "reduce", textScale: 1, touch: false },
+export type FrameCase = Readonly<{
+  width: number
+  motion: "reduce" | "no-preference"
+  textScale: 1 | 2
+  touch: boolean
+}>
+
+const normalWidths = [320, 390, 720]
+const normalCase = (width: number): FrameCase => ({ width, motion: "reduce", textScale: 1, touch: false })
+const cases: readonly FrameCase[] = [
+  ...normalWidths.map(normalCase),
   { width: 320, motion: "no-preference", textScale: 1, touch: true },
   { width: 320, motion: "reduce", textScale: 2, touch: false },
-] as const
+]
 
-export type FrameCase = typeof cases[number]
+function additionalWidths(input: string | undefined): number[] {
+  if (!input?.trim()) return []
+  const widths = new Set(input.split(",").map(part => {
+    const value = part.trim()
+    const width = Number(value)
+    // Chromium's device metrics override allows up to 10,000,000 CSS px.
+    if (!/^[0-9]+$/.test(value) || width < 1 || width > 10_000_000) {
+      throw new Error(`Invalid FRAME_WIDTHS entry ${JSON.stringify(value)}; expected whole CSS pixels from 1 to 10000000, comma-separated`)
+    }
+    return width
+  }))
+  return [...widths].filter(width => !normalWidths.includes(width))
+}
+
 export type Journey = (input: FrameCase & {
   page: Page
   frames: FrameLocator[]
@@ -67,6 +87,7 @@ async function getJourney(path: string): Promise<Journey | undefined> {
 }
 
 async function run(plan: string, journeyPath?: string) {
+  const extraWidths = additionalWidths(process.env.FRAME_WIDTHS)
   const output = await pack(plan)
   const journey = await getJourney(journeyPath ?? join(dirname(output.planFile), "journey.ts"))
   if (!journey && journeyPath) throw new Error(`Journey not found: ${journeyPath}`)
@@ -77,7 +98,7 @@ async function run(plan: string, journeyPath?: string) {
   const url = pathToFileURL(output.previewPath).href
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM ?? "/usr/bin/chromium" })
   try {
-    for (const test of cases) {
+    for (const test of [...cases, ...extraWidths.map(normalCase)]) {
       const context = await browser.newContext({
         viewport: { width: test.width, height: 850 },
         hasTouch: test.touch,
@@ -132,7 +153,8 @@ async function run(plan: string, journeyPath?: string) {
       }
       assert.deepEqual(errors, [], "preview tried a request or reported a script error")
     }
-    console.log(`${output.summary}\nFrames: 320/390/720px, touch and motion at 320px, 200% root text at 320px${journey ? "; journey passed" : "; first stills passed (no journey.ts)"}`)
+    const normal = [...normalWidths, ...extraWidths].join("/")
+    console.log(`${output.summary}\nFrames: ${normal}px at normal text and reduced motion, touch and motion at 320px, 200% root text at 320px${journey ? "; journey passed" : "; first stills passed (no journey.ts)"}`)
   } finally {
     await browser.close()
   }
