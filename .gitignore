@@ -3,6 +3,10 @@
 services/target/
 *.uf2
 
+# Post scene dependencies, previews and generated Leafbud candidates
+/blog/kit/node_modules/
+/.test-agent/kit/
+
 # Beads / Dolt files (added by bd init)
 .dolt/
 *.db
