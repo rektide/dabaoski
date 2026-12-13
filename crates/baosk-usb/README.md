@@ -17,7 +17,7 @@ In reality:
 
 ## Three USB Layers in `xous-core`
 
-| Layer | Where in `xous-core` | When `baosk` Needs It |
+| Layer | Where in `xous-core` | When `le-baoski` Needs It |
 | --- | --- | --- |
 | **1. Xous Application Client (start here)** | `services/usb-bao1x/src/lib.rs` (`UsbHid`) | Ordinary Xous app sending/receiving 64-byte FIDO HID reports. Composite device (Keyboard HID + FIDO HID + CDC serial), Dabao VID:PID `1d50:6197`. |
 | **2. Xous USB Service & Descriptors** | `services/usb-bao1x/src/{main.rs, hw.rs, api.rs}` | Changing USB VID/PID, removing unused classes (keyboard/CDC) to free endpoints, adding Vendor HID, or fixing `u2f_wait_incoming_timeout`. |

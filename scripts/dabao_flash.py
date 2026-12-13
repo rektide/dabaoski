@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Zero-extra-dep serial UF2 flasher, console helper, and verifier for Baochip Dabao.
+"""Zero-extra-dep serial UF2 flasher, console helper, and verifier for le-baoski on Baochip Dabao.
 
 Requires only Python 3 + pyserial (`sudo apt install python3-serial`).
 Flashes UF2 images over `boot1`'s USB CDC-ACM `uf2 <base64>` protocol (~700-900 blk/s)

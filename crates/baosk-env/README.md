@@ -14,7 +14,7 @@ However, OpenSK is **not strictly sans-I/O**:
 
 Every associated type on `opensk::env::Env` (`libraries/opensk/src/env/mod.rs` on `djmdjm/OpenSK@es384`):
 
-| `opensk::env::Env` Item | `baosk` Backing Implementation | Xous / Dabao Service Boundary |
+| `opensk::env::Env` Item | `le-baoski` Backing Implementation | Xous / Dabao Service Boundary |
 | --- | --- | --- |
 | `type HidConnection` | `baosk-usb` wrapping `usb_bao1x::UsbHid` (`u2f_send`, `u2f_wait_incoming_timeout`) | IPC to base OS `usb-bao1x` service |
 | `type Persist` | `baosk_store_svc::StoreClient` -> `baosk-store-svc` (RRAM slots `128..1536`) | IPC to `baosk-store-svc` (`_baosk rram kv store_`, `max_conns = 1`) -> `keystore` |

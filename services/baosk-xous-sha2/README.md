@@ -66,7 +66,7 @@ This guarantees that `Clone`, `Reset`, `hmac::Hmac<HwSha256>` (which maintains l
 | **SHA-512** | `HwSha512` | 64 B | 128 B (up to 4/batch) | `HashFunction::Sha512` (`0x01`), `IFSTART = 0`, FIPS 180-4 SHA-512 IV |
 
 **Why SHA-384 works in hardware despite no `HashFunction::Sha384` enum variant:**
-Baochip-1x `HashFunction` only enumerates `Sha256 = 0` and `Sha512 = 1` (with `SHA256_H` and `SHA512_H` preloaded in `SCEHASHRAM3K`). However, FIPS 180-4 §6.5 defines SHA-384 as the exact SHA-512 compression function (`SHA512_K` round constants, 80 rounds, 128-byte blocks) initialized with distinct 64-byte IVs and truncated to 48 bytes. Because `CR_OPT_IFSTART = 0` routes both the initial working variables (`rambase_mfsmin`) and feed-forward addends (`rambase_m0`) through `RAMSEG_ST` loaded from `HW_SEG_HOUT_MEM`, passing `SHA384_IV_BE` with `HashFunction::Sha512` and `IFSTART = 0` executes full hardware-accelerated SHA-384 (benefiting ES384 / NIST P-384 signing in `baosk`).
+Baochip-1x `HashFunction` only enumerates `Sha256 = 0` and `Sha512 = 1` (with `SHA256_H` and `SHA512_H` preloaded in `SCEHASHRAM3K`). However, FIPS 180-4 §6.5 defines SHA-384 as the exact SHA-512 compression function (`SHA512_K` round constants, 80 rounds, 128-byte blocks) initialized with distinct 64-byte IVs and truncated to 48 bytes. Because `CR_OPT_IFSTART = 0` routes both the initial working variables (`rambase_mfsmin`) and feed-forward addends (`rambase_m0`) through `RAMSEG_ST` loaded from `HW_SEG_HOUT_MEM`, passing `SHA384_IV_BE` with `HashFunction::Sha512` and `IFSTART = 0` executes full hardware-accelerated SHA-384 (benefiting ES384 / NIST P-384 signing in `le-baoski`).
 
 ---
 

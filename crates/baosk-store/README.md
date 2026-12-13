@@ -23,7 +23,7 @@ From `xous-core` (`libs/bao1x-api/src/offsets/common.rs` and `dabao.rs`):
 | Application partition | Data slots `384..1920` | Exposed as relative app-key indices `0..1536` |
 | Total application capacity | **48 KiB** (`1536 * 32` B) | Shared across all apps on Dabao |
 | Reserved by Dabao BIO loader | Indices `0..123` | `0`: clk, `1`: pins, `2`: code_valid, `3..123`: BIO code (`0xf00` bytes) |
-| Proposed `baosk` reservation | Indices `128..1536` | **1,408 slots = 45,056 bytes (44 KiB)**, leaving `123..128` as a small guard/padding gap |
+| Proposed `le-baoski` reservation | Indices `128..1536` | **1,408 slots = 45,056 bytes (44 KiB)**, leaving `123..128` as a small guard/padding gap |
 
 ### Key RRAM Hardware Properties (`libs/bao1x-hal/src/rram.rs`)
 
@@ -63,7 +63,7 @@ In `xous-core`, the `APPLICATION` data range (`384..1920`) is marked `PartitionA
 
 Therefore, before storing real authenticator secrets on Dabao, `baosk-store` (or `baosk-env`'s `KeyStore`) **must** protect data at rest:
 - Use `keystore::Keystore::new_key(&xns, "baosk-store")` with `wrap_key` / `unwrap_key` (AES-KWP) or AES-GCM / ChaCha20-Poly1305 keyed from a chip-bound derived secret (anchored in `ROOT_SEED` / `UUID`) to encrypt and authenticate records written into RRAM slots.
-- Verify whether `baosk` is the sole user app in the Dabao image or coexists with `dabao-console`/BIO programs.
+- Verify whether `le-baoski` is the sole user app in the Dabao image or coexists with `dabao-console`/BIO programs.
 
 ## Encrypted `largeBlobs` Shard Math & 44 KiB RRAM Budget
 

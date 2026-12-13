@@ -1,6 +1,6 @@
 # `baosk-vendor`
 
-Isolated `no_std + alloc` vendor CTAP2 command suite (`0x40..=0x7F`) for `baosk` (Dabao / Baochip-1x / Xous).
+Isolated `no_std + alloc` vendor CTAP2 command suite (`0x40..=0x7F`) for `le-baoski` (Dabao / Baochip-1x / Xous).
 
 Plugs directly into `opensk::env::Env::process_vendor_command` without modifying upstream OpenSK's standard CTAP2 command parser:
 - Any command byte `< 0x40` (all standard CTAP2 commands), `> 0x7F`, disabled feature command, or unallocated vendor byte (`0x43..=0x7F`) returns `None`, leaving standard OpenSK parsing 100% untouched.

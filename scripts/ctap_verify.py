@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""CTAPHID INIT/PING and CTAP2.1 ES256/ES384 verifier for Baochip Dabao (1d50:6197).
+"""CTAPHID INIT/PING and CTAP2.1 ES256/ES384 verifier for le-baoski on Baochip Dabao (1d50:6197).
 
 Modes:
   ctap_verify.py ping                     # Raw /dev/hidraw CTAPHID INIT + PING (zero extra deps)
@@ -57,7 +57,7 @@ def test_init_ping(dev: str, rounds: int = 3) -> None:
         print(f"CTAPHID_INIT OK ({dt_init:.1f} ms): dev={dev} CID={cid.hex()} proto={proto} caps=0x{caps:02x}")
 
         for i in range(rounds):
-            payload = f"baosk-dabao-ping-{i}".encode()
+            payload = f"le-baoski-dabao-ping-{i}".encode()
             t0 = time.monotonic()
             ping_req = (cid + struct.pack(">BH", 0x81, len(payload)) + payload).ljust(64, b"\x00")
             send_pkt(ping_req)
@@ -86,12 +86,12 @@ def test_ctap2(state_path: str, mode: str) -> None:
     print(f"GetInfo OK: versions={info.versions} aaguid={info.aaguid.hex()} options={info.options}")
     print(f"  algorithms={info.algorithms} max_msg_size={info.max_msg_size}")
 
-    rp = {"id": "baosk.example.test", "name": "baosk HW Verify"}
+    rp = {"id": "le-baoski.example.test", "name": "le-baoski HW Verify"}
     if mode == "make":
         creds = {}
         for name, alg in [("ES256", -7), ("ES384", -35)]:
             cdh = hashlib.sha256(f"make-{name}-{time.time()}".encode()).digest()
-            user = {"id": f"user-{name}".encode(), "name": f"{name.lower()}@baosk.test"}
+            user = {"id": f"user-{name}".encode(), "name": f"{name.lower()}@le-baoski.test"}
             t0 = time.monotonic()
             att = ctap2.make_credential(
                 cdh,

@@ -1,6 +1,6 @@
 # `services/` — Xous Microkernel Services for Dabao
 
-Instead of bundling everything into one monolithic application binary, `baosk` splits the authenticator along **real Xous trust and hardware-ownership boundaries** — following the exact `lib.rs` (client) + `main.rs` (server) crate convention used in `xous-core/services/*`.
+Instead of bundling everything into one monolithic application binary, `le-baoski` splits the authenticator along **real Xous trust and hardware-ownership boundaries** — following the exact `lib.rs` (client) + `main.rs` (server) crate convention used in `xous-core/services/*`.
 
 ## Service Topology
 
