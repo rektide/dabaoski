@@ -15,6 +15,8 @@ sources:
   - { resource: /blog/wave0/system0.gpt63a.mdx, title: "The port, seen through a returning credential" }
   - { resource: /blog/kit/design0.gpt63a.md, title: "Author interface and intended behavior of the illustrations" }
   - { resource: /blog/kit/xous/feedback0.gpt63a.md, title: "The Xous writer’s consumer account and source-to-illustration handoff" }
+  - { resource: "opencode://ses_d92a96153ffe6I34Qs5PLxSyYl", title: "Additional viewport tests and locked predictions after writer feedback" }
+  - { resource: "opencode://ses_d92b46f9fffeTWx3gbCYQAl2yK", title: "Same-draft saves, verification of all 58 block identities on revision, and live mobile reader checks" }
 ---
 
 # OpenSK meets Xous
@@ -55,6 +57,16 @@ copy. The native article above also works on its own.
   then wind back the touch. Which slip stays on the desk?
 - **[Two lamps](../kit/xous/lamps.ts)** — predict what the reader will
   see. Lend the page and return it. Watch the nick in the paper.
+
+**Leaflet draft · 2026-12-13.** The owner can find *Meet Xous: the reply
+that beats your finger* in [Leaflet Home](https://leaflet.pub/home). The
+first illustrated cut in the [writer's report](../kit/xous/feedback0.gpt63a.md)
+showed a jump when the prediction disappeared. The revised kit at `bf293ca0`
+keeps it visible and locked. In the saved draft, **Show loan → Return page**
+moved 0 px for both guesses and no guess at a 390 px viewport (Chromium,
+emulated touch and reduced motion). The same 58 blocks survived the update.
+The prose was also readable with scripts off. This was an editor check,
+not publication or a physical phone test.
 
 ## For writers
 
