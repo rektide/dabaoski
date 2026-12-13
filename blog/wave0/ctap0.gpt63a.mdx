@@ -1,0 +1,184 @@
+---
+format: leafbud-mdx/5
+title: "OpenSK meets Xous: a crash course in CTAP"
+description: "One security key, one site, three accounts. Why does the key find only one of them? Follow a sign-in down to the packets, with a field guide to CTAP 2.2."
+publication: null
+"@leafbud": {id: "9dfdaf8c-a44d-493e-880c-897949f3a561", state: draft}
+---
+
+How can a security key find just one of your three accounts, then find all three a moment later?
+
+If you use a key and wonder what the PIN prompt does, this is for you. If you build sign-in screens or keys, we’ll get down to the request that makes the other two accounts appear.
+
+It’s a real puzzle from **le-baoski**, a project bringing OpenSK, an open-source security key implementation, to the Xous operating system. OpenSK knows which credentials it’s allowed to reveal. It depends on Xous services to do things like retrieve them from storage and find out whether someone is present.
+
+We can give that same OpenSK engine simulated surroundings on a development computer. Then we can change one thing about a request and see exactly what comes back.
+
+## Who’s asking?
+
+**Using a key**
+
+Imagine opening `https://notes.example` on a borrowed laptop. You want your work notebook. You’ve also got personal and volunteer accounts at the same site.
+
+There are two conversations to listen in on.
+
+- **Website to browser: WebAuthn.** The site asks the browser to create a credential or get proof that you can use one. The site is called the *relying party*, or RP, because it relies on that proof.
+- **Computer to security key: CTAP.** The browser and operating system act as the client. The key is the authenticator. The *Client to Authenticator Protocol* is the language they speak over a connection such as USB.
+
+That split matters. The browser can see the address bar. The key can’t. The browser checks that the page is entitled to ask for the RP ID, here `notes.example`. A lookalike at `notes.example.net` can copy the entire sign-in page and still fail that check.
+
+## Two visits to the notebook
+
+**First visit: registration.** While you’re signed in to your work account, you choose “Add a security key.” The site supplies a fresh random challenge and an identifier for your account. The browser’s `create()` call leads to CTAP’s `MakeCredential` command.
+
+The key creates a key pair for this credential. The site checks the response and saves the public key and credential ID against your work account. The private key stays under the authenticator’s control. Repeat for the other two accounts and the site has three different public keys.
+
+**Return visit: authentication.** The site supplies a new challenge. The browser’s `get()` call leads to `GetAssertion`. An *assertion* is the key’s signed answer for a particular credential. The site can check it with the public key it saved. Yesterday’s answer won’t match today’s challenge.
+
+But which of the three private keys should sign?
+
+## The difference a username makes
+
+If you type your work username first, the site can look up your registered credential IDs. The client can send them to the key in an `allowList`: **use one of these**.
+
+If you haven’t named an account, the client can leave that list out: **what can you use for `notes.example`?** A credential the key can find this way is called *discoverable*. You’ll also see the older term *resident key*, abbreviated `rk`. A non-discoverable credential needs its ID supplied.
+
+All three credentials in our puzzle are discoverable. There’s still a reason to keep two of them quiet. If you leave the key in that laptop, should the next person be able to find out how many accounts you have?
+
+## What the PIN changes
+
+The key can report two different things in its signed answer.
+
+- **User presence (UP):** someone responded to the request. Pressing a button is one way to establish presence. Anyone holding the key could do that.
+- **User verification (UV):** the authenticator checked a local factor, such as knowledge of its PIN. The site learns that the check passed. It doesn’t learn the PIN.
+
+For a security key PIN, use the browser or operating system prompt. The website has no need for a PIN field. In CTAP’s `ClientPIN` flow the computer and key set up cryptographic protection, and the key can issue a token authorizing a particular job, such as getting an assertion for this RP. The client uses the token to authenticate the request.
+
+Now we can solve the puzzle.
+
+## One, then three
+
+When creating a credential, the client can ask for a protection rule called `credProtect`. This is an **extension**: extra instructions carried inside a command. The rule sticks to the credential and affects later commands.
+
+Here’s the experiment in le-baoski’s host tests, with friendlier names for the accounts. Each gets a different rule. The test automatically grants presence.
+
+- **Personal, level 1.** No verification required by this rule. With no list and no UV, this is the only match.
+- **Work, level 2.** Without UV, the key will use it if the client supplies its ID. Ask by site alone and it stays hidden.
+- **Volunteer, level 3.** Even with the exact ID, asking without UV gets `NO_CREDENTIALS`.
+
+Ask by site again, this time with PIN verification. OpenSK returns an assertion and a count of **three**. The client can fetch the others with `GetNextAssertion`. How to present the choice is up to the client.
+
+That’s the trick: **“no credentials” can mean “none I can use for this request.”** The volunteer credential was there the whole time.
+
+## What did the key actually sign?
+
+**Building sign-in · Optional.** Rejoin at **What does CTAP 2.2 buy you?**
+
+The browser puts the challenge, the page’s origin and the operation type into `clientDataJSON`. It sends the key a SHA-256 hash of those bytes and, separately, the RP ID. The key builds its own `authenticatorData`, beginning with a hash of the RP ID, a byte of flags including UP and UV, and a signature counter.
+
+For an assertion, the signature covers these bytes in this order:
+
+```
+authenticatorData || SHA-256(clientDataJSON)
+```
+
+The two bars mean “append.” Hash the original bytes. Even a harmless change in JSON spacing can break verification.
+
+This is how the key can sign a commitment to an origin it never saw in plain text. The server still has to **read and check** that origin, the challenge, the RP ID hash and the required flags. If no username came first, it also needs to check that the returned user handle identifies an account that owns the credential ID. See [WebAuthn’s full verification procedure](https://www.w3.org/TR/webauthn-3/#sctn-verifying-assertion).
+
+## What does CTAP 2.2 buy you?
+
+Suppose the notebook is encrypted. A signature can get you into the account, but what will unlock the notes?
+
+One answer is a *pseudorandom function*, or PRF. Give it the same input with the same credential under the same verification conditions and you can get the same secret bytes back. An app can use those bytes to protect a notebook encryption key. A second sign-in credential won’t automatically recover that secret.
+
+CTAP 2.0 already had `hmac-secret` for this job. You could enable it at registration and get the bytes during an assertion. CTAP 2.1 added the `credProtect` rules we just tried.
+
+**CTAP 2.2 adds `hmac-secret-mc`**, which can return the bytes while making the credential. A notebook can be ready to encrypt immediately, without asking for a second operation.
+
+On the web, ask for [`prf`](https://www.w3.org/TR/webauthn-3/#prf-extension) and check whether you got results. A browser using `hmac-secret` transforms the inputs and uses the verified-user secret. A successful registration alone doesn’t tell you that you have encryption material.
+
+**Checking claims · Optional.** Open the field guide for all nine extensions in [CTAP 2.2 §12](https://fidoalliance.org/specs/fido-v2.2-ps-20250714/fido-client-to-authenticator-protocol-v2.2-ps-20250714.html#sctn-defined-extensions), grouped by what you want to do. The course continues at **Ask the key**.
+
+<PageLink page="draft:extensions" />
+
+## Ask the key
+
+How does the computer know which requests are worth trying? The client has a command for this: `GetInfo`. It asks what the authenticator can do, not which accounts you have. Look at three parts of the reply:
+
+- **Versions** are promises. For example, [the 2.2 rules](https://fidoalliance.org/specs/fido-v2.2-ps-20250714/fido-client-to-authenticator-protocol-v2.2-ps-20250714.html#mandatory-features) require `hmac-secret`, but not `hmac-secret-mc`.
+- **Extensions** name individual capabilities. Look for the one you need.
+- **Options** also tell you about current state. `clientPin: false` means the key supports a PIN but one hasn’t been set. An absent `clientPin` means no support for that method.
+
+## Where OpenSK meets Xous
+
+**Building a key · Optional.** Rejoin at **Back at the borrowed laptop**.
+
+Here’s how to recognize `GetInfo` in the first eight bytes of a USB HID report after channel setup. This is the packet layout, with placeholders for the channel:
+
+```
+cc cc cc cc   90   00 01   04
+channel       HID  length  GetInfo
+```
+
+`90` in hex means the first packet of a `CTAPHID_CBOR` message. Its payload is one byte long: `04`. No arguments. On success, the reply payload starts with status `00`, then the capabilities encoded in CBOR, a compact binary format.
+
+That tiny request crosses an important boundary in le-baoski. In the full service, Xous supplies USB packets, storage, cryptography and presence events to OpenSK through an adapter called `BaoskEnv`. OpenSK interprets the commands. On the way back, the adapter can even remove `largeBlobKey` from the reply when that storage is disabled.
+
+The service’s default bring-up build takes a different path: it answers transport probes such as `PING` without running OpenSK. If you can ping a key but can’t get its CTAP version, check which build you have.
+
+## Does the new extension work?
+
+**Checking claims · Optional.** Rejoin at **Back at the borrowed laptop**.
+
+The OpenSK revision here lists `FIDO_2_0` and `FIDO_2_1`. The project also has opt-in 2.2 code. One test calls the `hmac-secret-mc` helper directly and gets byte-for-byte agreement with OpenSK’s `hmac-secret` assertion over simulated USB. That answers a crucial question for the notebook: will the two calculations agree?
+
+It leaves another question open. Can a client actually request those bytes at registration? The helper isn’t wired into this OpenSK `MakeCredential` path. To demonstrate that feature on a device, we’d want its `GetInfo` reply, a registration carrying both extensions, and a matching result from a later assertion.
+
+## Back at the borrowed laptop
+
+The one-then-three result came from real OpenSK commands with simulated transport, memory-backed storage and automatic presence approval. No browser account picker was involved.
+
+If an account is missing from a picker, try the site’s username-first route if it offers one. That gives the site a chance to supply a credential ID. If you’re offered verification, that can change which credentials the key will reveal. Now you know why either can work, and why even the right username may still leave you one PIN prompt away.
+
+<Page draft="extensions" kind="linear">
+
+# The nine extensions in CTAP 2.2
+
+**Checking claims · Optional field guide.** Return to **Ask the key** on the main page to continue.
+
+Five were already in [CTAP 2.1](https://fidoalliance.org/specs/fido-v2.1-ps-20210615/fido-client-to-authenticator-protocol-v2.1-ps-20210615.html#sctn-defined-extensions). The other four are marked **new in 2.2**. Each link goes straight to its definition in the July 2025 Proposed Standard. These are protocol choices, not a list of features on any one key.
+
+## Keep an account private
+
+[§12.1 · credProtect](https://fidoalliance.org/specs/fido-v2.2-ps-20250714/fido-client-to-authenticator-protocol-v2.2-ps-20250714.html#sctn-credProtect-extension) sets a rule at registration. Level 1 permits use without verification; level 2 requires verification unless the client supplies the credential ID; level 3 always requires verification. Other policies can be stricter. A site asks via `credentialProtectionPolicy`; the CTAP request carries a number.
+
+## Carry data with a credential
+
+[§12.2 · credBlob](https://fidoalliance.org/specs/fido-v2.2-ps-20250714/fido-client-to-authenticator-protocol-v2.2-ps-20250714.html#sctn-credBlob-extension) is for a small value known at registration, such as a configuration identifier. Check whether storage succeeded. Read it later during an assertion. Supporting keys must accommodate at least 32 bytes. Sensitive data requires enforcing level 3 protection.
+
+What if you want to carry a certificate issued **after** registration? WebAuthn offers [`largeBlob`](https://www.w3.org/TR/webauthn-3/#sctn-large-blob-extension). CTAP has two mutually exclusive ways to do that job:
+
+[§12.3 · largeBlobKey](https://fidoalliance.org/specs/fido-v2.2-ps-20250714/fido-client-to-authenticator-protocol-v2.2-ps-20250714.html#sctn-largeBlobKey-extension) gives the platform a key for a discoverable credential. The platform encrypts the data and uses a separate command, `authenticatorLargeBlobs`, to manage a shared array on the authenticator. The website doesn’t get the storage key.
+
+[§12.4 · largeBlob](https://fidoalliance.org/specs/fido-v2.2-ps-20250714/fido-client-to-authenticator-protocol-v2.2-ps-20250714.html#sctn-largeBlob-extension) **new in 2.2**. Here the authenticator can handle the whole compressed blob in an assertion exchange. Read or write results travel in *unsigned* extension outputs. A valid assertion signature doesn’t vouch for the contents of that certificate.
+
+## Check a fleet’s PIN policy
+
+An organization issuing keys might want assurance that its policy is still in force at registration. Both extensions below report only to RP IDs on the authenticator’s authorized list. A missing answer isn’t a “no.”
+
+[§12.5 · minPinLength](https://fidoalliance.org/specs/fido-v2.2-ps-20250714/fido-client-to-authenticator-protocol-v2.2-ps-20250714.html#sctn-minpinlength-extension) reports the configured minimum in Unicode code points. It doesn’t disclose how long your PIN actually is.
+
+[§12.6 · pinComplexityPolicy](https://fidoalliance.org/specs/fido-v2.2-ps-20250714/fido-client-to-authenticator-protocol-v2.2-ps-20250714.html#sctn-pincomplexitypolicy-extension) **new in 2.2**. A yes-or-no answer about whether a complexity policy is configured. The answer doesn’t describe the rules. Changing policy is a separate administrative operation.
+
+## Unlock encrypted data
+
+[§12.7 · hmac-secret](https://fidoalliance.org/specs/fido-v2.2-ps-20250714/fido-client-to-authenticator-protocol-v2.2-ps-20250714.html#sctn-hmac-secret-extension) goes back to [CTAP 2.0](https://fidoalliance.org/specs/fido-v2.0-ps-20190130/fido-client-to-authenticator-protocol-v2.0-ps-20190130.html#sctn-hmac-secret-extension). Supply one or two 32-byte inputs called salts during an assertion. With two salts you can recover the old secret and derive a new one in a single operation when rotating encryption keys. Verified and unverified requests use separate secrets.
+
+[§12.8 · hmac-secret-mc](https://fidoalliance.org/specs/fido-v2.2-ps-20250714/fido-client-to-authenticator-protocol-v2.2-ps-20250714.html#sctn-hmac-secret-make-cred-extension) **new in 2.2**. Supply the salt inputs during `MakeCredential` alongside `hmac-secret: true`. The difference is when you first get the result. There’s no separate web API named `hmac-secret-mc`.
+
+## Confirm a payment
+
+[§12.9 · thirdPartyPayment](https://fidoalliance.org/specs/fido-v2.2-ps-20250714/fido-client-to-authenticator-protocol-v2.2-ps-20250714.html#sctn-thirdPartyPayment-extension) **new in 2.2**. A bank can mark a credential at creation for payment authentication initiated elsewhere, such as a merchant checkout. During an assertion the platform can ask whether the credential was marked. The platform defines the payment flow. The merchant doesn’t acquire a general right to sign in as you at the bank.
+
+</Page>
