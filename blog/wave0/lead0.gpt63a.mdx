@@ -1,5 +1,6 @@
 ---
 format: leafbud-mdx/5
+publication: null
 title: "OpenSK meets Xous: le-baoski, a security key in four processes"
 description: "A FIDO2 project for Dabao puts OpenSK in one process and signing in another. To see how the pieces fit, try canceling a registration."
 "@leafbud":
@@ -29,7 +30,9 @@ OpenSK has a place for that message. Its [user-presence interface](https://githu
 
 Here’s where Xous comes in. In le-baoski’s full build, a reader waits on the [Xous USB service for Baochip-1x](https://github.com/betrusted-io/xous-core/blob/ce9a96e16c18aaff69a3a17635c177c3e4026df6/services/usb-bao1x/src/lib.rs#L173-L189). The presence service sends its decision independently. Both feed one inbox in the OpenSK process. Either can wake the waiting code. [OpenSK itself](https://github.com/djmdjm/OpenSK/blob/46a7593d853eb9c31f2380a177610bac229c27b6/libraries/opensk/src/ctap/mod.rs#L398-L429) checks whether the cancellation belongs to the active channel.
 
-## Checking claims
+## Checking claims · Optional
+
+To skip the terminal, jump to **Building a key**.
 
 From the le-baoski checkout, run:
 
@@ -43,9 +46,9 @@ test tests::user_presence_can_be_canceled_via_ctaphid_cancel ... ok
 
 The test gives OpenSK a person who will **never** confirm. It queues a registration and a cancellation on the same channel. It checks that OpenSK started and ended the presence check, then looks at offset 7 in the first reply packet. Right there, in the response to the original request, it finds `CTAP2_ERR_KEEPALIVE_CANCEL` — that `0x2D`.
 
-That pass exercises OpenSK and le-baoski’s adapter with simulated USB and presence. It doesn’t exercise the Xous inbox or the chip. The distinction matters: a packet already in a test queue is a much easier catch than two events arriving almost together on a board.
-
 ## Building a key
+
+OpenSK and le-baoski’s adapter pass the cancellation test on a computer with simulated USB and user presence. The test doesn’t exercise the Xous inbox or the chip. A packet already in a test queue is a much easier catch than two events arriving almost together on a board.
 
 OpenSK and Xous have history. [Xous Vault records its January 2023 merge of OpenSK](https://github.com/betrusted-io/xous-core/blob/ce9a96e16c18aaff69a3a17635c177c3e4026df6/apps/vault/src/main.rs#L43-L46), right down to the reminder to apply patches by hand.
 

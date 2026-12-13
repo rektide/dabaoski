@@ -48,7 +48,9 @@ sources:
 shows the process split immediately; canceling registration shows why a presence
 interface takes USB packets. This gives builders a runnable example and readers
 one question about message delivery, leaving the Xous primer and full design for
-later. “Checking claims” and “Building a key” are main-story headings.
+later. “Checking claims” is an optional terminal walkthrough. “Building a key”
+brings everyone back to the limits of the host test. Explicit `publication: null`
+keeps this standalone draft from inheriting a global publication.
 
 ## Source trail
 
