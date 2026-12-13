@@ -1,0 +1,36 @@
+{
+  "name": "le-baoski-post-kit",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.16.1",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "check": "pnpm check:types && pnpm check:cem && pnpm check:pack && pnpm test:frames",
+    "check:types": "tsgo --noEmit",
+    "check:cem": "node cem.ts",
+    "check:pack": "node --test pack.test.ts",
+    "preview": "node pack.ts --open",
+    "test:frames": "node frames.ts"
+  },
+  "dependencies": {
+    "@lit-labs/signals": "0.3.0",
+    "lit": "3.3.3",
+    "signal-polyfill": "0.2.3",
+    "signal-utils": "0.21.1"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "@typescript/native-preview": "7.0.0-dev.20260707.2",
+    "@wc-toolkit/cem-generator": "0.2.10",
+    "@wc-toolkit/cem-generator-lit": "0.1.27",
+    "esbuild": "0.28.2",
+    "playwright": "1.66.0",
+    "remark-frontmatter": "5.0.0",
+    "remark-mdx": "3.1.1",
+    "remark-parse": "11.0.0",
+    "unified": "11.0.5",
+    "yaml": "2.9.1"
+  }
+}

@@ -1,0 +1,7 @@
+allowBuilds:
+  esbuild: true
+packageExtensions:
+  # The generator's published declarations import this schema.
+  '@wc-toolkit/cem-generator@0.2.10':
+    dependencies:
+      custom-elements-manifest: 2.1.0

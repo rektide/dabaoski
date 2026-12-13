@@ -1,0 +1,11 @@
+{
+  "source": "post.mdx",
+  "scenes": [
+    {
+      "entry": "card.ts",
+      "height": 612,
+      "heading": "A folded card",
+      "after": "The bronze pin stays where it is."
+    }
+  ]
+}
