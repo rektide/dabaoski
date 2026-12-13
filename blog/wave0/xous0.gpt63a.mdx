@@ -1,0 +1,116 @@
+---
+format: leafbud-mdx/5
+title: "Meet Xous: the reply that beats your finger"
+publication: null
+"@leafbud": {id: "ba2fe1bf-bcbe-441f-80e1-8794ce0e10fb", state: draft}
+---
+
+Your computer asks you to touch your security key. You reach for it. Somewhere inside the key, the software that asked for a touch has already got a reply.
+
+What could it possibly say? Your finger is still in the air.
+
+**Using a key** is all the experience you need for this story. If you’re **Building sign-in**, come see what happens on the far side of the USB plug. There’s a detour for readers **Building a key** or **Checking claims**, where we’ll open up one of the messages.
+
+In le-baoski we’re bringing OpenSK, Google’s open-source software for security keys, to Xous, an operating system written in Rust for small devices. OpenSK knows the rules of the conversation with your computer. But how does it get word from a button? To see what Xous brings to that meeting, hold your finger right there.
+
+## Two desks in a very small space
+
+Picture the inside of the key as a little cutaway theatre. At one desk sits the program running OpenSK, with a request from the computer spread out in front of it. We’ll call this desk **Sign-in**. At the other sits **Presence**, with a good view of the button. Its job is to report whether someone is there to respond.
+
+Why have two desks? A key could run one program with a routine that reads the button. It could call that routine as easily as you’d reach across your own desk for a pencil. Lots of small devices work this way.
+
+Now suppose a mistake in that program makes it write past the end of a list. What else is on the desk?
+
+On the RISC-V hardware Xous is built for, we can give each program its own map of memory. The processor checks the map as the program runs. A stray write on one desk can still ruin the papers there. But if the other desk’s papers aren’t on that map, the write can’t reach them.
+
+A running program with its own map is a **process**. The part of the operating system entrusted with drawing those maps has extraordinary power. It’s called the **kernel**.
+
+The idea of a **microkernel** is to give as little code as practical that much power. The Xous kernel manages memory, decides which thread of work gets time on the processor, and carries messages. Even familiar operating system jobs like keeping timers and looking up services by name live outside it, in programs with desks of their own.
+
+That leaves a practical problem. We went to some trouble to put the pencil out of reach. How do we get any work done?
+
+## The reply that beats your finger
+
+There’s a slot in the partition. In Xous, a place where a program can receive messages is called a **server**. Both desks in this scene have one. No internet involved.
+
+Here’s one possible run through le-baoski’s event-driven code, in slow motion. Sign-in has already told Presence where to send news. You get to decide when the finger comes down.
+
+**1 · Hold still.** A slip goes from Sign-in to Presence. It reads **Begin check**. The thread that sent it stops here, waiting for a reply. The rest of the key can keep working.
+
+**2 · Still holding?** Presence opens a fresh line in its ledger and sends back a tiny receipt: **0**. The waiting thread can go on. Look at the two desks now:
+
+- **Sign-in:** Reply received.
+- **Presence:** Check open. No touch yet.
+
+Both lines are true. The receipt belongs to the request to *start looking*. It says nothing about what Presence has seen.
+
+**3 · Take the scene either way.**
+
+**Keep hovering.** The receipt stays on the desk. The line for the result stays blank. A little more time passing won’t turn that zero into a yes.
+
+**Touch the key.** In this telling the button monitor recognizes the press. Presence writes **Confirmed** and sends a *new* slip through Sign-in’s slot. Lay it beside the receipt. Now there are two pieces of paper.
+
+- **Reply to Begin check:** 0
+- **New message to the listener:** Confirmed
+
+**4 · Wind back just the finger.** Imagine the scene again without the press. Which slip disappears? Only the second one. The first would look exactly the same.
+
+That’s the trick. There are two waits here. One lasts until another program answers. The other can last long enough for you to put down your coffee, find the key and touch it.
+
+## Who decides when to answer?
+
+Xous has a lovely example of doing it the other way round. Suppose a program wants to sleep for 20 milliseconds. It sends a request to the Xous timer server. The server saves enough information to reply later and gets on with other work. When the timer comes due, it replies. **The wait for the reply is the nap.**
+
+In fact, le-baoski’s button monitor uses that very service to take little naps between samples while it’s active. One desk in our theatre has been sending messages offstage.
+
+The kernel knows how to put a thread to sleep until a reply comes back. The people who wrote each service chose what the reply would mean. With the timer, it means the wait is over. With Presence, it means the check has begun.
+
+There’s a cost to splitting up the work. We now have to decide where to send that second slip, what to do if the slot is full, and when to stop listening. In the code here, if the listener’s queue is full, Presence logs the problem and drops that notification. Seeing a press and getting word of it to OpenSK are two different accomplishments.
+
+## Five zeros and a destination
+
+**Building a key · Checking claims.** This is the technical detour, including a second little scene about memory. To stay with your finger, skip to **What did the key learn?**
+
+Here’s the entire payload of that first request, written as five numbers:
+
+`0  0  0  0  0`
+
+The first zero is the operation number. In le-baoski’s Presence vocabulary, zero means `BeginCheck`. The other four are unused arguments. This is a Xous **scalar message**: one machine word for the operation and four for arguments. The sender also specifies a destination and, in this case, asks Xous to wait for a reply. Neither fact is in those five numbers.
+
+How does it get the destination? Presence registers the name `_baosk user presence_` with the Xous name service. Sign-in asks that service for a connection and gets back a short number it can use in its own process. The name service helps make the introduction. It doesn’t have to relay every subsequent message.
+
+For the trip back with news, the roles reverse. Sign-in creates a server and gives Presence its 128-bit server ID. On this 32-bit machine that fits neatly into the four argument slots of a registration message. Now Presence can connect back. Its **Confirmed** notification uses a different operation number and puts a `1` in the first argument. It doesn’t ask for a reply.
+
+Follow that exchange and you can see why counting servers won’t tell you how many protected spaces you have. One process can open several slots in its own wall.
+
+## A page under two lamps
+
+What if you have a whole page of data to send? Here’s a small experiment with Xous’s read-only memory loan. Different desks this time, and an imaginary message. No button or sign-in required.
+
+**Before the loan.** A sheet lies flat under the glass between two reading lamps. Only the sender’s lamp is on. The first three bytes spell **SUN**. Way down at the foot of the sheet, in tiny type, it says **MOON**.
+
+The sender marks *three bytes of interest* and lends the page to the reader. Make a prediction: under the reader’s lamp, will you see **SUN** alone, or **SUN and MOON**?
+
+**During the loan.** The sheet stays perfectly still. The sender’s lamp goes out. The reader’s comes on. Follow the light all the way to the foot of the page.
+
+**MOON is there.** The reader can read the whole page. It can’t write on it. And for now the sender can’t read it through its old mapping either.
+
+**Return the page.** The reader’s light goes out. The sender’s comes back on. Same sheet, same two words.
+
+That’s how a loan between two processes works in the RISC-V Xous kernel we’re looking at. It changes the memory maps. A page here is 4,096 bytes. The message’s `valid` field can tell the reader that only three bytes matter, but it doesn’t crop the page. If you want to keep **MOON** to yourself, put it on a different page before you lend this one.
+
+## What did the key learn?
+
+Your finger finally came down. The question the Presence service was built to answer is a modest one: did someone respond while a check was open? A touch alone doesn’t say whose finger it was, or whether the person read the sign-in prompt.
+
+And there’s a question for us as builders. Who got to write **Confirmed** on that slip? Xous can carry a number across a boundary. It takes a particular set of programs, connections and hardware to make that number good evidence of a touch.
+
+For example, le-baoski’s name registration asks for a limit of one connection through the name service. That tells you how many places are available. It doesn’t tell you who took the place.
+
+**Checking claims.** The scenes are readings of code, not recordings from a board. There’s a test that feeds the presence logic a simulated confirmation while idle, then another during a check, then a duplicate. Only the middle one produces a notification for the service to send. That’s a useful test of the ledger. To check the journey from a real button to OpenSK, we’d need to watch the rest of the journey on the device.
+
+That’s where I’d start looking when OpenSK meets Xous. Freeze the picture just before your finger lands. One conversation inside the key is already over. Who’s listening for the next one?
+
+## Read along
+
+The Xous authors’ [tour of the kernel](https://github.com/betrusted-io/xous-book/blob/df860d729ce317bd26095e8cd4378021e222b9b5/src/ch03-00-introducing-the-kernel.md) is short. Their [guide to messages](https://github.com/betrusted-io/xous-book/blob/df860d729ce317bd26095e8cd4378021e222b9b5/src/ch07-00-messages.md) explains the different ways to wait. For the two lamps, here are [the actual changes to the memory maps](https://github.com/betrusted-io/xous-core/blob/ce9a96e16c18aaff69a3a17635c177c3e4026df6/kernel/src/arch/riscv/mem.rs#L897-L996).
