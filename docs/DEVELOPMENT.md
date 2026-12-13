@@ -1,12 +1,12 @@
-# `baosk` Development, Emulation, and Hardware-in-the-Loop (HIL) Flows
+# `le-baoski` Development, Emulation, and Hardware-in-the-Loop (HIL) Flows
 
-`baosk` is structured so **95%+ of logic can be developed and tested on `x86_64` in under a second**, binary budgets and hardware instruction emission can be verified without a board, and physical Dabao flashing/verification runs in a repeatable ~10-second loop over a single USB-C cable.
+`le-baoski` is structured so **95%+ of logic can be developed and tested on `x86_64` in under a second**, binary budgets and hardware instruction emission can be verified without a board, and physical Dabao flashing/verification runs in a repeatable ~10-second loop over a single USB-C cable.
 
 ---
 
 ## Architecture of Host Emulation vs. Real Hardware
 
-Every hardware or Xous OS dependency in `baosk` sits behind a pure-Rust trait in `crates/`, while the thin Xous service binaries in `services/` plug in real Baochip-1x adapters:
+Every hardware or Xous OS dependency in `le-baoski` sits behind a pure-Rust trait in `crates/`, while the thin Xous service binaries in `services/` plug in real Baochip-1x adapters:
 
 | Subsystem | Pure-Rust Trait / Core (`crates/`) | Host Emulation / Simulator | Real Dabao Xous Adapter (`services/`) |
 | --- | --- | --- | --- |
@@ -58,8 +58,8 @@ cargo +1.100.1 build \
 
 # Package all 4 ELFs with exact multi-ELF alignment (--detached-offset 2494464) + PQ SLH-DSA signature
 # (Run from your matching xous-core@ce9a96e16 build checkout, e.g. $XOUS_CORE)
-mkdir -p /tmp/baosk-out
-"$XOUS_CORE/target/debug/xous-create-detached-app" /tmp/baosk-out/app-presign.img \
+mkdir -p /tmp/le-baoski-out
+"$XOUS_CORE/target/debug/xous-create-detached-app" /tmp/le-baoski-out/app-presign.img \
   --detached-offset 2494464 \
   --inif "$PWD/services/target/riscv32imac-unknown-xous-elf/release/baosk-store-svc" \
   --inif "$PWD/services/target/riscv32imac-unknown-xous-elf/release/baosk-presence-svc" \
@@ -69,9 +69,9 @@ mkdir -p /tmp/baosk-out
 (
   cd "$XOUS_CORE"
   ./target/release/xous-sign-image \
-    --kernel-image /tmp/baosk-out/app-presign.img \
+    --kernel-image /tmp/le-baoski-out/app-presign.img \
     --kernel-key devkey/dev.key \
-    --kernel-output /tmp/baosk-out/apps.img \
+    --kernel-output /tmp/le-baoski-out/apps.img \
     --min-xous-ver v0.9.8-791 \
     --sig-length 768 \
     --with-jump \
@@ -82,7 +82,7 @@ mkdir -p /tmp/baosk-out
 )
 
 # Offline sanity check: verify all 4 IniF tags map to non-zero bytes in RRAM
-python3 scripts/dabao_flash.py verify /tmp/baosk-out/apps.uf2
+python3 scripts/dabao_flash.py verify /tmp/le-baoski-out/apps.uf2
 ```
 
 ### Checking Symbol Isolation & Stack Frames Without Hardware
@@ -117,7 +117,7 @@ When iterating on Dabao over USB without a UART cable on `PB13/PB14`, add opt-in
 python3 scripts/dabao_flash.py reboot
 
 # 2. Flash apps.uf2 over /dev/ttyACM0 (~3-4s at ~800 blk/s, every 256B block verified)
-python3 scripts/dabao_flash.py flash /tmp/baosk-out/apps.uf2
+python3 scripts/dabao_flash.py flash /tmp/le-baoski-out/apps.uf2
 
 # 3. Boot Xous (1d50:6197)
 python3 scripts/dabao_flash.py cmd boot 0.5
@@ -131,24 +131,24 @@ fido2-token -L
 fido2-token -I /dev/hidrawX
 
 # 6. End-to-end CTAP2.1 ES256 & ES384 MakeCredential + GetAssertion + Reboot Persistence
-python3 scripts/ctap_verify.py ctap2-make /tmp/baosk-creds.json
+python3 scripts/ctap_verify.py ctap2-make /tmp/le-baoski-creds.json
 python3 scripts/dabao_flash.py reboot
 python3 scripts/dabao_flash.py cmd boot 0.5
 sleep 3.5
-python3 scripts/ctap_verify.py ctap2-assert /tmp/baosk-creds.json
+python3 scripts/ctap_verify.py ctap2-assert /tmp/le-baoski-creds.json
 ```
 
 > **Production builds:** Always omit `hw-serial-ctl`, `hw-timeout-verify`, `hw-slot128-verify`, and `dev-auto-presence` when building release firmware — all four are strictly opt-in and emit zero code when disabled.
 
 ---
 
-## How `baosk` Uses Xous OS IPC
+## How `le-baoski` Uses Xous OS IPC
 
-All inter-service communication in `baosk` runs over **native Xous OS microkernel IPC**:
+All inter-service communication in `le-baoski` runs over **native Xous OS microkernel IPC**:
 - **Service discovery & capability sealing:** `xous_names::XousNames::register_name(..., Some(1))` and `request_connection_blocking(...)`.
 - **Scalar IPC:** `xous::send_message` with `Message::BlockingScalar` / `Message::Scalar` (`Init`, `Remove`, `Reset`, `PresenceOpcode`, local-SID `PresenceEvent` callbacks).
 - **Page-lent memory IPC:** `xous::send_message(conn, Message::MutableBorrow(MemoryMessage { ... }))` and `xous::receive_message(sid)` for variable-length payloads (`Find`, `Insert`, `ListKeys`, `Stats`, and all `baosk-crypto-svc` vault operations).
 
 Why `baosk-store-svc` and `baosk-crypto-svc` wrap `xous::MemoryRange` directly instead of `xous_ipc::Buffer`:
 - `xous_ipc::Buffer` is an **`rkyv` serialization wrapper** built on top of the exact same `Message::MutableBorrow(MemoryMessage)` syscall. Every `xous-core` service using `xous_ipc::Buffer` serializes structs via `rkyv` (`Buffer::into_buf` / `Buffer::replace`), which sets `Buffer.used`.
-- `baosk` deliberately uses compact fixed-layout little-endian binary codecs (`<= 4 KiB`, zero `rkyv` codegen) to stay well inside Dabao's 872 KiB `APP_RRAM_LEN` budget. Using a small local `Buffer` wrapper over `xous::syscall::map_memory` + `Message::MutableBorrow(MemoryMessage)` uses the **exact same Xous OS IPC syscall**, avoids `xous_ipc::Buffer::new`'s `used == 0` pitfall, eliminates unused `rkyv` overhead, and volatile-scrubs lent crypto pages before `unmap_memory` on `Drop`.
+- `le-baoski` deliberately uses compact fixed-layout little-endian binary codecs (`<= 4 KiB`, zero `rkyv` codegen) to stay well inside Dabao's 872 KiB `APP_RRAM_LEN` budget. Using a small local `Buffer` wrapper over `xous::syscall::map_memory` + `Message::MutableBorrow(MemoryMessage)` uses the **exact same Xous OS IPC syscall**, avoids `xous_ipc::Buffer::new`'s `used == 0` pitfall, eliminates unused `rkyv` overhead, and volatile-scrubs lent crypto pages before `unmap_memory` on `Drop`.

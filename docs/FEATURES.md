@@ -1,6 +1,6 @@
-# `baosk` Mix-and-Match Feature & Subfeature Catalog
+# `le-baoski` Mix-and-Match Feature & Subfeature Catalog
 
-Because Dabao's stock upstream-signed `APP_RRAM_LEN` is **872.75 KiB** (and its RRAM application store is **44 KiB**), every optional capability in `baosk` is **opt-in via Cargo features** (OFF by default unless noted) so you can compose the exact authenticator profile you want.
+Because Dabao's stock upstream-signed `APP_RRAM_LEN` is **872.75 KiB** (and its RRAM application store is **44 KiB**), every optional capability in `le-baoski` is **opt-in via Cargo features** (OFF by default unless noted) so you can compose the exact authenticator profile you want.
 
 ---
 

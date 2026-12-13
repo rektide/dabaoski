@@ -1,6 +1,6 @@
-# Building, Packaging, Flashing, and Verifying `baosk` on Dabao
+# Building, Packaging, Flashing, and Verifying `le-baoski` on Dabao
 
-This runbook covers the complete end-to-end workflow for building all three `baosk` Xous microkernel services (`baosk-store-svc`, `baosk-presence-svc`, `baosk-ctap-svc`) for **Baochip Dabao (Baochip-1x / RV32IMAC)**, packaging them into a multi-ELF `apps.uf2`, flashing a Dabao board, and verifying USB CTAPHID / CTAP2.1 operation from Linux.
+This runbook covers the complete end-to-end workflow for building all three `le-baoski` Xous microkernel services (`baosk-store-svc`, `baosk-presence-svc`, `baosk-ctap-svc`) for **Baochip Dabao (Baochip-1x / RV32IMAC)**, packaging them into a multi-ELF `apps.uf2`, flashing a Dabao board, and verifying USB CTAPHID / CTAP2.1 operation from Linux.
 
 > **Hardware Safety & Developer Mode Warning**
 >
@@ -104,7 +104,7 @@ Expected outputs in `xous-core/target/riscv32imac-unknown-xous-elf/release/`:
 
 ---
 
-## 3. Building the Three `baosk` Xous Services
+## 3. Building the Three `le-baoski` Xous Services
 
 All three isolated Xous services live in the dedicated [`services/`](../services/) workspace and share `opt-level = "z"`, `lto = true`, and `codegen-units = 1` in [`services/Cargo.toml`](../services/Cargo.toml).
 
@@ -256,18 +256,18 @@ cargo +1.100.1 build \
 
 ```bash
 # Run from your matching xous-core@ce9a96e16 checkout:
-mkdir -p /tmp/baosk-out
-./target/debug/xous-create-detached-app /tmp/baosk-out/app-presign.img \
+mkdir -p /tmp/le-baoski-out
+./target/debug/xous-create-detached-app /tmp/le-baoski-out/app-presign.img \
   --detached-offset 2494464 \
-  --inif "$BAOSK/services/target/riscv32imac-unknown-xous-elf/release/baosk-store-svc" \
-  --inif "$BAOSK/services/target/riscv32imac-unknown-xous-elf/release/baosk-presence-svc" \
-  --inif "$BAOSK/services/target/riscv32imac-unknown-xous-elf/release/baosk-crypto-svc" \
-  --inif "$BAOSK/services/target/riscv32imac-unknown-xous-elf/release/baosk-ctap-svc"
+  --inif "$LE_BAOSKI/services/target/riscv32imac-unknown-xous-elf/release/baosk-store-svc" \
+  --inif "$LE_BAOSKI/services/target/riscv32imac-unknown-xous-elf/release/baosk-presence-svc" \
+  --inif "$LE_BAOSKI/services/target/riscv32imac-unknown-xous-elf/release/baosk-crypto-svc" \
+  --inif "$LE_BAOSKI/services/target/riscv32imac-unknown-xous-elf/release/baosk-ctap-svc"
 
 ./target/release/xous-sign-image \
-  --kernel-image /tmp/baosk-out/app-presign.img \
+  --kernel-image /tmp/le-baoski-out/app-presign.img \
   --kernel-key devkey/dev.key \
-  --kernel-output /tmp/baosk-out/apps.img \
+  --kernel-output /tmp/le-baoski-out/apps.img \
   --min-xous-ver v0.9.8-791 \
   --sig-length 768 \
   --with-jump \
@@ -276,7 +276,7 @@ mkdir -p /tmp/baosk-out
   --pq-key devkey/dev-pq.key \
   --pq-key-cache devkey/dev-pq.cache
 
-ls -lh /tmp/baosk-out/apps.uf2
+ls -lh /tmp/le-baoski-out/apps.uf2
 ```
 
 Verify the `Arguments:` summary printed by `xous-create-detached-app`:
@@ -316,12 +316,12 @@ sync
 
 # (Re-enter UF2 bootloader if Dabao rebooted)
 
-# Step 3: baosk detached multi-service app image
-cp /tmp/baosk-out/apps.uf2 "$UF2_MNT/"
+# Step 3: le-baoski detached multi-service app image
+cp /tmp/le-baoski-out/apps.uf2 "$UF2_MNT/"
 sync
 ```
 
-For day-to-day `baosk` iteration (once matching `loader.uf2` and `xous.uf2` are already flashed), **you only need Step 3 (`apps.uf2`)**.
+For day-to-day `le-baoski` iteration (once matching `loader.uf2` and `xous.uf2` are already flashed), **you only need Step 3 (`apps.uf2`)**.
 
 ### Expected USB Re-Enumeration
 
@@ -432,8 +432,8 @@ cid = init_resp[15:19]
 caps = init_resp[23]
 print(f"CTAPHID_INIT OK: CID={cid.hex()} proto={init_resp[19]} caps=0x{caps:02x}")
 
-# 2. CTAPHID_PING (allocated CID, cmd 0x81, 16-byte payload)
-payload = b"baosk-dabao-ping"
+# 2. CTAPHID_PING (allocated CID, cmd 0x81, 20-byte payload)
+payload = b"le-baoski-dabao-ping"
 ping_req = cid + struct.pack(">BH", 0x81, len(payload)) + payload
 send_pkt(ping_req.ljust(64, b"\x00"))
 ping_resp = recv_pkt()

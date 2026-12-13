@@ -1,6 +1,6 @@
 # Upstream Issues & Candidate Fixes
 
-Living tracker of bugs, footguns, and enhancement candidates discovered in upstream dependencies (`betrusted-io/xous-core`, `xous-tools`, `xous-ipc`) during `baosk` development, code audits, and physical Baochip-1x **Dabao** (`X6PKYD`) hardware verification.
+Living tracker of bugs, footguns, and enhancement candidates discovered in upstream dependencies (`betrusted-io/xous-core`, `xous-tools`, `xous-ipc`) during `le-baoski` development, code audits, and physical Baochip-1x **Dabao** (`X6PKYD`) hardware verification.
 
 **Pinned baseline:** `betrusted-io/xous-core @ ce9a96e16c18aaff69a3a17635c177c3e4026df6` (`xous-tools 0.1.2` crates.io / `0.1.3` in-tree, `xous-ipc 0.10.12`).
 
@@ -8,7 +8,7 @@ Living tracker of bugs, footguns, and enhancement candidates discovered in upstr
 
 ## Summary Table
 
-| ID | Upstream Repo / Crate | Severity | Status | Verified On | `baosk` Workaround |
+| ID | Upstream Repo / Crate | Severity | Status | Verified On | `le-baoski` Workaround |
 | --- | --- | :---: | --- | --- | --- |
 | **UP-1** | `xous-core` (`tools`: `xous-app-uf2`, `xous-create-detached-app`, `xous_arguments`) | **Critical** | Open upstream | Dabao `X6PKYD` | Pass `--detached-offset 2494464` (`+0x1000`) to `xous-create-detached-app` + `xous-sign-image` |
 | **UP-2** | `xous-core` (`tools/src/bin/xous-app-uf2.rs`) | High | Open upstream | Host build (`1.100.1`) | Use `xous-create-detached-app` + `xous-sign-image` instead of in-tree `xous-app-uf2 0.1.3` |
@@ -149,7 +149,7 @@ Living tracker of bugs, footguns, and enhancement candidates discovered in upstr
 - **Symptom (caught on Dabao `X6PKYD`):**
   - Calling `let mut buf = xous_ipc::Buffer::new(N); buf.as_mut()` without going through `rkyv::replace()` yields a **0-length slice `&mut []`** even though a full 4 KiB page was mapped, because `Buffer::new` initializes `used: 0` and `AsMut<[u8]>` / `DerefMut` slice `&mut self.slice[..self.used]`.
   - Any service using fixed-layout binary codecs (avoiding `rkyv` code-size overhead) silently gets an empty slice from `buf.as_mut()`.
-- **`baosk` approach:** `baosk-store-svc` and `baosk-crypto-svc` still use native Xous OS IPC (`xous::send_message` with `Message::MutableBorrow(MemoryMessage)` — the exact same kernel syscall `xous_ipc::Buffer::lend_mut` uses), backed by a minimal page-aligned `xous::MemoryRange` wrapper that exposes `&mut [u8]` of length `len` and volatile-scrubs the page on `Drop`.
+- **`le-baoski` approach:** `baosk-store-svc` and `baosk-crypto-svc` still use native Xous OS IPC (`xous::send_message` with `Message::MutableBorrow(MemoryMessage)` — the exact same kernel syscall `xous_ipc::Buffer::lend_mut` uses), backed by a minimal page-aligned `xous::MemoryRange` wrapper that exposes `&mut [u8]` of length `len` and volatile-scrubs the page on `Drop`.
 - **Candidate Upstream Fixes:**
   - **Option A:** Add an explicit `Buffer::new_raw(len: usize)` (setting `used = len`) or `set_used(&mut self, used: usize)` / `as_capacity_mut(&mut self) -> &mut [u8]` API for non-`rkyv` binary IPC callers.
   - **Option B:** Document clearly on `Buffer::new` and `AsMut<[u8]>` that `used` starts at `0` until `replace()` is called (and that `as_mut()` returns `&mut []` immediately after `Buffer::new`).
@@ -177,4 +177,4 @@ Observed while running automated hardware-in-the-loop (HIL) verification over US
 ## Maintenance Notes
 
 - Update this document whenever a new upstream discrepancy is found, a workaround changes, or an upstream PR/issue link is filed or merged.
-- Keep `baosk` workarounds self-contained in `services/` so they can be cleanly removed once upstream fixes land and `services/Cargo.toml` bumps its pinned `xous-core` revision.
+- Keep `le-baoski` workarounds self-contained in `services/` so they can be cleanly removed once upstream fixes land and `services/Cargo.toml` bumps its pinned `xous-core` revision.

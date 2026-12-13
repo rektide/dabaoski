@@ -1,12 +1,12 @@
-# Xous Microkernel Architecture for `baosk`
+# Xous Microkernel Architecture for `le-baoski`
 
-This document frames how `baosk` uses the **Xous microkernel** on Baochip Dabao (Baochip-1x / RV32IMAC), where we are already leveraging Xous effectively, where we can go further, and how our process topology fits within stock **upstream-signed** Xous firmware.
+This document frames how `le-baoski` uses the **Xous microkernel** on Baochip Dabao (Baochip-1x / RV32IMAC), where we are already leveraging Xous effectively, where we can go further, and how our process topology fits within stock **upstream-signed** Xous firmware.
 
 ---
 
 ## 1. Current Service Topology & Trust Boundaries
 
-Rather than shipping a monolithic authenticator binary, `baosk` splits responsibilities across isolated Xous processes using the same dual `lib.rs` (client) + `main.rs` (server) crate structure as `xous-core/services/*`:
+Rather than shipping a monolithic authenticator binary, `le-baoski` splits responsibilities across isolated Xous processes using the same dual `lib.rs` (client) + `main.rs` (server) crate structure as `xous-core/services/*`:
 
 ```
                      (Untrusted USB Host: 64-byte CTAPHID)
@@ -57,7 +57,7 @@ Rather than shipping a monolithic authenticator binary, `baosk` splits responsib
 
 An important security trade-off on Baochip-1x:
 - Stock `loader.uf2` and `xous.uf2` are built and signed upstream by Baochip/Betrusted (dual Ed25519 + SLH-DSA-SHA2-128-24 PQ boot chain). Replacing `xous.uf2` with a self-built developer image puts the board into developer mode (erasing factory secrets and forfeiting upstream-signed OS updates / boot-chain trust unless you maintain your own full OS build and signing lifecycle).
-- **Good news from our RV32IMAC measurements:** We do **not** need a custom `xous-core` fork to run a multi-service `baosk`!
+- **Good news from our RV32IMAC measurements:** We do **not** need a custom `xous-core` fork to run a multi-service `le-baoski`!
 
 ### Dabao Detached App RRAM Budget (`APP_RRAM_LEN = 872.75 KiB`)
 
