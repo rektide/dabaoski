@@ -1,0 +1,58 @@
+---
+format: leafbud-mdx/5
+title: "OpenSK meets Xous: le-baoski, a security key in four processes"
+description: "A FIDO2 project for Dabao puts OpenSK in one process and signing in another. To see how the pieces fit, try canceling a registration."
+"@leafbud":
+  id: a3121c1f-300e-4eee-950e-aa7ae5348bd9
+  state: draft
+---
+
+In **le-baoski**, the process that takes your sign-in request over USB has to ask another process to sign it. Out goes a message with a key handle and the bytes to sign. Back comes a signature.
+
+le-baoski is an experimental FIDO2 security key for the Dabao development board. It splits the work across four processes on the Xous operating system. One runs OpenSK, a Rust implementation of the protocol your computer speaks to a key. The other three handle cryptography, persistent storage and checking that a person is present.
+
+If you build sign-in flows and want to see the other end of the USB cable, or you write firmware and want to change what happens there, you can start with a Rust test on your computer. No board required.
+
+One of the most revealing results is an error: **`0x2D`**.
+
+## The key is waiting for you. Who’s listening to the computer?
+
+Start registering a security key. The computer asks the key to create a credential. The key waits for you to confirm.
+
+Now change your mind.
+
+Your computer can send a second command, `CTAPHID_CANCEL`. There’s a twist in the [FIDO rule](https://fidoalliance.org/specs/fido-v2.1-ps-20210615/fido-client-to-authenticator-protocol-v2.1-ps-20210615.html#usb-hid-cancel): the key must never answer that command. When it cancels the registration, it has to answer the **original request** with the error.
+
+So a perfectly reasonable bit of firmware — ask the presence service, block until it replies, then go back to reading USB — would miss the very message that should end the wait.
+
+OpenSK has a place for that message. Its [user-presence interface](https://github.com/djmdjm/OpenSK/blob/46a7593d853eb9c31f2380a177610bac229c27b6/libraries/opensk/src/api/user_presence.rs#L37-L46) takes a **64-byte packet buffer**. Even while it’s asking “is anybody there?”, it can take delivery of a USB packet.
+
+Here’s where Xous comes in. In le-baoski’s full build, a reader waits on the [Xous USB service for Baochip-1x](https://github.com/betrusted-io/xous-core/blob/ce9a96e16c18aaff69a3a17635c177c3e4026df6/services/usb-bao1x/src/lib.rs#L173-L189). The presence service sends its decision independently. Both feed one inbox in the OpenSK process. Either can wake the waiting code. [OpenSK itself](https://github.com/djmdjm/OpenSK/blob/46a7593d853eb9c31f2380a177610bac229c27b6/libraries/opensk/src/ctap/mod.rs#L398-L429) checks whether the cancellation belongs to the active channel.
+
+## Checking claims
+
+From the le-baoski checkout, run:
+
+```sh
+cargo test --locked -p baosk-env --lib user_presence_can_be_canceled_via_ctaphid_cancel
+```
+
+```text
+test tests::user_presence_can_be_canceled_via_ctaphid_cancel ... ok
+```
+
+The test gives OpenSK a person who will **never** confirm. It queues a registration and a cancellation on the same channel. It checks that OpenSK started and ended the presence check, then looks at offset 7 in the first reply packet. Right there, in the response to the original request, it finds `CTAP2_ERR_KEEPALIVE_CANCEL` — that `0x2D`.
+
+That pass exercises OpenSK and le-baoski’s adapter with simulated USB and presence. It doesn’t exercise the Xous inbox or the chip. The distinction matters: a packet already in a test queue is a much easier catch than two events arriving almost together on a board.
+
+## Building a key
+
+OpenSK and Xous have history. [Xous Vault records its January 2023 merge of OpenSK](https://github.com/betrusted-io/xous-core/blob/ce9a96e16c18aaff69a3a17635c177c3e4026df6/apps/vault/src/main.rs#L43-L46), right down to the reminder to apply patches by hand.
+
+What makes the pairing worth another run on Dabao is that le-baoski pulls in OpenSK as a Rust library pinned to a specific revision. Its [environment interface](https://github.com/djmdjm/OpenSK/blob/46a7593d853eb9c31f2380a177610bac229c27b6/libraries/opensk/src/env/mod.rs#L62-L94) spells out what the key needs from the world. Supply a queue of packets on a laptop or a connection to a Xous service on the board. Either way, the same OpenSK code decides what a packet means.
+
+For a board experiment, check the build first. The default `ctap-bringup` mode in `baosk-ctap-svc` answers `INIT` and `PING`. Disable it to select the OpenSK CTAP 2.1 worker. The opt-in CTAP 2.2 helpers don’t amount to CTAP 2.2 support over USB.
+
+Here’s a hardware experiment worth bringing back: delay delivery of a confirmation from the presence service. Cancel the registration, start another one, then let that first confirmation through. **Does the second request still wait for its own confirmation?**
+
+That’s the question you can ask once “yes” is a message.
