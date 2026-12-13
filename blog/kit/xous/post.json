@@ -1,0 +1,17 @@
+{
+  "source": "../../wave0/xous0.gpt63a.mdx",
+  "scenes": [
+    {
+      "entry": "slips.ts",
+      "height": 700,
+      "heading": "The reply that beats your finger",
+      "after": "You get to decide when the finger comes down."
+    },
+    {
+      "entry": "lamps.ts",
+      "height": 712,
+      "heading": "A page under two lamps",
+      "after": "No button or sign-in required."
+    }
+  ]
+}
