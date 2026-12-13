@@ -1,6 +1,6 @@
 # le-baoski — Multi-Service OpenSK CTAP2 Authenticator for Dabao (Baochip-1x / Xous)
 
-`le-baoski` (Baochip-1x + OpenSK, with a quiet nod to *The Big Lebowski* — a hardware key that ties the stack together) is a multi-crate, **Xous-native multi-service** Rust repository for building a modern **FIDO2 / CTAP2.1** hardware authenticator on the **Dabao (Baochip-1x)** embedded board running **Xous**, powered by [`opensk`](https://github.com/djmdjm/OpenSK/tree/es384) (with **ES384 / P-384** enabled), **RRAM/ReRAM** persistent storage, and a roadmap toward hardware crypto offload and post-quantum **ML-DSA** (`draft-vitap-ml-dsa-webauthn`). Internal Rust crate, service binary, Xous IPC, and keystore domain identifiers retain the compact `baosk-*` prefix for wire and flashed-silicon stability.
+`le-baoski` (Baochip-1x + OpenSK, with a quiet nod to *The Big Lebowski* — a hardware key that really ties the stack together) is a multi-crate, **Xous-native multi-service** Rust repository for building a modern **FIDO2 / CTAP 2.1 + 2.2** hardware authenticator on the **Dabao (Baochip-1x)** embedded board running **Xous**. It combines [`opensk`](https://github.com/djmdjm/OpenSK/tree/es384) (**ES256 + ES384** and opt-in **Ed25519 / `ed25519-sk`**), a **44 KiB encrypted RRAM/ReRAM** KV store, hardware **RISC-V `Zkn` AES + SCE ComboHash SHA-2** offload, opt-in **CTAP 2.2** extensions, and experimental post-quantum **ML-DSA** (`draft-vitap-ml-dsa-webauthn`). Internal Rust crates, Xous service ELFs, XousNames, and keystore domain identifiers retain the compact `baosk-*` prefix for wire and flashed-silicon stability.
 
 ## Wait — Why Did the Xous Code Look Like CTAP1?
 
@@ -17,16 +17,20 @@ Rather than putting everything into one monolithic binary, `le-baoski` separates
 le-baoski/
 ├── Cargo.toml                      # Host-testable library workspace (`cargo test` on x86_64)
 ├── crates/                         # Pure Rust libraries + Xous IPC API contracts
-│   ├── baosk-store/                # RRAM 32B slot geometry, SlotBackend, RramPageStorage, KV IPC API
+│   ├── baosk-store/                # RRAM 32B slot geometry, SlotBackend, RramPageStorage, EncryptedPersist
 │   ├── baosk-usb/                  # 64B FidoTransport trait, CTAPHID bring-up responder, usb-bao1x notes
-│   ├── baosk-crypto/               # TRNG bridge contract, ES256/ES384/EdDSA, ML-DSA sizing math
-│   ├── baosk-presence/             # UserPresence / Wink traits + Xous IPC API
+│   ├── baosk-crypto/               # Opaque 60/76 B handle vault, TRNG CRNGT, ES256/ES384/Ed25519/ML-DSA
+│   ├── baosk-presence/             # UserPresence / Wink traits + event-driven Xous SID callback API
+│   ├── baosk-ctap22/               # Isolated CTAP 2.2 extensions (hmac-secret-mc, pinComplexity, SPC)
+│   ├── baosk-vendor/               # RFC 4122 AAGUID, batch attestation, vendor commands 0x40..0x42
 │   └── baosk-env/                  # OpenSK `Env` adapter composing service clients (or host mocks)
 └── services/                       # Dedicated Xous services workspace (riscv32imac-unknown-xous-elf)
     ├── Cargo.toml                  # Shared Xous `[patch.crates-io]` & `opt-level = "z"` release profile
-    ├── baosk-store-svc/            # Xous service owning RRAM slots 128..1536 + keystore wrapping (max_conns=1)
-    ├── baosk-presence-svc/         # Xous service owning GPIO button / BIO captouch + WS2812 LED (max_conns=1)
-    └── baosk-ctap-svc/             # Xous service owning usb-bao1x FIDO HID + OpenSK Ctap<BaoskEnv>
+    ├── baosk-xous-{trng,keystore,sha2}/  # Shared hardware root-of-trust, ParBlock KDF, ComboHash MMIO
+    ├── baosk-store-svc/            # Xous service owning RRAM slots 128..1536 + wrapping key (max_conns=1)
+    ├── baosk-presence-svc/         # Xous service owning BIO captouch/WS2812 or GPIO button/LED (max_conns=1)
+    ├── baosk-crypto-svc/           # Isolated vault owning Zkn AES, ComboHash SHA-2, opaque handles (max_conns=1)
+    └── baosk-ctap-svc/             # Untrusted USB HID + OpenSK Ctap<BaoskEnv> (0 crypto symbols)
 ```
 
 ### Component & Operational Guides
