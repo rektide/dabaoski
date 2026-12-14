@@ -49,7 +49,7 @@ const prints = pieces.map((piece) => {
   const pick = print.querySelector(".pick");
   pick.setAttribute("aria-label", `Preview ${piece.name}: ${piece.alt}`);
   pick.addEventListener("click", () => {
-    present(piece);
+    choose(piece);
     $("#preview").focus({ preventScroll: true });
     window.scrollTo(0, 0);
   });
@@ -97,6 +97,12 @@ function present(piece) {
   refresh();
 }
 
+// Each proof can be bookmarked without losing file:// support or adding a history entry per arrow.
+function choose(piece) {
+  present(piece);
+  history.replaceState(null, "", `#${piece.slug}`);
+}
+
 function toggleSave(piece) {
   if (saved.has(piece.slug)) saved.delete(piece.slug);
   else saved.add(piece.slug);
@@ -123,7 +129,7 @@ function setFilter(value) {
 function advance(step) {
   const visible = pieces.filter(selected);
   if (visible.length < 2) return;
-  present(visible[(visible.indexOf(current) + step + visible.length) % visible.length]);
+  choose(visible[(visible.indexOf(current) + step + visible.length) % visible.length]);
 }
 
 $("#browse").addEventListener("click", () => setFilter("all"));
@@ -140,5 +146,13 @@ document.addEventListener("keydown", (event) => {
   if (event.altKey || event.metaKey || event.ctrlKey || event.shiftKey) return;
   if (event.key === "ArrowLeft") advance(-1);
   if (event.key === "ArrowRight") advance(1);
+});
+window.addEventListener("hashchange", () => {
+  const linked = pieces.find((p) => p.slug === location.hash.slice(1));
+  if (linked) {
+    filter = "all";
+    present(linked);
+    window.scrollTo(0, 0);
+  }
 });
 present(current);
