@@ -1,0 +1,101 @@
+---
+type: Design
+title: "le Baoski — the contact sheet"
+description: "Microsite hero art, alternative compositions and a bank of removable copy for the le-baoski security key."
+resource: /README.md
+status: draft
+generated:
+  by: "model:openai/gpt-6.3-astra"
+  at: "2026-12-14"
+sources:
+  - resource: "opencode://ses_d8948c2a5ffeVlS3GwtH3Pcfy8"
+    title: "Brand conversation, campaign copy, studio art direction and renders, gallery and index"
+  - resource: "opencode://ses_d892c432bffe4EgwrMJXt3W5hQ"
+    title: "First wave: the Loom illustrations"
+  - resource: "opencode://ses_d892c4324ffeVP0TGxBqpL43Ev"
+    title: "First wave: the Noir illustrations"
+  - resource: "file:///home/rektide/src/le-baoski/README.md"
+    title: "The name, OpenSK, FIDO2 and the Baochip-1x / Xous stack"
+  - resource: "file:///home/rektide/src/le-baoski/services/baosk-presence-svc/README.md"
+    title: "What a touch means on the Dabao board"
+  - resource: "https://github.com/baochip/dabao/blob/501ca3e0aac3ca84ece96a9212e0b49d3a6cd8cd/docs/pinout/dabao-front.png"
+    title: "Reference for the proportions and edge contacts of the studio concept"
+---
+
+# le Baoski — the contact sheet
+
+**Two Lebowskis. One name. One very sorry rug.**
+
+Open [index.html](index.html) directly in a browser. The type, controls, and images work offline.
+Pick a thumbnail to see it in place. Use **← / →** to cycle through the current selection,
+**Show copy** to remove the lettering and shading, and **Original** to open the clean asset.
+The hearts build a shortlist in this browser, for the current page session if storage is disabled.
+
+## The rug
+
+The opening gag is a case of mistaken identity. It's also a good reason to distinguish a name
+from a credential. You can play it straight with the hardware, or let the audience find the joke.
+
+| Artwork | What to look for |
+| --- | --- |
+| [Deep pile](rug/studio-pile.webp) | The pickup shot. A gold-traced board half lost in the wool. Look for the bowling ball in the touch disc. |
+| [Royal bus](rug/loom-royal-bus.svg) | Follow the vines back to the central chip. A whole circuit disguised as a carpet. |
+| [The deep end](rug/noir-deep-end.webp) | A motel pool, a submerged rug and no satisfactory explanation. |
+| [Night flight](rug/loom-night-flight.svg) | A turquoise flying carpet, a full moon and an empty mountain pass. |
+| [Interchange](rug/noir-interchange.webp) | The freeway into Los Angeles has a fringe. |
+
+## White Russian
+
+| Artwork | What to look for |
+| --- | --- |
+| [On the rocks](white-russian/studio-on-the-rocks.webp) | A key for scale next to a cut-glass tumbler on a walnut bar. |
+| [Sundown](white-russian/loom-sundown.svg) | Cream frozen mid-pour, ice catching the sunset. |
+| [Undertow](white-russian/noir-undertow.webp) | A crescent moon outside the glass and a small weather system inside. |
+
+## The spare
+
+| Artwork | What to look for |
+| --- | --- |
+| [Seven–ten](spare/studio-seven-ten.webp) | A pair of pins with room for a headline right down the middle. |
+| [Comet](spare/loom-comet.svg) | A ball tears through the frame in a meteor shower. |
+| [Long odds](spare/noir-long-odds.webp) | Two different neon lights, one very difficult shot. |
+
+## Copy drawer
+
+**The opener**
+
+> Two guys show up at the wrong apartment. They've got the right name.
+> By the time they check which Lebowski lives there, it's too late for the rug.
+>
+> A name tells you which account to look up. It can't tell you who's standing at the door.
+>
+> Meet **le Baoski**, an open-source FIDO2 security key built on Baochip-1x and Xous.
+
+**Short lines**
+
+- It really ties the stack together.
+- A little cream. A little coffee. A second factor you can hold.
+- Take it easy. Keep a spare.
+- Your name gets you on the list. Your key gets you in.
+- Well, that's just, like, your assertion, man.
+
+**Below the fold**
+
+> **Something you have.** Register le Baoski with a site that supports security keys.
+> When the site asks you to sign in, touch the key to confirm you're there.
+> The site checks a fresh signature. Your private key stays on the hardware.
+>
+> **Register a spare.** While you're signed in, add a second key to the same account.
+> Try it once, then put it somewhere the first key isn't.
+
+## Reuse
+
+Each file in [rug](rug/), [white-russian](white-russian/) and [spare](spare/) stands alone.
+The `studio-` images are original 3D renders. The board is an imagined enclosure-free design,
+not a product photograph or a diagram of the [Dabao hardware](https://github.com/baochip/dabao).
+`loom-` is the first set of illustrated SVGs and `noir-` the first set of cinematic WebPs.
+
+Edit the sample headlines in [index.html](index.html) and [gallery.js](gallery.js).
+The compositions, removable gradients and mobile layouts live in [site.css](site.css).
+The [bowling mark](mark.svg) is separate from the wordmark, which is live type.
+Local fonts: [Fraunces](type/fraunces/LICENSE) and [DM Sans](type/dm-sans/LICENSE), both SIL OFL 1.1.
