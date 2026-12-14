@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#faf4e6">
+    <title>le Baoski — A hardware key that really ties the stack together</title>
+    <link rel="icon" href="mark.svg">
+    <link rel="stylesheet" href="site.css">
+    <script src="gallery.js" defer></script>
+  </head>
+  <body>
+    <svg class="library" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+      <symbol id="heart" viewBox="0 0 24 24"><path d="M12 20.6 3.9 13A5.9 5.9 0 1 1 12 4.6 5.9 5.9 0 1 1 20.1 13Z"/></symbol>
+      <symbol id="grid" viewBox="0 0 24 24"><path d="M3 3h7v7H3zm11 0h7v7h-7zM3 14h7v7H3zm11 0h7v7h-7z"/></symbol>
+      <symbol id="arrow" viewBox="0 0 24 24"><path d="M2.5 12h19m-8-8 8 8-8 8"/></symbol>
+      <symbol id="open" viewBox="0 0 24 24"><path d="M10 4H4v16h16v-6M11 13 21 3m-8 0h8v8"/></symbol>
+      <symbol id="spark" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 0c1 9 3 11 12 12-9 1-11 3-12 12C11 15 9 13 0 12 9 11 11 9 12 0Z"/></symbol>
+    </svg>
+    <header>
+      <h1><a class="wordmark" href="./index.html"><img src="mark.svg" width="78" height="50" alt="">le Baoski</a></h1>
+      <nav aria-label="Main">
+        <a href="#key">The key</a>
+        <a href="#artwork" id="browse"><svg aria-hidden="true"><use href="#grid"/></svg>All artwork</a>
+        <a href="#artwork" id="shortlist"><svg aria-hidden="true"><use href="#heart"/></svg><span>Shortlist</span><span id="count">0</span></a>
+      </nav>
+    </header>
+    <main>
+      <div class="stage" id="preview" tabindex="-1" data-position="left">
+        <img id="art" src="rug/studio-pile.webp" alt="A gold-traced green security key on a red, indigo and jade wool rug." width="2400" height="1200" fetchpriority="high">
+        <div class="copy">
+          <div class="eyebrow"><svg aria-hidden="true"><use href="#spark"/></svg>Open-source security key</div>
+          <h2 id="headline">It really ties <br>the stack <br><em>together.</em></h2>
+          <p id="deck">Meet le Baoski, a FIDO2 hardware key built<br class="wide"> on Baochip-1x and Xous.</p>
+        </div>
+      </div>
+      <div class="controls">
+        <div class="paging">
+          <button type="button" class="circle" id="prev" aria-label="Previous artwork" aria-keyshortcuts="ArrowLeft"><svg aria-hidden="true"><use href="#arrow"/></svg></button>
+          <button type="button" class="circle" id="next" aria-label="Next artwork" aria-keyshortcuts="ArrowRight"><svg aria-hidden="true"><use href="#arrow"/></svg></button>
+        </div>
+        <div class="current" aria-live="polite" aria-atomic="true">
+          <span id="number"></span><span id="title">Deep pile</span>
+        </div>
+        <div class="actions">
+          <label><input type="checkbox" id="type" checked>Show copy</label>
+          <button type="button" id="save" aria-pressed="false" aria-label="Save to shortlist"><svg aria-hidden="true"><use href="#heart"/></svg><span>Save</span></button>
+          <a href="rug/studio-pile.webp" id="original" target="_blank" rel="noopener" aria-label="Original image in a new tab"><svg aria-hidden="true"><use href="#open"/></svg><span>Original</span></a>
+        </div>
+      </div>
+      <section id="artwork">
+        <div class="sheet-head">
+          <h2>Contact sheet</h2>
+          <div class="filters" role="group" aria-label="Show artwork">
+            <button type="button" data-filter="all" aria-pressed="true">All</button>
+            <button type="button" data-filter="rug" aria-pressed="false">The rug</button>
+            <button type="button" data-filter="white-russian" aria-pressed="false">White Russian</button>
+            <button type="button" data-filter="spare" aria-pressed="false">The spare</button>
+            <button type="button" data-filter="saved" aria-pressed="false"><svg aria-hidden="true"><use href="#heart"/></svg>Shortlist</button>
+          </div>
+        </div>
+        <p id="empty" hidden>Nothing saved yet. Tap the heart on any piece to shortlist it. <button type="button">See all artwork</button></p>
+        <ol id="prints"></ol>
+        <template id="print">
+          <li>
+            <button class="pick" type="button">
+              <img width="800" height="400" loading="lazy" alt="">
+              <span class="folio"></span><span class="name"></span>
+            </button>
+            <button class="like" type="button"><svg aria-hidden="true"><use href="#heart"/></svg></button>
+          </li>
+        </template>
+      </section>
+      <section id="key">
+        <div>
+          <div class="eyebrow"><svg aria-hidden="true"><use href="#spark"/></svg>Why le Baoski?</div>
+          <h2>Two Lebowskis.<br>One name.<br><em>One very sorry rug.</em></h2>
+        </div>
+        <div class="story">
+          <p>A name can tell you which account to look up. It can’t tell you who’s standing at the door.</p>
+          <p>Register le Baoski with a site that supports security keys. When you sign in, the site sends a fresh challenge. Touch the key and it signs the challenge for that site. The private key stays on the hardware.</p>
+          <p>Le Baoski runs OpenSK on Xous, powered by a Baochip-1x. One last bit of advice from the lanes: <strong>register a spare.</strong></p>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <a class="wordmark" href="#preview"><img src="mark.svg" width="78" height="50" alt="">le Baoski</a>
+      <a href="#preview">Back to the top <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+    </footer>
+  </body>
+</html>
