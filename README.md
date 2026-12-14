@@ -16,6 +16,8 @@ sources:
     title: "First wave: the Noir illustrations"
   - resource: "opencode://ses_d89206553ffeabElShC5zDnN5F"
     title: "Second wave: Dusk, four scenes composed for a live headline"
+  - resource: "opencode://ses_d89206552ffelEdpw4VLDRsfhj"
+    title: "Second wave: Foil, four illustrated remixes of hardware and film motifs"
   - resource: "file:///home/rektide/src/le-baoski/README.md"
     title: "The name, OpenSK, FIDO2 and the Baochip-1x / Xous stack"
   - resource: "file:///home/rektide/src/le-baoski/services/baosk-presence-svc/README.md"
@@ -34,6 +36,12 @@ Pick a thumbnail to see it in place. Use **← / →** to cycle through the curr
 The hearts build a shortlist in this browser. If storage is disabled, it lasts until you reload.
 Bookmark a particular selection from the address bar, e.g. [the pool](index.html#noir-deep-end).
 
+**21 clean 2:1 originals.** Nine rugs, six White Russians and six takes on the spare.
+The rows below follow that order. Start with [Kilim](index.html#foil-kilim) for the product,
+[Vacancy](index.html#dusk-vacancy) for the atmosphere or [Hot swap](index.html#foil-hot-swap) for the punchline.
+
+[![Three rows of rug artwork, two of cocktails and two of bowling and backup keys](contact-sheet.webp)](index.html)
+
 ## The rug
 
 The opening gag is a case of mistaken identity. It's also a good reason to distinguish a name
@@ -48,6 +56,8 @@ from a credential. You can play it straight with the hardware, or let the audien
 | [Interchange](rug/noir-interchange.webp) | The freeway into Los Angeles has a fringe. |
 | [Vacancy](rug/dusk-vacancy.webp) | The rug from *Royal bus* comes up for air in the motel pool from *The deep end*. |
 | [Switchback](rug/dusk-switchback.webp) | Same car, different road. *Interchange* heads out of town and into the mesas. |
+| [Kilim](rug/foil-kilim.webp) | The board from *Deep pile* gets the weave from *Royal bus*. Even the fringe fits in your pocket. |
+| [Sundaze](rug/foil-sundaze.webp) | A circuit highway in one lens of a pair of shades. A bowling-ball sunset in the other. |
 
 ## White Russian
 
@@ -58,6 +68,7 @@ from a credential. You can play it straight with the hardware, or let the audien
 | [Undertow](white-russian/noir-undertow.webp) | A crescent moon outside the glass and a small weather system inside. |
 | [Poolside](white-russian/studio-poolside.webp) | The bar scene from above, trading the neon for a striped napkin and sun on glazed tile. |
 | [B-side](white-russian/dusk-bside.webp) | The swirl in *Undertow* meets the hard-edged ice of *Sundown*. A record spins beneath the glass. |
+| [Cold boot](white-russian/foil-cold-boot.webp) | Looking straight into *Sundown*, you can see the chips frozen in the ice. |
 
 ## The spare
 
@@ -68,6 +79,7 @@ from a credential. You can play it straight with the hardware, or let the audien
 | [Long odds](spare/noir-long-odds.webp) | Two different neon lights, one very difficult shot. |
 | [Twins](spare/studio-twins.webp) | Two keys, two finishes. A product-led variation on the split, with a stripe for each lane. |
 | [Perigee](spare/dusk-perigee.webp) | *Comet* leaves the lane. The two pins from *Long odds* are still in orbit. |
+| [Hot swap](spare/foil-hot-swap.webp) | The pins from *Seven–ten* pick up USB-C sockets and the arcade energy of *Comet*. |
 
 ## Copy drawer
 
@@ -107,6 +119,7 @@ The board is an imagined enclosure-free design,
 not a product photograph or a diagram of the [Dabao hardware](https://github.com/baochip/dabao).
 `loom-` is the first set of illustrated SVGs and `noir-` the first set of cinematic WebPs.
 The `dusk-` scenes move the action to the right, keeping the left open for a headline.
+The `foil-` illustrations work the hardware into the props.
 
 Edit the sample headlines in [index.html](index.html) and [gallery.js](gallery.js).
 The compositions, removable gradients and mobile layouts live in [site.css](site.css).
