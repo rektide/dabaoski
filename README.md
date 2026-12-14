@@ -14,6 +14,8 @@ sources:
     title: "First wave: the Loom illustrations"
   - resource: "opencode://ses_d892c4324ffeVP0TGxBqpL43Ev"
     title: "First wave: the Noir illustrations"
+  - resource: "opencode://ses_d89206553ffeabElShC5zDnN5F"
+    title: "Second wave: Dusk, four scenes composed for a live headline"
   - resource: "file:///home/rektide/src/le-baoski/README.md"
     title: "The name, OpenSK, FIDO2 and the Baochip-1x / Xous stack"
   - resource: "file:///home/rektide/src/le-baoski/services/baosk-presence-svc/README.md"
@@ -44,6 +46,8 @@ from a credential. You can play it straight with the hardware, or let the audien
 | [The deep end](rug/noir-deep-end.webp) | A motel pool, a submerged rug and no satisfactory explanation. |
 | [Night flight](rug/loom-night-flight.svg) | A turquoise flying carpet, a full moon and an empty mountain pass. |
 | [Interchange](rug/noir-interchange.webp) | The freeway into Los Angeles has a fringe. |
+| [Vacancy](rug/dusk-vacancy.webp) | The rug from *Royal bus* comes up for air in the motel pool from *The deep end*. |
+| [Switchback](rug/dusk-switchback.webp) | Same car, different road. *Interchange* heads out of town and into the mesas. |
 
 ## White Russian
 
@@ -53,6 +57,7 @@ from a credential. You can play it straight with the hardware, or let the audien
 | [Sundown](white-russian/loom-sundown.svg) | Cream frozen mid-pour, ice catching the sunset. |
 | [Undertow](white-russian/noir-undertow.webp) | A crescent moon outside the glass and a small weather system inside. |
 | [Poolside](white-russian/studio-poolside.webp) | The bar scene from above, trading the neon for a striped napkin and sun on glazed tile. |
+| [B-side](white-russian/dusk-bside.webp) | The swirl in *Undertow* meets the hard-edged ice of *Sundown*. A record spins beneath the glass. |
 
 ## The spare
 
@@ -62,6 +67,7 @@ from a credential. You can play it straight with the hardware, or let the audien
 | [Comet](spare/loom-comet.svg) | A ball tears through the frame in a meteor shower. |
 | [Long odds](spare/noir-long-odds.webp) | Two different neon lights, one very difficult shot. |
 | [Twins](spare/studio-twins.webp) | Two keys, two finishes. A product-led variation on the split, with a stripe for each lane. |
+| [Perigee](spare/dusk-perigee.webp) | *Comet* leaves the lane. The two pins from *Long odds* are still in orbit. |
 
 ## Copy drawer
 
@@ -100,6 +106,7 @@ and camera. Open it with Blender 4.5; select either named parent to move a whole
 The board is an imagined enclosure-free design,
 not a product photograph or a diagram of the [Dabao hardware](https://github.com/baochip/dabao).
 `loom-` is the first set of illustrated SVGs and `noir-` the first set of cinematic WebPs.
+The `dusk-` scenes move the action to the right, keeping the left open for a headline.
 
 Edit the sample headlines in [index.html](index.html) and [gallery.js](gallery.js).
 The compositions, removable gradients and mobile layouts live in [site.css](site.css).
