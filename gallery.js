@@ -8,9 +8,11 @@ const pieces = [
   ["white-russian/studio-on-the-rocks.webp", "On the rocks", "A key beside a cut-glass White Russian on a glossy bar lit by amber and mint neon."],
   ["white-russian/loom-sundown.svg", "Sundown", "A stream of cream hits angular ice against a sunset framed by palm leaves.", "spread", "#163239"],
   ["white-russian/noir-undertow.webp", "Undertow", "A luminous whirl of cream twists through coffee liqueur under a crescent moon.", "spread", "#181f2c"],
+  ["white-russian/studio-poolside.webp", "Poolside", "An overhead view of a cream-marbled cocktail and security key on a napkin against jade tile."],
   ["spare/studio-seven-ten.webp", "Seven–ten", "Two pins stand at opposite corners of a polished lane under a neon starburst.", "center"],
   ["spare/loom-comet.svg", "Comet", "A marbled bowling ball streaks between two pins in a shower of meteor trails.", "spread", "#2f1432"],
   ["spare/noir-long-odds.webp", "Long odds", "A bowling ball lines up for a split in turquoise and coral light.", "spread", "#361a22"],
+  ["spare/studio-twins.webp", "Twins", "A green and gold key and a cream and copper one ride the curves of five paper stripes."],
 ].map(([src, name, alt, position = "left", mat], index) => ({
   src, name, alt, position, mat, index,
   series: src.split("/")[0],

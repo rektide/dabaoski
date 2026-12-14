@@ -29,7 +29,8 @@ sources:
 Open [index.html](index.html) directly in a browser. The type, controls, and images work offline.
 Pick a thumbnail to see it in place. Use **← / →** to cycle through the current selection,
 **Show copy** to remove the lettering and shading, and **Original** to open the clean asset.
-The hearts build a shortlist in this browser, for the current page session if storage is disabled.
+The hearts build a shortlist in this browser. If storage is disabled, it lasts until you reload.
+Bookmark a particular selection from the address bar, e.g. [the pool](index.html#noir-deep-end).
 
 ## The rug
 
@@ -51,6 +52,7 @@ from a credential. You can play it straight with the hardware, or let the audien
 | [On the rocks](white-russian/studio-on-the-rocks.webp) | A key for scale next to a cut-glass tumbler on a walnut bar. |
 | [Sundown](white-russian/loom-sundown.svg) | Cream frozen mid-pour, ice catching the sunset. |
 | [Undertow](white-russian/noir-undertow.webp) | A crescent moon outside the glass and a small weather system inside. |
+| [Poolside](white-russian/studio-poolside.webp) | The bar scene from above, trading the neon for a striped napkin and sun on glazed tile. |
 
 ## The spare
 
@@ -59,6 +61,7 @@ from a credential. You can play it straight with the hardware, or let the audien
 | [Seven–ten](spare/studio-seven-ten.webp) | A pair of pins with room for a headline right down the middle. |
 | [Comet](spare/loom-comet.svg) | A ball tears through the frame in a meteor shower. |
 | [Long odds](spare/noir-long-odds.webp) | Two different neon lights, one very difficult shot. |
+| [Twins](spare/studio-twins.webp) | Two keys, two finishes. A product-led variation on the split, with a stripe for each lane. |
 
 ## Copy drawer
 
@@ -91,7 +94,10 @@ from a credential. You can play it straight with the hardware, or let the audien
 ## Reuse
 
 Each file in [rug](rug/), [white-russian](white-russian/) and [spare](spare/) stands alone.
-The `studio-` images are original 3D renders. The board is an imagined enclosure-free design,
+The `studio-` images are original 3D renders. The [Twins scene](spare/studio-twins.blend)
+includes the editable key model in jade and gold or cream and copper, the lights, paper backdrop
+and camera. Open it with Blender 4.5; select either named parent to move a whole key.
+The board is an imagined enclosure-free design,
 not a product photograph or a diagram of the [Dabao hardware](https://github.com/baochip/dabao).
 `loom-` is the first set of illustrated SVGs and `noir-` the first set of cinematic WebPs.
 
