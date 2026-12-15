@@ -12,7 +12,7 @@ However, OpenSK is **not strictly sans-I/O**:
 
 ## Mapping `opensk::env::Env` to Dabao / Xous
 
-Every associated type on `opensk::env::Env` (`libraries/opensk/src/env/mod.rs` on `djmdjm/OpenSK@es384`):
+Every associated type on `opensk::env::Env` (`libraries/opensk/src/env/mod.rs` on `google/OpenSK@7d889497`):
 
 | `opensk::env::Env` Item | `le-baoski` Backing Implementation | Xous / Dabao Service Boundary |
 | --- | --- | --- |

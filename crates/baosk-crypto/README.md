@@ -1,12 +1,12 @@
 # `baosk-crypto` — Cryptography, Entropy & Post-Quantum Roadmap
 
-`baosk-crypto` bridges OpenSK's cryptographic traits (`opensk::api::crypto::Crypto` and `opensk::api::rng::Rng`) to Dabao's hardware TRNG, software RustCrypto implementations (including **ES384 / P-384** from `djmdjm/OpenSK@es384`), optional Baochip hardware accelerators, and a future post-quantum **ML-DSA** track.
+`baosk-crypto` bridges OpenSK's cryptographic traits (`opensk::api::crypto::Crypto` and `opensk::api::rng::Rng`) to Dabao's hardware TRNG, software RustCrypto implementations (including **ES384 / P-384** from upstream `google/OpenSK` PR `#850`), optional Baochip hardware accelerators, and a future post-quantum **ML-DSA** track.
 
-## 1. ES384 (NIST P-384 / SHA-384) via `djmdjm/OpenSK@es384`
+## 1. ES384 (NIST P-384 / SHA-384) via Upstream `google/OpenSK` (PR #850)
 
 Yes — **ES384** in COSE/WebAuthn (algorithm ID `-35`) is **ECDSA over NIST P-384 (`secp384r1`) with SHA-384**.
 
-In our local checkout `~/archive/google/OpenSK` (`djmdjm/es384`, commit `46a7593`):
+In upstream `google/OpenSK` (`develop`, rev `7d889497`, including merged PR `#850` ES384 and PR `#854` unbounded CBOR credential ID v2):
 - `opensk` enables `es384` by default (`default = ["config_command", "ctap1", "es384"]`).
 - When built with `software_crypto` (`p256 = "0.14"`, `p384 = "0.14"`, `sha2 = "0.11"`, `hmac = "0.13"`, `hkdf = "0.13"`, `aes = "0.9"`, `cbc = "0.2"`), OpenSK provides `opensk::api::crypto::software_crypto::SoftwareCrypto`, which already implements:
   - **ES256** (`P-256` + `SHA-256`, COSE alg `-7`)
@@ -19,7 +19,7 @@ In our local checkout `~/archive/google/OpenSK` (`djmdjm/es384`, commit `46a7593
 
 ## 2. Entropy Bridge & Health Checks (`rand_core 0.10` vs. Xous `getrandom 0.2`)
 
-- `djmdjm/OpenSK@es384` depends on `rand_core = "0.10.1"`. Its `opensk::api::rng::Rng` trait is `rand_core::CryptoRng + rand_core::Rng` (auto-implemented from `TryRng<Error = Infallible> + TryCryptoRng`).
+- Upstream `google/OpenSK` (`rev = "7d889497"`) depends on `rand_core = "0.10.1"`. Its `opensk::api::rng::Rng` trait is `rand_core::CryptoRng + rand_core::Rng` (auto-implemented from `TryRng<Error = Infallible> + TryCryptoRng`).
 - `xous-core` patches `getrandom = "=0.2.12"` to talk to `_TRNG manager_` (`bao1x-hal-service/src/servers/trng.rs`).
 - **Audit of `xous-core@ce9a96e16` Dabao TRNG (`bao1x-hal-service/src/trng/dabao.rs`):**
   - On `board-dabao`, `bao1x_hal_service::trng::Trng` seeds an in-process `ChaCha8Rng` directly from two `xous::create_server_id()` kernel syscalls (32 bytes from the conditioned/whitened hardware ring-oscillator TRNG pool) and re-XORs 32 fresh kernel TRNG bytes every 128 calls — avoiding unnecessary IPC round-trips to `_TRNG manager_` (which on Dabao wraps that exact same `dabao::Trng`, with `HealthStats`/`ErrorStats` left `unimplemented!()`).
@@ -82,7 +82,7 @@ Disassembling `baosk-crypto-svc` (`llvm-objdump -d`, `riscv32imac-unknown-xous-e
 ### 4.4 CTAP2 / OpenSK Integration Gaps (Next Steps Once CTAP Standardizes ML-DSA)
 
 1. **COSE `AKP` (`kty: 7`) encoding in `opensk`:** Add `CoseKey::Akp` (`1: 7`, `3: -48/-49/-50`, `-1: bstr(pk)`) to `opensk`'s COSE key serializer/deserializer per RFC 9964 and `draft-vitap-ml-dsa-webauthn`.
-2. **`opensk::api::crypto::Crypto` trait extension:** Add associated `MlDsa44` / `MlDsa65` key types following `djmdjm/OpenSK@es384`'s `Ecdsa384` seam, where `SecretKey::export()` stores the **60-byte wrapped seed handle** inside OpenSK's existing `241 B` credential ID and `1,023 B` `Persist` value budget (never persisting the 1,312–1,952 B public key or 2,560–4,032 B expanded key).
+2. **`opensk::api::crypto::Crypto` trait extension:** Add associated `MlDsa44` / `MlDsa65` key types following `google/OpenSK`'s `Ecdsa384` seam (PR `#850`), where `SecretKey::export()` stores the **60-byte wrapped seed handle** inside OpenSK's existing `241 B` v1 credential ID (or unbounded v2 credential ID from PR `#854`) and `1,023 B` `Persist` value budget (never persisting the 1,312–1,952 B public key or 2,560–4,032 B expanded key).
 3. **CTAP2 message buffer sizing (`Customization::max_msg_size()`):** Raise `max_msg_size` to **`>= 4096 B`** (currently `1024–2048 B` for ES256/ES384) and verify CTAPHID TX/RX buffer sizing in `baosk-env` / `opensk` so 2,420 B (`GetAssertion` ML-DSA-44, 42+ packets) and 3,309 B (`GetAssertion` ML-DSA-65, 57+ packets) responses transmit without truncation.
 4. **Xous IPC & stack sizing:** ML-DSA-44 and ML-DSA-65 already work over single-page (`4,096 B`) Xous IPC (`MlDsaKeyGenWire` / `MlDsaSignWire`). Adding ML-DSA-87 (`4,627 B` signature) later would require a 2-page (`8,192 B`) `xous_ipc::Buffer` or two-chunk transfer; enabling ML-DSA-65 in production `baosk-crypto-svc` should run `serve_loop` on a 256 KiB stack thread.
 

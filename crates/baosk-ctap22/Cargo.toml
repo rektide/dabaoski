@@ -11,7 +11,7 @@ sk-cbor.workspace = true
 zeroize = { version = "1", default-features = false, optional = true }
 
 [dev-dependencies]
-opensk = { git = "https://github.com/djmdjm/OpenSK", rev = "46a7593d853eb9c31f2380a177610bac229c27b6", default-features = false, features = ["es384", "config_command", "software_crypto"] }
+opensk = { workspace = true, features = ["software_crypto"] }
 
 [features]
 default = ["std"]

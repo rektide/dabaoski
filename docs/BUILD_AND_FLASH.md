@@ -20,7 +20,7 @@ This runbook covers the complete end-to-end workflow for building all three `le-
 
 ### Why Rust `1.100.1`?
 
-1. `opensk` (`djmdjm/OpenSK@es384`) and `aes 0.9.4` require **Rust Edition 2024** (`rustc >= 1.89`).
+1. `opensk` (`google/OpenSK`, `develop` rev `7d889497`) and `aes 0.9.4` require **Rust Edition 2024** (`rustc >= 1.89`).
 2. [`betrusted-io/rust`](https://github.com/betrusted-io/rust/releases) publishes prebuilt `riscv32imac-unknown-xous-elf` Tier-3 `std` sysroots keyed to exact **stable** `rustc` patch versions (not nightlies).
 3. [`services/rust-toolchain.toml`](../services/rust-toolchain.toml) pins **`1.100.1`** (matching release tag [`1.100.1.1`](https://github.com/betrusted-io/rust/releases/tag/1.100.1.1) and asset `riscv32imac-unknown-xous_1.100.1.zip`).
 

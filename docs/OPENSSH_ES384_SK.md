@@ -10,8 +10,10 @@ sources:
     title: "Parent session commissioning the OpenSSH ES384 (`ecdsa384-sk`) guide and accuracy reconciliation for le-baoski"
   - resource: "agy://5b898006-1225-4b81-b534-f6610cd33f50"
     title: "Research and authoring session verifying December 2026 OpenSSH `ecdsa384-sk` upstream support, local OpenSSH 10.6p2 / libfido2 1.17.0 baseline, and le-baoski ES384 vault architecture"
+  - resource: "agy://dbe6d3d7-37dd-4d40-a89f-0bd4e228f857"
+    title: "OpenSK upgrade session migrating Cargo.toml from djmdjm/OpenSK@46a7593d to upstream google/OpenSK@7d889497 (merged PR #850 ES384 and PR #854 credential ID v2) and refreshing references"
   - resource: "/Cargo.toml"
-    title: "Workspace dependency pinning `djmdjm/OpenSK@es384` (rev `46a7593d`) with `es384` enabled by default"
+    title: "Workspace dependency pinning upstream `google/OpenSK` (rev `7d889497`, including merged PR #850 ES384) with `es384` enabled by default"
   - resource: "/docs/DAILY_DRIVER_FIDO2.md"
     title: "Daily-driver Linux FIDO2 guide for le-baoski on Dabao (OpenSSH, pam-u2f, systemd-cryptenroll)"
   - resource: "/docs/FEATURES.md"
@@ -44,9 +46,9 @@ sources:
 
 # OpenSSH ES384 (`ecdsa384-sk`) Hardware Security Keys with `le-baoski` on Dabao
 
-Hardware-backed **NIST P-384 / SHA-384 (COSE `-35`, ES384)** FIDO2 keys are the exact cryptographic reason `le-baoski` builds on **`djmdjm/OpenSK@es384`** with Baochip-1x's hardware **SCE ComboHash SHA-384** engine.
+Hardware-backed **NIST P-384 / SHA-384 (COSE `-35`, ES384)** FIDO2 keys are the exact cryptographic reason `le-baoski` builds on upstream **`google/OpenSK`** (with merged [`#850`](https://github.com/google/OpenSK/pull/850) ES384 support) and Baochip-1x's hardware **SCE ComboHash SHA-384** engine.
 
-In **December 2026**, OpenSSH upstream (`djm@cvs.openbsd.org` / GitHub `djmdjm`) added native support for **ES384 FIDO security keys** (`ecdsa384-sk` / `sk-ecdsa-sha2-nistp384@openssh.com`), explicitly tested against YubiKey (firmware 5.6+) and **`djmdjm/OpenSK@es384`** — the exact OpenSK branch pinned in `le-baoski`'s [`Cargo.toml`](../Cargo.toml)!
+In **December 2026**, OpenSSH upstream (`djm@cvs.openbsd.org` / GitHub `djmdjm`) added native support for **ES384 FIDO security keys** (`ecdsa384-sk` / `sk-ecdsa-sha2-nistp384@openssh.com`), explicitly tested against YubiKey (firmware 5.6+) and Damien Miller's `djmdjm/OpenSK@es384` branch — which has since merged upstream into **`google/OpenSK`** (PR `#850`, pinned at `rev = "7d889497"` in `le-baoski`'s [`Cargo.toml`](../Cargo.toml))!
 
 This guide documents:
 1. The exact upstream OpenSSH & `libfido2` status as of December 2026 (including what changed compared to OpenSSH 8.2–10.6p2).
@@ -121,7 +123,7 @@ flowchart LR
 
   subgraph Dabao["Baochip Dabao (le-baoski, USB 1d50:6197)"]
     usb_hid["USB FIDO HID 0xF1D0"]
-    ctap_svc["baosk-ctap-svc (djmdjm/OpenSK@es384)"]
+    ctap_svc["baosk-ctap-svc (google/OpenSK + ES384)"]
     pres_svc["baosk-presence-svc (PB12 captouch / GPIO)"]
     crypto_svc["baosk-crypto-svc (Isolated MMU Vault)"]
     hw_sha["Baochip-1x SCE ComboHash SHA-384"]
@@ -136,7 +138,7 @@ flowchart LR
   ctap_svc <--> store_svc
 ```
 
-1. **Direct upstream lineage (`djmdjm/OpenSK@es384`):** [`Cargo.toml`](../Cargo.toml) pins `opensk` directly to Damien Miller's `djmdjm/OpenSK` `es384` branch (`rev = "46a7593d"`, upstreamed as [`google/OpenSK#850`](https://github.com/google/OpenSK/pull/850)) with `features = ["es384", "config_command"]`. That is the exact OpenSK codebase Damien Miller used when developing and testing OpenSSH `ecdsa384-sk`.
+1. **Direct upstream lineage (`google/OpenSK` + merged PR #850):** [`Cargo.toml`](../Cargo.toml) pins `opensk` directly to upstream `google/OpenSK` (`develop`, `rev = "7d889497"`, containing Damien Miller's merged [`google/OpenSK#850`](https://github.com/google/OpenSK/pull/850) ES384 implementation and `#854` unbounded CBOR credential ID v2) with `features = ["es384", "config_command"]`. That is the exact upstreamed OpenSK ES384 codebase Damien Miller developed and tested OpenSSH `ecdsa384-sk` against.
 2. **Zero extra Cargo features (enabled in every recipe):** Unlike `ed25519` (which is opt-in and costs `+58.6 KiB` RRAM across `baosk-crypto-svc` + `baosk-ctap-svc`), **`es384` is ON by default** in minimal [Recipe A](FEATURES.md#recipe-a--default-minimal-passkey-key-es256--es384-bare-dabao-pb12-captouch-hw-combohash--zkn-aes) as well as Recipes B, B+, C, and D. A lean ES256 + ES384 Dabao image (`panic = "abort"`) leaves **`+180.2 KiB`** free in stock `872.75 KiB` RRAM (or `+152.2 KiB` with full BIO captouch/WS2812) without needing `ed25519` at all!
 3. **Hardware SCE ComboHash SHA-384 acceleration (`baosk-xous-sha2`):** On `board-dabao`, `HwSha384` accelerates both CTAP2 message hashing (`authData || clientDataHash`) and RFC 6979 deterministic ECDSA nonce derivation for P-384, removing software `sha2::` symbols entirely (`−41.6 KiB` MiniELF) and running a NIST KAT self-test on boot.
 4. **MMU-isolated P-384 key vault (`baosk-crypto-svc`):** Raw 48-byte NIST P-384 private scalars never enter `baosk-ctap-svc`. [`CryptoVault`](../crates/baosk-crypto/src/vault.rs) wraps each P-384 scalar inside a **76-byte ChaCha20-Poly1305 opaque handle** (`12 B nonce || 48 B ciphertext || 16 B Poly1305 tag`) bound to domain-separated AAD `b"baosk-crypto-key-v1\x02"` (`KeyAlgTag::EcdsaP384 = 2`). Cross-algorithm handle confusion with 60-byte ES256 (`tag = 1`), ECDH (`tag = 3`), or Ed25519 (`tag = 6`) handles fails Poly1305 verification immediately, and IPC pages are scrubbed with `volatile_clear()` after every call.

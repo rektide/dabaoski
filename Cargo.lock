@@ -587,7 +587,7 @@ checksum = "384b8ab6d37215f3c5301a95a4accb5d64aa607f1fcb26a11b5303878451b4fe"
 [[package]]
 name = "opensk"
 version = "0.1.0"
-source = "git+https://github.com/djmdjm/OpenSK?rev=46a7593d853eb9c31f2380a177610bac229c27b6#46a7593d853eb9c31f2380a177610bac229c27b6"
+source = "git+https://github.com/google/OpenSK?rev=7d8894978439727363d0aa0399b06e8b26f4dfaa#7d8894978439727363d0aa0399b06e8b26f4dfaa"
 dependencies = [
  "aes",
  "arrayref",
@@ -821,7 +821,7 @@ dependencies = [
 [[package]]
 name = "sk-cbor"
 version = "0.2.0"
-source = "git+https://github.com/djmdjm/OpenSK?rev=46a7593d853eb9c31f2380a177610bac229c27b6#46a7593d853eb9c31f2380a177610bac229c27b6"
+source = "git+https://github.com/google/OpenSK?rev=7d8894978439727363d0aa0399b06e8b26f4dfaa#7d8894978439727363d0aa0399b06e8b26f4dfaa"
 
 [[package]]
 name = "spki"

@@ -18,7 +18,7 @@ Every hardware or Xous OS dependency in `le-baoski` sits behind a pure-Rust trai
 | **User Presence & LED** | `PresenceHardware`, `PresenceStateMachine<H>`, `CaptouchFilter`, `GpioLogic`, `LedStateMachine` | `SimulatedHardware`, `AutoAcceptHardware`, `PendingHardware` | `BarePresenceHardware` (`PB12` captouch, default), `BioPresenceHardware` (`PB1`/`PB5`), or `GpioPresenceHardware` (`IoxHal`) in `baosk-presence-svc` |
 | **Entropy & Clock** | `EntropySource`, `CheckedEntropy<E>`, `ClockProvider` | `TestEntropy`, `ManualClock` (deterministic ms advancement for timeouts & keepalives) | `baosk-xous-trng` (`"_TRNG manager_"` IPC + CRNGT) & `ticktimer::Ticktimer` |
 
-Because the host tests exercise **real OpenSK (`djmdjm/OpenSK@es384`), real `wasefire-store` over simulated 32 B RRAM slots, real ChaCha20-Poly1305 AEAD, real wire serialization, and register-accurate ComboHash simulation**, the only things that cannot be caught on `x86_64` are silicon/OS-specific behaviors (e.g., upstream `xous-app-uf2` offsets, `usb-bao1x` timeout bugs, `xous-ipc::Buffer` `used == 0`, and fresh RRAM non-`0xFF` contents).
+Because the host tests exercise **real OpenSK (`google/OpenSK` with merged ES384 PR #850), real `wasefire-store` over simulated 32 B RRAM slots, real ChaCha20-Poly1305 AEAD, real wire serialization, and register-accurate ComboHash simulation**, the only things that cannot be caught on `x86_64` are silicon/OS-specific behaviors (e.g., upstream `xous-app-uf2` offsets, `usb-bao1x` timeout bugs, `xous-ipc::Buffer` `used == 0`, and fresh RRAM non-`0xFF` contents).
 
 ---
 

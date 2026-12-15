@@ -12,6 +12,8 @@ sources:
     title: "Authoring session researching ~/r/ notes, xous-core bootwait, and baosk capabilities to produce docs/DAILY_DRIVER_FIDO2.md"
   - resource: "agy://5b898006-1225-4b81-b534-f6610cd33f50"
     title: "Reconciliation session updating OpenSSH -sk guidance for December 2026 OpenSSH `ecdsa384-sk` support and linking docs/OPENSSH_ES384_SK.md"
+  - resource: "agy://dbe6d3d7-37dd-4d40-a89f-0bd4e228f857"
+    title: "OpenSK upgrade session updating upstream google/OpenSK@7d889497 (merged PR #850 ES384) reference"
   - resource: "/docs/OPENSSH_ES384_SK.md"
     title: "Dedicated OpenSSH ES384 (`ecdsa384-sk` / `sk-ecdsa-sha2-nistp384@openssh.com`) guide for le-baoski on Dabao"
   - resource: "/docs/FEATURES.md"
@@ -273,7 +275,7 @@ OpenSSH's `PROTOCOL.u2f` now spans **three** hardware security-key algorithms â€
 
 | OpenSSH Key Type | Wire / COSE Algorithm | Min OpenSSH (Client & Server) | `le-baoski` Firmware Requirement | Notes |
 | --- | --- | --- | --- | --- |
-| **`ecdsa384-sk`** (`sk-ecdsa-sha2-nistp384@openssh.com`) | NIST P-384 + SHA-384 (COSE `-35`) | **OpenSSH `-current` / 10.7+** *(Dec 2026)* + `libfido2 >= 1.12.0` | Enabled in **every** `le-baoski` build (Recipe A/B/B+/C) | **Hardware-accelerated ES384:** tested upstream against `djmdjm/OpenSK@es384` â€” the exact branch `le-baoski` pins! Zero extra RRAM cost. See [`docs/OPENSSH_ES384_SK.md`](OPENSSH_ES384_SK.md). |
+| **`ecdsa384-sk`** (`sk-ecdsa-sha2-nistp384@openssh.com`) | NIST P-384 + SHA-384 (COSE `-35`) | **OpenSSH `-current` / 10.7+** *(Dec 2026)* + `libfido2 >= 1.12.0` | Enabled in **every** `le-baoski` build (Recipe A/B/B+/C) | **Hardware-accelerated ES384:** tested upstream against Damien Miller's OpenSK ES384 implementation (now merged in `google/OpenSK` PR `#850`, pinned in `le-baoski`)! Zero extra RRAM cost. See [`docs/OPENSSH_ES384_SK.md`](OPENSSH_ES384_SK.md). |
 | **`ed25519-sk`** (`sk-ssh-ed25519@openssh.com`) | Ed25519 (COSE `-8`) | **OpenSSH >= 8.2** *(2020)* | Recipe B+ (`baosk-ctap-svc/ed25519,baosk-crypto-svc/ed25519`) | **Broad daily-driver compatibility today:** compact keys, deterministic signatures, supported across existing Linux servers, GitHub, and GitLab. |
 | **`ecdsa-sk`** (`sk-ecdsa-sha2-nistp256@openssh.com`) | NIST P-256 + SHA-256 (COSE `-7`) | **OpenSSH >= 8.2** *(2020)* | Enabled in **every** `le-baoski` build (Recipe A/B/B+/C) | Universal legacy hardware/server compatibility on minimal Recipe A builds without `ed25519`. |
 

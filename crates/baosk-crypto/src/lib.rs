@@ -44,7 +44,7 @@ pub enum CoseAlgorithm {
     Es256 = -7,
     /// EdDSA (Ed25519).
     EdDsa = -8,
-    /// ECDSA w/ SHA-384 on NIST P-384 (enabled via `djmdjm/OpenSK@es384`).
+    /// ECDSA w/ SHA-384 on NIST P-384 (enabled via upstream `google/OpenSK` `es384`, PR #850).
     Es384 = -35,
     /// Future: NIST FIPS 204 ML-DSA-44 (`draft-vitap-ml-dsa-webauthn`).
     MlDsa44 = -48,

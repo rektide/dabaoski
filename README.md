@@ -1,13 +1,13 @@
 # le-baoski — Multi-Service OpenSK CTAP2 Authenticator for Dabao (Baochip-1x / Xous)
 
-`le-baoski` (Baochip-1x + OpenSK, with a quiet nod to *The Big Lebowski* — a hardware key that really ties the stack together) is a multi-crate, **Xous-native multi-service** Rust repository for building a modern **FIDO2 / CTAP 2.1 + 2.2** hardware authenticator on the **Dabao (Baochip-1x)** embedded board running **Xous**. It combines [`opensk`](https://github.com/djmdjm/OpenSK/tree/es384) (**ES256 + ES384** and opt-in **Ed25519 / `ed25519-sk`**), a **44 KiB encrypted RRAM/ReRAM** KV store, hardware **RISC-V `Zkn` AES + SCE ComboHash SHA-2** offload, opt-in **CTAP 2.2** extensions, and experimental post-quantum **ML-DSA** (`draft-vitap-ml-dsa-webauthn`). Internal Rust crates, Xous service ELFs, XousNames, and keystore domain identifiers retain the compact `baosk-*` prefix for wire and flashed-silicon stability.
+`le-baoski` (Baochip-1x + OpenSK, with a quiet nod to *The Big Lebowski* — a hardware key that really ties the stack together) is a multi-crate, **Xous-native multi-service** Rust repository for building a modern **FIDO2 / CTAP 2.1 + 2.2** hardware authenticator on the **Dabao (Baochip-1x)** embedded board running **Xous**. It combines [`opensk`](https://github.com/google/OpenSK) (**ES256 + ES384** via merged PR #850 and opt-in **Ed25519 / `ed25519-sk`**), a **44 KiB encrypted RRAM/ReRAM** KV store, hardware **RISC-V `Zkn` AES + SCE ComboHash SHA-2** offload, opt-in **CTAP 2.2** extensions, and experimental post-quantum **ML-DSA** (`draft-vitap-ml-dsa-webauthn`). Internal Rust crates, Xous service ELFs, XousNames, and keystore domain identifiers retain the compact `baosk-*` prefix for wire and flashed-silicon stability.
 
 ## Wait — Why Did the Xous Code Look Like CTAP1?
 
 - `usb-bao1x` names its raw 64-byte HID methods `u2f_wait_incoming()`, `u2f_wait_incoming_timeout()`, and `u2f_send()`.
 - `apps-dabao/dabao-console/src/ctap.rs` only handles CTAPHID `INIT` (`0x86`) and `PING` (`0x81`).
 
-Those names are historical from U2F/CTAP1, and `ctap.rs` is just a transport smoke test. **CTAP2 (FIDO2) rides over the exact same 64-byte USB HID FIDO Usage Page (`0xF1D0`) pipe**, carrying CBOR inside CTAPHID `CBOR` (`0x90`) frames. `opensk` (`libraries/opensk` from `djmdjm/OpenSK@es384`) is a **full CTAP2.1 authenticator** (`MakeCredential`, `GetAssertion`, `GetInfo`, `ClientPIN` v1/v2, `CredentialManagement`, `AuthenticatorConfig`, `LargeBlobs`, `Reset`, ES256 + **ES384 (P-384)** + optional Ed25519), with legacy CTAP1 gated behind its `ctap1` feature.
+Those names are historical from U2F/CTAP1, and `ctap.rs` is just a transport smoke test. **CTAP2 (FIDO2) rides over the exact same 64-byte USB HID FIDO Usage Page (`0xF1D0`) pipe**, carrying CBOR inside CTAPHID `CBOR` (`0x90`) frames. `opensk` (`libraries/opensk` from upstream `google/OpenSK`, with merged ES384 PR #850) is a **full CTAP2.1 authenticator** (`MakeCredential`, `GetAssertion`, `GetInfo`, `ClientPIN` v1/v2, `CredentialManagement`, `AuthenticatorConfig`, `LargeBlobs`, `Reset`, ES256 + **ES384 (P-384)** + optional Ed25519), with legacy CTAP1 gated behind its `ctap1` feature.
 
 ## Xous-Native Multi-Service Architecture
 
@@ -49,7 +49,7 @@ le-baoski/
 - [`services/README.md`](services/README.md) — Process topology, XousNames `max_conns = Some(1)` capability isolation, multi-ELF `xous-app-uf2` packaging, and Dabao's 872 KiB `APP_RRAM_LEN` budget.
 - [`crates/baosk-store/README.md`](crates/baosk-store/README.md) — Dabao has no PDDB/SPI flash; covers 32-byte RRAM slots (`128..1536`, 44 KiB avoiding BIO `0..123`), `wasefire-store` vs. RRAM-native log, and encryption over `PartitionAccess::Open`.
 - [`crates/baosk-usb/README.md`](crates/baosk-usb/README.md) — `usb-bao1x` FIDO HID vs. HAL/baremetal layers, PID binding, and testing `u2f_wait_incoming_timeout`.
-- [`crates/baosk-crypto/README.md`](crates/baosk-crypto/README.md) — `djmdjm/OpenSK@es384` (P-384), bypassing `getrandom 0.2` vs. `rand_core 0.10` via direct `_TRNG manager_` IPC, HW AES offload, and ML-DSA (`draft-vitap-ml-dsa-webauthn`) sizing.
+- [`crates/baosk-crypto/README.md`](crates/baosk-crypto/README.md) — upstream `google/OpenSK` ES384 (P-384), bypassing `getrandom 0.2` vs. `rand_core 0.10` via direct `_TRNG manager_` IPC, HW AES offload, and ML-DSA (`draft-vitap-ml-dsa-webauthn`) sizing.
 - [`crates/baosk-presence/README.md`](crates/baosk-presence/README.md) — Isolating physical button/BIO captouch & WS2812 wink LED in `baosk-presence-svc`.
 - [`crates/baosk-env/README.md`](crates/baosk-env/README.md) — Mapping every `opensk::env::Env` trait to Xous service clients, `sk-cbor` vs. `cbor4ii`, and OpenSK's synchronous UP thread model.
 

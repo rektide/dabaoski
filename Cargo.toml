@@ -40,9 +40,9 @@ baosk-presence = { path = "crates/baosk-presence" }
 baosk-ctap22 = { path = "crates/baosk-ctap22" }
 baosk-vendor = { path = "crates/baosk-vendor" }
 
-# Upstream OpenSK library (`djmdjm/OpenSK`, `es384` branch, rev 46a7593d).
+# Upstream OpenSK library (`google/OpenSK`, `develop` branch, rev 7d889497, includes merged PR #850 ES384 & PR #854 credential ID v2).
 # Note: `software_crypto` is intentionally omitted here so Xous services like
 # `baosk-ctap-svc` can use isolated `baosk-crypto-svc` without pulling `p256`/`p384`.
 # Host crates that want `SoftwareCrypto` (e.g. `baosk-env`'s default feature) opt in explicitly.
-opensk = { git = "https://github.com/djmdjm/OpenSK", rev = "46a7593d853eb9c31f2380a177610bac229c27b6", default-features = false, features = ["es384", "config_command"] }
-sk-cbor = { git = "https://github.com/djmdjm/OpenSK", rev = "46a7593d853eb9c31f2380a177610bac229c27b6" }
+opensk = { git = "https://github.com/google/OpenSK", rev = "7d8894978439727363d0aa0399b06e8b26f4dfaa", default-features = false, features = ["es384", "config_command"] }
+sk-cbor = { git = "https://github.com/google/OpenSK", rev = "7d8894978439727363d0aa0399b06e8b26f4dfaa" }

@@ -71,7 +71,7 @@ Single-touch WebAuthn PRF evaluation during `authenticatorMakeCredential` (`0x01
 
 ## Upstream OpenSK Integration Hooks Required for Live `FIDO_2_2` Dispatch
 
-Current upstream `opensk` (`djmdjm/OpenSK@46a7593d`) implements CTAP 2.1 (`FIDO_2_0`, `FIDO_2_1`) and ignores unknown CBOR extension keys during `MakeCredential`, `GetAssertion`, and `authenticatorConfig`. To activate live wire-level CTAP 2.2 dispatch when upstream `opensk` (or a `le-baoski` fork of `opensk`) adds `FIDO_2_2` support, wire these exact hooks:
+Current upstream `opensk` (`google/OpenSK@7d889497`) implements CTAP 2.1 (`FIDO_2_0`, `FIDO_2_1`) and ignores unknown CBOR extension keys during `MakeCredential`, `GetAssertion`, and `authenticatorConfig`. To activate live wire-level CTAP 2.2 dispatch when upstream `opensk` (or a `le-baoski` fork of `opensk`) adds `FIDO_2_2` support, wire these exact hooks:
 
 1. **`ctap/data_formats.rs`**:
    - Add `pub hmac_secret_mc: Option<HmacSecretMcInput>`, `pub pin_complexity_policy: bool`, and `pub third_party_payment: Option<bool>` to `MakeCredentialExtensions` (and parse them in `TryFrom<cbor::Value>`).
