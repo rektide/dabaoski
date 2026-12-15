@@ -57,12 +57,12 @@ example, [edit the touch article](http://127.0.0.1:8000/pinout/presence.html?edi
 If the URL already has a query, add `&editable=true` before any `#` fragment.
 
 Click or tap visible text—including link labels, captions, table cells and
-the reader key—and type. Use your browser’s usual editing shortcuts for
-formatting and undo (for example, Ctrl/⌘+B and Ctrl/⌘+Z). In edit mode,
-clicking link text places the caret; use a regular reading tab to follow links.
-Images and SVG artwork aren’t live text. Edits live only in the open document;
-reloading discards them. Editing requires JavaScript. To browse normally,
-open the article without the parameter.
+the reader key—and type. Use Ctrl/⌘+Z to undo. You can paste formatted text;
+shortcuts such as Ctrl/⌘+B depend on the browser. Clicking link text places
+the caret; use a regular reading tab to follow links. Images and SVG artwork
+aren’t live text. Edits live only in the open document; reloading discards
+them. Editing requires JavaScript. To browse normally, open the article
+without the parameter.
 
 ## Reading the margin
 
