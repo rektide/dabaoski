@@ -1,7 +1,7 @@
 ---
 type: Design
 title: "le Baoski — the contact sheet"
-description: "The le Baoski gallery, two Tailwind microsites, logo book, 3D turntable, Key change scene player, and removable copy."
+description: "Review desk, gallery, Tailwind microsites, reader portraits, logo book, 3D turntable, Key change scene player and removable copy."
 resource: /README.md
 status: draft
 generated:
@@ -12,7 +12,9 @@ updated:
   at: "2026-12-15"
 sources:
   - resource: "opencode://ses_d8433b7c8ffeujtVcuqENAYnJV"
-    title: "Opened on Dabao v3c on wool and linked the recovered pattern, visual inventory, Pinout reader brief, portrait proofs and contact drawing"
+    title: "Opened on Dabao v3c on wool and connected the gallery with the drafting desk, recovered pattern, reader portraits and contact drawing"
+  - resource: /drafting/README.md
+    title: "How to rebuild the reading copies and local campaign shelf"
   - resource: /personas/README.md
     title: "League and Raster illustrations in two optical cuts"
   - resource: /design/materials0.gpt63a.md
@@ -54,6 +56,11 @@ sources:
 # le Baoski — the contact sheet
 
 **Two Lebowskis. One name. One very sorry rug.**
+
+**[Drafting desk](drafting/index.html)** · Start here to review all the work,
+from the [illustrated studies](drafting/index.html#proofs) to
+[articles and discussion](drafting/index.html#notes). The [desk guide](drafting/README.md)
+covers refreshing the reading copies and the local campaign shelf.
 
 Open [index.html](index.html) directly in a browser. Start on **Dabao v3c**
 and press **←** for the [imagined key on the same carpet](index.html#studio-pile).

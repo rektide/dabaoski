@@ -59,12 +59,12 @@ header, footer {
   padding: 0 var(--gutter);
 }
 header { flex-wrap: wrap; column-gap: 1rem }
-.editions, .editions a, .takes:not([hidden]), .takes a { display: flex; align-items: center }
+.takes:not([hidden]), .takes a { display: flex; align-items: center }
 .editions {
   border-left: 1px solid var(--rule);
   padding-left: clamp(1rem, 2vw, 2rem);
-  margin-left: 1vw;
-  gap: clamp(1rem, 2vw, 2rem);
+  margin-inline-start: 1vw;
+  gap: clamp(.6rem, 1.5vw, 1.6rem);
   font-size: .9375rem;
   color: var(--rust);
 }
@@ -90,7 +90,8 @@ header { flex-wrap: wrap; column-gap: 1rem }
 }
 .wordmark img { width: 1.66em; height: auto }
 nav, .actions, .filters, footer { font-size: .9375rem; font-weight: 610 }
-nav { gap: clamp(1.3rem, 3vw, 3.5rem); flex-wrap: wrap; margin-inline-start: auto }
+nav { flex-wrap: wrap }
+.gallery { gap: clamp(.65rem, 2vw, 2.6rem); margin-inline-start: auto }
 nav a, footer a, .actions > *, .filters button { gap: .48rem; min-height: 44px }
 nav a { white-space: nowrap }
 nav .scene-link { color: var(--rust); font-weight: 760; text-decoration: underline; text-underline-offset: .28em }
@@ -313,10 +314,10 @@ li { position: relative }
 footer svg { transform: rotate(-90deg) }
 footer .wordmark { font-size: 1.55rem }
 
-@media (max-width: 1100px) {
+@media (max-width: 84rem) {
   header { row-gap: 0; padding-block: .35rem }
-  .editions { border: 0; padding: 0; margin-left: auto }
-  nav { width: 100%; justify-content: space-between }
+  .editions { border: 0; padding: 0; margin-inline-start: auto }
+  .gallery { width: 100%; justify-content: space-between }
 }
 @media (max-width: 960px) {
   #prints { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 1.3rem }
@@ -329,7 +330,7 @@ footer .wordmark { font-size: 1.55rem }
 @media (max-width: 720px) {
   header, footer { min-height: 4.3rem }
   .wordmark { font-size: 1.75rem }
-  nav { font-size: .875rem; gap: .9rem }
+  nav { font-size: .875rem }
   #browse svg, #shortlist span:first-of-type { display: none }
   #shortlist { min-height: 36px; padding: .3rem .72rem }
   .stage, .stage[data-position] {
@@ -357,6 +358,11 @@ footer .wordmark { font-size: 1.55rem }
   .sheet-head { margin-bottom: 1rem }
   .filters button { min-height: 36px }
 }
+@media (max-width: 38rem) {
+  header { justify-content: center }
+  .editions { margin: 0; width: 100%; justify-content: space-between; gap: .5rem }
+  .editions a { min-height: 36px }
+}
 @media (max-width: 580px) {
   nav > a[href="#key"] { display: none }
   #prints { grid-template-columns: 1fr; gap: .8rem }
@@ -370,8 +376,8 @@ footer .wordmark { font-size: 1.55rem }
 }
 @media (max-width: 450px) {
   header { column-gap: .45rem; padding-block: .25rem }
-  .editions { gap: .85rem; font-size: .825rem }
-  nav { width: 100%; justify-content: space-between; gap: .7rem; font-size: .8rem }
+  .editions { font-size: .825rem }
+  .gallery { font-size: .8rem }
   #browse { min-width: 24px }
   #browse span { display: none }
   #browse svg { display: block }
@@ -381,8 +387,7 @@ footer .wordmark { font-size: 1.55rem }
 }
 @media (max-width: 370px) {
   .wordmark { font-size: 1.48rem }
-  .editions { gap: .6rem; font-size: .775rem }
-  nav { gap: .65rem }
+  .editions { font-size: .775rem }
   .actions { gap: .65rem }
   .actions span { display: none }
 }
