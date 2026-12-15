@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#faf4e6">
+  <title>Key change · le Baoski</title>
+  <link rel="icon" href="../../mark.svg">
+  <link rel="stylesheet" href="player.css">
+  <script defer src="player.js"></script>
+</head>
+<body>
+  <svg class="library" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="grid" viewBox="0 0 24 24"><path d="M3 3h7v7H3zm11 0h7v7h-7zM3 14h7v7H3zm11 0h7v7h-7z"/></symbol>
+    <symbol id="key" viewBox="0 0 24 24"><circle cx="7.5" cy="7.5" r="5"/><path d="m11 11 10 10m-3-3 3-3m-6 0 2-2"/></symbol>
+    <symbol id="lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3m-5 5v2"/></symbol>
+    <symbol id="spin" viewBox="0 0 24 24"><path d="M7 7c-3 .9-5 2.4-5 4 0 2.8 4.5 5 10 5s10-2.2 10-5c0-1.6-2-3.1-5-4m-7 5 4 4-4 4"/></symbol>
+    <symbol id="again" viewBox="0 0 24 24"><path d="M4 4v6h6M4 10a8.5 8.5 0 1 1 1 7"/></symbol>
+    <symbol id="play" viewBox="0 0 24 24"><path d="M6 4v16l14-8Z" fill="currentColor"/></symbol>
+    <symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="4"/></symbol>
+  </svg>
+  <header>
+    <a class="brand" href="../../index.html"><img src="../../mark.svg" width="78" height="50" alt="">le Baoski</a>
+    <nav aria-label="Explore">
+      <a href="../index.html">Turntable <svg aria-hidden="true"><use href="#arrow"/></svg></a>
+      <a href="../../index.html#artwork"><svg aria-hidden="true"><use href="#grid"/></svg>Gallery</a>
+    </nav>
+  </header>
+  <main>
+    <section id="stage" data-scene="room" data-prop="key" tabindex="0" aria-label="Skeleton key and Dabao in the room"
+      aria-describedby="hint">
+      <div id="carpet" class="layer" aria-hidden="true"><img src="../../carpet/proof.webp" alt=""></div>
+      <div id="shadow" aria-hidden="true"></div>
+      <div id="pair" aria-hidden="true">
+        <div class="layer" id="hardware">
+          <img class="key" src="../../hardware/skeleton-key.webp" alt="" fetchpriority="high">
+          <img class="lock" src="../../hardware/padlock.webp" alt="">
+        </div>
+        <div class="layer" id="board"><img src="../../dabao/branded.svg" alt=""></div>
+      </div>
+      <p id="hint" hidden><svg aria-hidden="true"><use href="#spin"/></svg>Drag or use ← → to turn</p>
+    </section>
+    <aside aria-label="Scene selector">
+      <h1>Key <em>change.</em></h1>
+      <div id="settings" role="group" aria-label="Scenery">
+        <button data-scene="room" aria-pressed="true">
+          <img src="room.webp" alt=""><span>The room<small>Still backdrop</small></span>
+        </button>
+        <button data-scene="floor" aria-pressed="false">
+          <img src="floor.webp" alt=""><span>Wall to wall<small>Giant rug</small></span>
+        </button>
+        <button data-scene="mini" aria-pressed="false">
+          <img src="mini.webp" alt=""><span>Magic carpet<small>Mini rug</small></span>
+        </button>
+      </div>
+      <div id="props" role="group" aria-label="Fade to Dabao from">
+        <button data-prop="key" aria-pressed="true"><svg aria-hidden="true"><use href="#key"/></svg>Skeleton key</button>
+        <button data-prop="lock" aria-pressed="false"><svg aria-hidden="true"><use href="#lock"/></svg>Padlock</button>
+      </div>
+      <p id="engine" role="status">Cutouts</p>
+    </aside>
+    <div id="controls" role="group" aria-label="Playback">
+      <button id="toggle" aria-label="Play" title="Play"><svg aria-hidden="true"><use href="#play"/></svg></button>
+      <button id="replay" title="Replay the dissolve" aria-label="Replay"><svg aria-hidden="true"><use href="#again"/></svg></button>
+      <div id="mixer">
+        <button id="start" title="Fade back to the prop">Skeleton key</button>
+        <input type="range" id="fade" aria-label="Dissolve to Dabao" min="0" max="100" step=".1" value="0">
+        <button id="end" title="Fade to the board">Dabao</button>
+      </div>
+      <button id="spinOnly" aria-pressed="false" title="Keep turning at the current mix" hidden>
+        <svg aria-hidden="true"><use href="#spin"/></svg>Spin only
+      </button>
+    </div>
+  </main>
+</body>
+</html>
