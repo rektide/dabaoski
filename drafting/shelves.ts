@@ -1,5 +1,7 @@
 type Link = [label: string, path: string];
 
+export const switchyard = "xous-diagrams/index.html";
+
 export const editions: Link[] = [
 	["Pinout edition", "pinout/index.html"],
 	["Tailwind A · poster", "tailwind/index.html"],
@@ -7,7 +9,6 @@ export const editions: Link[] = [
 ];
 
 export const technicalDiagrams: Link[] = [
-	["Switchyard · Xous study", "xous-diagrams/index.html"],
 	["Pinout · the inbox in context", "pinout/waiting.html#A4"],
 	["Compare the services and their messages", "diagrams/index.html#pair=A1,A2&ink=wool"],
 	["Browse the diagram book", "diagrams/index.html"],

@@ -4,7 +4,7 @@ import { dirname, join, posix } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { campaignShelves, checkCampaignHtml, publicCampaignUrl, readCampaign } from "./campaigns.ts";
-import { editions, liveViews, proofs, technicalDiagrams, workingArt } from "./shelves.ts";
+import { editions, liveViews, proofs, switchyard, technicalDiagrams, workingArt } from "./shelves.ts";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const index = "drafting/index.html";
@@ -318,6 +318,7 @@ const captures: [string, string][] = [...files].sort().filter((path) => /^use-gp
 	.map((path) => [labelFor(path), path]);
 const editorialBrief = views.get("design/pinout/README.md");
 const pinoutGuide = views.get("pinout/README.md");
+const switchyardGuide = views.get("xous-diagrams/README.md");
 const indexBody = `    <h1>Drafting desk</h1>
     <p>Review le Baoski’s pages, artwork, diagrams and working drafts in one place.</p>
     <nav class="jump" aria-label="On this page">
@@ -342,6 +343,16 @@ ${pinoutList.join("\n")}
     </section>
     <section id="technical-diagrams">
       <h2>Technical diagrams</h2>
+      ${files.has(switchyard) ? `<h3 id="switchyard">${link("Switchyard · One assertion on Xous", switchyard)}</h3>
+      <p>One <code>GetAssertion</code> reconstructed from pinned source. The drawing shows execution order; it does not measure time on a device.</p>
+      <ul>
+        <li>${link("Wiring map", `${switchyard}#wiring`)} · ${link("Private callback", `${switchyard}#reverse`)}</li>
+        <li>${link("Follow 49 numbered events across five schedules", `${switchyard}#receive`)}</li>
+        <li>Compare ${link("both inputs before the poll", `${switchyard}#early`)} with ${link("both inside receive", `${switchyard}#race`)}. The inputs keep their order; moving the worker’s first poll changes success to cancellation.</li>
+        <li>${link("Signing send", `${switchyard}#sign`)} → ${link("4 KiB mutable page loan", `${switchyard}#lend`)}</li>
+      </ul>
+      ${switchyardGuide ? `<p>${link("Switchyard guide and evidence limits", switchyardGuide)}</p>` : ""}` : ""}
+      <h3>Pinout and the diagram book</h3>
       <p>Follow a request: who owns the inbox, which thread can run, what the sender waits for, and where control goes next.${editorialBrief ? ` See ${link("the editorial brief", `${editorialBrief}#deciding-on-the-next-edition`)} for the comparison.` : ""}</p>
       ${linkList(technicalDiagrams)}
       ${pinoutGuide ? `<p>${link("Which figures appear in the five Pinout articles?", `${pinoutGuide}#from-wool-to-wiring`)}</p>` : ""}

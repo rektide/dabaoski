@@ -66,6 +66,16 @@
     </section>
     <section id="technical-diagrams">
       <h2>Technical diagrams</h2>
+      <h3 id="switchyard"><a href="../xous-diagrams/index.html">Switchyard · One assertion on Xous</a></h3>
+      <p>One <code>GetAssertion</code> reconstructed from pinned source. The drawing shows execution order; it does not measure time on a device.</p>
+      <ul>
+        <li><a href="../xous-diagrams/index.html#wiring">Wiring map</a> · <a href="../xous-diagrams/index.html#reverse">Private callback</a></li>
+        <li><a href="../xous-diagrams/index.html#receive">Follow 49 numbered events across five schedules</a></li>
+        <li>Compare <a href="../xous-diagrams/index.html#early">both inputs before the poll</a> with <a href="../xous-diagrams/index.html#race">both inside receive</a>. The inputs keep their order; moving the worker’s first poll changes success to cancellation.</li>
+        <li><a href="../xous-diagrams/index.html#sign">Signing send</a> → <a href="../xous-diagrams/index.html#lend">4 KiB mutable page loan</a></li>
+      </ul>
+      <p><a href="read/xous-diagrams/README.md.html">Switchyard guide and evidence limits</a></p>
+      <h3>Pinout and the diagram book</h3>
       <p>Follow a request: who owns the inbox, which thread can run, what the sender waits for, and where control goes next. See <a href="read/design/pinout/README.md.html#deciding-on-the-next-edition">the editorial brief</a> for the comparison.</p>
       <ul><li><a href="../pinout/waiting.html#A4">Pinout · the inbox in context</a></li><li><a href="../diagrams/index.html#pair=A1,A2&amp;ink=wool">Compare the services and their messages</a></li><li><a href="../diagrams/index.html">Browse the diagram book</a></li><li><a href="../dabao/presence.svg">Dabao v3c · presence contacts</a></li></ul>
       <p><a href="read/pinout/README.md.html#from-wool-to-wiring">Which figures appear in the five Pinout articles?</a></p>
@@ -173,6 +183,11 @@
           <p>Five technical field notes for Baochip-1x, their Markdown originals, reader routes, illustrated plates and static publishing recipe.</p>
           <a class="doc-source" href="../pinout/README.md"><code>pinout/README.md</code></a>
         </li>
+        <li>
+          <a class="doc-title" href="read/xous-diagrams/README.md.html">Switchyard · One assertion on Xous</a>
+          <p>Read and regenerate the Dabao process map, five GetAssertion schedules and the RV32 SignWire page-table and byte drawing.</p>
+          <a class="doc-source" href="../xous-diagrams/README.md"><code>xous-diagrams/README.md</code></a>
+        </li>
         </ul>
       </section>
       <section>
@@ -180,7 +195,7 @@
         <ul class="documents">
         <li>
           <a class="doc-title" href="read/README.md.html">le Baoski — the contact sheet</a>
-          <p>Pinout’s five technical articles, 40 architecture diagrams, drafting desk, gallery, Tailwind microsites, reader portraits, logo book and interactive hardware.</p>
+          <p>Pinout’s five technical articles, the Switchyard execution study, 40 architecture plates, the drafting desk, gallery and interactive hardware.</p>
           <a class="doc-source" href="../README.md"><code>README.md</code></a>
         </li>
         <li>
