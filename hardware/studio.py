@@ -38,7 +38,7 @@ def patina(material):
     shader = next(n for n in graph.nodes if n.type == "BSDF_PRINCIPLED")
     color = shader.inputs["Base Color"]
     rough = shader.inputs["Roughness"]
-    steel = material.name in ("Steel", "Gunmetal")
+    steel = material.name in ("Steel", "Gunmetal", "Satin alloy")
 
     def node(kind, *inputs):
         n = graph.nodes.new("ShaderNode" + kind)
@@ -114,7 +114,7 @@ def render(name, size, samples, rear):
     scene.camera = obj = bpy.data.objects.new("Camera", camera)
     scene.collection.objects.link(obj)
     direction = Vector((.425, 1 if rear else -1, .216 if key else .28)).normalized()
-    obj.location = direction*(171 if key else 144)
+    obj.location = direction*(171 if key else 177)
     angle = (-direction).to_track_quat("-Z", "Y").to_euler()
     angle.rotate_axis("Z", radians(-9 if key else -5))
     obj.rotation_euler = angle

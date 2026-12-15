@@ -3,7 +3,7 @@
 # requires-python = "==3.11.*"
 # dependencies = ["numpy==1.26.4", "shapely==2.2.0"]
 # ///
-"""The hotel key and the night safe. Draw in millimetres on XY; +Z faces the lens."""
+"""The hotel key and the long shackle. Draw in millimetres on XY; +Z faces the lens."""
 
 import json
 import struct
@@ -31,6 +31,8 @@ METALS = {
     "Well": ((.006, .004, .003), .12, .52),
 }
 BRASS, LIGHT, AGED, BROWN, OXIDE, GREEN, STEEL, GREY, BLACK = METALS
+SATIN = "Satin alloy"
+METALS[SATIN] = ((.66, .746, .74), .76, .405)
 
 
 def unit(v):
@@ -272,13 +274,15 @@ def mirror(profile):
 
 
 def shackle(m):
+    # 3.68 mm round stock; preserve the reference's shoulder width but
+    # lift the spring line so the exposed loop is 31.6 mm tall.
     m.parts += 1
-    around = np.arange(40)*2*pi/40
-    sweep = [(0, 2.3), *((a, 8.9) for a in np.linspace(0, pi, 49)), (pi, 2.3)]
+    around = np.arange(48)*2*pi/48
+    sweep = [(0, -.4), *((a, 21.76) for a in np.linspace(0, pi, 65)), (pi, -.4)]
     for i, (a, h) in enumerate(sweep):
-        center = np.array([7.9*cos(a), h + 7.9*sin(a), 0])
+        center = np.array([8*cos(a), h + 8*sin(a), 0])
         n = np.column_stack((np.cos(around)*cos(a), np.cos(around)*sin(a), -np.sin(around)))
-        ring = m.ring(center + 2.2*n, n)
+        ring = m.ring(center + 1.84*n, n)
         if i:
             m.join(prev, ring, STEEL)
         if i == 0 or i == len(sweep)-1:
@@ -286,64 +290,60 @@ def shackle(m):
             cap = m.ring([center], [[0, -1, 0]])
             m.join(cap, ring, GREY) if not i else m.join(ring, cap, GREY)
         prev = ring
-    for x in (-7.9, 7.9):
-        m.turn([(0, 1.94, GREY), (2.91, 1.94, GREY), (2.94, 2.15, BROWN),
-                (2.89, 2.34, BRASS), (2.72, 2.43, LIGHT), (2.60, 2.46, GREY),
-                (2.58, 2.68, GREY), (2.49, 2.76, STEEL), (2.32, 2.76, GREY),
-                (2.26, 2.68, OXIDE), (0, 2.68, OXIDE)], x=x)
+    for x in (-8, 8):
+        m.turn([(0, -.21, GREY), (2.37, -.21, GREY), (2.37, .04, GREY),
+                (2.28, .12, STEEL), (2.08, .14, STEEL), (2.01, .18, GREY),
+                (1.95, .23, OXIDE), (0, .23, BLACK)], x=x)
 
 
 def padlock():
     m = Model("padlock")
     shackle(m)
-    yc = -8.5
-    body = box(-10.25, -15.5, 10.25, -1.5).buffer(3.5, quad_segs=12)
-    m.plate(body, 10.4, 1.55, side=BRASS, steps=7, trim=[
-        (.27, 0, BRASS), (.36, -.092, AGED), (.42, -.126, BROWN),
-        (.56, -.126, OXIDE), (.64, -.05, BROWN), (.71, .003, LIGHT),
-        (.85, .025, LIGHT), (.97, 0, BRASS)])
+    # Extrude the barrel vertically. Bow the broad cheeks very slightly;
+    # the changing normal carries a soft stripe of light across the face.
+    start = len(m.vertices)
+    body = box(-7.7, -1.55, 7.7, 1.55).buffer(3.5, quad_segs=16)
+    m.plate(shp.segmentize(body, .7), 18.4, .52, face=SATIN, side=SATIN, lip=STEEL)
+    for v in m.vertices[start:]:
+        x, z, y, nx, nz, ny = v
+        scale = 1 - .00086*x*x
+        v[:3] = (x, y-9.2, -z*scale)
+        v[3:] = unit(np.array([nx+.00172*x*z*nz/scale, ny, -nz/scale]))
 
-    # Two inset rings, a shadow gap, then the dark floor beneath the pierced cap.
-    m.turn([(0, 5.08, BROWN), (6.32, 5.08, BROWN), (6.35, 5.24, BROWN),
-            (6.31, 5.34, AGED), (6.15, 5.45, LIGHT), (6.04, 5.47, LIGHT),
-            (5.92, 5.43, BRASS), (5.81, 5.34, BROWN), (5.74, 5.32, OXIDE),
-            (5.36, 5.32, OXIDE), (5.21, 5.58, BROWN), (5.08, 5.7, LIGHT),
-            (4.91, 5.74, LIGHT), (4.72, 5.73, AGED), (4.5, 5.45, BLACK),
-            (0, 5.32, BLACK)], y=yc, axis="z", count=88)
-    hole = circle(0, yc+1.17, 1.68, 18) | Polygon([
-        (-.68, yc+.4), (.68, yc+.4), (1.38, yc-3.02), (-1.38, yc-3.02)])
-    disc = circle(0, yc, 4.88, 22) - round_edges(hole, .28)
-    m.plate(disc, .75, .195, face=AGED, side=BROWN, lip=LIGHT, z=5.82, steps=3)
-
+    # An enamel lane badge in place of the manufacturer's lettering.
+    # Two polished reveals, speed lines and a tiny three-hole bowling ball.
+    yc = -10.35
+    badge = box(-4.83, yc-.15, 4.83, yc+.15).buffer(2.53)
+    m.plate(badge, .56, .14, face=SATIN, side=GREY, lip=STEEL, z=4.93, trim=[
+        (.12, 0, GREY), (.18, -.05, GREY), (.29, -.05, OXIDE),
+        (.35, 0, STEEL), (.43, .01, STEEL), (.53, 0, SATIN)])
     for s in (-1, 1):
-        # Splayed Deco rays either side of the boss.
         for i in (-1, 0, 1):
-            start, stop = 6.67-.23*abs(i), 10.71-1.12*abs(i)
-            h = yc+1.32*i
-            blade = Polygon([(s*start, h+.32), (s*stop, h+.158),
-                             (s*stop, h-.158), (s*start, h-.32)])
-            m.plate(round_edges(blade, .125, 4), .22, .075, face=BROWN,
-                    side=AGED, lip=LIGHT, z=5.244, steps=2)
-        for y in (yc-6.83, yc+6.83):
-            pin = [(0, 5.1, AGED), (.89, 5.1, AGED), (.89, 5.24, BROWN),
-                   (.82, 5.3, AGED), (.745, 5.29, OXIDE), (.715, 5.35, GREY),
-                   (.61, 5.49, STEEL), (.45, 5.58, STEEL), (.25, 5.63, STEEL),
-                   (0, 5.65, STEEL)]
-            for profile in (pin, mirror(pin)):
-                m.turn(profile, x=s*10.1, y=y, axis="z", count=24)
+            a, b = s*(2.23-.18*abs(i)), s*(6.25-.96*abs(i))
+            h = yc+.92*i
+            blade = Polygon([(a, h+.21), (b, h+.095), (b, h-.095), (a, h-.21)])
+            m.plate(round_edges(blade, .08, 3), .12, .034, face=GREY,
+                    side=GREY, lip=STEEL, z=5.22, steps=2)
+    m.turn([(0, 5.14, GREY), (1.95, 5.14, GREY), (1.96, 5.26, GREY),
+            (1.86, 5.34, LIGHT), (1.75, 5.35, BRASS), (1.66, 5.32, OXIDE),
+            (1.56, 5.38, GREEN), (1.2, 5.45, GREEN), (.6, 5.5, GREEN),
+            (0, 5.52, GREEN)], y=yc, axis="z", count=64)
+    for x, y in ((.02, .9), (.65, .55), (-.1, .15)):
+        h = 5.52-.05*(x*x+y*y)
+        m.turn([(0, h-.08, BLACK), (.25, h-.08, GREY), (.235, h+.04, LIGHT),
+                (.18, h+.025, BRASS), (.15, h+.012, GREY), (0, h+.012, BLACK)],
+               y=yc+y, x=x, axis="z", count=20, slope=(-.1*x, -.1*y))
 
-    # Rear enamel button: a wink at the bowling mark.
-    m.turn(mirror([(0, 5.1, BROWN), (5.55, 5.1, BROWN), (5.52, 5.26, AGED),
-                   (5.41, 5.37, LIGHT), (5.3, 5.4, LIGHT), (5.12, 5.36, BRASS),
-                   (5.03, 5.24, BROWN), (4.9, 5.24, OXIDE), (4.76, 5.36, GREEN),
-                   (4.45, 5.50, GREEN), (3.72, 5.66, GREEN), (2.7, 5.82, GREEN),
-                   (1.4, 5.9, GREEN), (0, 5.93, GREEN)]), y=yc, axis="z", count=80)
-    for x, y in ((.03, 2.73), (1.74, 1.84), (-.08, .74)):
-        h = 5.93-.017*(x*x+y*y)
-        m.turn(mirror([(0, h-.13, BROWN), (.67, h-.13, BROWN), (.65, h+.05, BRASS),
-                       (.56, h+.09, LIGHT), (.49, h+.07, AGED), (.44, h+.026, OXIDE),
-                       (0, h+.026, BLACK)]), y=yc+y, x=x, axis="z", count=24,
-               slope=(.034*x, .034*y))
+    # Turned brass core on the underside, with an inset black keyway.
+    m.turn(mirror([(0, 18.25, GREY), (3.93, 18.25, GREY), (3.86, 18.47, STEEL),
+                   (3.62, 18.53, STEEL), (3.49, 18.5, GREY), (3.33, 18.5, BLACK),
+                   (3.22, 18.61, LIGHT), (3.03, 18.66, BRASS), (0, 18.66, BRASS)]))
+    start = len(m.vertices)
+    slot = box(-.37, -2.36, .37, 2.36) | box(-1.07, -.45, 0, .55)
+    m.plate(round_edges(slot, .14), .14, .036, face=BLACK, side=AGED, z=18.615)
+    for v in m.vertices[start:]:
+        x, z, y, nx, nz, ny = v
+        v[:] = (x, -y, z, nx, -ny, nz)
     m.save()
 
 
