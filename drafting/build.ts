@@ -4,7 +4,7 @@ import { dirname, join, posix } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { campaignShelves, checkCampaignHtml, publicCampaignUrl, readCampaign } from "./campaigns.ts";
-import { editions, liveViews, proofs, workingArt } from "./shelves.ts";
+import { editions, liveViews, proofs, technicalDiagrams, workingArt } from "./shelves.ts";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const index = "drafting/index.html";
@@ -241,7 +241,7 @@ for (const [source, view] of views) {
 
 const groups = [
 	{ title: "Pinout manuscripts", matches: isPinoutArticle },
-	{ title: "Editorial and design discussion", matches: (path: string) => /^(?:design|personas|diagrams|pinout)\//.test(path) },
+	{ title: "Editorial and design discussion", matches: (path: string) => /^(?:design|personas|diagrams|pinout|xous-diagrams)\//.test(path) },
 	{ title: "Gallery, art and Tailwind", matches: (path: string) => /^(?:README\.md$|(?:carpet|dark-frames|logos|rug|spare|tailwind|white-russian)\/)/.test(path) },
 	{ title: "Board, props and 3D scenes", matches: (path: string) => /^(?:dabao|hardware|use-gpu)\//.test(path) },
 	{ title: "Other project notes", matches: () => true },
@@ -307,10 +307,13 @@ const pinoutList = pinoutSources.map(({ source, title }) => {
 });
 const captures: [string, string][] = [...files].sort().filter((path) => /^use-gpu\/scenes\/proof\/[^/]+\.webp$/.test(path))
 	.map((path) => [labelFor(path), path]);
+const editorialBrief = views.get("design/pinout/README.md");
+const pinoutGuide = views.get("pinout/README.md");
 const indexBody = `    <h1>Drafting desk</h1>
     <p>Review le Baoski’s pages, artwork, diagrams and working drafts in one place.</p>
     <nav class="jump" aria-label="On this page">
       <a href="#editions">Editions</a>
+      <a href="#technical-diagrams">Technical diagrams</a>
       <a href="#artwork">Artwork</a>
       <a href="#proofs">Proofs</a>
       <a href="#views">Models and scenes</a>
@@ -321,6 +324,13 @@ const indexBody = `    <h1>Drafting desk</h1>
       <h2>Read the editions</h2>
       ${linkList(editions)}
       ${pinoutList.length ? `<details><summary>Pinout articles and Markdown</summary><ul>${pinoutList.join("")}</ul></details>` : ""}
+    </section>
+    <section id="technical-diagrams">
+      <h2>Technical diagrams</h2>
+      <p>Follow a request: who owns the inbox, which thread can run, what the sender waits for, and where control goes next.${editorialBrief ? ` See ${link("the editorial brief", `${editorialBrief}#deciding-on-the-next-edition`)} for the comparison.` : ""}</p>
+      ${linkList(technicalDiagrams)}
+      ${pinoutGuide ? `<p>${link("Which figures appear in the five Pinout articles?", `${pinoutGuide}#from-wool-to-wiring`)}</p>` : ""}
+      ${plateList.length ? `<details><summary>Individual diagram plates (${plateList.length})</summary><ul>${plateList.join("")}</ul></details>` : ""}
     </section>
     <section id="artwork">
       <h2>Compare the ${previews.length} gallery prints</h2>
@@ -333,9 +343,8 @@ const indexBody = `    <h1>Drafting desk</h1>
 ${printFamilies}
     </section>
     <section id="proofs">
-      <h2>Persona, diagram and logo proofs</h2>
+      <h2>Persona and logo proofs</h2>
       ${linkList(proofs)}
-      ${plateList.length ? `<details><summary>Individual diagram plates (${plateList.length})</summary><ul>${plateList.join("")}</ul></details>` : ""}
     </section>
     <section id="views">
       <h2>Models, scenes and working art</h2>

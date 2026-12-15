@@ -6,10 +6,16 @@ export const editions: Link[] = [
 	["Tailwind B · record sleeve", "tailwind/side-b.html"],
 ];
 
+export const technicalDiagrams: Link[] = [
+	["Switchyard · Xous study", "xous-diagrams/index.html"],
+	["Pinout · the inbox in context", "pinout/waiting.html#A4"],
+	["Compare the services and their messages", "diagrams/index.html#pair=A1,A2&ink=wool"],
+	["Browse the diagram book", "diagrams/index.html"],
+	["Dabao v3c · presence contacts", "dabao/presence.svg"],
+];
+
 export const proofs: Link[] = [
 	["Persona proof · League and Raster at actual sizes", "personas/index.html"],
-	["Diagram book", "diagrams/index.html"],
-	["Dabao v3c · presence contacts", "dabao/presence.svg"],
 	["Logo book · symbols", "logos/index.html#marks"],
 	["Logo book · Cruise and Bus lettering", "logos/index.html#lettering"],
 	["Logo book · reader colors", "logos/index.html#readers"],

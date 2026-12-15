@@ -9,7 +9,7 @@ generated:
   at: "2026-12-15"
 sources:
   - resource: "opencode://ses_d842897e6ffeWI65qNXu4gvfum"
-    title: "Built the review index, static reading copies and local campaign shelf with a working guide fallback"
+    title: "Built the review index and local campaign shelf, and prepared technical-diagram reviews and handoffs"
   - resource: /design/pinout/README.md
     title: "Pinout editorial brief and local authoring references"
 ---
@@ -24,15 +24,23 @@ node drafting/build.ts
 
 Open [the drafting desk](index.html) directly from disk or serve the **checkout
 root** with `python3 -m http.server --bind 127.0.0.1 8000` and open `/drafting/`.
-Review the editions, all gallery prints, proofs, scenes and working art from
-the top-level links. Open **Manuscripts and notes** for the reading copies and
-their source files.
+Review the editions, technical diagrams, gallery prints, proofs, scenes and
+working art from the top-level links. **Technical diagrams** puts the Pinout
+figures in context beside the diagram book and other studies. Open
+**Manuscripts and notes** for the reading copies and their source files.
 
 When other work lands, run the build again. Check the count in its output and
 open the updated index: the gallery rows come from `gallery.js`, and Pinout
 pages and diagram plates appear when their own builds have produced them. The
 desk links to those outputs; the native commands are `pandoc lua pinout/render.lua`
 and `node diagrams/make.ts`.
+
+For a new review site, use its own landing page and stable section links.
+`drafting/shelves.ts` holds the reviewed routes, including the Switchyard
+landing page once it exists. The desk omits links whose files are absent.
+For an integration handoff, include the landing page or entry mode, the
+anchors worth comparing, any disk/HTTP differences, and how to check the
+native output. The desk build only refreshes its index and reading copies.
 
 New `.md`, `.markdown` and `.mdx` files in the checkout appear on the next build.
 The desk skips hidden paths, symlinks, agent instructions and common build and
