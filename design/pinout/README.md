@@ -20,6 +20,8 @@ sources:
     title: "Dabao v3c drawing, presentation model and upstream geometry"
   - resource: /personas/README.md
     title: "Reader silhouettes and optical sizing for each medium"
+  - resource: /design/pinout/features0.gpt63a.md
+    title: "Implementation alternatives, board history, host experiments and evidence boundaries"
 ---
 
 # Pinout
@@ -62,6 +64,13 @@ reads like the scoreboard at the alley. For another setting, choose the
 [cut that matches the display size](../../personas/README.md).
 
 ## What to carry forward
+
+The [technical inventory](features0.gpt63a.md#find-a-thread) is the source
+map for these pages. Start with its [board results](features0.gpt63a.md#evidence-ledger):
+the reported reboot test verified fresh signatures with the saved credential
+IDs. The test that finds a credential *without* being given its ID uses
+simulated storage. Putting those two observations side by side tells a
+better story than claiming that one experiment proved both.
 
 Use the unbound drafts as starting points for *new* copy. The earlier
 [technical series](file:///home/rektide/r/le-baoski/campaign/README.md)
