@@ -78,10 +78,38 @@ Using native `xous::create_thread_1` instead of `std::thread::spawn` avoids ~38 
 
 | `baosk-presence-svc` Mode | `panic = "unwind"` (`size` `text` / total `dec`) | `panic = "abort"` (`size` `text` / total `dec`) | Linked Backend Symbols (`llvm-nm`) |
 | --- | ---: | ---: | --- |
-| **`board-dabao` (`bare-presence`, default)** | 151,002 B / **151,694 B** (~148.1 KiB) | 118,790 B / **119,410 B** (~116.6 KiB) | `bio_lib::captouch` (5), `ws2812` (0), `IoxHal` (0), `AutoAcceptHardware` (0) |
+| **`board-dabao` (`bare-presence`, default)** | 151,002 B / **151,694 B** (~148.1 KiB) | 118,828 B / **119,448 B** (~116.6 KiB) | `bio_lib::captouch` (5), `ws2812` (0), `baosk_signal` (0), `usb_bao1x` (0), `postcard` (0) |
 | **`board-dabao,bio-presence`** | 152,222 B / **152,914 B** (~149.3 KiB) | 118,416 B / **119,036 B** (~116.2 KiB) | `bio_lib` (`captouch` + `ws2812`), `IoxHal` (0), `AutoAcceptHardware` (0) |
 | **`board-dabao,gpio-presence`** | 110,806 B / **111,498 B** (~108.9 KiB) | 94,892 B / **95,512 B** (~93.3 KiB) | `bio_lib` (0), `IoxHal` (1), `AutoAcceptHardware` (0) |
 | **`board-dabao,dev-auto-presence`** | 104,570 B / **105,262 B** (~102.8 KiB) | 89,466 B / **90,086 B** (~88.0 KiB) | `bio_lib` (0), `IoxHal` (0), `AutoAcceptHardware` (1) |
 | **`--no-default-features` (`PendingHardware`)** | 103,458 B / **104,150 B** (~101.7 KiB) | — | — |
 
-See [`crates/baosk-presence/README.md`](../../crates/baosk-presence/README.md) for the host-testable filter/LED logic and OpenSK keepalive/cancel coordination.
+## Opt-In USB CDC-ACM Serial Signalling, Tuning & Control (`baosk-signal`)
+
+All serial signalling features are **OFF by default** (0 bytes / 0 symbols from `baosk_signal`, `usb_bao1x`, and `postcard` linked in baseline builds).
+
+- **Tiered compile-time ceilings:**
+  - `signal-serial-status`: Virtual-LED status events (`BootReady`, `UpPrompt`, `UpConfirmed`, `UpDeclined`, `UpCancelled`, `Wink`, `Fault`) via non-blocking `usb-bao1x::serial_send_nb`.
+  - `signal-serial-telemetry`: Extends `signal-serial-status` with operational non-PII snapshots (`StatusSnapshot`, `LevelInfo`, `BlinkInfo`, `Ack`, `Err`, `Pong`).
+  - `signal-serial-tuning`: Extends `signal-serial-telemetry` with captouch calibration (`CapCalibrated`) and live `CapSample` streaming (100 ms during active checks, 250 ms while idle when runtime level is `Tuning`, or on-demand via `SampleCap`).
+- **Compile-time wire encodings** (precedence: `signal-wire-postcard` > `signal-wire-kv` > `signal-wire-jsonl`, defaulting to `jsonl` whenever any `signal-serial-*` is enabled):
+  - `signal-wire-jsonl`: Zero-alloc stack-formatted compact JSONL outbound, concise/KV text commands inbound.
+  - `signal-wire-kv`: Symmetric bidirectional `verb [name] key=val` text protocol.
+  - `signal-wire-postcard`: Compact binary `postcard` + COBS (`0x00`-delimited) framing (uses `usb.serial_wait_binary()` on RX so bytes `>= 0x80` are never corrupted).
+- **Opt-in RX & reboot:**
+  - `signal-serial-rx`: Spawns a lightweight `xous::create_thread_1` serial RX command thread (`ping`, `status`, `cap`, `level`, `blink`, `reboot`). Updates `MonitorBlinkConfig` dynamically via `HwCmd::SetBlinkConfig`.
+  - `signal-serial-reboot`: Explicitly authorizes host-initiated reboot via `_Suspend/resume manager_` (`RebootRequest = 7`, `RebootSocConfirm = 8` after 50 ms).
+
+### Measured Serial Signalling RV32IMAC Size Matrix (`panic = "abort"`, `rustc 1.100.1`, `opt-level = "z"`, `lto = true`, `cgu = 1`)
+
+| `baosk-presence-svc` Feature Set | `text` | Total `dec` | Delta vs `board-dabao` | Linked Symbols (`llvm-nm -C`) |
+| --- | ---: | ---: | ---: | --- |
+| **`board-dabao`** (baseline, all serial OFF) | 118,828 B | **119,448 B** (~116.6 KiB) | **0 B** | `baosk_signal=0`, `usb_bao1x=0`, `postcard=0`, `cobs=0` |
+| **`board-dabao,signal-serial-status`** (JSONL TX-only) | 123,446 B | **124,074 B** (~121.2 KiB) | **+4,626 B (+4.52 KiB)** | `baosk_signal=6`, `usb_bao1x=3`, `postcard=0`, `cobs=0` |
+| **`board-dabao,signal-serial-tuning,signal-serial-rx`** (JSONL + RX) | 133,418 B | **134,038 B** (~130.9 KiB) | **+14,590 B (+14.25 KiB)** | `baosk_signal=10`, `usb_bao1x=6`, `postcard=0`, `cobs=0` |
+| **`board-dabao,signal-serial-status,signal-wire-kv`** (KV TX-only) | 123,382 B | **124,010 B** (~121.1 KiB) | **+4,562 B (+4.45 KiB)** | `baosk_signal=6`, `usb_bao1x=3`, `postcard=0`, `cobs=0` |
+| **`board-dabao,signal-serial-tuning,signal-wire-kv,signal-serial-rx`** (KV + RX) | 133,196 B | **133,816 B** (~130.7 KiB) | **+14,368 B (+14.03 KiB)** | `baosk_signal=10`, `usb_bao1x=6`, `postcard=0`, `cobs=0` |
+| **`board-dabao,signal-serial-status,signal-wire-postcard`** (Postcard+COBS TX-only) | 124,902 B | **125,530 B** (~122.6 KiB) | **+6,082 B (+5.94 KiB)** | `baosk_signal=3`, `usb_bao1x=3`, `postcard=9`, `cobs=1` |
+| **`board-dabao,signal-serial-tuning,signal-wire-postcard,signal-serial-rx`** (Postcard+COBS + RX) | 129,942 B | **130,562 B** (~127.5 KiB) | **+11,114 B (+10.85 KiB)** | `baosk_signal=3`, `usb_bao1x=5`, `postcard=12`, `cobs=1` |
+
+See [`crates/baosk-signal/README.md`](../../crates/baosk-signal/README.md) for the wire protocol specification, [`crates/baosk-monitor/README.md`](../../crates/baosk-monitor/README.md) for the host CLI monitor/tuner, and [`crates/baosk-presence/README.md`](../../crates/baosk-presence/README.md) for the host-testable filter/LED logic and OpenSK keepalive/cancel coordination.

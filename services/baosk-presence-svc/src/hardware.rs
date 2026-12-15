@@ -14,11 +14,24 @@ mod backend {
     use baosk_presence::{AutoAcceptHardware, DEFAULT_AUTO_ACCEPT_DELAY_TICKS};
 
     pub const MODE_NAME: &str = "dev-auto-presence";
+    #[cfg(feature = "signal-serial-status")]
+    pub const PRESENCE_MODE: baosk_signal::PresenceMode = baosk_signal::PresenceMode::DevAuto;
     pub type ActiveHardware = AutoAcceptHardware;
 
     pub fn init_hardware() -> ActiveHardware {
         log::warn!("SECURITY WARNING: dev-auto-presence enabled — all UP checks auto-confirm!");
         AutoAcceptHardware::with_delay_ticks(DEFAULT_AUTO_ACCEPT_DELAY_TICKS)
+    }
+
+    #[cfg(feature = "signal-serial-status")]
+    pub fn report_init_status(_hw: &ActiveHardware, _server_cid: xous::CID) {}
+
+    #[cfg(feature = "signal-serial-tuning")]
+    pub fn read_captouch_sample(
+        _hw: &mut ActiveHardware,
+        _use_last_if_checked: bool,
+    ) -> Option<(u8, u32, u32, u32, bool)> {
+        None
     }
 }
 
@@ -42,6 +55,8 @@ mod backend {
     const LED_ACTIVE_LOW: bool = cfg!(feature = "gpio-led-active-low");
 
     pub const MODE_NAME: &str = "gpio-presence";
+    #[cfg(feature = "signal-serial-status")]
+    pub const PRESENCE_MODE: baosk_signal::PresenceMode = baosk_signal::PresenceMode::Gpio;
     pub type ActiveHardware = GpioPresenceHardware;
 
     /// Plain GPIO tactile confirmation button + plain GPIO status/wink LED
@@ -158,6 +173,17 @@ mod backend {
     pub fn init_hardware() -> ActiveHardware {
         GpioPresenceHardware::new()
     }
+
+    #[cfg(feature = "signal-serial-status")]
+    pub fn report_init_status(_hw: &ActiveHardware, _server_cid: xous::CID) {}
+
+    #[cfg(feature = "signal-serial-tuning")]
+    pub fn read_captouch_sample(
+        _hw: &mut ActiveHardware,
+        _use_last_if_checked: bool,
+    ) -> Option<(u8, u32, u32, u32, bool)> {
+        None
+    }
 }
 
 #[cfg(all(
@@ -193,6 +219,8 @@ mod backend {
     const LED_DIM: bool = cfg!(feature = "led-dim");
 
     pub const MODE_NAME: &str = "bio-presence";
+    #[cfg(feature = "signal-serial-status")]
+    pub const PRESENCE_MODE: baosk_signal::PresenceMode = baosk_signal::PresenceMode::Bio;
     pub type ActiveHardware = BioPresenceHardware;
 
     /// Dabao BIO capacitive touch (`bio-lib/captouch`) + BIO WS2812 RGB LED
@@ -204,6 +232,8 @@ mod backend {
         led: LedStateMachine,
         check_active: bool,
         last_led_grb: Option<u32>,
+        #[cfg(feature = "signal-serial-tuning")]
+        last_raw: u32,
     }
 
     impl BioPresenceHardware {
@@ -285,6 +315,8 @@ mod backend {
                 led,
                 check_active: false,
                 last_led_grb: Some(RgbColor::OFF.to_ws2812_grb()),
+                #[cfg(feature = "signal-serial-tuning")]
+                last_raw: baseline,
             }
         }
 
@@ -334,6 +366,10 @@ mod backend {
                 return PresenceOutcome::Pending;
             };
             let raw = cap.raw_status();
+            #[cfg(feature = "signal-serial-tuning")]
+            {
+                self.last_raw = raw;
+            }
             if self.check_active {
                 if self.filter.update(raw) {
                     return PresenceOutcome::Confirmed;
@@ -356,6 +392,46 @@ mod backend {
 
     pub fn init_hardware() -> ActiveHardware {
         BioPresenceHardware::new()
+    }
+
+    #[cfg(feature = "signal-serial-status")]
+    pub fn report_init_status(hw: &ActiveHardware, server_cid: xous::CID) {
+        if hw.captouch.is_none() {
+            crate::signal::post_hw_fault(server_cid, baosk_signal::FaultCode::CaptouchInitFailed);
+        } else {
+            #[cfg(feature = "signal-serial-tuning")]
+            crate::signal::post_cap_calibrated(
+                server_cid,
+                DEFAULT_CAPTOUCH_PIN,
+                hw.filter.baseline(),
+                hw.filter.threshold(),
+            );
+        }
+        if hw.ws2812.is_none() {
+            crate::signal::post_hw_fault(server_cid, baosk_signal::FaultCode::Ws2812InitFailed);
+        }
+    }
+
+    #[cfg(feature = "signal-serial-tuning")]
+    pub fn read_captouch_sample(
+        hw: &mut ActiveHardware,
+        use_last_if_checked: bool,
+    ) -> Option<(u8, u32, u32, u32, bool)> {
+        let cap = hw.captouch.as_ref()?;
+        let raw = if use_last_if_checked && hw.check_active {
+            hw.last_raw
+        } else {
+            let r = cap.raw_status();
+            hw.last_raw = r;
+            if !hw.check_active {
+                hw.filter.update_idle_baseline(r);
+            }
+            r
+        };
+        let baseline = hw.filter.baseline();
+        let threshold = hw.filter.threshold();
+        let touched = hw.filter.is_raw_touched(raw);
+        Some((DEFAULT_CAPTOUCH_PIN, raw, baseline, threshold, touched))
     }
 }
 
@@ -388,6 +464,8 @@ mod backend {
     };
 
     pub const MODE_NAME: &str = "bare-presence";
+    #[cfg(feature = "signal-serial-status")]
+    pub const PRESENCE_MODE: baosk_signal::PresenceMode = baosk_signal::PresenceMode::Bare;
     pub type ActiveHardware = BarePresenceHardware;
 
     /// Bare-board Dabao SE-corner BIO capacitive touch (`PB12` / `BIO[12]`)
@@ -396,6 +474,8 @@ mod backend {
         captouch: Option<Captouch>,
         filter: CaptouchFilter,
         check_active: bool,
+        #[cfg(feature = "signal-serial-tuning")]
+        last_raw: u32,
     }
 
     impl BarePresenceHardware {
@@ -449,6 +529,8 @@ mod backend {
                 captouch,
                 filter,
                 check_active: false,
+                #[cfg(feature = "signal-serial-tuning")]
+                last_raw: baseline,
             }
         }
     }
@@ -482,6 +564,10 @@ mod backend {
                 return PresenceOutcome::Pending;
             };
             let raw = cap.raw_status();
+            #[cfg(feature = "signal-serial-tuning")]
+            {
+                self.last_raw = raw;
+            }
             if self.check_active {
                 if self.filter.update(raw) {
                     return PresenceOutcome::Confirmed;
@@ -500,6 +586,43 @@ mod backend {
     pub fn init_hardware() -> ActiveHardware {
         BarePresenceHardware::new()
     }
+
+    #[cfg(feature = "signal-serial-status")]
+    pub fn report_init_status(hw: &ActiveHardware, server_cid: xous::CID) {
+        if hw.captouch.is_none() {
+            crate::signal::post_hw_fault(server_cid, baosk_signal::FaultCode::CaptouchInitFailed);
+        } else {
+            #[cfg(feature = "signal-serial-tuning")]
+            crate::signal::post_cap_calibrated(
+                server_cid,
+                DEFAULT_CAPTOUCH_PIN,
+                hw.filter.baseline(),
+                hw.filter.threshold(),
+            );
+        }
+    }
+
+    #[cfg(feature = "signal-serial-tuning")]
+    pub fn read_captouch_sample(
+        hw: &mut ActiveHardware,
+        use_last_if_checked: bool,
+    ) -> Option<(u8, u32, u32, u32, bool)> {
+        let cap = hw.captouch.as_ref()?;
+        let raw = if use_last_if_checked && hw.check_active {
+            hw.last_raw
+        } else {
+            let r = cap.raw_status();
+            hw.last_raw = r;
+            if !hw.check_active {
+                hw.filter.update_idle_baseline(r);
+            }
+            r
+        };
+        let baseline = hw.filter.baseline();
+        let threshold = hw.filter.threshold();
+        let touched = hw.filter.is_raw_touched(raw);
+        Some((DEFAULT_CAPTOUCH_PIN, raw, baseline, threshold, touched))
+    }
 }
 
 #[cfg(all(
@@ -512,6 +635,8 @@ mod backend {
     use baosk_presence::PendingHardware;
 
     pub const MODE_NAME: &str = "pending-fallback";
+    #[cfg(feature = "signal-serial-status")]
+    pub const PRESENCE_MODE: baosk_signal::PresenceMode = baosk_signal::PresenceMode::Pending;
     pub type ActiveHardware = PendingHardware;
 
     pub fn init_hardware() -> ActiveHardware {
@@ -519,6 +644,17 @@ mod backend {
             "baosk-presence-svc: running with fail-safe PendingHardware (no board feature enabled)"
         );
         PendingHardware::new()
+    }
+
+    #[cfg(feature = "signal-serial-status")]
+    pub fn report_init_status(_hw: &ActiveHardware, _server_cid: xous::CID) {}
+
+    #[cfg(feature = "signal-serial-tuning")]
+    pub fn read_captouch_sample(
+        _hw: &mut ActiveHardware,
+        _use_last_if_checked: bool,
+    ) -> Option<(u8, u32, u32, u32, bool)> {
+        None
     }
 }
 
@@ -532,4 +668,8 @@ mod backend {
 ))]
 use bio_lib as _;
 
+#[cfg(feature = "signal-serial-status")]
+pub use backend::{PRESENCE_MODE, report_init_status};
+#[cfg(feature = "signal-serial-tuning")]
+pub use backend::read_captouch_sample;
 pub use backend::{ActiveHardware, MODE_NAME, init_hardware};

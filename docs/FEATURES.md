@@ -74,11 +74,19 @@ Precedence (highest wins): `dev-auto-presence` > `gpio-presence` > `bio-presence
 
 ---
 
-## 6. USB Signalling & Observability (`crates/baosk-hid-keepalive`, `services/baosk-ctap-svc`)
+## 6. USB Signalling & Observability (`crates/baosk-hid-keepalive`, `crates/baosk-signal`, `crates/baosk-monitor`, `services/baosk-ctap-svc`, `services/baosk-presence-svc`)
 
 | Feature | Default | Scope & RV32IMAC Size (`panic = "abort"`) |
 | --- | :---: | --- |
 | `signal-hid-keepalive` (`baosk-ctap-svc`) | off | Wraps `EventUsbTransport` in `baosk_hid_keepalive::KeepaliveTransport` at the 64-byte `FidoTransport` boundary (zero upstream OpenSK changes). Tracks active unicast CIDs, observes outgoing `CTAPHID_KEEPALIVE` (`0xBB`: `PROCESSING`/`UPNEEDED`/vendor `0x80..=0xFF`) frames, logs status/CID transitions at `info` (steady-state repeats at `debug`), and provides rate-limited explicit keepalive emission (100 ms default). **+1,594 B (+1.56 KiB)** loaded RV32IMAC `.text`/`.rodata` when on; **0 B / 0 `baosk_hid_keepalive` symbols** when off. |
+| `signal-serial-status` (`baosk-presence-svc`) | off | Non-blocking USB CDC-ACM (`usb-bao1x::serial_send_nb`) virtual-LED status transitions (`BootReady`, `UpPrompt`, `UpConfirmed`, `UpDeclined`, `UpCancelled`, `Wink`, `Fault`). Defaults to zero-alloc JSONL (**+4,626 B / +4.52 KiB**); **0 B / 0 `baosk_signal`, `usb_bao1x`, `postcard` symbols** when off. |
+| `signal-serial-telemetry` (`baosk-presence-svc`) | off | Extends `signal-serial-status` with non-PII operational telemetry (`StatusSnapshot`, `LevelInfo`, `BlinkInfo`, `Ack`, `Err`, `Pong`). |
+| `signal-serial-tuning` (`baosk-presence-svc`) | off | Extends `signal-serial-telemetry` with captouch calibration (`CapCalibrated`) and live `CapSample` streaming (100 ms during active checks, 250 ms idle while level = `Tuning`, or on-demand `SampleCap`). |
+| `signal-wire-jsonl` / `signal-wire-kv` / `signal-wire-postcard` (`baosk-presence-svc`) | `jsonl` *(when serial enabled)* | Compile-time wire encoding selection (`postcard` > `kv` > `jsonl`): TX-only status delta is **+4.45 KiB** (`kv`), **+4.52 KiB** (`jsonl`), **+5.94 KiB** (`postcard`+COBS). Full Tuning + RX delta is **+10.85 KiB** (`postcard`+COBS, smallest bidirectional!), **+14.03 KiB** (`kv`), **+14.25 KiB** (`jsonl`). |
+| `signal-serial-rx` (`baosk-presence-svc`) | off | Opt-in `xous::create_thread_1` USB serial command receiver (`ping`, `status`, `cap`, `level`, `blink`, `reboot`), using `serial_wait_ascii` for text wires and `serial_wait_binary` + COBS accumulator for `postcard`. |
+| `signal-serial-reboot` (`baosk-presence-svc`) | off | Opt-in host-initiated reboot via USB serial `reboot` command (`_Suspend/resume manager_` opcodes `7` / `8` after 50 ms); returns `err reboot_disabled` when off. |
+
+Host companion CLI: `crates/baosk-monitor` (`cargo run -p baosk-monitor -- watch | ping | status | cap | level | blink | reboot`) auto-discovers `/dev/serial/by-id/*Baochip*` or `/dev/ttyACM0` over Linux `termios` (zero `libudev` dependency) and auto-detects JSONL, KV, and Postcard+COBS wire streams.
 
 ---
 

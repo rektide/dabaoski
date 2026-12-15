@@ -24,6 +24,8 @@ bao1x-api = { workspace = true, optional = true }
 bao1x-hal = { workspace = true, optional = true }
 utralib = { workspace = true, optional = true }
 bio-lib = { workspace = true, optional = true }
+baosk-signal = { workspace = true, optional = true }
+usb-bao1x = { workspace = true, optional = true }
 
 [features]
 default = []
@@ -79,3 +81,32 @@ gpio-led-active-low = []
 # Mode 4 (opt-in bring-up ONLY — OFF by default!): auto-confirms UP checks with loud security warning.
 # Highest precedence: overrides `gpio-presence`, `bio-presence`, and `bare-presence`.
 dev-auto-presence = []
+
+# Opt-in USB CDC-ACM serial signalling, tiered telemetry, and live captouch tuning.
+# ALL OFF by default => 0 bytes / 0 symbols from `baosk_signal`, `usb_bao1x`, or `postcard`.
+signal-serial-status = [
+    "dep:baosk-signal",
+    "baosk-signal/level-status",
+    "baosk-signal/wire-jsonl",
+    "dep:usb-bao1x",
+]
+signal-serial-telemetry = [
+    "signal-serial-status",
+    "baosk-signal/level-telemetry",
+]
+signal-serial-tuning = [
+    "signal-serial-telemetry",
+    "baosk-signal/level-tuning",
+]
+
+# Compile-time wire encoding selection (precedence: postcard > kv > jsonl;
+# defaults to `jsonl` whenever any `signal-serial-*` feature is enabled).
+signal-wire-jsonl = ["baosk-signal?/wire-jsonl"]
+signal-wire-kv = ["baosk-signal?/wire-kv"]
+signal-wire-postcard = ["baosk-signal?/wire-postcard"]
+
+# Opt-in USB CDC-ACM inbound host command receiver thread.
+signal-serial-rx = ["signal-serial-status"]
+
+# Opt-in host-initiated reboot via USB serial `reboot` command (disabled by default!).
+signal-serial-reboot = ["signal-serial-rx"]
