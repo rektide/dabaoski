@@ -162,8 +162,19 @@ All figures below include the `768 B` Ed25519 sigblock, `3,856 B` SLH-DSA signat
 
 1. **Stage 0 — Bring-up / Debug (`1.100.1` default `panic = "unwind"`):** Keep full stack backtraces over UART2 while developing new IPC protocols or hardware drivers (`856.52 KiB` for 4-ELF HW ComboHash, `+16.2 KiB` free).
 2. **Stage 1 — Stable Zero-Setup Release (`1.100.1` + `CARGO_PROFILE_RELEASE_PANIC=abort`):** Reclaims **`164.0 KiB`** immediately (`692.52 KiB` pre-`rkyv` / `732.52 KiB` w/ WC `rkyv`) with zero extra toolchain components; optionally add `RUSTFLAGS='--cfg aes_backend_soft="compact" --cfg sha2_backend_soft="compact"'` for extra software-crypto savings.
-3. **Stage 2 — Recommended Production Density (C2: `-Z build-std=std,panic_abort -Z build-std-features=optimize_for_size` + `panic = "abort"`):** Reclaims **`220.00 KiB`** beyond Stage 1 (`512.52 KiB` dual-signed, **`+360.23 KiB` free**) while preserving formatted panic logs on `xous-log` and all 4 MMU boundaries. Works on `+nightly` or on pinned stable (`1.100.1` with `rust-src` + `RUSTC_BOOTSTRAP=1`). *Gate promotion to production default on one physical Dabao HIL boot + `ctap_verify.py` pass.*
-4. **Stage 3 — Maximum Density (C3: `+ -Z panic-immediate-abort` + `CARGO_PROFILE_RELEASE_PANIC=immediate-abort`):** Reclaims **`380.00 KiB`** beyond Stage 1 (`352.52 KiB` dual-signed, **`+520.23 KiB` free**) when shipping dense multi-service or heavy PQC profiles, trading formatted panic strings for `IllegalInstruction` trap PCs (`llvm-addr2line` offline decoding).
+3. **Stage 2 — Debugging / UART2 Development Profile (`scripts/build_services.sh --profile c2`):** `-Z build-std=std,panic_abort -Z build-std-features=optimize_for_size` + `panic = "abort"` reclaims **`220.00 KiB`** beyond Stage 1 (`512.52 KiB` dual-signed, **`+360.23 KiB` free**) while preserving full formatted panic messages over UART2 `xous-log`. Use C2 whenever actively debugging a panicking service over UART2.
+4. **Stage 3 — Adopted Running-Device Profile (`scripts/build_services.sh --profile c3`, Default):** Adds `-Z panic-immediate-abort` + `CARGO_PROFILE_RELEASE_PANIC=immediate-abort`, reclaiming **`380.00 KiB`** beyond Stage 1 (`352.52 KiB` baseline / **`365 KiB`** with `google/OpenSK@7d889497` + full Postcard+COBS + Tuning + RX + Reboot + HID Keepalive — **`+507–520 KiB` free**, **`16 KiB`** minimal `std` service floor!). Strips panic strings/paths from `.rodata` while keeping normal `log::info!`/`warn!` and `baosk-signal` `Fault` events 100% intact.
+
+> **Live Dabao `X6PKYD` C3 Silicon Verification (2026-12-15 — PASSED):** Built all 4 services under C3 (`store` `46,553 B`, `presence` `53,396 B`, `crypto` `89,262 B`, `ctap` `163,900 B` = **`365 KiB`** dual-signed `apps-c3.img`, `41.8%` of `APP_RRAM_LEN`), flashed in **2.3 s** (1,459 UF2 blocks), booted first try on stock `xous.uf2` (`1d50:6197`), and passed `baosk-monitor --wire postcard` (`ping`, `status`, `level tuning`, `PB12 cap` `base=51 raw=53`, `blink 3x120/240`, `wink`, `level status`) plus `CTAPHID_INIT` (3.8 ms) and 3× `CTAPHID_PING` (3.9–4.0 ms).
+
+```bash
+# Adopted running-device C3 build + packaging (default profile in scripts/build_services.sh):
+./scripts/build_services.sh --profile c3 --offline
+./scripts/package_apps.sh --out-name apps-c3
+
+# Switch to C2 when debugging panics over UART2:
+./scripts/build_services.sh --profile c2 --offline
+```
 
 ### 4.2 Standard Size & Symbol Audit Commands
 
@@ -209,5 +220,7 @@ scripts/package_apps.sh --xous-core /path/to/xous-core
 | **[`docs/XOUS_ARCHITECTURE.md`](XOUS_ARCHITECTURE.md)** | Microkernel trust boundaries, capability sealing (`max_conns = Some(1)`), ML-DSA stack-frame analysis (`85.33 -> 2.44 KiB`), and criteria for deferring `baosk-kg6`. |
 | **[`docs/DEVELOPMENT.md`](DEVELOPMENT.md)** | 3-tier host/RV32/HIL workflow, direct `MemoryRange` vs. `xous_ipc::Buffer` (`rkyv`) tradeoffs, and offline symbol/instruction inspection commands. |
 | **[`services/baosk-presence-svc/README.md`](../services/baosk-presence-svc/README.md)** | Native `xous::create_thread_1` (`−38 KiB`) measurement, `gpio-presence` (`−23 KiB`), and complete serial/Scroll-Lock wire-encoding size matrix. |
+| **[`design/service-decomposition/proposal0.gem4n.md`](../design/service-decomposition/proposal0.gem4n.md)** | Exploratory multi-service decomposition proposal leveraging C2/C3's 44 KiB / 16 KiB `std` floor for reusable Dabao platform services (`dabao-ctl`, `dabao-indicator`, `dabao-hil`) and Option 1–4 topologies. |
+| **[`scripts/build_services.sh`](../scripts/build_services.sh)** | Unified C0/C2/C3 RV32IMAC build wrapper (`--profile c3` default, automatic `emcc` PATH guard and offline `rust-src` vendor patching). |
 | **[`docs/DAILY_DRIVER_FIDO2.md`](DAILY_DRIVER_FIDO2.md)** | Daily-driver Linux FIDO2/OpenSSH/PAM/LUKS recipe (Recipe B+) and 44 KiB RRAM resident-key capacity guidance. |
 | **[`upstream-signed-recipes-and-hil.mdx`](file:///home/rektide/r/le-baoski/campaign/upstream-signed-recipes-and-hil.mdx)**, **[`combohash-sha2.mdx`](file:///home/rektide/r/le-baoski/campaign/combohash-sha2.mdx)**, **[`zkn-aes.mdx`](file:///home/rektide/r/le-baoski/campaign/zkn-aes.mdx)**, **[`presence-without-async.mdx`](file:///home/rektide/r/le-baoski/campaign/presence-without-async.mdx)**, **[`rram-encrypted-kv-store.mdx`](file:///home/rektide/r/le-baoski/campaign/rram-encrypted-kv-store.mdx)** | Long-form technical essays in `~/r/le-baoski/campaign/` documenting hardware offload, RRAM sharding, and zero-async design decisions. |
