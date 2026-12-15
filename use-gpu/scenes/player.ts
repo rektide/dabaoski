@@ -74,14 +74,14 @@ function tick(now: number) {
   const step = last ? Math.min(.15, (now - last) / 1000) : 0
   last = now
   if (spinning) spinAngle += step * .78
-  else if (destination !== null) {
-    time = destination === 0 ? Math.max(hold, time - step) : Math.min(half, time + step)
+  else {
+    // Ease out the residual yaw when rejoining the loop from a manual cue.
+    spinAngle *= Math.exp(-3 * step)
+    if (destination === 0) time = Math.max(hold, time - step)
+    else if (destination === 1) time = Math.min(half, time + step)
+    else time = (time + step) % (2 * half)
     pose()
     if (mix === destination) playback(false)
-  }
-  else {
-    time = (time + step) % (2 * half)
-    pose()
   }
   paint()
   schedule()
@@ -96,10 +96,10 @@ function schedule() {
 }
 
 function playback(play: boolean, spinOnly = spinning) {
+  if (spinning && !spinOnly) spinAngle = Math.atan2(Math.sin(spinAngle), Math.cos(spinAngle))
   playing = play
   spinning = spinOnly
   destination = null
-  if (!spinning) spinAngle = 0
   const label = playing ? 'Pause' : 'Play'
   toggle.title = label
   toggle.setAttribute('aria-label', label)
@@ -109,7 +109,7 @@ function playback(play: boolean, spinOnly = spinning) {
 }
 
 function restart(play: boolean) {
-  time = orbit = 0
+  time = orbit = spinAngle = 0
   pose()
   playback(play, false)
   paint()
@@ -128,6 +128,7 @@ function select() {
 function route() {
   const name = location.hash.slice(1)
   scene = name === 'floor' || name === 'mini' ? name : 'room'
+  if (location.protocol !== 'file:') prop = new URLSearchParams(location.search).get('prop') === 'lock' ? 'lock' : 'key'
   select()
 }
 for (const item of settings) item.onclick = () => {
@@ -137,7 +138,7 @@ for (const item of props) item.onclick = () => {
   prop = item.dataset.prop as Prop
   const url = new URL(location.href)
   url.searchParams.set('prop', prop)
-  history.replaceState(null, '', url)
+  if (location.protocol !== 'file:') history.replaceState(null, '', url)
   select()
 }
 window.addEventListener('hashchange', route)
@@ -147,12 +148,12 @@ toggle.onclick = () => playback(!playing)
 byId('replay').onclick = () => restart(true)
 spin.onclick = () => playback(true, !spinning)
 
+// Invert the easing curve so Play continues from exactly the selected mix.
+const fadeTime = (value: number) => hold + fade * Math.acos(1 - 2 * value) / Math.PI
 function seek(value: number) {
   playback(false, false)
-  // Invert the easing curve so Play continues from exactly the selected mix.
-  const offset = fade * Math.acos(1 - 2 * value) / Math.PI
-  time = value === 0 ? 0 : value === 1 ? half : hold + offset
-  orbit = 0
+  time = value === 0 ? 0 : fadeTime(value)
+  orbit = spinAngle = 0
   pose()
   paint()
 }
@@ -164,7 +165,10 @@ function cue(value: 0 | 1) {
   if (reduced.matches || value === mix) return seek(value)
   playback(true, false)
   destination = value
-  time = hold + fade * Math.acos(1 - 2 * mix) / Math.PI
+  const yaw = angle + spinAngle
+  time = fadeTime(mix)
+  pose()
+  spinAngle = Math.atan2(Math.sin(yaw - angle), Math.cos(yaw - angle))
 }
 byId('start').onclick = () => cue(0)
 byId('end').onclick = () => cue(1)
