@@ -4,7 +4,7 @@ import { homedir } from "node:os"
 import { promisify } from "node:util"
 import { steps } from "./flow.ts"
 import { wires, loans } from "./model.ts"
-import { receipt } from "./source.ts"
+import { receipt, scopeRefs } from "./source.ts"
 
 const git = promisify(execFile)
 const home = homedir()
@@ -14,7 +14,7 @@ const roots = {
   O: `${home}/.cargo/git/checkouts/opensk-0a2c4f85a2175b2a/46a7593`,
 }
 const blobs = new Map<string, Promise<string[]>>()
-const refs = new Set([...wires, ...steps, ...loans].flatMap(row => row.refs.split(" ")))
+const refs = new Set([...wires, ...steps, ...loans, {refs: scopeRefs}].flatMap(row => row.refs.split(" ")))
 for (const ref of refs) {
   const { tree, revision, path, start, end } = receipt(ref)
   const object = `${revision}:${path}`

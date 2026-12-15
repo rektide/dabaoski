@@ -68,11 +68,11 @@ step("policy", "W=S", "Check the UV policy", "Find(2038) → absent",
 step("lookup", "W=S", "Try resident keys first", "4 · ListKeys → filter [1700,2000)",
   "Even with a supplied ID, find_credential walks the resident iterator first. StoreClient::iter returns logical indices from ListKeys; OpenSK calls Find only for indices in the credential range. Choose an empty resident set, so the scan misses without a record read.",
   "The ID is not a storage offset. ListKeys has a 1028-byte codec. Next comes Find with a different layout. OpenSK now tries unwrap_credential against the same allowed ID.",
-  "ctap:1289-1318 cred:39-77 persist:109-125 keys:92-100 sc:150-163 sc:219-222 sa:327-348")
+  "ctap:1289-1318 cred:39-77 persist:109-125 keys:92-100 sc:150-163 sc:219-222 sa:39-50 sa:327-348")
 step("find", "W!S", "Fetch the master record", "1 · Find(2046) · fe 07 00 00 00 00",
   "get_master_keys calls key_store_bytes. The helper expects a previously stored 128-byte value. The loan begins with the little-endian logical key, status, reserved byte and a little-endian length. WIRE_LEN is 6 + 1023 = 1029, despite the nearby 1028 comment.",
   "CTAP’s worker blocks. Store decodes the request in its mapping and calls EncryptedPersist::find. This is a value lookup, not the OS keystore’s chip-key operation.",
-  "helper:175-185 helper:247-271 persist:639-644 keys:152-160 sa:160-202 sc:101-118 sm:58-78", "+W")
+  "helper:175-185 helper:247-271 persist:639-644 keys:152-160 sa:39-44 sa:160-202 sc:101-118 sm:58-78", "+W")
 step("slot", "S=K", "Read through another loan", "AppKeyOp · 32 B per slot",
   "Inside the outer loan, the Wasefire log calls its storage adapter. A byte range can span several slots. For each backend read, DabaoKeystoreBackend adds the reserved base and keystore::read_app_key lends its own request to the OS keystore.",
   "Store can itself block with CTAP still waiting on it. This row folds the slot reads; no physical log position, cache behavior or exact count is inferred. The CTAP page is not forwarded to keystore.",
@@ -89,7 +89,7 @@ part("B   /   Find a credential before asking for touch", "crypto")
 step("cbc", "W=V", "Open the 192-byte body", "9 · Aes256CbcDecrypt · valid 2100",
   "CTAP supplies the AES key [4,36), IV [36,52) and ciphertext [52,244) of an Aes256CbcWire loan. One chunk suffices. Crypto decrypts in place; the transport copies back plaintext. This is not the signing loan.",
   "OpenSK removes padding, parses CBOR and compares the enclosed RP hash. Assume an eligible policy. The selected source still contains a wrapped private-key representation. No raw P-256 scalar has been requested.",
-  "helper:189-207 helper:305-341 trait:270-285 vc:448-459 va:681-720 vault:983-999")
+  "helper:189-207 helper:305-341 trait:270-285 vc:448-459 va:140-145 va:681-720 vault:983-999")
 
 part("C   /   Open the check and let one slice pass", "monitor")
 step("begin", "W!P", "Open a new check", "0 · BeginCheck | 0 0 0 0",
@@ -99,7 +99,7 @@ step("begin", "W!P", "Open a new check", "0 · BeginCheck | 0 0 0 0",
 step("arm", "P>M", "Post the arm command", "1 · SetCheckActive | 1 0 0 0",
   "Presence main opens its own state machine and clears its latch. MonitorProxy posts a nonblocking scalar on cmd_cid. Its poll_input stub returns Pending. The private monitor can wake from receive_message(cmd_sid).",
   "A successful post can ready a receiver or queue a command. The send has no completion handshake; a failed try_send is logged. The receipt below does not depend on the monitor having executed.",
-  "pm:63-74 pm:108-128 pl:238-245 pm:321-335 pm:506-513")
+  "pm:63-74 pm:108-128 pm:206-211 pl:238-245 pm:321-335 pm:506-513")
 step("receipt", "P:W", "Return zero to the worker", "return_scalar(msg.sender, 0)",
   "Presence replies to the saved sender of BeginCheck. CTAP discards the scalar result. Only after check_init returns does OpenSK start its 30-second timer. The outer loop checks that clock before each wait.",
   "This reply releases the worker, not the RX or callback threads. The monitor may already have armed or may run later. Zero is not a sensor reading.",
@@ -196,7 +196,7 @@ part("F   /   Advance the counter, import, sign", "crypto", signed)
 step("random", "W!V", "Choose the counter increment", "10 · GetRandom(4)",
   "On successful presence, OpenSK clears token flags. With the signature counter enabled, next_u32 requests four bytes via RemoteEntropy. Crypto receives a GetRandom loan. Assume the checked staging block needs a refill to show the nested dependency.",
   "The RNG call is for the counter. Signing below uses deterministic RFC 6979. This call does not generate a new credential.",
-  "ctap:1431-1444 ctap:686-692 policy:240-242 rng:36-43 vc:255-273 vault:1000-1009", "+W")
+  "ctap:1431-1444 ctap:686-692 policy:240-242 rng:36-43 vc:255-273 va:140-145 vault:1000-1009", "+W")
 step("refill", "V=H", "Refill only when needed", "4 × GetTrng(2) → 4 × Scalar2",
   "A CheckedEntropy refill draws a 32-byte block. OsTrngClient gets two u32s per blocking scalar from HAL’s TRNG server. It packs them little-endian. The checked layer rejects constant zero, all ones or an immediate repeat before serving bytes.",
   "This nested path is conditional. A staged remainder can satisfy a short call without a HAL round trip. The manager is a thread in HAL, not a new firmware process.",
@@ -218,11 +218,11 @@ part("F   /   Advance the counter, import, sign", "crypto", signed)
 step("import", "W=V", "Import is a public-key RPC", "2 · Ecdsa256PublicKey · valid 128",
   "PrivateKey::from_cbor dispatches ES256 import. The adapter sends the 60-byte handle in KeyGen256Wire, a different page loan. Crypto authenticates and unwraps it and derives public coordinates. The client retains handle, x and y.",
   "The reply has x in [64,96), y in [96,128). This is not the signature. These coordinates do not replace the public key registered by the relying party.",
-  "pk:124-157 trait:434-445 vc:313-324 va:344-355 vault:338-350")
+  "pk:124-157 trait:434-445 vc:313-324 va:123-129 va:344-355 vault:338-350")
 step("sign", "W!V", "Lend the signing page", "1 · SignEcdsa256 · valid 2128",
   "OpenSK appends clientDataHash. The transport sends the same handle again, now with 69 message bytes. A fresh mapped page moves into Crypto’s address space for the duration of this call.",
   "Open Page loan for the PTE transitions and the byte-level rewrite. The worker blocks; the rest of CTAP is still available to receive events.",
-  "ctap:1248-1251 pk:84-98 trait:425-428 vc:301-311", "+W", "loan lend")
+  "ctap:1248-1251 pk:84-98 trait:425-428 vc:301-311 va:123-129", "+W", "loan lend")
 step("vault-work", "V.V", "Unwrap again and sign", "SHA-256 → RFC 6979 → DER",
   "The vault checks the request, unwraps the ES256 scalar under the algorithm-bound wrapping, hashes the message and signs the digest. The selected hasher uses ComboHash. The P-256 signing code runs in Crypto, not in the USB driver or a separate signing daemon.",
   "The signature replaces the request data in the borrowed frame. The page does not contain the unwrapped private number. The vault is relying on CTAP to have enforced policy.",

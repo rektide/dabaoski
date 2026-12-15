@@ -6,9 +6,12 @@ export const trees = {
   W: ["le-baoski · working snapshot", "33c4cb68df09bb39d78469f6341f8161e03b26db"],
 }
 
+export const scopeRefs = "features:94-104 cargo:18-34 profile:8-12 pprofile:26-43 newcargo:18-34 newsc:53-99 newvc:288-312 uc:173-188 board:461-481 env:1278-1340 env:1343-1375"
+
 const files: Record<string, string> = {
   ct: "L services/baosk-ctap-svc/src/main.rs",
   profile: "L services/baosk-ctap-svc/Cargo.toml",
+  pprofile: "L services/baosk-presence-svc/Cargo.toml",
   features: "L docs/FEATURES.md",
   board: "L docs/BUILD_AND_FLASH.md",
   env: "L crates/baosk-env/src/lib.rs",
@@ -59,6 +62,7 @@ const files: Record<string, string> = {
   timer: "X services/xous-ticktimer/src/main.rs",
   alarm: "X services/xous-ticktimer/src/platform/bao1x/implementation.rs",
   ctap: "O ctap/mod.rs",
+  opensk: "O lib.rs",
   hid: "O ctap/hid/mod.rs",
   main: "O ctap/main_hid.rs",
   status: "O ctap/status_code.rs",

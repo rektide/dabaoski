@@ -14,17 +14,17 @@ const wire = add(wires)
 const loan = add(loans)
 
 wire("wiring", "One worker, two ways in", "Dabao · full CTAP · RV32",
-  "Start at the two outside edges. On the left, USB can return a report to the RX thread. On the right, Presence can send a new message to CTAP’s main thread. Both threads feed the same Rust channel. Only the worker runs OpenSK.",
+  "This is le Baoski, a FIDO authenticator on Xous. On the left, USB can return a report to the RX thread. On the right, Presence can send a new message to CTAP’s main thread. Both threads feed the same Rust channel. Only the worker runs OpenSK.",
   "Heavy outlines enclose processes. Follow the numbered connections or open Execution to watch a GetAssertion cross them. The six base services are user processes too; the kernel sits below all ten.",
-  "dabao:1007-1045 features:94-104 ct:549-594 ct:616-650 ct:671-695", "receive probe lend")
+  "dabao:1007-1045 features:94-104 ct:549-594 ct:616-650 ct:671-695", "receive race lend")
 wire("ports", "A name buys a connection", "register_name(name, Some(1))",
-  "Each sibling registers a server with xous-names. For a blocking lookup the broker counts the connection, obtains the SID and calls connect_for_process for the requester. It returns a CID installed in that process. Ordinary traffic then goes through the kernel, not the name service.",
+  "The three directory entries are _baosk rram kv store_, _baosk user presence_ and _baosk crypto vault_. For a blocking lookup xous-names counts the connection, obtains the SID and calls connect_for_process for the requester. It returns a CID installed in that process. Ordinary traffic then goes through the kernel, not the name service.",
   "A SID names a server. A CID is a local index plus two; another process can use the same number for a different server. Some(1) limits admission by name; it doesn’t authenticate CTAP. The diagram uses labels, not invented numeric IDs.",
-  "names:172-199 names:288-316 kernel:1981-2039 sm:323-328 pm:452-457 vm:142-147", "startup reverse")
+  "names:172-199 names:288-316 kernel:1981-2039 sm:323-328 pm:452-457 vm:142-147 sa:17-22 pa:5-9 va:13-17", "startup reverse")
 wire("startup", "The fork comes late", "main → run_opensk_service",
   "CTAP starts logging, opens names and ticktimer, enables preemption via HAL and reads reset state. It polls USB status in 20 ms steps, proceeding even after the 500 ms budget. Then: Store → Init (log errors), Presence, Crypto. The last connection is cached in a process-wide OnceLock for traits without an Env argument.",
-  "Even the default ctap-bringup branch connects to those peers. This drawing takes the other branch: no bring-up, bare board, no optional serial workers. Service registration can precede device initialization; it is not a readiness barrier.",
-  "ct:54-78 ct:154-180 ct:198-238 profile:37-52 vc:95-129 sm:325-366 vm:144-178", "ports reverse")
+  "Even the default ctap-bringup branch connects to those peers. The full branch drawn here later calls Ctap::new in the worker. That calls Persist::init again via BaoskEnv → StoreClient. Unlike the first logged Init failure, a failed OpenSK initialization hits unwrap.",
+  "ct:54-78 ct:154-180 ct:198-238 profile:37-52 vc:95-129 ct:623-646 opensk:66-77 ctap:668-675 ctap:204-209 env:230-232 sc:224-226", "ports reverse")
 wire("reverse", "Who holds the return path?", "RegisterListener · 4 | s₀ s₁ s₂ s₃",
   "CTAP main creates event_sid, a server absent from the directory. It sends the four u32 words to the named Presence server in a blocking scalar. Presence reconstructs the SID, connects directly and retains listener_cid. Scalar1(0) releases main, which sets up the channel and threads.",
   "The anonymous server is in CTAP. The CID used to send to it belongs to Presence. Later PREV is a new send on this reverse connection; it is neither this receipt nor the BeginCheck reply.",
@@ -32,7 +32,7 @@ wire("reverse", "Who holds the return path?", "RegisterListener · 4 | s₀ s₁
 wire("reader", "An outstanding USB loan", "UsbHid · Arc shared by RX and worker",
   "RX asks usb-bao1x for one report with no timeout. The USB server can hold the envelope and keep receiving messages, or supply queued bytes immediately. Its FIDO path records the first RX or TX sender PID. Both CTAP threads share that PID; the worker sends directly.",
   "The reader waits in a Xous call; OpenSK waits on a different object. The project reports three 250 ms idle timeout probes returning in 0–1 ms on X6PKYD. This path uses the untimed method.",
-  "ct:567-591 ct:438-454 uc:173-188 usb:335-364 usb:441-455 board:483-489", "receive irq-in transmit")
+  "ct:567-591 ct:438-454 uc:173-188 usb:335-364 usb:441-455 board:476-481", "receive irq-in transmit")
 wire("inbox", "One inbox, two views", "Rc<RefCell<MuxConsumer>>",
   "Main owns a sender for Presence events. RX has its clone for packets and errors. The worker alone owns the receiver, pending_usb deque, active flag and latched outcome. Its USB and presence adapters borrow that same state. No sibling sees a pointer to the inbox.",
   "The first non-pending outcome while active sticks. USB items append in order. A presence poll drains both kinds, but consumes no packet. A USB receive drains both and pops a packet before checking the latch.",
