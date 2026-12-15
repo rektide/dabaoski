@@ -150,7 +150,7 @@ local function render(page, position, template)
   })
   return pandoc.write(result, "html5", {
     template = template, wrap_text = "none", highlight_style = "none"
-  }) .. "\n"
+  })
 end
 
 pandoc.system.with_working_directory(path.directory(arg[0]), function()
