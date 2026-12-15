@@ -59,6 +59,21 @@ header, footer {
   padding: 0 var(--gutter);
 }
 header { flex-wrap: wrap; column-gap: 1rem }
+.editions, .editions a, .takes:not([hidden]), .takes a { display: flex; align-items: center }
+.editions {
+  border-left: 1px solid var(--rule);
+  padding-left: clamp(1rem, 2vw, 2rem);
+  margin-left: 1vw;
+  gap: clamp(1rem, 2vw, 2rem);
+  font-size: .9375rem;
+  color: var(--rust);
+}
+.editions a, .takes a { font-weight: 750; min-height: 44px; text-underline-offset: .25em }
+.editions a:hover, .takes a { text-decoration: underline }
+.takes { gap: .2rem 1.4em; margin-top: .65em; flex-wrap: wrap; font-size: clamp(.9rem, 1.15vw, 1.45rem) }
+.takes a { gap: .35em }
+.takes svg { width: 1em; height: 1em }
+.takes a:hover { color: var(--gold) }
 .wordmark, h2, #title {
   font-family: Fraunces, Georgia, serif;
   font-variation-settings: "SOFT" 80, "WONK" 1;
@@ -156,6 +171,10 @@ em { color: var(--gold); font-weight: 590 }
 @media (min-width: 721px) {
   .stage[data-series="dark-frames"]:not(.clean) { aspect-ratio: 2 }
   [data-series="dark-frames"][data-position^="right"] .copy { width: 37%; padding-inline: 1vw 3vw }
+  [data-series="dark-frames"][data-position="right-ink"] .copy { width: 43% }
+  [data-series="dark-frames"] .copy h2 { font-size: 6.45vw }
+  [data-series="dark-frames"] .copy { padding-block: 2vw }
+  [data-series="dark-frames"] #deck { max-width: 32ch }
   .stage[data-position="spread"]:not(.clean) {
     grid-template-columns: 36% 64%;
     background: var(--mat, #182f29);
@@ -294,6 +313,11 @@ li { position: relative }
 footer svg { transform: rotate(-90deg) }
 footer .wordmark { font-size: 1.55rem }
 
+@media (max-width: 1100px) {
+  header { row-gap: 0; padding-block: .35rem }
+  .editions { border: 0; padding: 0; margin-left: auto }
+  nav { width: 100%; justify-content: space-between }
+}
 @media (max-width: 960px) {
   #prints { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 1.3rem }
   .controls { gap: 1rem }
@@ -319,6 +343,8 @@ footer .wordmark { font-size: 1.55rem }
   .copy { padding: 1.45rem var(--gutter) 1.6rem }
   .stage .copy h2, .stage[data-position] .copy h2 { font-size: clamp(2.3rem,8vw,3.5rem); line-height: 1 }
   .copy br { display: none }
+  .stage[data-series="dark-frames"] .copy h2 { text-wrap: balance }
+  .stage[data-series="dark-frames"] em { white-space: nowrap }
   #deck, .stage[data-position] #deck { font-size: 1rem; margin-top: 1em; max-width: 42ch }
   .controls { padding-block: .8rem; flex-wrap: wrap; gap: .4rem 1rem }
   .current { flex: 1 }
@@ -343,7 +369,8 @@ footer .wordmark { font-size: 1.55rem }
   .actions { font-size: .89rem }
 }
 @media (max-width: 450px) {
-  header { padding-block-start: .6rem }
+  header { column-gap: .45rem; padding-block: .25rem }
+  .editions { gap: .85rem; font-size: .825rem }
   nav { width: 100%; justify-content: space-between; gap: .7rem; font-size: .8rem }
   #browse { min-width: 24px }
   #browse span { display: none }
@@ -354,6 +381,7 @@ footer .wordmark { font-size: 1.55rem }
 }
 @media (max-width: 370px) {
   .wordmark { font-size: 1.48rem }
+  .editions { gap: .6rem; font-size: .775rem }
   nav { gap: .65rem }
   .actions { gap: .65rem }
   .actions span { display: none }

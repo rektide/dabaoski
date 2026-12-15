@@ -44,8 +44,8 @@ const copy = {
     "Add a second key to your account <br class='wide'>and keep it somewhere safe.",
   ],
   "dark-frames": [
-    "“I’m the <br><em>Dude.”</em>",
-    "Yeah, well, that’s just, like, <br class='wide'>your assertion, man.",
+    "You're the <br><em>dude, man</em>",
+    "Your password is one factor. <br class='wide'>The other’s in your pocket.",
   ],
 };
 const pad = (value) => String(value).padStart(2, "0");
@@ -111,6 +111,7 @@ function present(piece) {
   $("#preview").dataset.series = piece.series;
   $("#preview").style.setProperty("--mat", piece.mat ?? "#182f29");
   [$("#headline").innerHTML, $("#deck").innerHTML] = copy[piece.series];
+  $(".takes").hidden = piece.slug !== "tailwind";
   $("#title").textContent = piece.name;
   $("#number").textContent = `${pad(piece.index + 1)} / ${pad(pieces.length)}`;
   document.title = `${piece.name} · le Baoski`;
