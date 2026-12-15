@@ -7,7 +7,7 @@ status: draft
 generated: { by: "model:openai/gpt-6.3-astra", at: "2026-12-15" }
 sources:
   - resource: "opencode://ses_d8433b7c8ffeujtVcuqENAYnJV"
-    title: "Reader roles, Pinout direction, two campaign archives and the physical contact map"
+    title: "Pinout direction, readers, campaign archives, physical contacts and the human critique of the first diagram book"
   - resource: /tailwind/README.md
     title: "The prior edition’s print treatments, board links and illustrated registration"
   - resource: "file:///home/rektide/src/le-baoski/blog/wave0/index.md"
@@ -106,6 +106,14 @@ when checked on December 15. Use real upstream links and legible local
 source coordinates. Keep authoring metadata out of rendered articles.
 
 ## Deciding on the next edition
+
+**Reader feedback, December 15:** the short plates work as reminders of
+individual facts, but the collection does too little to explain a running
+system. Look at [the services](../../diagrams/index.html#A1) and
+[the callback](../../diagrams/index.html#B2). To follow one request the
+reader still has to work out which thread owns that inbox, whether it can
+run, what the sender is waiting for and where control goes next. The next
+diagram study, **Switchyard**, starts with those questions on Xous.
 
 Use the [five printed articles](../../pinout/README.md) as the first comparison.
 The [drafting desk](../../drafting/index.html#editions) puts their manuscripts
