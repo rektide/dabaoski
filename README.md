@@ -9,7 +9,9 @@ generated:
   at: "2026-12-14"
 sources:
   - resource: "opencode://ses_d8948c2a5ffeVlS3GwtH3Pcfy8"
-    title: "Brand conversation, campaign copy, studio renders, gallery, photo-referenced Dabao model and Dark frames integration"
+    title: "Brand copy, studio renders, photo-referenced model, Dark frames gallery and 3D viewer integration"
+  - resource: "opencode://ses_d84b8bcc2ffeejmZIGoum1xn6z"
+    title: "Use.GPU board viewer and browser verification of the branded assembly"
   - resource: "opencode://ses_d84b8bcbdffe0FCa0yy572o0RO"
     title: "Dark frames: board portraits based on the supplied still, cover and board photograph"
   - resource: "opencode://ses_d892c432bffe4EgwrMJXt3W5hQ"
@@ -37,6 +39,18 @@ Pick a thumbnail to see it in place. Use **← / →** to cycle through the curr
 **Show copy** to remove the lettering and shading, and **Original** to open the clean asset.
 The hearts build a shortlist in this browser. If storage is disabled, it lasts until you reload.
 Bookmark a particular selection from the address bar, e.g. [the pool](index.html#noir-deep-end).
+
+For the [interactive 3D board](use-gpu/index.html), serve this folder over HTTP:
+
+```sh
+python3 -m http.server 8000 --bind 127.0.0.1
+```
+
+Open [the turntable](http://127.0.0.1:8000/use-gpu/) or
+[Dark frames](http://127.0.0.1:8000/index.html#last-exit). Use.GPU loads the
+[branded GLB](dabao/branded.glb) directly. Try **Logo**, then switch **Silkscreen**
+off and on. [Viewer notes and captures](use-gpu/README.md) show the controls,
+camera positions and fallback for browsers without WebGPU.
 
 **26 clean 2:1 originals.** Ten rugs, six White Russians, six takes on the spare and four [Dark frames](#dark-frames) portraits.
 The rows below follow that order. Start with [Kilim](index.html#foil-kilim) for the product,

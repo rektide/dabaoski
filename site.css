@@ -264,6 +264,8 @@ li { position: relative }
 .story { font-size: clamp(1.06rem, 1.32vw, 1.6rem); max-width: 45ch }
 .story p + p { margin-top: 1em }
 .story strong { color: var(--gold) }
+.story a { color: var(--gold); text-decoration: underline; text-underline-offset: .25em; font-weight: 650 }
+.story a:focus-visible { outline-color: var(--gold) }
 footer svg { transform: rotate(-90deg) }
 footer .wordmark { font-size: 1.55rem }
 
@@ -305,6 +307,7 @@ footer .wordmark { font-size: 1.55rem }
   .filters button { min-height: 36px }
 }
 @media (max-width: 580px) {
+  nav > a:first-child { display: none }
   #prints { grid-template-columns: 1fr; gap: .8rem }
   .actions { width: 100% }
   .actions span { display: inline }
@@ -315,7 +318,10 @@ footer .wordmark { font-size: 1.55rem }
   .actions { font-size: .89rem }
 }
 @media (max-width: 450px) {
-  nav > a:first-child { display: none }
+  nav { gap: .7rem; font-size: .8rem }
+  #browse { min-width: 24px }
+  #browse span { display: none }
+  #browse svg { display: block }
   .filters { display: grid; grid-template-columns: repeat(3, auto); gap: .25rem 1.25rem; font-size: .875rem }
   .filters button { justify-self: start }
   .filters svg { display: none }

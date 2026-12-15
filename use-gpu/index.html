@@ -11,6 +11,7 @@
   <header>
     <h1>Dabao<span>.</span></h1>
     <p>Baochip v3c <span>41 × 21 mm</span></p>
+    <a href="../index.html#artwork">Gallery</a>
     <a href="../dabao/branded.glb" download>Download GLB&nbsp;<span aria-hidden="true">↓</span></a>
   </header>
   <main>
@@ -38,8 +39,10 @@
     </div>
   </main>
   <script type="module">
-    if (navigator.gpu) {
-      const note = document.querySelector("#status")
+    const note = document.querySelector("#status")
+    if (location.protocol === "file:") {
+      note.textContent = "For 3D, serve the lebaosite folder on localhost and open /use-gpu/."
+    } else if (navigator.gpu) {
       note.textContent = "Loading 3D view…"
       import("./viewer.js").catch(error => {
         note.textContent = "Overhead view · 3D unavailable"

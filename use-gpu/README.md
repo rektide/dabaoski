@@ -10,6 +10,8 @@ generated:
 sources:
   - resource: "opencode://ses_d84b8bcc2ffeejmZIGoum1xn6z"
     title: "Inspected the GLB and upstream renderer, built the interactive shot and tested it in Chromium"
+  - resource: "opencode://ses_d8948c2a5ffeVlS3GwtH3Pcfy8"
+    title: "Linked the gallery, clarified local-file fallback and verified the round trip with updated captures"
   - resource: /dabao/README.md
     title: "Board reference, materials, assembly, switch and logo provenance"
   - resource: /dabao/branded.glb
@@ -39,6 +41,10 @@ use arrow keys on the focused board to turn it over. Pinch, scroll or use
 the zoom buttons or +/− keys. **USB-C** looks into the socket. **Logo** reads
 the mark upright; uncheck **Silkscreen** to see the bare mask. **Reset view**
 or Home restores the camera independently of the ink.
+
+**Gallery** goes back to the [contact sheet](../index.html#artwork), including the
+[Dabao portraits](../dark-frames/README.md). Opening the viewer as a local file
+shows the cutout and serving instructions instead of trying to fetch the GLB.
 
 ## Making the shot
 
@@ -94,9 +100,10 @@ The shipped code comes from npm.
 
 [Portrait](portrait.webp) · [USB-C](socket.webp) · [Ink on](ink.webp) · [Ink off](bare.webp)
 
-These are WebP copies of page screenshots taken with Playwright Core 1.66.0
-and Chrome Headless Shell 160.0.8195.19 on Linux, using software WebGPU
-(SwiftShader). The test server served the repo over loopback. For this
+The original interaction checks used Playwright Core 1.66.0; the updated WebP
+captures followed the gallery link with Playwright 1.58.2. Both used Chrome
+Headless Shell 160.0.8195.19 on Linux with software WebGPU (SwiftShader).
+The test server served the repo over loopback. For this
 headless setup the launch arguments were:
 
 ```text

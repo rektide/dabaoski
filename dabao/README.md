@@ -9,7 +9,7 @@ generated:
   at: "2026-12-15"
 sources:
   - resource: "opencode://ses_d8948c2a5ffeVlS3GwtH3Pcfy8"
-    title: "Rebuilt and lit the board, revised the switch shoulders and restored the two-part Baochip silkscreen"
+    title: "Rebuilt and lit the board, revised the switch shoulders, restored the silkscreen and verified the viewer"
   - resource: "file:///home/rektide/src/le/dabao-sideways-front.jpg"
     title: "Operator-supplied reference for orientation, population and finish"
   - resource: "https://github.com/baochip/dabao/tree/501ca3e0aac3ca84ece96a9212e0b49d3a6cd8cd"
@@ -43,6 +43,9 @@ The `Baochip detail` view turns the board upright to read it. The artwork spans
 Hide **Baochip silkscreen** in SolidCraft or its corresponding GLB node to remove
 all 12 ink shapes together. In the layered SVG, `silkscreen` contains separate
 `emblem` and `wordmark` groups above the clean [switches cutout](switches.webp).
+The [Use.GPU viewer](../use-gpu/README.md) opens this same GLB and toggles that
+node on the fly. Choose **Logo** for an upright close-up.
+
 To regenerate with [silkscreen.ts](silkscreen.ts):
 
 ```sh
