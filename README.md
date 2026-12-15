@@ -12,7 +12,7 @@ updated:
   at: "2026-12-15"
 sources:
   - resource: "opencode://ses_d8433b7c8ffeujtVcuqENAYnJV"
-    title: "Linked the visual inventory, Pinout reader brief, portrait proofs and Dabao contact drawing from the gallery"
+    title: "Opened on Dabao v3c on wool and linked the visual inventory, Pinout reader brief, portrait proofs and contact drawing"
   - resource: /personas/README.md
     title: "League and Raster illustrations in two optical cuts"
   - resource: /design/materials0.gpt63a.md
@@ -55,7 +55,9 @@ sources:
 
 **Two Lebowskis. One name. One very sorry rug.**
 
-Open [index.html](index.html) directly in a browser. The type, controls, and images work offline.
+Open [index.html](index.html) directly in a browser. Start on **Dabao v3c**
+and press **←** for the [imagined key on the same carpet](index.html#studio-pile).
+The type, controls, and images work offline.
 Pick a thumbnail to see it in place. Use **← / →** to cycle through the current selection,
 **Show copy** to remove the lettering and shading, and **Original** to open the clean asset.
 The hearts build a shortlist in this browser. If storage is disabled, it lasts until you reload.

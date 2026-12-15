@@ -39,6 +39,14 @@ An image can introduce a change of subject; a large image at the top
 costs the reader their first piece of evidence. Keep the name **le Baoski**
 on the work; **Pinout** names this edition.
 
+**The carpet is the recurring motif.** Let [Dabao v3c on wool](../../rug/dabao-pile.webp)
+set the colors and composition of a whole page. Bring the textile back
+elsewhere in a different role: the flowers wired to the central chip in
+[Royal bus](../../rug/loom-royal-bus.svg), for example, or the
+[woven road](../../rug/dusk-switchback.webp) at the turn in a story.
+For an instruction about a specific pad, move from the wool to the
+accurately oriented board drawing.
+
 ## The key in the margin
 
 The [campaign key](file:///home/rektide/src/le-baoski/blog/wave0/reader-key.md)
