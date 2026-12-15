@@ -24,11 +24,11 @@ sources:
 
 Look at the Dabao v3c on the rug. The two gold buttons are an excellent distraction. On a bare board running le Baoski’s `board-dabao` presence profile, the sign-in input is one of the little gold holes along the edge. The Baochip-1x can sense a change in capacitance there.
 
-> **Donny.** Wait for a prompt you started, then touch **PB12** beside ground. If your finger was already there, lift it and touch again. There’s no sign-in light on the bare board.
+> **Donny.** Wait for a prompt you started, then touch **PB12** beside ground. If your finger was already there, lift it and touch again.
 
 ![Dabao v3c, component side up, USB-C on the left. At the upper right, contact 26 (PB12) is immediately left of ground (25). The other marks show the optional external input (29) and light (35).](../dabao/presence.svg)
 
-`PB12` means bit 12 of port B. It’s contact **26** in [Baochip’s numbering](https://github.com/baochip/dabao/blob/501ca3e0aac3ca84ece96a9212e0b49d3a6cd8cd/docs/pinout/pins.csv) and [bit 12 in the programmable I/O engine](https://github.com/betrusted-io/xous-core/blob/ce9a96e16c18aaff69a3a17635c177c3e4026df6/libs/bao1x-api/src/bio.rs#L626-L648), called BIO. No fingerprint reader is involved. Ground is a landmark. Neither **PROG** nor **RESET** is sampled for a touch.
+The bare board has no sign-in light. `PB12` means bit 12 of port B. It’s contact **26** in [Baochip’s numbering](https://github.com/baochip/dabao/blob/501ca3e0aac3ca84ece96a9212e0b49d3a6cd8cd/docs/pinout/pins.csv) and [bit 12 in the programmable I/O engine](https://github.com/betrusted-io/xous-core/blob/ce9a96e16c18aaff69a3a17635c177c3e4026df6/libs/bao1x-api/src/bio.rs#L626-L648), called BIO. No fingerprint reader is involved. Ground is a landmark. Neither **PROG** nor **RESET** is sampled for a touch.
 
 This is the layout the firmware selects. The project’s [earlier sign-and-reboot run](index.md) preceded the PB12 code, so it can’t tell us how that pad feels in use.
 
@@ -82,7 +82,7 @@ The first draws terminal banners. The second adds the frames. The third can mirr
 
 `BootReady` identifies the presence mode. `UpPrompt` means a check opened. `UpConfirmed` means the service recognized an action. Only the site can say whether it accepted a signature. The stream is best effort, and it’s off unless selected in the image.
 
-With `signal-serial-tuning`, the monitor can also draw the difference between raw readings and baseline. Samples come about every 100 ms during active checks and 250 ms while streaming at idle. A sample marked `touched` just crossed the threshold. The three-reading filter can finish between two lines of output.
+With `signal-serial-tuning`, the monitor can also draw the difference between raw readings and baseline. Samples come about every 100 ms during active checks and 250 ms while streaming at idle. A sample marked `touched` means one reading met the threshold. The three-reading filter can finish between two lines of output.
 
 Passive watching needs only transmission from the board. Commands such as `status` and `cap` also need `signal-serial-rx`, and `cap` needs tuning support and a sensor. The monitor recognizes JSON lines, key-value text and Postcard binary as they arrive. For a first binary command, specify `--wire postcard` before the command.
 

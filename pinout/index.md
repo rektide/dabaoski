@@ -23,15 +23,13 @@ sources:
 
 # What survived the reboot?
 
-A Dabao running le Baoski can answer a USB ping in a build that can’t sign a thing. On one physical board, the project got a much better answer: after a reboot, it signed two fresh requests. Both signatures checked out against public keys saved **before** the reboot.
+On a Dabao, le Baoski’s experimental FIDO2 firmware can answer a USB ping without even running OpenSK. With OpenSK running on Xous, the Baochip-1x did something better: after a reboot, the board signed two fresh requests. Both signatures checked out against public keys saved **before** the reboot.
 
-That’s OpenSK running on Xous, on the Baochip-1x inside a Dabao development board. Le Baoski is experimental FIDO2 firmware. On Linux, you can tell quite a bit about an already configured board without making a single credential.
-
-> **Donny.** Ask for `GetInfo`. A ping tells you the board can hear you. `GetInfo` tells you which kinds of security key requests it says it understands.
+> **Donny.** A ping tells you the board can hear you. Ask for `GetInfo` to see which security key requests it says it understands.
 
 ## Ask Linux what answered
 
-With [libfido2’s command-line tools](https://manpages.debian.org/trixie/fido2-tools/fido2-token.1.en.html), list the keys first. In the second command, replace `/dev/hidrawX` with the Dabao path from the list.
+On Linux you can learn quite a bit about an already configured board without making a credential. List the keys with [libfido2’s command-line tools](https://manpages.debian.org/trixie/fido2-tools/fido2-token.1.en.html), then replace `/dev/hidrawX` with the Dabao path from the list.
 
 ```sh
 fido2-token -L
@@ -49,7 +47,7 @@ Here’s how to read the project’s results on board **X6PKYD**:
 | Public-key algorithms | ES256 and ES384 |
 | Extensions | `hmac-secret`, `credProtect`, `minPinLength`, `credBlob` |
 
-The first line comes from `INIT`. The next three come from `authenticatorGetInfo`, a command in the Client to Authenticator Protocol, or CTAP. That distinction matters even if the very first packet looks promising.
+The first line comes from `INIT`. The next three come from `authenticatorGetInfo`, a command in the Client to Authenticator Protocol, or CTAP. OpenSK is the Rust library that speaks the key’s side of that protocol. You can get through the first line without it.
 
 ## A convincing echo
 
