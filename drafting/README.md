@@ -9,7 +9,7 @@ generated:
   at: "2026-12-15"
 sources:
   - resource: "opencode://ses_d842897e6ffeWI65qNXu4gvfum"
-    title: "Built the review index, static reading copies and allowlisted local campaign shelf"
+    title: "Built the review index, static reading copies and local campaign shelf with a working guide fallback"
   - resource: /design/pinout/README.md
     title: "Pinout editorial brief and local authoring references"
 ---
@@ -59,7 +59,9 @@ For private review with the two authoring workspaces on this machine:
 node drafting/build.ts --local-campaigns
 ```
 
-Open **Local campaign shelf** from the drafting desk. The exact paths in
+Open **Local campaign shelf** from the drafting desk, or open
+`drafting/local/index.html` directly when JavaScript is disabled. Before the
+local copies exist, the desk links to these instructions. The exact paths in
 `drafting/campaigns.ts` cover the five Wave 0 articles and their companion
 notes, the scene kit and relevant technical docs in `~/src/le-baoski`, plus the
 ten older pieces and expert sheet under `~/r/le-baoski/campaign/`. The local
@@ -70,6 +72,6 @@ an example hostname. It emits reading copies only; the original external
 sources remain in their own workspaces.
 
 `drafting/local/` is gitignored. Use disk or a loopback HTTP server for those
-pages. The plain command restores the index without the local link and does not
-read those workspaces. Run it before committing refreshed output; exclude
+pages. The plain command does not read the external workspaces, and the
+drafting desk still opens a previously generated shelf. Exclude
 `drafting/local/` if copying the checkout to a server.

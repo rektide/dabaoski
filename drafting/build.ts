@@ -34,6 +34,7 @@ const files = new Set(await Array.fromAsync(filesIn()));
 const sources = [...files].filter((path) => markdown.test(path)).sort();
 const views = new Map(sources.map((source) => [source, `${output}/${source}.html`]));
 const campaignViews = new Map(campaignShelves.flatMap(({ paths }) => paths.map((path) => [path, `${local}/${path}.html`])));
+const isPinoutArticle = (path: string) => /^pinout\/(?!README\.md$)[^/]+\.md$/i.test(path);
 const directories = new Set(["."]);
 for (const path of files) {
 	let parent = posix.dirname(path);
@@ -177,6 +178,9 @@ function page(path: string, title: string, body: string, source?: string): strin
 	const sourceLink = source
 		? `\n    <a href="${href(path, source)}" class="source-link">Original Markdown</a>`
 		: "";
+	const shelfScript = path === index || path === localIndex
+		? `\n  <script defer src="${href(path, "drafting/campaign-link.js")}"${path === localIndex ? " data-campaign-shelf" : ""}></script>`
+		: "";
 	return `<!doctype html>
 ${generated}
 <html lang="en">
@@ -184,7 +188,7 @@ ${generated}
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>${titleHtml} · le Baoski drafting</title>
-  <link rel="stylesheet" href="${href(path, "drafting/desk.css")}">
+  <link rel="stylesheet" href="${href(path, "drafting/desk.css")}">${shelfScript}
 </head>
 <body>
   <nav class="bar" aria-label="Site">
@@ -236,17 +240,17 @@ for (const [source, view] of views) {
 }
 
 const groups = [
-	{ title: "Pinout manuscripts", paths: /^pinout\// },
-	{ title: "Editorial and design discussion", paths: /^(?:design|personas|diagrams)\// },
-	{ title: "Gallery, art and Tailwind", paths: /^(?:README\.md$|(?:carpet|dark-frames|logos|rug|spare|tailwind|white-russian)\/)/ },
-	{ title: "Board, props and 3D scenes", paths: /^(?:dabao|hardware|use-gpu)\// },
-	{ title: "Other project notes", paths: /^/ },
+	{ title: "Pinout manuscripts", matches: isPinoutArticle },
+	{ title: "Editorial and design discussion", matches: (path: string) => /^(?:design|personas|diagrams|pinout)\//.test(path) },
+	{ title: "Gallery, art and Tailwind", matches: (path: string) => /^(?:README\.md$|(?:carpet|dark-frames|logos|rug|spare|tailwind|white-russian)\/)/.test(path) },
+	{ title: "Board, props and 3D scenes", matches: (path: string) => /^(?:dabao|hardware|use-gpu)\//.test(path) },
+	{ title: "Other project notes", matches: () => true },
 ];
 const remaining = new Set(entries.filter(({ source }) => source !== guide));
-const sections = groups.map(({ title, paths }) => {
+const sections = groups.map(({ title, matches }) => {
 	const docs = [];
 	for (const entry of remaining) {
-		if (!paths.test(entry.source)) continue;
+		if (!matches(entry.source)) continue;
 		remaining.delete(entry);
 		const name = escapeHtml(entry.title);
 		docs.push(`        <li>
@@ -296,15 +300,11 @@ for (const path of [...files].sort()) {
 	if (!/^diagrams\/.+\.(html|svg)$/.test(path) || path === diagramBook || plates.has(labelFor(path))) continue;
 	plateList.push(`<li>${link(labelFor(path), path)}</li>`);
 }
-const pinoutPages = [...files].sort().filter((path) => /^pinout\/.+\.html$/.test(path));
-const pinoutSources = entries.filter(({ source }) => /^pinout\/.+\.md$/i.test(source));
+const pinoutSources = entries.filter(({ source }) => isPinoutArticle(source));
 const pinoutList = pinoutSources.map(({ source, title }) => {
 	const editionPath = source.replace(/\.md$/i, ".html");
 	return `<li>${link(title, views.get(source)!)} · ${link(`Markdown: ${posix.basename(source)}`, source)}${files.has(editionPath) ? ` · ${link(`Pinout edition: ${title}`, editionPath)}` : ""}</li>`;
 });
-for (const path of pinoutPages) {
-	if (!views.has(path.replace(/\.html$/, ".md"))) pinoutList.push(`<li>${link(labelFor(path), path)}</li>`);
-}
 const captures: [string, string][] = [...files].sort().filter((path) => /^use-gpu\/scenes\/proof\/[^/]+\.webp$/.test(path))
 	.map((path) => [labelFor(path), path]);
 const indexBody = `    <h1>Drafting desk</h1>
@@ -314,7 +314,8 @@ const indexBody = `    <h1>Drafting desk</h1>
       <a href="#artwork">Artwork</a>
       <a href="#proofs">Proofs</a>
       <a href="#views">Models and scenes</a>
-      <a href="#notes">Manuscripts and notes</a>${includeCampaigns ? `\n      ${link("Local campaign shelf", localIndex)}` : ""}
+      <a href="#notes">Manuscripts and notes</a>
+      <a id="campaign-link" href="${href(index, views.get(guide)!)}#local-campaign-shelf">How to open the local campaign shelf</a>
     </nav>
     <section id="editions">
       <h2>Read the editions</h2>
