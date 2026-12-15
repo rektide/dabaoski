@@ -5,7 +5,11 @@ description: "A Linux query that tells a USB echo from OpenSK, and two signature
 resource: /pinout/index.md
 status: draft
 generated: { by: "model:openai/gpt-6.3-astra", at: "2026-12-15" }
+updated: { by: "model:openai/gpt-6.3-astra", at: "2026-12-15" }
 sources:
+  - { resource: "opencode://ses_d842ba293ffeIV8KhXpw81jMFT", title: "Composed the Linux article with a build fork and a side-by-side reading of the restart experiments" }
+  - { resource: /diagrams/A3.svg, title: "Two builds can ping" }
+  - { resource: /diagrams/J2.svg, title: "Board and host restarts" }
   - { resource: "opencode://ses_d84265ef5ffeqUWxcTeBVlOR1Y", title: "Compared the board record, verifier, HID responder and host persistence test; wrote the Linux article" }
   - { resource: /design/pinout/README.md, title: "Pinout editorial brief" }
   - { resource: /design/pinout/features0.gpt63a.md, title: "Revision key, evidence ledger and build identities" }
@@ -53,6 +57,8 @@ The first line comes from `INIT`. The next three come from `authenticatorGetInfo
 
 The default feature of `baosk-ctap-svc` is `ctap-bringup`. Its little responder allocates a channel and echoes up to 57 bytes of `PING` data. It even sets the **CBOR** and **wink** bits in its `INIT` answer (`0x05`). Look at the two arms of `BringupResponder::process_packet` in `crates/baosk-usb/src/bringup.rs`. Neither advertised operation has a handler.
 
+![Both workers can echo a short ping. Only the right-hand path hands a request to OpenSK.](../diagrams/A3.svg)
+
 Here’s the start of a `GetInfo` request, drawn without the padding of the 64-byte report:
 
 ```text
@@ -90,5 +96,7 @@ These are USB round-trip samples from `docs/BUILD_AND_FLASH.md` §7.5. In `scrip
 There’s a lovely loose end in the experiment. It asked for discoverable credentials, then told the board exactly which ones to find. What happens if the computer supplies only the site and a request to sign?
 
 The companion **host test** in `crates/baosk-env/tests/rram_persistence.rs` does just that. It drops the running authenticator, starts another with the same simulated storage and wrapping key, and gets the ES384 credential back without an ID list. It checks the ID, counter and shape of the signature. The cryptographic verification of a fresh answer came from the **board** experiment.
+
+![Read across the two restarts. Only the host test left out the ID list. Only the board run verified the new signatures.](../diagrams/J2.svg)
 
 So the board remembered enough to sign again. Whether it will volunteer an account name is a [different question, with three surprisingly different answers](sign-in.md).

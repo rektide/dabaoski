@@ -62,6 +62,29 @@ local function classify(quote)
   end
 end
 
+-- Only the diagram book's trusted plates inherit article inks. Keep the
+-- original title, description and geometry; share plate.css across the page.
+local function figure(fig)
+  local code
+  fig = fig:walk { Image = function(img)
+    code = img.src:match("^%.%./diagrams/([A-J][1-4])%.svg$")
+    if not code then return pandoc.Link({ img }, img.src) end
+    local svg = read(img.src):gsub("<style>.-</style>", "")
+    return pandoc.Link({ pandoc.RawInline("html", svg) }, img.src)
+  end }
+  if code then
+    fig.identifier = code
+    fig.classes:insert("diagram")
+    local caption = fig.caption.long[1].content
+    caption:insert(1, pandoc.Space())
+    caption:insert(1, pandoc.Link("Plate " .. code, "../diagrams/index.html#" .. code,
+      "", pandoc.Attr("", { "plate-code" }, {
+        ["aria-label"] = "Plate " .. code .. " in the diagram book: text, sources and alternatives"
+      })))
+  end
+  return fig
+end
+
 local function render(page, position, template)
   local doc = page.doc:walk {
     Link = export_link,
@@ -70,10 +93,7 @@ local function render(page, position, template)
       code.attributes.tabindex = "0"
       return code
     end,
-    Figure = function(fig)
-      -- A standalone image doubles as a link to the full-size plate.
-      return fig:walk { Image = function(img) return pandoc.Link({ img }, img.src) end }
-    end
+    Figure = figure
   }
   local heading = doc.blocks:remove(1)
   assert(heading and heading.t == "Header" and heading.level == 1, page.slug .. ": expected # title")

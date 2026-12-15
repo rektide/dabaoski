@@ -6,6 +6,7 @@
   <title>Where do I touch? — le Baoski · Pinout</title>
   <meta name="description" content="Find PB12 on a bare Dabao, follow a touch through the filter, and see how Linux can lend the board a light.">
   <link rel="icon" href="../logos/day-trip/day-trip-micro.svg">
+  <link rel="stylesheet" href="../diagrams/plate.css">
   <link rel="stylesheet" href="print.css">
   <link rel="stylesheet" href="pile.css">
 </head>
@@ -85,6 +86,43 @@
 streak         1     2     0     1     2     3
                                              ↑ confirmed</code></pre>
         <p>This is a worked example. The dip to 104 wipes out the first two good readings. Three in a row earn <strong>one</strong> confirmation. Keeping your finger there won’t earn another. If the first reading when the check opens is already high, the filter waits for a release before it even starts counting.</p>
+        <figure id="B4" class="diagram">
+        <a href="../diagrams/B4.svg"><svg xmlns="http://www.w3.org/2000/svg" class="lb-plate" viewBox="0 0 460 312" role="img">
+        <title>Already touching</title>
+        <desc>Seven samples following a pre-held input: active, active, active, released, active, active, active. Release clears the guard; the new streak goes one, two, three. Only sample seven triggers. This is a logic example, not a measurement of physical latency.</desc>
+
+        <rect x="0" y="0" width="460" height="312" rx="0" class="paper"/>
+        <text x="20" y="36" text-anchor="start" class="label">Armed while held</text>
+        <text x="440" y="36" text-anchor="end" class="code">7 samples</text>
+        <rect x="19" y="57" width="183" height="184" rx="5" class="wash"/>
+        <rect x="255" y="57" width="183" height="184" rx="5" class="shade"/>
+        <text x="110" y="86" text-anchor="middle" class="note">Wait for release</text>
+        <text x="347" y="86" text-anchor="middle" class="note">Count fresh input</text>
+        <path d="M49 101V225" class="rule dash"/>
+        <path d="M109 101V225" class="rule dash"/>
+        <path d="M169 101V225" class="rule dash"/>
+        <path d="M229 101V225" class="rule dash"/>
+        <path d="M289 101V225" class="rule dash"/>
+        <path d="M349 101V225" class="rule dash"/>
+        <path d="M409 101V225" class="rule dash"/>
+        <path d="M24 124H199V173H259V124H435" class="wire heavy"/>
+        <circle cx="49" cy="124" r="7" class="paper edge"/><text x="49" y="219" text-anchor="middle" class="digit">–</text>
+        <circle cx="109" cy="124" r="7" class="paper edge"/><text x="109" y="219" text-anchor="middle" class="digit">–</text>
+        <circle cx="169" cy="124" r="7" class="paper edge"/><text x="169" y="219" text-anchor="middle" class="digit">–</text>
+        <circle cx="229" cy="173" r="7" class="paper edge"/><text x="229" y="219" text-anchor="middle" class="digit">0</text>
+        <circle cx="289" cy="124" r="7" class="paper edge"/><text x="289" y="219" text-anchor="middle" class="digit">1</text>
+        <circle cx="349" cy="124" r="7" class="paper edge"/><text x="349" y="219" text-anchor="middle" class="digit">2</text>
+        <circle cx="409" cy="124" r="7" class="return"/><text x="409" y="219" text-anchor="middle" class="digit">3</text>
+        <rect x="209" y="135" width="40" height="23" rx="0" class="paper"/>
+        <text x="229" y="153" text-anchor="middle" class="note">off</text>
+        <path d="M409 229V270H360" class="reply"/>
+        <path d="M378 270L357 270" class="reply"/><g transform="translate(349 270) rotate(180)"><path d="M0 0L-12 -6V6Z" class="return"/></g>
+        <text x="275" y="277" text-anchor="middle" class="label return">Confirmed</text>
+        <text x="20" y="276" text-anchor="start" class="note">Streak count</text>
+        </svg>
+        </a>
+        <figcaption><a href="../diagrams/index.html#B4" class="plate-code" aria-label="Plate B4 in the diagram book: text, sources and alternatives">Plate B4</a> Now start with a finger already on PB12. Three high samples count for nothing until you lift it. The next three count. This is a filter example, not a timing measurement.</figcaption>
+        </figure>
         <p>The monitor aims to sample every 20 ms while active. That’s a sampling interval, not a promise of a 60 ms response. The host test <code>debounce_rejects_glitches_and_requires_release_if_preheld</code> in <code>crates/baosk-presence/src/logic.rs</code> feeds the filter both a glitch and a held input.</p>
         <div id="walter" class="reader-note walter">
         <p><strong>Walter.</strong> In <code>services/baosk-presence-svc/src/hardware.rs</code>, <code>BarePresenceHardware::new</code> gives calibration 200 ms. If it gets no usable baseline, it averages the nonzero readings out of 16 samples. The filter requires a positive baseline and uses saturating subtraction: a dip below baseline counts as zero, not a huge positive delta. <code>captouch-sensitive</code> lowers the threshold from five to two counts. A failed sensor initialization leaves the check pending.</p>
@@ -154,6 +192,7 @@ cargo run -p baosk-monitor -- watch --scroll-lock</code></pre>
       </ol>
       <div>
         <a href="#top">Back to top <span aria-hidden="true">↑</span></a>
+        <a href="../diagrams/index.html">Diagram book <span aria-hidden="true">↗</span></a>
         <a href="../index.html#artwork">Art gallery <span aria-hidden="true">↗</span></a>
       </div>
     </nav>

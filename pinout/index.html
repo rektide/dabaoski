@@ -6,6 +6,7 @@
   <title>What survived the reboot? — le Baoski · Pinout</title>
   <meta name="description" content="A Linux query that tells a USB echo from OpenSK, and two signatures a Dabao made after restarting.">
   <link rel="icon" href="../logos/day-trip/day-trip-micro.svg">
+  <link rel="stylesheet" href="../diagrams/plate.css">
   <link rel="stylesheet" href="print.css">
 </head>
 <body id="top" class="index">
@@ -114,6 +115,25 @@ fido2-token -I /dev/hidrawX</code></pre>
         <p>The first line comes from <code>INIT</code>. The next three come from <code>authenticatorGetInfo</code>, a command in the Client to Authenticator Protocol, or CTAP. OpenSK is the Rust library that speaks the key’s side of that protocol. You can get through the first line without it.</p>
         <h2 id="a-convincing-echo">A convincing echo</h2>
         <p>The default feature of <code>baosk-ctap-svc</code> is <code>ctap-bringup</code>. Its little responder allocates a channel and echoes up to 57 bytes of <code>PING</code> data. It even sets the <strong>CBOR</strong> and <strong>wink</strong> bits in its <code>INIT</code> answer (<code>0x05</code>). Look at the two arms of <code>BringupResponder::process_packet</code> in <code>crates/baosk-usb/src/bringup.rs</code>. Neither advertised operation has a handler.</p>
+        <figure id="A3" class="diagram">
+        <a href="../diagrams/A3.svg"><svg xmlns="http://www.w3.org/2000/svg" class="lb-plate" viewBox="0 0 460 312" role="img">
+        <title>Two builds can ping</title>
+        <desc>Both builds connect to Store, Presence and Crypto. With ctap-bringup enabled, the default worker runs BringupResponder. With that feature off, the full worker constructs OpenSK and handles CTAP 2.1 commands.</desc>
+
+        <rect x="0" y="0" width="460" height="312" rx="0" class="paper"/>
+        <text x="230" y="35" text-anchor="middle" class="digit">baosk-ctap-svc</text>
+        <text x="230" y="62" text-anchor="middle" class="">Connect to Store, Presence &amp; Crypto</text>
+        <path d="M120 96H340" class="wire"/>
+        <path d="M120 96L120 118" class="wire"/><g transform="translate(120 126) rotate(90)"><path d="M0 0L-12 -6V6Z" class="ink"/></g>
+        <path d="M340 96L340 118" class="wire"/><g transform="translate(340 126) rotate(90)"><path d="M0 0L-12 -6V6Z" class="ink"/></g>
+        <g transform="translate(0 0)"><rect x="17" y="127" width="206" height="169" rx="6" class="wash edge"/><text x="120" y="155" text-anchor="middle" class="code">ON · default</text><text x="120" y="193" text-anchor="middle" class="head">Responder</text><path d="M31 209H209" class="rule"/><text x="120" y="239" text-anchor="middle" class="">INIT + short PING</text><text x="120" y="273" text-anchor="middle" class="label">No OpenSK</text></g>
+        <g transform="translate(220 0)"><rect x="17" y="127" width="206" height="169" rx="6" class="shade edge"/><text x="120" y="155" text-anchor="middle" class="code">OFF</text><text x="120" y="193" text-anchor="middle" class="head">OpenSK</text><path d="M31 209H209" class="rule"/><text x="120" y="239" text-anchor="middle" class="">INIT + PING</text><text x="120" y="273" text-anchor="middle" class="label">GetInfo and more</text></g>
+        <rect x="155" y="81" width="150" height="30" rx="0" class="paper"/>
+        <text x="230" y="101" text-anchor="middle" class="code">ctap-bringup</text>
+        </svg>
+        </a>
+        <figcaption><a href="../diagrams/index.html#A3" class="plate-code" aria-label="Plate A3 in the diagram book: text, sources and alternatives">Plate A3</a> Both workers can echo a short ping. Only the right-hand path hands a request to OpenSK.</figcaption>
+        </figure>
         <p>Here’s the start of a <code>GetInfo</code> request, drawn without the padding of the 64-byte report:</p>
         <pre class="text" tabindex="0"><code>cc cc cc cc    90       00 01     04
 channel        CBOR     length    GetInfo</code></pre>
@@ -156,6 +176,23 @@ channel        CBOR     length    GetInfo</code></pre>
         <h2 id="leave-out-the-id">Leave out the ID</h2>
         <p>There’s a lovely loose end in the experiment. It asked for discoverable credentials, then told the board exactly which ones to find. What happens if the computer supplies only the site and a request to sign?</p>
         <p>The companion <strong>host test</strong> in <code>crates/baosk-env/tests/rram_persistence.rs</code> does just that. It drops the running authenticator, starts another with the same simulated storage and wrapping key, and gets the ES384 credential back without an ID list. It checks the ID, counter and shape of the signature. The cryptographic verification of a fresh answer came from the <strong>board</strong> experiment.</p>
+        <figure id="J2" class="diagram">
+        <a href="../diagrams/J2.svg"><svg xmlns="http://www.w3.org/2000/svg" class="lb-plate" viewBox="0 0 460 312" role="img">
+        <title>Two different restarts</title>
+        <desc>On board X6PKYD, discoverable ES256 and ES384 credentials were named by ID and their fresh signatures verified. The host ES384 simulated-slot test left the list out and checked the returned ID, counter and signature shape, without cryptographic verification of the new assertion.</desc>
+
+        <rect x="0" y="0" width="460" height="312" rx="0" class="paper"/>
+        <text x="116" y="37" text-anchor="middle" class="head">Board</text>
+        <text x="344" y="37" text-anchor="middle" class="head">Host test</text>
+        <text x="116" y="64" text-anchor="middle" class="code">X6PKYD</text>
+        <text x="344" y="64" text-anchor="middle" class="code">Simulated RRAM</text>
+        <g transform="translate(0 0)"><path d="M18 92H164M296 92H442" class="rule"/><text x="230" y="98" text-anchor="middle" class="code">Restart</text><rect x="15" y="107" width="202" height="38" rx="4" class="wash"/><text x="116" y="132" text-anchor="middle" class="">SoC reboot</text><rect x="243" y="107" width="202" height="38" rx="4" class="shade"/><text x="344" y="132" text-anchor="middle" class="">New instance</text></g>
+        <g transform="translate(0 76)"><path d="M18 92H164M296 92H442" class="rule"/><text x="230" y="98" text-anchor="middle" class="code">Request</text><rect x="15" y="107" width="202" height="38" rx="4" class="wash"/><text x="116" y="132" text-anchor="middle" class="">IDs supplied</text><rect x="243" y="107" width="202" height="38" rx="4" class="shade"/><text x="344" y="132" text-anchor="middle" class="">No ID list</text></g>
+        <g transform="translate(0 152)"><path d="M18 92H164M296 92H442" class="rule"/><text x="230" y="98" text-anchor="middle" class="code">Checked</text><rect x="15" y="107" width="202" height="38" rx="4" class="wash"/><text x="116" y="132" text-anchor="middle" class="">Signatures</text><rect x="243" y="107" width="202" height="38" rx="4" class="shade"/><text x="344" y="132" text-anchor="middle" class="">ID + counter + shape</text></g>
+        </svg>
+        </a>
+        <figcaption><a href="../diagrams/index.html#J2" class="plate-code" aria-label="Plate J2 in the diagram book: text, sources and alternatives">Plate J2</a> Read across the two restarts. Only the host test left out the ID list. Only the board run verified the new signatures.</figcaption>
+        </figure>
         <p>So the board remembered enough to sign again. Whether it will volunteer an account name is a <a href="sign-in.html">different question, with three surprisingly different answers</a>.</p>
         <a class="next" href="presence.html">
           <span>Next · 02</span>
@@ -177,6 +214,7 @@ channel        CBOR     length    GetInfo</code></pre>
       </ol>
       <div>
         <a href="#top">Back to top <span aria-hidden="true">↑</span></a>
+        <a href="../diagrams/index.html">Diagram book <span aria-hidden="true">↗</span></a>
         <a href="../index.html#artwork">Art gallery <span aria-hidden="true">↗</span></a>
       </div>
     </nav>

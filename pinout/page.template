@@ -6,6 +6,7 @@
   <title>$pagetitle$ — le Baoski · Pinout</title>
   <meta name="description" content="$description-meta$">
   <link rel="icon" href="../logos/day-trip/day-trip-micro.svg">
+  <link rel="stylesheet" href="../diagrams/plate.css">
   <link rel="stylesheet" href="print.css">
 $if(theme)$
   <link rel="stylesheet" href="$theme$.css">
@@ -89,6 +90,7 @@ $endfor$
       </ol>
       <div>
         <a href="#top">Back to top <span aria-hidden="true">↑</span></a>
+        <a href="../diagrams/index.html">Diagram book <span aria-hidden="true">↗</span></a>
         <a href="../index.html#artwork">Art gallery <span aria-hidden="true">↗</span></a>
       </div>
     </nav>

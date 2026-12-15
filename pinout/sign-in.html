@@ -6,6 +6,7 @@
   <title>One site, three accounts, one match — le Baoski · Pinout</title>
   <meta name="description" content="How a PIN or a username changes which passkeys OpenSK can find, what a site verifies, and why unplugging a key leaves you signed in.">
   <link rel="icon" href="../logos/day-trip/day-trip-micro.svg">
+  <link rel="stylesheet" href="../diagrams/plate.css">
   <link rel="stylesheet" href="print.css">
 </head>
 <body id="top" class="sign-in">
@@ -135,11 +136,67 @@
         <li>No list, this time with PIN authorization: <strong>one assertion and a count of three</strong>.</li>
         </ol>
         <p>Level 3 comes back first because it was created last. <a href="https://github.com/djmdjm/OpenSK/blob/46a7593d853eb9c31f2380a177610bac229c27b6/libraries/opensk/src/ctap/mod.rs#L1391-L1474">OpenSK saves the other matches</a> for <code>GetNextAssertion</code>. The test checks the first ID and count. How a browser presents those choices is up to the browser.</p>
+        <figure id="E2" class="diagram">
+        <a href="../diagrams/E2.svg"><svg xmlns="http://www.w3.org/2000/svg" class="lb-plate" viewBox="0 0 460 312" role="img">
+        <title>What a username changes</title>
+        <desc>Considering only credProtect for an otherwise matching credential: level 1 permits use. Level 2 permits use when the ID was supplied or the user was verified. Level 3 requires verification even when the ID was supplied.</desc>
+
+        <rect x="0" y="0" width="460" height="312" rx="0" class="paper"/>
+        <rect x="92" y="15" width="276" height="43" rx="21" class="shade edge"/>
+        <text x="230" y="43" text-anchor="middle" class="label">User verified?</text>
+        <path d="M230 58V76H110V86 M230 76H350V86" class="wire"/>
+        <path d="M110 76L110 107" class="reply"/><g transform="translate(110 115) rotate(90)"><path d="M0 0L-12 -6V6Z" class="return"/></g>
+        <path d="M350 76L350 107" class="request"/><g transform="translate(350 115) rotate(90)"><path d="M0 0L-12 -6V6Z" class="signal"/></g>
+        <text x="125" y="103" text-anchor="start" class="code return">Yes</text>
+        <text x="365" y="103" text-anchor="start" class="code signal">No</text>
+        <rect x="14" y="116" width="192" height="64" rx="5" class="shade edge"/><text x="110" y="142" text-anchor="middle" class="label">Levels 1, 2, 3</text><text x="110" y="165" text-anchor="middle" class="note">pass this rule</text>
+        <rect x="254" y="116" width="192" height="64" rx="5" class="wash edge"/><text x="350" y="142" text-anchor="middle" class="label">ID supplied?</text><text x="350" y="165" text-anchor="middle" class="note">for this credential</text>
+        <path d="M350 180V201H173V219" class="wire"/>
+        <path d="M173 201L173 230" class="wire"/><g transform="translate(173 238) rotate(90)"><path d="M0 0L-12 -6V6Z" class="ink"/></g>
+        <path d="M350 180L350 230" class="wire"/><g transform="translate(350 238) rotate(90)"><path d="M0 0L-12 -6V6Z" class="ink"/></g>
+        <text x="184" y="226" text-anchor="start" class="code">Yes</text>
+        <text x="365" y="226" text-anchor="start" class="code">No</text>
+        <rect x="83" y="239" width="180" height="49" rx="5" class="paper edge"/>
+        <text x="173" y="270" text-anchor="middle" class="label">Levels 1, 2</text>
+        <rect x="277" y="239" width="146" height="49" rx="5" class="paper edge"/>
+        <text x="350" y="270" text-anchor="middle" class="label">Level 1</text>
+        </svg>
+        </a>
+        <figcaption><a href="../diagrams/index.html#E2" class="plate-code" aria-label="Plate E2 in the diagram book: text, sources and alternatives">Plate E2</a> Follow the band’s level 2 credential through the <code>credProtect</code> rule. There are two ways through: verify the user, or supply the band’s ID.</figcaption>
+        </figure>
         <p>Even an eligible credential can be discreet. Without UV, <a href="https://github.com/djmdjm/OpenSK/blob/46a7593d853eb9c31f2380a177610bac229c27b6/libraries/opensk/src/ctap/mod.rs#L1252-L1272">the response code</a> strips the username, display name and icon. The site can still recognize its opaque user ID.</p>
         <p>There’s a way to make this puzzle disappear. In <code>crates/baosk-env/src/customization.rs</code>, <code>cred-protect-strict</code> sets a level 3 floor for <strong>new</strong> credentials. That’s distinct from <code>enforce-always-uv</code>, which makes verification a policy of the authenticator. Neither setting is needed just to have a PIN.</p>
         <h2 id="what-the-site-checks">What the site checks</h2>
         <p>Your browser can see the address bar. The key gets a relying party ID, usually a domain, and a hash of the browser’s client data. The signature covers exactly this concatenation:</p>
-        <pre class="text" tabindex="0"><code>authenticatorData || SHA-256(clientDataJSON)</code></pre>
+        <figure id="D4" class="diagram">
+        <a href="../diagrams/D4.svg"><svg xmlns="http://www.w3.org/2000/svg" class="lb-plate" viewBox="0 0 460 312" role="img">
+        <title>What the key signs</title>
+        <desc>The key builds authenticatorData with the RP ID hash, flags and counter, plus optional fields. The client hashes the original clientDataJSON, which includes the challenge, origin and type. The key signs authenticatorData followed by the 32-byte SHA-256 digest.</desc>
+
+        <rect x="0" y="0" width="460" height="312" rx="0" class="paper"/>
+        <text x="115" y="33" text-anchor="middle" class="head">Key</text>
+        <text x="345" y="33" text-anchor="middle" class="head">Client</text>
+        <rect x="14" y="51" width="202" height="86" rx="5" class="shade edge"/>
+        <rect x="244" y="51" width="202" height="86" rx="5" class="wash edge"/>
+        <text x="115" y="79" text-anchor="middle" class="">RP ID hash</text>
+        <text x="115" y="103" text-anchor="middle" class="">flags · counter</text>
+        <text x="115" y="126" text-anchor="middle" class="note">+ optional data</text>
+        <text x="345" y="79" text-anchor="middle" class="">Challenge · origin</text>
+        <text x="345" y="103" text-anchor="middle" class="">type · …</text>
+        <text x="345" y="126" text-anchor="middle" class="code">clientDataJSON</text>
+        <path d="M115 137L115 181" class="reply"/><g transform="translate(115 189) rotate(90)"><path d="M0 0L-12 -6V6Z" class="return"/></g>
+        <path d="M345 137L345 181" class="request"/><g transform="translate(345 189) rotate(90)"><path d="M0 0L-12 -6V6Z" class="signal"/></g>
+        <text x="356" y="167" text-anchor="start" class="note">SHA-256</text>
+        <rect x="14" y="190" width="216" height="52" rx="0" class="shade edge"/>
+        <rect x="230" y="190" width="216" height="52" rx="0" class="wash edge"/>
+        <text x="122" y="222" text-anchor="middle" class="code">authenticatorData</text>
+        <text x="338" y="222" text-anchor="middle" class="code">32-byte digest</text>
+        <path d="M15 252V262H445V252" class="wire"/>
+        <text x="230" y="292" text-anchor="middle" class="label">Sign in this order</text>
+        </svg>
+        </a>
+        <figcaption><a href="../diagrams/index.html#D4" class="plate-code" aria-label="Plate D4 in the diagram book: text, sources and alternatives">Plate D4</a> <code>authenticatorData || SHA-256(clientDataJSON)</code> — the key contributes the first part. The client sends the digest for the second.</figcaption>
+        </figure>
         <p>The first part starts with the relying party ID hash, flags and counter. The second commits to the original bytes containing the challenge, origin and operation type. The <a href="https://www.w3.org/TR/webauthn-3/#sctn-verifying-assertion">site’s verification procedure</a> checks those values, the required flags, the credential’s relationship to the account and the signature under the saved public key.</p>
         <p>The counter isn’t a count of visits to the calendar. This profile uses a <a href="https://github.com/djmdjm/OpenSK/blob/46a7593d853eb9c31f2380a177610bac229c27b6/libraries/opensk/src/ctap/mod.rs#L686-L692">global counter with a random step of one to eight</a>. Another site’s request can move it too.</p>
         <img src="../spare/studio-seven-ten.webp" class="interlude" alt="" loading="lazy" />
@@ -166,6 +223,7 @@
       </ol>
       <div>
         <a href="#top">Back to top <span aria-hidden="true">↑</span></a>
+        <a href="../diagrams/index.html">Diagram book <span aria-hidden="true">↗</span></a>
         <a href="../index.html#artwork">Art gallery <span aria-hidden="true">↗</span></a>
       </div>
     </nav>

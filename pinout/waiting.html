@@ -6,6 +6,7 @@
   <title>Who’s listening while the key waits? — le Baoski · Pinout</title>
   <meta name="description" content="Follow a registration into four Xous processes and see why a touch can wake the worker with a timeout, and Cancel gets no reply of its own.">
   <link rel="icon" href="../logos/day-trip/day-trip-micro.svg">
+  <link rel="stylesheet" href="../diagrams/plate.css">
   <link rel="stylesheet" href="print.css">
 </head>
 <body id="top" class="waiting">
@@ -109,6 +110,22 @@
         </table>
         </div>
         <p>OpenSK has run on Xous before. The <a href="https://github.com/betrusted-io/xous-core/blob/ce9a96e16c18aaff69a3a17635c177c3e4026df6/apps/vault/src/main.rs#L43-L46">Vault app records the January 2023 merge</a>. On Dabao, le Baoski takes a pinned Rust library and supplies its <a href="https://github.com/djmdjm/OpenSK/blob/46a7593d853eb9c31f2380a177610bac229c27b6/libraries/opensk/src/env/mod.rs#L62-L97">environment</a>. Look just above <code>Ctap::new(env)</code> in <code>services/baosk-ctap-svc/src/main.rs</code>. Where a desktop test can put a simulated clock and a queue of packets, this program puts Xous’s timer and a live USB connection.</p>
+        <figure id="A2" class="diagram">
+        <a href="../diagrams/A2.svg"><svg xmlns="http://www.w3.org/2000/svg" class="lb-plate" viewBox="0 0 460 312" role="img">
+        <title>What comes back?</title>
+        <desc>The same CTAP process asks Store for a record and receives its value, asks Presence to start a check and can receive a later event, and sends Crypto a key handle plus bytes to receive a signature. These are examples of interfaces, not a trace.</desc>
+
+        <rect x="0" y="0" width="460" height="312" rx="0" class="paper"/>
+        <rect x="15" y="18" width="92" height="276" rx="6" class="wash edge"/>
+        <text x="61" y="145" text-anchor="middle" class="label">CTAP</text>
+        <text x="61" y="168" text-anchor="middle" class="note">OpenSK</text>
+        <g transform="translate(0 0)"><rect x="321" y="18" width="124" height="82" rx="5" class="shade edge"/><text x="383" y="66" text-anchor="middle" class="label">Store</text><path d="M107 48L313 48" class="request"/><g transform="translate(321 48) rotate(0)"><path d="M0 0L-12 -6V6Z" class="signal"/></g><text x="214" y="38" text-anchor="middle" class="signal">record key</text><path d="M321 69L115 69" class="reply"/><g transform="translate(107 69) rotate(180)"><path d="M0 0L-12 -6V6Z" class="return"/></g><text x="214" y="91" text-anchor="middle" class="return">value</text></g>
+        <g transform="translate(0 97)"><rect x="321" y="18" width="124" height="82" rx="5" class="shade edge"/><text x="383" y="66" text-anchor="middle" class="label">Presence</text><path d="M107 48L313 48" class="request"/><g transform="translate(321 48) rotate(0)"><path d="M0 0L-12 -6V6Z" class="signal"/></g><text x="214" y="38" text-anchor="middle" class="signal">begin check</text><path d="M321 69L115 69" class="reply"/><g transform="translate(107 69) rotate(180)"><path d="M0 0L-12 -6V6Z" class="return"/></g><text x="214" y="91" text-anchor="middle" class="return">later event</text></g>
+        <g transform="translate(0 194)"><rect x="321" y="18" width="124" height="82" rx="5" class="shade edge"/><text x="383" y="66" text-anchor="middle" class="label">Crypto</text><path d="M107 48L313 48" class="request"/><g transform="translate(321 48) rotate(0)"><path d="M0 0L-12 -6V6Z" class="signal"/></g><text x="214" y="38" text-anchor="middle" class="signal">handle + bytes</text><path d="M321 69L115 69" class="reply"/><g transform="translate(107 69) rotate(180)"><path d="M0 0L-12 -6V6Z" class="return"/></g><text x="214" y="91" text-anchor="middle" class="return">signature</text></g>
+        </svg>
+        </a>
+        <figcaption><a href="../diagrams/index.html#A2" class="plate-code" aria-label="Plate A2 in the diagram book: text, sources and alternatives">Plate A2</a> Three exchanges with CTAP, not a timeline. Store returns a value and Crypto returns a signature. The event from Presence travels separately from the reply that starts the check.</figcaption>
+        </figure>
         <h2 id="the-first-reply-beats-your-finger">The first reply beats your finger</h2>
         <p>At startup, CTAP looks up <code>_baosk user presence_</code> through the Xous name service. It also creates a server of its own, a local destination where it can receive messages. Then it gives Presence that return address. The 128-bit server ID fits exactly in the four argument words of a scalar message on this 32-bit machine.</p>
         <p>The named service allows one connection. <a href="https://github.com/betrusted-io/xous-core/blob/ce9a96e16c18aaff69a3a17635c177c3e4026df6/services/xous-names/src/main.rs#L172-L197">The name server counts places</a>; it doesn’t establish who took the place. Which programs boot together still matters.</p>
@@ -123,6 +140,36 @@ CTAP ← Presence    reply         0</code></pre>
         <img src="../rug/dusk-switchback.webp" class="interlude" alt="" loading="lazy" />
         <h2 id="two-ways-to-wake-one-worker">Two ways to wake one worker</h2>
         <p>Inside the CTAP process a reader thread blocks on USB. A listener waits for those <code>PREV</code> messages. Both feed one inbox, which a third thread running OpenSK consumes. The physical sensor still gets sampled. When <code>EventPresenceProvider</code> polls, though, it reads local state instead of sending a fresh question across the process boundary every 20 ms.</p>
+        <figure id="A4" class="diagram">
+        <a href="../diagrams/A4.svg"><svg xmlns="http://www.w3.org/2000/svg" class="lb-plate" viewBox="0 0 460 312" role="img">
+        <title>Who’s still listening?</title>
+        <desc>A reader thread blocks on Xous USB and forwards packets or errors. The CTAP main thread serves a callback for Presence. Both send MuxEvents into an mpsc channel. A single OpenSK worker consumes the events via MuxConsumer.</desc>
+
+        <rect x="0" y="0" width="460" height="312" rx="0" class="paper"/>
+        <text x="119" y="29" text-anchor="middle" class="label">Xous USB</text>
+        <text x="341" y="29" text-anchor="middle" class="label">Presence</text>
+        <rect x="12" y="55" width="436" height="243" rx="12" class="paper edge"/>
+        <path d="M119 36L119 66" class="request"/><g transform="translate(119 74) rotate(90)"><path d="M0 0L-12 -6V6Z" class="signal"/></g>
+        <path d="M341 36L341 66" class="reply"/><g transform="translate(341 74) rotate(90)"><path d="M0 0L-12 -6V6Z" class="return"/></g>
+        <rect x="30" y="75" width="178" height="64" rx="5" class="wash edge"/><text x="119" y="101" text-anchor="middle" class="label">Reader thread</text><text x="119" y="124" text-anchor="middle" class="note">packet or error</text>
+        <rect x="252" y="75" width="178" height="64" rx="5" class="shade edge"/><text x="341" y="101" text-anchor="middle" class="label">Main thread</text><text x="341" y="124" text-anchor="middle" class="note">callback event</text>
+        <path d="M119 139V178H161" class="request"/>
+        <path d="M145 178L161 178" class="request"/><g transform="translate(169 178) rotate(0)"><path d="M0 0L-12 -6V6Z" class="signal"/></g>
+        <path d="M341 139V178H300" class="reply"/>
+        <path d="M318 178L300 178" class="reply"/><g transform="translate(292 178) rotate(180)"><path d="M0 0L-12 -6V6Z" class="return"/></g>
+        <rect x="170" y="162" width="29" height="32" rx="3" class="wash edge"/>
+        <rect x="200" y="162" width="29" height="32" rx="3" class="paper edge"/>
+        <rect x="230" y="162" width="29" height="32" rx="3" class="shade edge"/>
+        <rect x="260" y="162" width="29" height="32" rx="3" class="wash edge"/>
+        <text x="38" y="218" text-anchor="start" class="code">CTAP</text>
+        <text x="422" y="218" text-anchor="end" class="code">mpsc</text>
+        <path d="M230 194L230 227" class="wire"/><g transform="translate(230 235) rotate(90)"><path d="M0 0L-12 -6V6Z" class="ink"/></g>
+        <rect x="77" y="236" width="306" height="44" rx="22" class="paper edge"/>
+        <text x="230" y="265" text-anchor="middle" class="label">One OpenSK worker</text>
+        </svg>
+        </a>
+        <figcaption><a href="../diagrams/index.html#A4" class="plate-code" aria-label="Plate A4 in the diagram book: text, sources and alternatives">Plate A4</a> Inside CTAP, two threads can wake the worker. The queue holds messages from both. The order shown is illustrative.</figcaption>
+        </figure>
         <p>There’s a hardware story behind the extra reader. On Dabao X6PKYD, three idle USB receives with a requested 250 ms timeout returned in <strong>0–1 ms</strong> (<code>docs/BUILD_AND_FLASH.md</code> §7.6). The full service uses the blocking <code>u2f_wait_incoming()</code> instead and puts the timed wait on the local inbox.</p>
         <div id="walter" class="reader-note walter">
         <p><strong>Walter.</strong> A perfectly good touch can wake <code>MuxConsumer::recv_usb</code> with <code>RecvOutcome::Timeout</code>. It has a presence result and no USB report to return. Look at <code>BaoskEnv::wait_with_timeout</code> in <code>crates/baosk-env/src/lib.rs</code>: it checks presence again after the receive. The pair it can hand OpenSK is <strong>presence succeeded, no packet</strong>. The human’s deadline hasn’t expired.</p>
@@ -131,6 +178,26 @@ CTAP ← Presence    reply         0</code></pre>
         <p><a href="https://github.com/djmdjm/OpenSK/blob/46a7593d853eb9c31f2380a177610bac229c27b6/libraries/opensk/src/ctap/mod.rs#L390-L456">OpenSK’s wait loop</a> asks for 100 ms at a time, with a 30-second overall timer. While presence is pending it can send <code>UPNEEDED</code> keepalives. A request on another channel gets a busy response. The optional <code>signal-hid-keepalive</code> observer logs traffic; the ordinary worker already sends the keepalives.</p>
         <h3 id="if-you-click-cancel">If you click Cancel</h3>
         <p>When the client sends <code>CTAPHID_CANCEL</code> on the waiting channel, the worker can receive it in that 64-byte buffer. The cancel command gets <strong>no reply of its own</strong>. Instead the outstanding <code>MakeCredential</code> ends with <code>CTAP2_ERR_KEEPALIVE_CANCEL</code>, or <code>0x2D</code>. OpenSK calls <code>check_complete</code> to end the presence check.</p>
+        <figure id="E3" class="diagram">
+        <a href="../diagrams/E3.svg"><svg xmlns="http://www.w3.org/2000/svg" class="lb-plate" viewBox="0 0 460 312" role="img">
+        <title>Which request got the reply?</title>
+        <desc>Client sends MakeCredential to OpenSK. During the wait for presence the client sends a matching CTAPHID_CANCEL. The cancellation error belongs to the outstanding MakeCredential. This shows simulated USB, not physical timing.</desc>
+
+        <rect x="0" y="0" width="460" height="312" rx="0" class="paper"/>
+        <rect x="18" y="16" width="148" height="38" rx="19" class="wash edge"/><text x="92" y="42" text-anchor="middle" class="label">Client</text><rect x="294" y="16" width="148" height="38" rx="19" class="shade edge"/><text x="368" y="42" text-anchor="middle" class="label">OpenSK</text><path d="M92 54V290 M368 54V290" class="rule dash"/>
+        <text x="230" y="91" text-anchor="middle" class="code">MakeCredential</text><path d="M92 101L360 101" class="request"/><g transform="translate(368 101) rotate(0)"><path d="M0 0L-12 -6V6Z" class="signal"/></g><circle cx="92" cy="101" r="4" class="signal"/>
+        <path d="M85 101H37V251H85" class="request"/>
+        <circle cx="37" cy="101" r="4" class="signal"/>
+        <circle cx="37" cy="251" r="4" class="signal"/>
+        <rect x="134" y="122" width="192" height="37" rx="18" class="wash"/>
+        <text x="230" y="146" text-anchor="middle" class="note">Presence pending</text>
+        <text x="230" y="186" text-anchor="middle" class="code">CTAPHID_CANCEL</text><path d="M92 196L360 196" class="request"/><g transform="translate(368 196) rotate(0)"><path d="M0 0L-12 -6V6Z" class="signal"/></g><circle cx="92" cy="196" r="4" class="signal"/>
+        <text x="230" y="241" text-anchor="middle" class="code">0x2D · registration</text><path d="M368 251L100 251" class="reply"/><g transform="translate(92 251) rotate(180)"><path d="M0 0L-12 -6V6Z" class="return"/></g><circle cx="368" cy="251" r="4" class="return"/>
+        <text x="230" y="286" text-anchor="middle" class="note">No reply to CANCEL</text>
+        </svg>
+        </a>
+        <figcaption><a href="../diagrams/index.html#E3" class="plate-code" aria-label="Plate E3 in the diagram book: text, sources and alternatives">Plate E3</a> Follow the bracket back to the request that owns the error. The host test simulates both commands on one channel.</figcaption>
+        </figure>
         <p>There’s a focused test for this in the le Baoski host workspace:</p>
         <pre class="sh" tabindex="0"><code>cargo test --locked -p baosk-env --lib \
   user_presence_can_be_canceled_via_ctaphid_cancel</code></pre>
@@ -161,6 +228,7 @@ CTAP ← Presence    reply         0</code></pre>
       </ol>
       <div>
         <a href="#top">Back to top <span aria-hidden="true">↑</span></a>
+        <a href="../diagrams/index.html">Diagram book <span aria-hidden="true">↗</span></a>
         <a href="../index.html#artwork">Art gallery <span aria-hidden="true">↗</span></a>
       </div>
     </nav>

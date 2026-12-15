@@ -5,7 +5,12 @@ description: "Follow a registration into four Xous processes and see why a touch
 resource: /pinout/waiting.md
 status: draft
 generated: { by: "model:openai/gpt-6.3-astra", at: "2026-12-15" }
+updated: { by: "model:openai/gpt-6.3-astra", at: "2026-12-15" }
 sources:
+  - { resource: "opencode://ses_d842ba293ffeIV8KhXpw81jMFT", title: "Set the three return paths, worker inbox and cancellation exchange beside their explanations" }
+  - { resource: /diagrams/A2.svg, title: "What the peer processes give CTAP" }
+  - { resource: /diagrams/A4.svg, title: "Two producers and one OpenSK worker" }
+  - { resource: /diagrams/E3.svg, title: "Cancellation of the original registration" }
   - { resource: "opencode://ses_d84265ef5ffeqUWxcTeBVlOR1Y", title: "Traced registration, callback and cancellation through the worker, hardware monitor and host test" }
   - { resource: /design/pinout/features0.gpt63a.md, title: "Service topology and timing evidence" }
   - { resource: "file:///home/rektide/src/le-baoski/blog/wave0/xous0.gpt63a.mdx", title: "Reply semantics and the deferred timer comparison" }
@@ -44,6 +49,8 @@ Here’s the path through le Baoski’s full firmware, as laid out in the source
 
 OpenSK has run on Xous before. The [Vault app records the January 2023 merge](https://github.com/betrusted-io/xous-core/blob/ce9a96e16c18aaff69a3a17635c177c3e4026df6/apps/vault/src/main.rs#L43-L46). On Dabao, le Baoski takes a pinned Rust library and supplies its [environment](https://github.com/djmdjm/OpenSK/blob/46a7593d853eb9c31f2380a177610bac229c27b6/libraries/opensk/src/env/mod.rs#L62-L97). Look just above `Ctap::new(env)` in `services/baosk-ctap-svc/src/main.rs`. Where a desktop test can put a simulated clock and a queue of packets, this program puts Xous’s timer and a live USB connection.
 
+![Three exchanges with CTAP, not a timeline. Store returns a value and Crypto returns a signature. The event from Presence travels separately from the reply that starts the check.](../diagrams/A2.svg)
+
 ## The first reply beats your finger
 
 At startup, CTAP looks up `_baosk user presence_` through the Xous name service. It also creates a server of its own, a local destination where it can receive messages. Then it gives Presence that return address. The 128-bit server ID fits exactly in the four argument words of a scalar message on this 32-bit machine.
@@ -73,6 +80,8 @@ The monitor itself uses the opposite arrangement. Between samples it asks [the X
 
 Inside the CTAP process a reader thread blocks on USB. A listener waits for those `PREV` messages. Both feed one inbox, which a third thread running OpenSK consumes. The physical sensor still gets sampled. When `EventPresenceProvider` polls, though, it reads local state instead of sending a fresh question across the process boundary every 20 ms.
 
+![Inside CTAP, two threads can wake the worker. The queue holds messages from both. The order shown is illustrative.](../diagrams/A4.svg)
+
 There’s a hardware story behind the extra reader. On Dabao X6PKYD, three idle USB receives with a requested 250 ms timeout returned in **0–1 ms** (`docs/BUILD_AND_FLASH.md` §7.6). The full service uses the blocking `u2f_wait_incoming()` instead and puts the timed wait on the local inbox.
 
 > **Walter.** A perfectly good touch can wake `MuxConsumer::recv_usb` with `RecvOutcome::Timeout`. It has a presence result and no USB report to return. Look at `BaoskEnv::wait_with_timeout` in `crates/baosk-env/src/lib.rs`: it checks presence again after the receive. The pair it can hand OpenSK is **presence succeeded, no packet**. The human’s deadline hasn’t expired.
@@ -84,6 +93,8 @@ There’s a hardware story behind the extra reader. On Dabao X6PKYD, three idle 
 ### If you click Cancel
 
 When the client sends `CTAPHID_CANCEL` on the waiting channel, the worker can receive it in that 64-byte buffer. The cancel command gets **no reply of its own**. Instead the outstanding `MakeCredential` ends with `CTAP2_ERR_KEEPALIVE_CANCEL`, or `0x2D`. OpenSK calls `check_complete` to end the presence check.
+
+![Follow the bracket back to the request that owns the error. The host test simulates both commands on one channel.](../diagrams/E3.svg)
 
 There’s a focused test for this in the le Baoski host workspace:
 

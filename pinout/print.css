@@ -249,6 +249,56 @@ figure {
 figure > a { display: block }
 figure :is(img, svg), .interlude { display: block; inline-size: 100%; block-size: auto }
 figcaption { border-block-end: 1px solid var(--rule) }
+.sign-in figure {
+  --lb-paper: #f8eee5;
+  --lb-ink: #372036;
+  --lb-signal: #8d2841;
+  --lb-return: #46397a;
+  --lb-wash: #f7cbad;
+  --lb-shade: #ddd5ee;
+  --lb-rule: #896570;
+}
+.waiting figure {
+  --lb-paper: #162537;
+  --lb-ink: #fff5d9;
+  --lb-signal: #ffc66e;
+  --lb-return: #8fe7d0;
+  --lb-wash: #573830;
+  --lb-shade: #164952;
+  --lb-rule: #a4b7bc;
+}
+.wrapped figure {
+  --lb-paper: #eef4ec;
+  --lb-ink: #172e34;
+  --lb-signal: #8d3512;
+  --lb-return: #035b56;
+  --lb-wash: #f3d0a8;
+  --lb-shade: #b4ded4;
+  --lb-rule: #57746d;
+}
+.story { container-type: inline-size }
+.diagram { border-block: 1px solid var(--rule); padding-block: .8rem }
+.diagram figcaption { border: 0; padding-block-end: 0; text-wrap: pretty }
+.diagram .plate-code {
+  display: inline-block;
+  margin-inline-end: .25rem;
+  color: var(--red);
+  font-size: .84rem;
+  font-weight: 850;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+/* Keep labels at book scale and set the explanation alongside when it fits. */
+@container (min-width: 37rem) {
+  .diagram {
+    display: grid;
+    grid-template-columns: minmax(0, 2.2fr) minmax(12.5rem, 1fr);
+    align-items: center;
+    gap: 1.4rem;
+  }
+  .diagram figcaption { padding: 0; font-size: 1rem; line-height: 1.46 }
+  .diagram .plate-code { display: block; width: fit-content; margin-block-end: .7em }
+}
 .interlude { aspect-ratio: 2.6; object-fit: cover }
 .story > .interlude + h2 { margin-block-start: 0; padding-block-start: 0; border: 0 }
 .sign-in .interlude { object-position: center 30% }

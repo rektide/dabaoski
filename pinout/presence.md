@@ -5,7 +5,10 @@ description: "Find PB12 on a bare Dabao, follow a touch through the filter, and 
 resource: /pinout/presence.md
 status: draft
 generated: { by: "model:openai/gpt-6.3-astra", at: "2026-12-15" }
+updated: { by: "model:openai/gpt-6.3-astra", at: "2026-12-15" }
 sources:
+  - { resource: "opencode://ses_d842ba293ffeIV8KhXpw81jMFT", title: "Paired the filter’s glitch example with the pre-held input drawing" }
+  - { resource: /diagrams/B4.svg, title: "Release and a new streak after arming while held" }
   - { resource: "opencode://ses_d84265ef5ffeqUWxcTeBVlOR1Y", title: "Reconciled the contact plate with the hardware choices, filter, monitor and feedback paths" }
   - { resource: /design/pinout/features0.gpt63a.md, title: "Physical inputs, serial tiers and indicator alternatives" }
   - { resource: /dabao/README.md, title: "Dabao v3c orientation, contacts and artwork provenance" }
@@ -43,6 +46,8 @@ streak         1     2     0     1     2     3
 ```
 
 This is a worked example. The dip to 104 wipes out the first two good readings. Three in a row earn **one** confirmation. Keeping your finger there won’t earn another. If the first reading when the check opens is already high, the filter waits for a release before it even starts counting.
+
+![Now start with a finger already on PB12. Three high samples count for nothing until you lift it. The next three count. This is a filter example, not a timing measurement.](../diagrams/B4.svg)
 
 The monitor aims to sample every 20 ms while active. That’s a sampling interval, not a promise of a 60 ms response. The host test `debounce_rejects_glitches_and_requires_release_if_preheld` in `crates/baosk-presence/src/logic.rs` feeds the filter both a glitch and a held input.
 

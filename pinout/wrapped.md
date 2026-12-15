@@ -5,7 +5,13 @@ description: "Inside a 241-byte credential ID: an encrypted signing key, a trip 
 resource: /pinout/wrapped.md
 status: draft
 generated: { by: "model:openai/gpt-6.3-astra", at: "2026-12-15" }
+updated: { by: "model:openai/gpt-6.3-astra", at: "2026-12-15" }
 sources:
+  - { resource: "opencode://ses_d842ba293ffeIV8KhXpw81jMFT", title: "Replaced the packing slip with the nested drawing, linked the storage page lens and contrasted signature sizes" }
+  - { resource: /diagrams/F1.svg, title: "The two envelopes in the ES256 example" }
+  - { resource: /diagrams/G1.svg, title: "Application-relative storage allocation" }
+  - { resource: /diagrams/G2.svg, title: "A page at slot and word scale" }
+  - { resource: /diagrams/H3.svg, title: "Experimental ML-DSA sizes before framing" }
   - { resource: "opencode://ses_d84265ef5ffeqUWxcTeBVlOR1Y", title: "Checked the two ID formats, delegated signer, persistence math, hardware paths and host test boundaries" }
   - { resource: /design/pinout/features0.gpt63a.md, title: "Source coordinates for wrapping, crypto, RRAM and optional features" }
   - { resource: "file:///home/rektide/src/le-baoski/blog/wave0/system0.gpt63a.mdx", title: "The returning credential ID and stable handles" }
@@ -44,13 +50,7 @@ At registration the site gets a public key and a credential ID. The public key s
 
 Here’s the second case with an ES256 credential. Start at the center:
 
-```text
-Vault handle                           60 bytes
-  nonce 12 + encrypted scalar 32 + tag 16
-
-OpenSK credential ID                  241 bytes
-  version 1 + IV 16 + ciphertext 192 + HMAC 32
-```
+![Read from the bottom up. The 60-byte vault handle is one field inside the encrypted record. The outer envelope ends with a 32-byte HMAC.](../diagrams/F1.svg)
 
 The vault uses ChaCha20-Poly1305 to wrap the private number, binding the algorithm to the handle. With ES384 the number grows to 48 bytes and the handle to 76. The outer ID stays the same size. Its 192-byte center holds a padded, encrypted CBOR record containing the key representation, site ID hash and any applicable protection rule or small blob.
 
@@ -80,6 +80,10 @@ Even the credential stored at the website depends on local state. The store and 
 
 In `crates/baosk-store/src/layout.rs`, application slots 0–122 belong to BIO. After five spare slots, le Baoski gets 128–1535: **1,408 × 32 bytes = 44 KiB** of on-chip resistive memory. The `wasefire-store` library sees 22 virtual pages of 2 KiB each. Its log and compaction reserve leave 10,411 four-byte words for entries.
 
+![Count from the start of the application range. Slot 128 is the first storage slot; 1536 marks the end, just beyond the last slot.](../diagrams/G1.svg)
+
+[Zoom in on one of the 22 storage pages](../diagrams/index.html#G2) to see how its slots line up with the application’s numbering.
+
 ### How many passkeys is that?
 
 The ordinary Dabao policy allows **32 discoverable credentials**. Builds can raise the ceiling to 64 or 128. A different number, **215**, comes from `crates/baosk-store/tests/capacity_and_recovery.rs`. That host test goes straight to simulated storage and fills it with synthetic 158-byte ES384 records:
@@ -99,6 +103,8 @@ On the full Dabao profile the vault uses RISC-V `Zkn` instructions for AES. Baoc
 The project recorded ComboHash startup checks on hardware. In `services/baosk-xous-sha2/src/device.rs`, three checks compare `abc` with known SHA-256, SHA-384 and SHA-512 digests. Three more split a 600-byte message and compare against the same engine processing it in one go. Those last three tell you about preserving state across calls.
 
 There’s an experimental post-quantum signer in `crates/baosk-crypto/src/vault.rs` too. ML-DSA-44 and ML-DSA-65 each fit a 32-byte seed into a familiar 60-byte handle. Their **signatures** alone take 2,420 and 3,309 bytes. Both exceed this CTAP profile’s 2,048-byte message budget. A working vault operation is still a long way from a post-quantum passkey.
+
+![The two experimental ML-DSA signers use equal-size handles. Even before framing, either signature is larger than the whole 2,048-byte message budget.](../diagrams/H3.svg)
 
 ## The ID alone
 

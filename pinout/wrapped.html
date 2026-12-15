@@ -6,6 +6,7 @@
   <title>What left the chip? — le Baoski · Pinout</title>
   <meta name="description" content="Inside a 241-byte credential ID: an encrypted signing key, a trip back through Xous, and what the Dabao still has to remember.">
   <link rel="icon" href="../logos/day-trip/day-trip-micro.svg">
+  <link rel="stylesheet" href="../diagrams/plate.css">
   <link rel="stylesheet" href="print.css">
 </head>
 <body id="top" class="wrapped">
@@ -79,11 +80,29 @@
         <p><strong>Discoverable.</strong> The ID is 32 random bytes. The board stores a record with the ID, site, user handle, wrapped signing key and other properties. It has enough information to <a href="sign-in.html">find a match by site</a> even when the computer supplies no ID.</p>
         <p><strong>Non-discoverable.</strong> OpenSK packs the record into the ID itself. In the version we’re following, that’s <strong>241 bytes</strong>. The site has to give it back intact. Neither length is a rule for websites to rely on.</p>
         <p>Here’s the second case with an ES256 credential. Start at the center:</p>
-        <pre class="text" tabindex="0"><code>Vault handle                           60 bytes
-  nonce 12 + encrypted scalar 32 + tag 16
+        <figure id="F1" class="diagram">
+        <a href="../diagrams/F1.svg"><svg xmlns="http://www.w3.org/2000/svg" class="lb-plate" viewBox="0 0 460 312" role="img">
+        <title>Inside the returning ID</title>
+        <desc>A non-discoverable ES256 example: 241 bytes comprise one version byte, 16 IV bytes, a 192-byte encrypted record and a 32-byte MAC. After decryption and decoding, one field is a 60-byte handle containing a 12-byte nonce, 32-byte encrypted scalar and 16-byte tag. Schematic, not a fixed offset.</desc>
 
-OpenSK credential ID                  241 bytes
-  version 1 + IV 16 + ciphertext 192 + HMAC 32</code></pre>
+        <rect x="0" y="0" width="460" height="312" rx="0" class="paper"/>
+        <text x="18" y="35" text-anchor="start" class="head">Credential ID</text>
+        <text x="442" y="35" text-anchor="end" class="digit">241 bytes</text>
+        <rect x="18" y="53" width="74" height="63" rx="0" class="paper edge"/><text x="55" y="79" text-anchor="middle" class="digit">1</text><text x="55" y="104" text-anchor="middle" class="note">ver.</text>
+        <rect x="92" y="53" width="71" height="63" rx="0" class="paper edge"/><text x="127.5" y="79" text-anchor="middle" class="digit">16</text><text x="127.5" y="104" text-anchor="middle" class="note">IV</text>
+        <rect x="163" y="53" width="194" height="63" rx="0" class="wash edge"/><text x="260" y="79" text-anchor="middle" class="digit">192</text><text x="260" y="104" text-anchor="middle" class="note">encrypted record</text>
+        <rect x="357" y="53" width="85" height="63" rx="0" class="paper edge"/><text x="399.5" y="79" text-anchor="middle" class="digit">32</text><text x="399.5" y="104" text-anchor="middle" class="note">MAC</text>
+        <path d="M163 117L18 190 M357 117L442 190" class="rule dash"/>
+        <text x="230" y="151" text-anchor="middle" class="code signal">Decrypt + decode</text>
+        <text x="230" y="178" text-anchor="middle" class="label">One field: 60-byte handle</text>
+        <rect x="18" y="191" width="85" height="68" rx="0" class="paper edge"/><text x="60.5" y="219" text-anchor="middle" class="digit">12</text><text x="60.5" y="245" text-anchor="middle" class="note">nonce</text>
+        <rect x="103" y="191" width="226" height="68" rx="0" class="shade edge"/><text x="216" y="219" text-anchor="middle" class="digit">32</text><text x="216" y="245" text-anchor="middle" class="note">encrypted scalar</text>
+        <rect x="329" y="191" width="113" height="68" rx="0" class="paper edge"/><text x="385.5" y="219" text-anchor="middle" class="digit">16</text><text x="385.5" y="245" text-anchor="middle" class="note">tag</text>
+        <text x="230" y="292" text-anchor="middle" class="note">Non-discoverable · fields not to scale</text>
+        </svg>
+        </a>
+        <figcaption><a href="../diagrams/index.html#F1" class="plate-code" aria-label="Plate F1 in the diagram book: text, sources and alternatives">Plate F1</a> Read from the bottom up. The 60-byte vault handle is one field inside the encrypted record. The outer envelope ends with a 32-byte HMAC.</figcaption>
+        </figure>
         <p>The vault uses ChaCha20-Poly1305 to wrap the private number, binding the algorithm to the handle. With ES384 the number grows to 48 bytes and the handle to 76. The outer ID stays the same size. Its 192-byte center holds a padded, encrypted CBOR record containing the key representation, site ID hash and any applicable protection rule or small blob.</p>
         <p>Even four 64-byte HID reports won’t carry that ID alone. After the headers there’s room for <code>57 + 59 + 59 + 59 = 234</code> bytes. The request crosses into a fifth report before we’ve even budgeted for the challenge hash.</p>
         <img src="../rug/noir-interchange.webp" class="interlude" alt="" loading="lazy" />
@@ -101,6 +120,39 @@ OpenSK credential ID                  241 bytes
         <h2 id="what-the-board-remembers">What the board remembers</h2>
         <p>Even the credential stored at the website depends on local state. The store and vault derive different wrapping keys through the Xous keystore, under <code>baosk-store-v1</code> and <code>baosk-crypto-v1</code>. The store encrypts each value with ChaCha20-Poly1305 and authenticates its logical index. This protects values on an open application partition. It doesn’t make an old, authentic value distinguishable from the latest one.</p>
         <p>In <code>crates/baosk-store/src/layout.rs</code>, application slots 0–122 belong to BIO. After five spare slots, le Baoski gets 128–1535: <strong>1,408 × 32 bytes = 44 KiB</strong> of on-chip resistive memory. The <code>wasefire-store</code> library sees 22 virtual pages of 2 KiB each. Its log and compaction reserve leave 10,411 four-byte words for entries.</p>
+        <figure id="G1" class="diagram">
+        <a href="../diagrams/G1.svg"><svg xmlns="http://www.w3.org/2000/svg" class="lb-plate" viewBox="0 0 460 312" role="img">
+        <title>Where the 44 KiB starts</title>
+        <desc>The application range is absolute slots 384 through 1919. Relative to the application, slots 0 through 122 belong to BIO, 123 through 127 are a gap, and 128 through 1535 are reserved for the store. Each slot is 32 bytes. All end labels are exclusive.</desc>
+
+        <rect x="0" y="0" width="460" height="312" rx="0" class="paper"/>
+        <text x="20" y="31" text-anchor="start" class="label">App-relative slots</text>
+        <text x="440" y="31" text-anchor="end" class="digit">48 KiB</text>
+        <text x="20" y="65" text-anchor="start" class="code">0</text>
+        <text x="64" y="65" text-anchor="start" class="code">128</text>
+        <text x="440" y="65" text-anchor="end" class="code">1536</text>
+        <rect x="20" y="75" width="35" height="53" rx="0" class="wash edge"/>
+        <rect x="55" y="75" width="385" height="53" rx="0" class="shade edge"/>
+        <text x="248" y="108" text-anchor="middle" class="label">Store · 1,408 slots · 44 KiB</text>
+        <path d="M20 129V200M55 129L440 200" class="rule dash"/>
+        <text x="32" y="180" text-anchor="start" class="digit signal">×12</text>
+        <text x="440" y="156" text-anchor="end" class="code">First 4 KiB</text>
+        <rect x="20" y="201" width="403.59375" height="40" rx="0" class="wash edge"/>
+        <rect x="423.59375" y="201" width="16.40625" height="40" rx="0" class="paper edge"/>
+        <path d="M427 202v38" class="rule"/>
+        <path d="M430.28 202v38" class="rule"/>
+        <path d="M433.56 202v38" class="rule"/>
+        <path d="M436.84 202v38" class="rule"/>
+        <text x="201" y="227" text-anchor="middle" class="label">BIO · 0 to 122</text>
+        <path d="M431 243V263H389" class="wire"/>
+        <text x="382" y="269" text-anchor="end" class="code">Gap · 123 to 127</text>
+        <text x="20" y="295" text-anchor="start" class="note">1 slot = 32 B</text>
+        <text x="440" y="295" text-anchor="end" class="note">End: 1536 exclusive</text>
+        </svg>
+        </a>
+        <figcaption><a href="../diagrams/index.html#G1" class="plate-code" aria-label="Plate G1 in the diagram book: text, sources and alternatives">Plate G1</a> Count from the start of the application range. Slot 128 is the first storage slot; 1536 marks the end, just beyond the last slot.</figcaption>
+        </figure>
+        <p><a href="../diagrams/index.html#G2">Zoom in on one of the 22 storage pages</a> to see how its slots line up with the application’s numbering.</p>
         <h3 id="how-many-passkeys-is-that">How many passkeys is that?</h3>
         <p>The ordinary Dabao policy allows <strong>32 discoverable credentials</strong>. Builds can raise the ceiling to 64 or 128. A different number, <strong>215</strong>, comes from <code>crates/baosk-store/tests/capacity_and_recovery.rs</code>. That host test goes straight to simulated storage and fills it with synthetic 158-byte ES384 records:</p>
         <pre class="text" tabindex="0"><code>158 bytes + 28 bytes of wrapping = 186 bytes
@@ -111,6 +163,22 @@ OpenSK credential ID                  241 bytes
         <p>On the full Dabao profile the vault uses RISC-V <code>Zkn</code> instructions for AES. Baochip-1x’s ComboHash engine supplies SHA-256 and SHA-384 for ECDSA, both for hashing the message and for deriving the deterministic signing nonce. The store and vault get randomness from the Xous TRNG service two words at a time. <code>CheckedEntropy</code> rejects constant zero, all-ones and immediately repeated 32-byte blocks.</p>
         <p>The project recorded ComboHash startup checks on hardware. In <code>services/baosk-xous-sha2/src/device.rs</code>, three checks compare <code>abc</code> with known SHA-256, SHA-384 and SHA-512 digests. Three more split a 600-byte message and compare against the same engine processing it in one go. Those last three tell you about preserving state across calls.</p>
         <p>There’s an experimental post-quantum signer in <code>crates/baosk-crypto/src/vault.rs</code> too. ML-DSA-44 and ML-DSA-65 each fit a 32-byte seed into a familiar 60-byte handle. Their <strong>signatures</strong> alone take 2,420 and 3,309 bytes. Both exceed this CTAP profile’s 2,048-byte message budget. A working vault operation is still a long way from a post-quantum passkey.</p>
+        <figure id="H3" class="diagram">
+        <a href="../diagrams/H3.svg"><svg xmlns="http://www.w3.org/2000/svg" class="lb-plate" viewBox="0 0 460 312" role="img">
+        <title>Same handle, larger reply</title>
+        <desc>ML-DSA-44: 60-byte handle, 1,312-byte public key, 2,420-byte signature. ML-DSA-65: 60, 1,952 and 3,309 bytes. Bars share a scale starting at zero and exclude IPC and protocol framing.</desc>
+
+        <rect x="0" y="0" width="460" height="312" rx="0" class="paper"/>
+        <text x="20" y="33" text-anchor="start" class="label">ML-DSA · bytes</text>
+        <text x="440" y="33" text-anchor="end" class="code">Raw sizes</text>
+        <g transform="translate(0 0)"><text x="20" y="65" text-anchor="start" class="code">Seed handle</text><g transform="translate(0 0)"><text x="22" y="90" text-anchor="start" class="note">44</text><rect x="61" y="75" width="5.3999999999999995" height="17" rx="0" class="wash edge"/><text x="438" y="90" text-anchor="end" class="code">60</text></g><g transform="translate(0 24)"><text x="22" y="90" text-anchor="start" class="note">65</text><rect x="61" y="75" width="5.3999999999999995" height="17" rx="0" class="shade edge"/><text x="438" y="90" text-anchor="end" class="code">60</text></g></g>
+        <g transform="translate(0 81)"><text x="20" y="65" text-anchor="start" class="code">Public key</text><g transform="translate(0 0)"><text x="22" y="90" text-anchor="start" class="note">44</text><rect x="61" y="75" width="118.08" height="17" rx="0" class="wash edge"/><text x="438" y="90" text-anchor="end" class="code">1312</text></g><g transform="translate(0 24)"><text x="22" y="90" text-anchor="start" class="note">65</text><rect x="61" y="75" width="175.68" height="17" rx="0" class="shade edge"/><text x="438" y="90" text-anchor="end" class="code">1952</text></g></g>
+        <g transform="translate(0 162)"><text x="20" y="65" text-anchor="start" class="code">Signature</text><g transform="translate(0 0)"><text x="22" y="90" text-anchor="start" class="note">44</text><rect x="61" y="75" width="217.79999999999998" height="17" rx="0" class="wash edge"/><text x="438" y="90" text-anchor="end" class="code">2420</text></g><g transform="translate(0 24)"><text x="22" y="90" text-anchor="start" class="note">65</text><rect x="61" y="75" width="297.81" height="17" rx="0" class="shade edge"/><text x="438" y="90" text-anchor="end" class="code">3309</text></g></g>
+        <path d="M61 70V115 M61 151V196 M61 232V277" class="rule"/>
+        </svg>
+        </a>
+        <figcaption><a href="../diagrams/index.html#H3" class="plate-code" aria-label="Plate H3 in the diagram book: text, sources and alternatives">Plate H3</a> The two experimental ML-DSA signers use equal-size handles. Even before framing, either signature is larger than the whole 2,048-byte message budget.</figcaption>
+        </figure>
         <h2 id="the-id-alone">The ID alone</h2>
         <p>In the host test <code>end_to_end_ctap21_es256_and_es384_over_isolated_vault_crypto</code>, the old ES256 ID works after a simulated restart with the saved store and original vault wrapping key. Keep the store, change the vault key and the request fails. The host still has all 241 bytes.</p>
         <p>A reboot and a CTAP Reset are different operations. <a href="https://github.com/djmdjm/OpenSK/blob/46a7593d853eb9c31f2380a177610bac229c27b6/libraries/opensk/src/ctap/mod.rs#L1572-L1583">Reset requires permission and presence</a>. OpenSK grants that permission for at most ten seconds after a qualifying start. Reset clears resident credentials and the master record that opens the site’s envelope, while preserving attestation material.</p>
@@ -135,6 +203,7 @@ OpenSK credential ID                  241 bytes
       </ol>
       <div>
         <a href="#top">Back to top <span aria-hidden="true">↑</span></a>
+        <a href="../diagrams/index.html">Diagram book <span aria-hidden="true">↗</span></a>
         <a href="../index.html#artwork">Art gallery <span aria-hidden="true">↗</span></a>
       </div>
     </nav>

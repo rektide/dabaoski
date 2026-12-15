@@ -5,7 +5,11 @@ description: "How a PIN or a username changes which passkeys OpenSK can find, wh
 resource: /pinout/sign-in.md
 status: draft
 generated: { by: "model:openai/gpt-6.3-astra", at: "2026-12-15" }
+updated: { by: "model:openai/gpt-6.3-astra", at: "2026-12-15" }
 sources:
+  - { resource: "opencode://ses_d842ba293ffeIV8KhXpw81jMFT", title: "Added the credential decision tree and set the signed-byte expression with the two-source diagram" }
+  - { resource: /diagrams/E2.svg, title: "Which credentials pass the protection rule?" }
+  - { resource: /diagrams/D4.svg, title: "Key and client contributions to the signature input" }
   - { resource: "opencode://ses_d84265ef5ffeqUWxcTeBVlOR1Y", title: "Traced the four host requests, PIN token state and signature input; wrote the account and recovery story" }
   - { resource: /design/pinout/features0.gpt63a.md, title: "User verification, credential policy and optional clients" }
   - { resource: "file:///home/rektide/src/le-baoski/blog/wave0/ctap0.gpt63a.mdx", title: "Three-account teaching example and CTAP extensions" }
@@ -68,6 +72,8 @@ In `crates/baosk-env/tests/ctap21_extensions.rs`, the test `ctap21_cred_protect_
 
 Level 3 comes back first because it was created last. [OpenSK saves the other matches](https://github.com/djmdjm/OpenSK/blob/46a7593d853eb9c31f2380a177610bac229c27b6/libraries/opensk/src/ctap/mod.rs#L1391-L1474) for `GetNextAssertion`. The test checks the first ID and count. How a browser presents those choices is up to the browser.
 
+![Follow the band’s level 2 credential through the `credProtect` rule. There are two ways through: verify the user, or supply the band’s ID.](../diagrams/E2.svg)
+
 Even an eligible credential can be discreet. Without UV, [the response code](https://github.com/djmdjm/OpenSK/blob/46a7593d853eb9c31f2380a177610bac229c27b6/libraries/opensk/src/ctap/mod.rs#L1252-L1272) strips the username, display name and icon. The site can still recognize its opaque user ID.
 
 There’s a way to make this puzzle disappear. In `crates/baosk-env/src/customization.rs`, `cred-protect-strict` sets a level 3 floor for **new** credentials. That’s distinct from `enforce-always-uv`, which makes verification a policy of the authenticator. Neither setting is needed just to have a PIN.
@@ -76,9 +82,7 @@ There’s a way to make this puzzle disappear. In `crates/baosk-env/src/customiz
 
 Your browser can see the address bar. The key gets a relying party ID, usually a domain, and a hash of the browser’s client data. The signature covers exactly this concatenation:
 
-```text
-authenticatorData || SHA-256(clientDataJSON)
-```
+![`authenticatorData || SHA-256(clientDataJSON)` — the key contributes the first part. The client sends the digest for the second.](../diagrams/D4.svg)
 
 The first part starts with the relying party ID hash, flags and counter. The second commits to the original bytes containing the challenge, origin and operation type. The [site’s verification procedure](https://www.w3.org/TR/webauthn-3/#sctn-verifying-assertion) checks those values, the required flags, the credential’s relationship to the account and the signature under the saved public key.
 
