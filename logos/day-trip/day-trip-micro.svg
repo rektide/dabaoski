@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" role="img">
+  <title>le Baoski — Day trip, small cut</title>
+  <circle fill="#ec4925" cx="9" cy="8.3" r="6.5"/>
+  <path fill="#211927" d="M13 3C8-2 5 5 .2 2.7 2.8 7 7 3.9 8 3.9 5 6 3 6 0 5.5 2 7 2 10 6 9L5 6Z"/>
+  <g transform="rotate(-8 9 8)">
+    <path fill="#211927" d="M2 6h14v1c-1 0 0 4-3.5 4C10 11 10 8 9 8s-1 3-3.5 3C2 11 3 7 2 7ZM6 12q3 1 6-.5c-.5 2-4.5 3-6 .5Z"/>
+    <path fill="#ffdf88" d="m4 8 1-1h2L4.5 9.5ZM11 8l1-1h2l-2.5 2.5Z"/>
+  </g>
+</svg>
