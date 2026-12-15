@@ -7,7 +7,16 @@ status: draft
 generated:
   by: "model:openai/gpt-6.3-astra"
   at: "2026-12-15"
+updated:
+  by: "model:openai/gpt-6.3-astra"
+  at: "2026-12-15"
 sources:
+  - resource: "opencode://ses_d8433b7c8ffeujtVcuqENAYnJV"
+    title: "Recovered the original Dabao carpet chart and made a flat weave and continuous page border"
+  - resource: /rug/pile-chart.png
+    title: "355 × 229 knot plan from the original Deep pile studio work"
+  - resource: /rug/pile.py
+    title: "Separate lighting and border treatment for the Pinout edition"
   - resource: "opencode://ses_d849afbd0ffeToaC9yLYBJznJu"
     title: "Knot chart, wool simulation, glTF geometry, studio proof, furnished set and asset checks"
   - resource: /README.md
@@ -28,6 +37,30 @@ The [knot chart](weave.py) is an original Persian-inspired design, drawn one
 quadrant at a time. It carries the wool treatment from [Deep pile](../rug/studio-pile.webp)
 into a new pattern. The [mesh generator](carpet.py) raises tufts, curls two corners,
 rolls the edge over a backing and splits 78 knots at each end into loose cords.
+
+## The carpet under Dabao
+
+Look at [Dabao v3c](../rug/dabao-pile.webp) and
+[the imagined key](../rug/studio-pile.webp) side by side. Both rest on
+the same wool. The board covers one of two red medallions. Here is the
+whole pattern with the hardware lifted off:
+
+[![Two red medallions, six green octagons and a border of alternating brick and blue flowers](../rug/pile.webp)](../rug/pile-chart.png)
+
+The [original studio chart](../rug/pile-chart.png) has one pixel per
+knot, 355 × 229. The [flat weave](../rug/pile.webp) lights that chart
+afresh at 1420 × 916. It is a separate textile from the single-medallion
+[3D model](carpet.glb) above.
+
+![Repeatable strip of the original three borders](../rug/selvedge.webp)
+
+For a horizontal divider, use `url("../rug/selvedge.webp") center / auto
+35px repeat-x` on a 35 px band. The flower colors repeat after 34 knots;
+the outer stitches repeat after six and the inner diamonds after eight.
+The three meet again at 408 knots, wider than the original carpet.
+The [renderer](../rug/pile.py) samples each band separately before
+adding the wool texture. Run `python3 rug/pile.py` from the repository
+root with Pillow, NumPy and SciPy to remake both WebPs.
 
 ## Placement
 
