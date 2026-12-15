@@ -1,0 +1,193 @@
+:root {
+	color-scheme: light dark;
+	--paper: #faf7ef;
+	--ink: #30251c;
+	--quiet: #66584b;
+	--link: #8d341e;
+	--rule: #d8cfc1;
+	--shade: #f0e9dd;
+}
+
+@media (prefers-color-scheme: dark) {
+	:root {
+		--paper: #241e19;
+		--ink: #f5ede1;
+		--quiet: #cec0ad;
+		--link: #ffb594;
+		--rule: #65584b;
+		--shade: #332a23;
+	}
+}
+
+body {
+	margin: 0 auto;
+	max-inline-size: 48rem;
+	padding: 0 1rem 4rem;
+	background: var(--paper);
+	color: var(--ink);
+	font: 1rem/1.65 system-ui, sans-serif;
+	overflow-wrap: anywhere;
+}
+
+a {
+	color: var(--link);
+	text-underline-offset: 0.16em;
+}
+
+.bar {
+	display: flex;
+	flex-wrap: wrap;
+	column-gap: 1.2rem;
+	padding-block: 0.7rem;
+	border-block-end: 1px solid var(--rule);
+}
+
+.source-link {
+	margin-inline-start: auto;
+}
+
+.jump {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.25rem 1rem;
+}
+
+.feature {
+	max-inline-size: 38rem;
+}
+
+.feature figcaption {
+	margin-block-start: 0.35rem;
+}
+
+details {
+	border-block-end: 1px solid var(--rule);
+}
+
+summary {
+	padding-block: 0.45rem;
+	cursor: pointer;
+}
+
+.quiet {
+	font-size: 0.85rem;
+}
+
+h1,
+h2,
+h3 {
+	line-height: 1.18;
+}
+
+h1 {
+	margin-block: 2rem 0.6rem;
+	font: 700 clamp(2rem, 1.45rem + 2vi, 3rem)/1.12 Georgia, serif;
+}
+
+h2 {
+	margin-block: 2rem 0.7rem;
+	font-size: 1.35rem;
+}
+
+#notes h3 {
+	margin-block: 1.35rem 0.45rem;
+}
+
+footer {
+	border-block-start: 1px solid var(--rule);
+	margin-block-start: 2rem;
+	padding-block-start: 0.9rem;
+}
+
+.documents {
+	padding-inline-start: 1.2rem;
+}
+
+.documents li + li {
+	margin-block-start: 0.85rem;
+}
+
+.documents p {
+	margin: 0;
+	color: var(--quiet);
+}
+
+.doc-title {
+	font-weight: 650;
+}
+
+.doc-source {
+	font-size: 0.85rem;
+}
+
+article {
+	font: 1.13rem/1.65 Georgia, serif;
+}
+
+:target {
+	scroll-margin-block-start: 0.8rem;
+}
+
+.heading-link {
+	font: 0.8rem system-ui, sans-serif;
+	vertical-align: middle;
+}
+
+.reference,
+figcaption {
+	color: var(--quiet);
+}
+
+figure {
+	margin-inline: 0;
+}
+
+figcaption {
+	font: 0.9rem/1.5 system-ui, sans-serif;
+}
+
+img {
+	max-inline-size: 100%;
+	block-size: auto;
+	vertical-align: middle;
+}
+
+blockquote {
+	margin-inline: 0;
+	border-inline-start: 0.2rem solid var(--rule);
+	padding-inline-start: 1em;
+}
+
+code {
+	font-size: 0.88em;
+}
+
+pre,
+.table-scroll {
+	overflow: auto;
+}
+
+pre {
+	padding: 0.8rem;
+	background: var(--shade);
+	font-size: 0.95rem;
+}
+
+table {
+	inline-size: 100%;
+	border-collapse: collapse;
+	font: 0.95rem/1.45 system-ui, sans-serif;
+}
+
+th,
+td {
+	min-inline-size: 5.5rem;
+	padding: 0.5rem;
+	border-block-end: 1px solid var(--rule);
+	text-align: start;
+	vertical-align: top;
+}
+
+thead {
+	background: var(--shade);
+}
