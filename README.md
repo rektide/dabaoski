@@ -11,6 +11,10 @@ updated:
   by: "model:openai/gpt-6.3-astra#high"
   at: "2026-12-15"
 sources:
+  - resource: "opencode://ses_d8433b7c8ffeujtVcuqENAYnJV"
+    title: "Linked the visual inventory, Pinout reader brief and Dabao contact drawing from the gallery"
+  - resource: /design/materials0.gpt63a.md
+    title: "Visual descriptions, crops and reuse notes for the gallery, models, marks and technical figures"
   - resource: "opencode://ses_d84563922ffe72efQG0IA721jM"
     title: "Built both Tailwind takes, revised the Dark frames pitch and verified gallery, logo kit and Full cycle navigation"
   - resource: /tailwind/README.md
@@ -54,6 +58,13 @@ Pick a thumbnail to see it in place. Use **← / →** to cycle through the curr
 **Show copy** to remove the lettering and shading, and **Original** to open the clean asset.
 The hearts build a shortlist in this browser. If storage is disabled, it lasts until you reload.
 Bookmark a particular selection from the address bar, e.g. [the pool](index.html#noir-deep-end).
+
+**Choosing a print?** The [visual index](design/materials0.gpt63a.md#gallery)
+describes all 26 compositions, what gets lost in a narrow crop and where type
+can sit. See the [editorial shortlist](design/materials0.gpt63a.md#shortlist)
+for headers and mid-page breaks. For **Pinout**, start with
+[the three readers](design/pinout/README.md#the-key-in-the-margin) and
+[the contact drawing](dabao/README.md#presence-contacts).
 
 ## Two sides of Tailwind
 
