@@ -35,6 +35,7 @@ le-baoski/
 
 ### Component & Operational Guides
 
+- [`docs/HANDS_ON_ASSESSMENT.md`](docs/HANDS_ON_ASSESSMENT.md) — **`baosk-monitor` Reference & Live Dabao Assessment Playbook** (how USB signalling & wire codecs work, step-by-step walkthrough from flashing → `PB12` captouch tuning → making/using a FIDO2 key across reboot, observability ideation, and next-horizon roadmap).
 - [`docs/FEATURES.md`](docs/FEATURES.md) — **Mix-and-match Feature & Subfeature Catalog** (BIO/GPIO/dev presence, HW ComboHash vs. `software-sha2`, Ed25519, ML-DSA, CTAP 2.1 policies, `large-blobs-2k/4k`, CTAP 2.2, attestation & vendor commands, and ready-to-paste build recipes).
 - [`docs/XOUS_ARCHITECTURE.md`](docs/XOUS_ARCHITECTURE.md) — **Xous microkernel architecture**, trust boundaries, `max_conns = Some(1)` sealing, upstream-signed OS trade-offs, event-driven SID multiplexing, and opaque-handle `baosk-crypto-svc` design.
 - [`docs/XOUS_PACKAGING_ANALYSIS.md`](docs/XOUS_PACKAGING_ANALYSIS.md) — **Xous packaging & multi-service size-tradeoff analysis** (measured RV32IMAC per-ELF `std` vs. `#![no_std]` floors, loader/multicall/`CreateProcess`/`IniF` XIP verification, 7-topology tradeoff matrix, and cross-cutting USB signalling placement inside Dabao's 872.75 KiB RRAM budget).
