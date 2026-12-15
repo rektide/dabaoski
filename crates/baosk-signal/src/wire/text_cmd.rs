@@ -9,6 +9,7 @@
 //! - `blink` | `get blink`
 //! - `blink <count> <on_ms> <off_ms>`
 //! - `blink [set] count=<c> on_ms=<on> off_ms=<off>`
+//! - `wink`
 //! - `reboot`
 
 use core::fmt::Write as _;
@@ -54,6 +55,14 @@ pub fn parse_text_cmd(line: &str) -> Result<HostCmd, CmdError> {
         return match (tokens.next(), tokens.next()) {
             (Some(arg), None) if arg.eq_ignore_ascii_case("cap") => Ok(HostCmd::SampleCap),
             _ => Err(CmdError::InvalidArgs),
+        };
+    }
+
+    if head.eq_ignore_ascii_case("wink") {
+        return if tokens.next().is_none() {
+            Ok(HostCmd::Wink)
+        } else {
+            Err(CmdError::InvalidArgs)
         };
     }
 
@@ -246,6 +255,7 @@ pub fn encode_text_cmd(cmd: HostCmd, kv_style: bool, buf: &mut [u8]) -> Result<u
         }
         HostCmd::SampleCap => writeln!(w, "cap"),
         HostCmd::Reboot => writeln!(w, "reboot"),
+        HostCmd::Wink => writeln!(w, "wink"),
     };
     if res.is_err() {
         return Err(WireError::BufferTooSmall);
@@ -312,6 +322,9 @@ mod tests {
                 off_ms: 240,
             }))
         );
+        assert_eq!(parse_text_cmd("wink"), Ok(HostCmd::Wink));
+        assert_eq!(parse_text_cmd("  WINK\r\n"), Ok(HostCmd::Wink));
+        assert_eq!(parse_text_cmd("wink extra"), Err(CmdError::InvalidArgs));
         assert_eq!(parse_text_cmd("reboot"), Ok(HostCmd::Reboot));
 
         // Invalid commands / args
@@ -348,6 +361,7 @@ mod tests {
             }),
             HostCmd::SampleCap,
             HostCmd::Reboot,
+            HostCmd::Wink,
         ];
         let mut buf = [0u8; 96];
         for kv_style in [false, true] {

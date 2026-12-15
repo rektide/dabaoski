@@ -341,6 +341,7 @@ pub enum AckKind {
     SetLevel = 0,
     SetBlink = 1,
     Reboot = 2,
+    Wink = 3,
 }
 
 impl AckKind {
@@ -349,6 +350,7 @@ impl AckKind {
             Self::SetLevel => "set_level",
             Self::SetBlink => "set_blink",
             Self::Reboot => "reboot",
+            Self::Wink => "wink",
         }
     }
 
@@ -357,6 +359,7 @@ impl AckKind {
             "set_level" => Some(Self::SetLevel),
             "set_blink" => Some(Self::SetBlink),
             "reboot" => Some(Self::Reboot),
+            "wink" => Some(Self::Wink),
             _ => None,
         }
     }
@@ -498,6 +501,7 @@ pub enum HostCmd {
     SetBlink(BlinkConfig),
     SampleCap,
     Reboot,
+    Wink,
 }
 
 /// Wire format selector (useful for host tools and multi-codec tests).

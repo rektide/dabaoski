@@ -5,8 +5,10 @@ use std::process::ExitCode;
 use std::time::{Duration, Instant};
 
 use baosk_monitor::render::{render_event, render_raw};
+use baosk_monitor::scroll_lock::{HostScrollLock, SysfsScrollLock};
 use baosk_monitor::serial::{SerialPort, discover_port};
 use baosk_monitor::{StreamDecoder, WireMode, encode_host_command, matches_command_reply};
+use baosk_presence::DEFAULT_SCROLL_LOCK_TICK_MS;
 use baosk_signal::{BlinkConfig, HostCmd, SignalLevel};
 use clap::{Parser, Subcommand, ValueEnum};
 
@@ -78,7 +80,11 @@ struct Cli {
 #[derive(Subcommand, Debug)]
 enum Command {
     /// Stream device events, virtual-LED status banners, and live captouch tuning bars (default).
-    Watch,
+    Watch {
+        /// Mirror device UpPrompt/Wink/Outcome events onto host Linux `/sys/class/leds/*::scrolllock` LEDs.
+        #[arg(long)]
+        scroll_lock: bool,
+    },
     /// Send a ping and wait for pong with device uptime.
     Ping,
     /// Query a full device status snapshot.
@@ -103,6 +109,8 @@ enum Command {
         #[arg(long)]
         off_ms: Option<u16>,
     },
+    /// Trigger a visual wink / Scroll Lock blink test burst on the device.
+    Wink,
     /// Request a device reboot (only honored if firmware built with `signal-serial-reboot`).
     Reboot,
 }
@@ -131,8 +139,10 @@ fn run(cli: Cli) -> Result<(), String> {
     let wire_mode: WireMode = cli.wire.into();
     let mut decoder = StreamDecoder::new(wire_mode);
 
-    match cli.command.unwrap_or(Command::Watch) {
-        Command::Watch => run_watch(&mut port, &mut decoder, cli.raw, &port_path),
+    match cli.command.unwrap_or(Command::Watch { scroll_lock: false }) {
+        Command::Watch { scroll_lock } => {
+            run_watch(&mut port, &mut decoder, cli.raw, scroll_lock, &port_path)
+        }
         Command::Ping => run_oneshot(&mut port, &mut decoder, wire_mode, HostCmd::Ping, cli.raw, cli.timeout_ms),
         Command::Status => run_oneshot(&mut port, &mut decoder, wire_mode, HostCmd::GetStatus, cli.raw, cli.timeout_ms),
         Command::Cap => run_oneshot(&mut port, &mut decoder, wire_mode, HostCmd::SampleCap, cli.raw, cli.timeout_ms),
@@ -164,6 +174,7 @@ fn run(cli: Cli) -> Result<(), String> {
             };
             run_oneshot(&mut port, &mut decoder, wire_mode, cmd, cli.raw, cli.timeout_ms)
         }
+        Command::Wink => run_oneshot(&mut port, &mut decoder, wire_mode, HostCmd::Wink, cli.raw, cli.timeout_ms),
         Command::Reboot => run_oneshot(&mut port, &mut decoder, wire_mode, HostCmd::Reboot, cli.raw, cli.timeout_ms),
     }
 }
@@ -172,22 +183,67 @@ fn run_watch(
     port: &mut SerialPort,
     decoder: &mut StreamDecoder,
     show_raw: bool,
+    enable_scroll_lock: bool,
     port_path: &std::path::Path,
 ) -> Result<(), String> {
+    let mut host_sl = if enable_scroll_lock {
+        match SysfsScrollLock::discover() {
+            Ok(sysfs) => {
+                eprintln!(
+                    "baosk-monitor: --scroll-lock active on {} LED device(s)",
+                    sysfs.paths().len()
+                );
+                Some(HostScrollLock::new(sysfs))
+            }
+            Err(hint) => {
+                eprintln!("baosk-monitor: --scroll-lock: {hint}");
+                None
+            }
+        }
+    } else {
+        None
+    };
+
     eprintln!("baosk-monitor: watching {} ...", port_path.display());
+    let tick_dur = Duration::from_millis(u64::from(DEFAULT_SCROLL_LOCK_TICK_MS));
+    let mut last_tick = Instant::now();
     let mut buf = [0u8; 512];
     loop {
+        let timeout_ms = if host_sl.as_ref().is_some_and(HostScrollLock::is_active) {
+            i32::from(DEFAULT_SCROLL_LOCK_TICK_MS)
+        } else {
+            250
+        };
         let n = port
-            .read_timeout(&mut buf, 250)
+            .read_timeout(&mut buf, timeout_ms)
             .map_err(|e| format!("serial read error: {e}"))?;
-        if n == 0 {
-            continue;
-        }
-        for frame in decoder.push_bytes(&buf[..n]) {
-            if show_raw {
-                println!("{}", render_raw(&frame));
+        if n > 0 {
+            for frame in decoder.push_bytes(&buf[..n]) {
+                if show_raw {
+                    println!("{}", render_raw(&frame));
+                }
+                println!("{}", render_event(frame.uptime_ms, &frame.event));
+                if let Some(sl) = host_sl.as_mut() {
+                    let was_active = sl.is_active();
+                    sl.handle_event(&frame.event);
+                    if !was_active && sl.is_active() {
+                        last_tick = Instant::now();
+                    }
+                }
             }
-            println!("{}", render_event(frame.uptime_ms, &frame.event));
+        }
+        if let Some(sl) = host_sl.as_mut() {
+            if sl.is_active() {
+                while last_tick.elapsed() >= tick_dur {
+                    last_tick += tick_dur;
+                    sl.tick();
+                    if !sl.is_active() {
+                        break;
+                    }
+                }
+            } else {
+                last_tick = Instant::now();
+            }
         }
     }
 }

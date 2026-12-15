@@ -110,3 +110,10 @@ signal-serial-rx = ["signal-serial-status"]
 
 # Opt-in host-initiated reboot via USB serial `reboot` command (disabled by default!).
 signal-serial-reboot = ["signal-serial-rx"]
+
+# Opt-in USB HID Keyboard Scroll Lock virtual-LED blinker (disabled by default => 0 B / 0 symbols).
+# Orthogonal to presence input backends and `signal-serial-*`.
+# NOTE (UP-10): Stock `xous-core@ce9a96e16` `usb-bao1x` `Opcode::SendKeyCode` maps raw HID usage
+# IDs through ASCII tables (typing 'g'/'u' for ScrollLock 0x47); requires the 3-line `UP-10`
+# upstream fix in `xous.uf2` before flashing to hardware.
+signal-scroll-lock = ["dep:usb-bao1x"]

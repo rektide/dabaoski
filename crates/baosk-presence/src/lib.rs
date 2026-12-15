@@ -5,11 +5,16 @@
 
 pub mod api;
 pub mod logic;
+pub mod scroll_lock;
 
 pub use crate::logic::{
     AutoAcceptHardware, CaptouchFilter, DEFAULT_AUTO_ACCEPT_DELAY_TICKS,
     DEFAULT_CAPTOUCH_THRESHOLD, DEFAULT_DEBOUNCE_TICKS, DebounceFilter, FEEDBACK_FLASH_TICKS,
     GpioLogic, LedStateMachine, LedVisualState, RgbColor, SENSITIVE_CAPTOUCH_THRESHOLD,
+};
+pub use crate::scroll_lock::{
+    BlinkSpec, DEFAULT_SCROLL_LOCK_TICK_MS, MAX_SCROLL_LOCK_MS, MIN_SCROLL_LOCK_MS,
+    ScrollLockAction, ScrollLockBlinker, ScrollLockPattern,
 };
 
 use crate::api::PresenceEvent;

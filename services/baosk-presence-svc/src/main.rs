@@ -14,6 +14,7 @@
 //!   user presence resolves.
 
 mod hardware;
+mod scroll_lock;
 mod signal;
 
 use baosk_presence::api::{
@@ -24,7 +25,11 @@ use baosk_presence::{PresenceHardware, PresenceOutcome, PresenceStateMachine};
 use xous::{CID, Message, SID};
 
 /// Periodic hardware debounce & LED animation tick interval (50 Hz).
-const MONITOR_TICK_MS: usize = 20;
+pub(crate) const MONITOR_TICK_MS: usize = 20;
+
+/// Duration of a serial-triggered `wink` burst on physical LEDs (50 × 20 ms = 1.0 s).
+#[cfg(feature = "signal-serial-rx")]
+const SERIAL_WINK_BURST_TICKS: u16 = 50;
 
 /// Active-check captouch tuning sample cadence (5 × 20 ms = 100 ms).
 #[cfg(feature = "signal-serial-tuning")]
@@ -67,6 +72,8 @@ pub(crate) enum HwCmd {
     SetTuningStream = 5,
     #[cfg(feature = "signal-serial-tuning")]
     SampleCapNow = 6,
+    #[cfg(feature = "signal-serial-rx")]
+    TriggerWinkBurst = 7,
 }
 
 impl HwCmd {
@@ -80,6 +87,8 @@ impl HwCmd {
             5 => Some(Self::SetTuningStream),
             #[cfg(feature = "signal-serial-tuning")]
             6 => Some(Self::SampleCapNow),
+            #[cfg(feature = "signal-serial-rx")]
+            7 => Some(Self::TriggerWinkBurst),
             _ => None,
         }
     }
@@ -130,6 +139,10 @@ impl PresenceHardware for MonitorProxy {
 struct MonitorState {
     #[allow(dead_code)]
     blink_config: MonitorBlinkConfig,
+    #[cfg(feature = "signal-serial-rx")]
+    external_wink_active: bool,
+    #[cfg(feature = "signal-serial-rx")]
+    wink_burst_ticks: u16,
     #[cfg(feature = "signal-serial-tuning")]
     tuning_stream: bool,
     #[cfg(feature = "signal-serial-tuning")]
@@ -142,6 +155,10 @@ impl MonitorState {
     const fn new() -> Self {
         Self {
             blink_config: MonitorBlinkConfig::DEFAULT_UP_PROMPT,
+            #[cfg(feature = "signal-serial-rx")]
+            external_wink_active: false,
+            #[cfg(feature = "signal-serial-rx")]
+            wink_burst_ticks: 0,
             #[cfg(feature = "signal-serial-tuning")]
             tuning_stream: false,
             #[cfg(feature = "signal-serial-tuning")]
@@ -150,10 +167,32 @@ impl MonitorState {
             idle_slice_count: 0,
         }
     }
+
+    #[inline(always)]
+    const fn wink_burst_active(&self) -> bool {
+        #[cfg(feature = "signal-serial-rx")]
+        {
+            self.wink_burst_ticks > 0
+        }
+        #[cfg(not(feature = "signal-serial-rx"))]
+        {
+            false
+        }
+    }
+}
+
+#[inline(always)]
+fn monitor_needs_ticks(
+    hw: &hardware::ActiveHardware,
+    scroll_lock: &scroll_lock::ScrollLockDriver,
+    state: &MonitorState,
+) -> bool {
+    hw.needs_ticks() || scroll_lock.is_active() || state.wink_burst_active()
 }
 
 fn apply_hw_cmd(
     hw: &mut hardware::ActiveHardware,
+    scroll_lock: &mut scroll_lock::ScrollLockDriver,
     state: &mut MonitorState,
     server_cid: CID,
     msg: &xous::MessageEnvelope,
@@ -165,19 +204,37 @@ fn apply_hw_cmd(
         return;
     };
     match HwCmd::from_usize(msg.body.id()) {
-        Some(HwCmd::SetCheckActive) => hw.set_check_active(s.arg1 != 0),
-        Some(HwCmd::SetWink) => hw.set_wink_led(s.arg1 != 0),
+        Some(HwCmd::SetCheckActive) => {
+            let active = s.arg1 != 0;
+            hw.set_check_active(active);
+            scroll_lock.set_check_active(active);
+        }
+        Some(HwCmd::SetWink) => {
+            let active = s.arg1 != 0;
+            #[cfg(feature = "signal-serial-rx")]
+            {
+                state.external_wink_active = active;
+                if active {
+                    state.wink_burst_ticks = 0;
+                }
+            }
+            hw.set_wink_led(active);
+            scroll_lock.set_wink(active);
+        }
         Some(HwCmd::OnOutcome) => {
             if let Ok(outcome) = PresenceOutcome::try_from(s.arg1) {
                 hw.on_outcome(outcome);
+                scroll_lock.on_outcome(outcome);
             }
         }
         Some(HwCmd::SetBlinkConfig) => {
-            state.blink_config = MonitorBlinkConfig {
+            let cfg = MonitorBlinkConfig {
                 count: s.arg1 as u8,
                 on_ms: s.arg2 as u16,
                 off_ms: s.arg3 as u16,
             };
+            state.blink_config = cfg;
+            scroll_lock.set_config(cfg.count, cfg.on_ms, cfg.off_ms);
         }
         #[cfg(feature = "signal-serial-tuning")]
         Some(HwCmd::SetTuningStream) => {
@@ -193,6 +250,14 @@ fn apply_hw_cmd(
                 signal::post_cap_sample(server_cid, true, pin, raw, baseline, threshold, touched);
             } else {
                 signal::post_cap_unavailable(server_cid);
+            }
+        }
+        #[cfg(feature = "signal-serial-rx")]
+        Some(HwCmd::TriggerWinkBurst) => {
+            scroll_lock.trigger_wink_burst();
+            if !state.external_wink_active {
+                hw.set_wink_led(true);
+                state.wink_burst_ticks = SERIAL_WINK_BURST_TICKS;
             }
         }
         None => {
@@ -217,6 +282,7 @@ fn hardware_monitor_thread(ctx_ptr: usize) {
     } = *unsafe { Box::from_raw(ctx_ptr as *mut MonitorContext) };
 
     let mut hw: hardware::ActiveHardware = hardware::init_hardware();
+    let mut scroll_lock = scroll_lock::ScrollLockDriver::new();
     let server_cid =
         xous::connect(server_sid).expect("failed to connect monitor thread to server SID");
     let tt = ticktimer::Ticktimer::new().expect("failed to connect to ticktimer");
@@ -226,15 +292,15 @@ fn hardware_monitor_thread(ctx_ptr: usize) {
     hardware::report_init_status(&hw, server_cid);
 
     loop {
-        // Sleep completely idle while no check, wink, LED animation, or idle
-        // captouch tuning stream is active.
-        if !hw.needs_ticks() {
+        // Sleep completely idle while no check, wink, LED/Scroll-Lock animation,
+        // or idle captouch tuning stream is active.
+        if !monitor_needs_ticks(&hw, &scroll_lock, &monitor) {
             #[cfg(feature = "signal-serial-tuning")]
             if monitor.tuning_stream {
                 while let Ok(Some(msg)) = xous::try_receive_message(cmd_sid) {
-                    apply_hw_cmd(&mut hw, &mut monitor, server_cid, &msg);
+                    apply_hw_cmd(&mut hw, &mut scroll_lock, &mut monitor, server_cid, &msg);
                 }
-                if hw.needs_ticks() || !monitor.tuning_stream {
+                if monitor_needs_ticks(&hw, &scroll_lock, &monitor) || !monitor.tuning_stream {
                     continue;
                 }
                 let _ = tt.sleep_ms(IDLE_TUNING_SLICE_MS);
@@ -253,7 +319,7 @@ fn hardware_monitor_thread(ctx_ptr: usize) {
             }
 
             match xous::receive_message(cmd_sid) {
-                Ok(msg) => apply_hw_cmd(&mut hw, &mut monitor, server_cid, &msg),
+                Ok(msg) => apply_hw_cmd(&mut hw, &mut scroll_lock, &mut monitor, server_cid, &msg),
                 Err(err) => {
                     log::warn!("baosk-presence-svc: monitor receive_message error: {err:?}");
                     continue;
@@ -263,11 +329,11 @@ fn hardware_monitor_thread(ctx_ptr: usize) {
 
         // Active loop: drain pending control updates, tick every 20 ms, and
         // forward resolved physical outcomes back to the main server SID.
-        while hw.needs_ticks() {
+        while monitor_needs_ticks(&hw, &scroll_lock, &monitor) {
             while let Ok(Some(msg)) = xous::try_receive_message(cmd_sid) {
-                apply_hw_cmd(&mut hw, &mut monitor, server_cid, &msg);
+                apply_hw_cmd(&mut hw, &mut scroll_lock, &mut monitor, server_cid, &msg);
             }
-            if !hw.needs_ticks() {
+            if !monitor_needs_ticks(&hw, &scroll_lock, &monitor) {
                 break;
             }
 
@@ -276,13 +342,27 @@ fn hardware_monitor_thread(ctx_ptr: usize) {
             // Re-drain control messages after sleeping so an EndCheck arriving
             // during the 20 ms slice disarms before sampling.
             while let Ok(Some(msg)) = xous::try_receive_message(cmd_sid) {
-                apply_hw_cmd(&mut hw, &mut monitor, server_cid, &msg);
+                apply_hw_cmd(&mut hw, &mut scroll_lock, &mut monitor, server_cid, &msg);
             }
-            if !hw.needs_ticks() {
+            if !monitor_needs_ticks(&hw, &scroll_lock, &monitor) {
                 break;
             }
 
-            let outcome = hw.tick();
+            scroll_lock.tick();
+
+            #[cfg(feature = "signal-serial-rx")]
+            if monitor.wink_burst_ticks > 0 {
+                monitor.wink_burst_ticks -= 1;
+                if monitor.wink_burst_ticks == 0 && !monitor.external_wink_active {
+                    hw.set_wink_led(false);
+                }
+            }
+
+            let outcome = if hw.needs_ticks() {
+                hw.tick()
+            } else {
+                PresenceOutcome::Pending
+            };
 
             #[cfg(feature = "signal-serial-tuning")]
             if monitor.tuning_stream {

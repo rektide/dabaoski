@@ -97,19 +97,26 @@ All serial signalling features are **OFF by default** (0 bytes / 0 symbols from 
   - `signal-wire-kv`: Symmetric bidirectional `verb [name] key=val` text protocol.
   - `signal-wire-postcard`: Compact binary `postcard` + COBS (`0x00`-delimited) framing (uses `usb.serial_wait_binary()` on RX so bytes `>= 0x80` are never corrupted).
 - **Opt-in RX & reboot:**
-  - `signal-serial-rx`: Spawns a lightweight `xous::create_thread_1` serial RX command thread (`ping`, `status`, `cap`, `level`, `blink`, `reboot`). Updates `MonitorBlinkConfig` dynamically via `HwCmd::SetBlinkConfig`.
+  - `signal-serial-rx`: Spawns a lightweight `xous::create_thread_1` serial RX command thread (`ping`, `status`, `cap`, `level`, `blink`, `wink`, `reboot`). Updates `MonitorBlinkConfig` dynamically via `HwCmd::SetBlinkConfig` and triggers finite wink/Scroll-Lock test bursts via `HwCmd::TriggerWinkBurst`.
   - `signal-serial-reboot`: Explicitly authorizes host-initiated reboot via `_Suspend/resume manager_` (`RebootRequest = 7`, `RebootSocConfirm = 8` after 50 ms).
+- **Opt-in Keyboard HID Scroll Lock Virtual-LED (`signal-scroll-lock`):**
+  - Completely **OFF by default** (`0 B` / `0` `scroll_lock` or `usb_bao1x` symbols when disabled) and orthogonal to both presence input modes (`bare-presence`, `bio-presence`, `gpio-presence`, `dev-auto-presence`) and `signal-serial-*`.
+  - Driven by `baosk_presence::ScrollLockBlinker` (20 ms integer tick accumulator, independent `on_ms`/`off_ms` clamped to `20..=5000` ms, finite `count > 0` or continuous `count == 0`, live reconfiguration via `HwCmd::SetBlinkConfig`, `Confirmed`/`Declined` pulses, and automatic restoration of the host's initial Scroll Lock LED state captured via `usb.get_led_state().scroll_lock`).
+  - **Upstream `UP-10` Warning:** Stock `xous-core@ce9a96e16` `usb-bao1x` `Opcode::SendKeyCode` mis-maps raw HID usage IDs through ASCII keymap tables (causing `UsbKeyCode::ScrollLock = 0x47` to type `'g'`/`'u'`). See [`docs/UPSTREAM_ISSUES.md`](../../docs/UPSTREAM_ISSUES.md) (`UP-10`) for the 3-line upstream fix (`Keyboard::from(code as u8)`). On stock `xous.uf2`, use `baosk-monitor watch --scroll-lock` over `signal-serial-status` to drive Linux `/sys/class/leds/*::scrolllock/brightness` LEDs directly with the same `ScrollLockBlinker` engine.
 
-### Measured Serial Signalling RV32IMAC Size Matrix (`panic = "abort"`, `rustc 1.100.1`, `opt-level = "z"`, `lto = true`, `cgu = 1`)
+### Measured Serial & Scroll Lock RV32IMAC Size Matrix (`panic = "abort"`, `rustc 1.100.1`, `opt-level = "z"`, `lto = true`, `cgu = 1`)
 
 | `baosk-presence-svc` Feature Set | `text` | Total `dec` | Delta vs `board-dabao` | Linked Symbols (`llvm-nm -C`) |
 | --- | ---: | ---: | ---: | --- |
-| **`board-dabao`** (baseline, all serial OFF) | 118,828 B | **119,448 B** (~116.6 KiB) | **0 B** | `baosk_signal=0`, `usb_bao1x=0`, `postcard=0`, `cobs=0` |
+| **`board-dabao`** (baseline, all serial & Scroll Lock OFF) | 118,828 B | **119,448 B** (~116.6 KiB) | **0 B** | `scroll_lock=0`, `baosk_signal=0`, `usb_bao1x=0`, `postcard=0`, `cobs=0` |
+| **`board-dabao,signal-scroll-lock`** (bare `PB12` + Scroll Lock only, no serial) | 121,844 B | **122,464 B** (~119.6 KiB) | **+3,016 B (+2.95 KiB)** | `scroll_lock=8`, `usb_bao1x=1`, `baosk_signal=0`, `postcard=0`, `cobs=0` |
+| **`board-dabao,gpio-presence,signal-scroll-lock`** (GPIO + Scroll Lock, no serial) | 99,714 B | **100,334 B** (~98.0 KiB) | *(+4,822 B vs `gpio-presence`)* | `scroll_lock=8`, `usb_bao1x=1`, `baosk_signal=0`, `postcard=0`, `cobs=0` |
 | **`board-dabao,signal-serial-status`** (JSONL TX-only) | 123,446 B | **124,074 B** (~121.2 KiB) | **+4,626 B (+4.52 KiB)** | `baosk_signal=6`, `usb_bao1x=3`, `postcard=0`, `cobs=0` |
 | **`board-dabao,signal-serial-tuning,signal-serial-rx`** (JSONL + RX) | 133,418 B | **134,038 B** (~130.9 KiB) | **+14,590 B (+14.25 KiB)** | `baosk_signal=10`, `usb_bao1x=6`, `postcard=0`, `cobs=0` |
 | **`board-dabao,signal-serial-status,signal-wire-kv`** (KV TX-only) | 123,382 B | **124,010 B** (~121.1 KiB) | **+4,562 B (+4.45 KiB)** | `baosk_signal=6`, `usb_bao1x=3`, `postcard=0`, `cobs=0` |
 | **`board-dabao,signal-serial-tuning,signal-wire-kv,signal-serial-rx`** (KV + RX) | 133,196 B | **133,816 B** (~130.7 KiB) | **+14,368 B (+14.03 KiB)** | `baosk_signal=10`, `usb_bao1x=6`, `postcard=0`, `cobs=0` |
 | **`board-dabao,signal-serial-status,signal-wire-postcard`** (Postcard+COBS TX-only) | 124,902 B | **125,530 B** (~122.6 KiB) | **+6,082 B (+5.94 KiB)** | `baosk_signal=3`, `usb_bao1x=3`, `postcard=9`, `cobs=1` |
-| **`board-dabao,signal-serial-tuning,signal-wire-postcard,signal-serial-rx`** (Postcard+COBS + RX) | 129,942 B | **130,562 B** (~127.5 KiB) | **+11,114 B (+10.85 KiB)** | `baosk_signal=3`, `usb_bao1x=5`, `postcard=12`, `cobs=1` |
+| **`board-dabao,signal-serial-tuning,signal-wire-postcard,signal-serial-rx`** (Postcard+COBS + RX + `wink`) | 130,140 B | **130,760 B** (~127.7 KiB) | **+11,312 B (+11.05 KiB)** | `scroll_lock=0`, `baosk_signal=3`, `usb_bao1x=5`, `postcard=12` |
+| **`board-dabao,signal-serial-tuning,signal-wire-postcard,signal-serial-rx,signal-scroll-lock`** (Full Tuning/RX + Scroll Lock) | 132,334 B | **132,954 B** (~129.8 KiB) | **+13,506 B (+13.19 KiB)** *(+2,194 B marginal)* | `scroll_lock=8`, `baosk_signal=3`, `usb_bao1x=5`, `postcard=12` |
 
 See [`crates/baosk-signal/README.md`](../../crates/baosk-signal/README.md) for the wire protocol specification, [`crates/baosk-monitor/README.md`](../../crates/baosk-monitor/README.md) for the host CLI monitor/tuner, and [`crates/baosk-presence/README.md`](../../crates/baosk-presence/README.md) for the host-testable filter/LED logic and OpenSK keepalive/cancel coordination.

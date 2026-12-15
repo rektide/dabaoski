@@ -245,6 +245,12 @@ mod tests {
             let decoded = decode_device_frame_slice(&buf[..n]).unwrap();
             assert_eq!(decoded, frame);
         }
+        let wink_frame = PostcardDeviceFrame {
+            uptime_ms: 5350,
+            event: SignalEvent::Ack { cmd: AckKind::Wink },
+        };
+        let n = encode_device_frame(&wink_frame, &mut buf).unwrap();
+        assert_eq!(decode_device_frame_slice(&buf[..n]).unwrap(), wink_frame);
     }
 
     #[test]
@@ -262,6 +268,7 @@ mod tests {
             }),
             HostCmd::SampleCap,
             HostCmd::Reboot,
+            HostCmd::Wink,
         ];
         let mut buf = [0u8; MAX_POSTCARD_FRAME_LEN];
         for (seq, cmd) in cmds.into_iter().enumerate() {

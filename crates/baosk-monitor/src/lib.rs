@@ -5,6 +5,7 @@
 //! with automatic wire format detection on incoming streams.
 
 pub mod render;
+pub mod scroll_lock;
 pub mod serial;
 
 use baosk_signal::wire::jsonl::{decode_jsonl_line, encode_jsonl_cmd};
@@ -264,6 +265,7 @@ pub fn matches_command_reply(cmd: HostCmd, event: &SignalEvent) -> bool {
         }
         HostCmd::SampleCap => matches!(event, SignalEvent::CapSample { .. }),
         HostCmd::Reboot => matches!(event, SignalEvent::Ack { .. }),
+        HostCmd::Wink => matches!(event, SignalEvent::Ack { .. } | SignalEvent::Wink { .. }),
     }
 }
 
@@ -392,6 +394,7 @@ mod tests {
             }),
             HostCmd::SampleCap,
             HostCmd::Reboot,
+            HostCmd::Wink,
         ];
 
         for cmd in cmds {

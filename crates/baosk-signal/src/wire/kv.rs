@@ -413,6 +413,12 @@ mod tests {
             assert_eq!(dec_t, t);
             assert_eq!(dec_ev, ev);
         }
+        let wink_ack = SignalEvent::Ack { cmd: AckKind::Wink };
+        let n = encode_kv(5350, &wink_ack, &mut buf).unwrap();
+        assert_eq!(
+            decode_kv_line(core::str::from_utf8(&buf[..n]).unwrap()).unwrap(),
+            (5350, wink_ack)
+        );
     }
 
     #[test]

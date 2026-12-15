@@ -17,7 +17,7 @@ Zero-cost-when-disabled `#![no_std]` USB CDC-ACM serial signalling, tiered telem
 
 Enable only ONE wire feature on embedded targets so unused codecs are never linked:
 
-1. **`wire-jsonl`** — Zero-alloc `core::fmt::Write` compact JSONL outbound (`{"ev":"up_prompt","t":1234}\n`, `{"ev":"cap","pin":12,"raw":142,"base":128,"d":14,"thr":5,"touch":true,"t":1254}\n`), concise/KV text commands inbound (`ping`, `status`, `cap`, `level [off|status|telemetry|tuning]`, `blink [<count> <on_ms> <off_ms>]`, `reboot`). No `serde_json` dependency.
+1. **`wire-jsonl`** — Zero-alloc `core::fmt::Write` compact JSONL outbound (`{"ev":"up_prompt","t":1234}\n`, `{"ev":"cap","pin":12,"raw":142,"base":128,"d":14,"thr":5,"touch":true,"t":1254}\n`), concise/KV text commands inbound (`ping`, `status`, `cap`, `level [off|status|telemetry|tuning]`, `blink [<count> <on_ms> <off_ms>]`, `wink`, `reboot`). No `serde_json` dependency.
 2. **`wire-kv`** — Symmetric bidirectional `verb [name] key=val` text protocol (`ev up_prompt t=1234\n`, `ok level=tuning max=tuning t=1234\n`, `ok blink count=3 on_ms=120 off_ms=240 t=1234\n`, `err code=unknown_cmd t=1234\n`), with zero-alloc encoder and decoder.
 3. **`wire-postcard`** — Compact binary `postcard` + COBS (`0x00`-delimited) framing over `PostcardDeviceFrame` and `PostcardHostFrame`, plus a streaming `CobsAccumulator<N>` for raw binary serial RX (`usb-bao1x::serial_wait_binary()`).
 

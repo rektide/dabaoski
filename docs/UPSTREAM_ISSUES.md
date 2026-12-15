@@ -19,6 +19,7 @@ Living tracker of bugs, footguns, and enhancement candidates discovered in upstr
 | **UP-7** | `xous-core` (`xous-ipc 0.10.12` `Buffer::new`) | Medium | Open upstream | Dabao `X6PKYD` | Use direct page-aligned `xous::MemoryRange` buffers with volatile-scrub on drop |
 | **UP-8** | `xous-core` (`tools/src/sign_image.rs`) | Low | Open upstream | Host build (`1.100.1`) | Create local annotated tag (e.g. `git tag -a v0.10.2`) or set `CI=1` when building from tagless checkouts |
 | **UP-9** | `xous-core` (`services/usb-bao1x` / `xous-log` / Dabao UX) | Enhancement | Open upstream | Dabao `X6PKYD` | Opt-in `hw-serial-ctl` USB CDC-ACM diagnostic & software-reboot helper in `baosk-ctap-svc` |
+| **UP-10** | `xous-core` (`services/usb-bao1x`, `services/usb-device-xous`) | **High** | Open upstream | Code audit (`ce9a96e16`) | `signal-scroll-lock` OFF by default with startup warning; host-side `baosk-monitor watch --scroll-lock` drives Linux sysfs Scroll Lock LEDs over serial on stock `xous.uf2` |
 
 ---
 
@@ -171,6 +172,50 @@ Observed while running automated hardware-in-the-loop (HIL) verification over US
 1. **Optional USB CDC-ACM log mirror at boot:** `xous-log` writes to physical UART2 (`PB13/PB14`) until an app calls `usb.serial_console_input_injection()` (`Opcode::SerialHookConsole` -> `TryHookUsbMirror`). Having an optional Dabao `xtask` feature (or boot flag) to enable USB log mirroring early would make headless USB-only bring-up much smoother.
 2. **Optional FIDO-only USB composite profile:** Stock `usb-bao1x` always exposes FIDO HID + Keyboard HID + CDC-ACM serial. For dedicated FIDO2 authenticators, an opt-in feature to strip Keyboard HID and/or CDC-ACM descriptors would reduce host attack surface and eliminate unneeded `/dev/hidraw` / `/dev/ttyACM` nodes.
 3. **Optional `boot1` serial UF2 CRC / framing parity:** Dabao's stock `boot1` (`v0.10.0-61-g5397e1b48`) works reliably over `/dev/ttyACM0` via base64 `uf2` at `~700–900 blk/s` (`~3–6 s` per image), which is actually faster and cleaner for Linux automation than mounting/unmounting mass storage. Documenting `uf2send.py` (or shipping a zero-extra-dep version without `progressbar`) in Dabao docs would help developers automate flashing.
+
+---
+
+### UP-10: `usb-bao1x` `Opcode::SendKeyCode` Maps Raw HID Usage IDs as ASCII Characters
+
+- **Location:**
+  - `services/usb-bao1x/src/lib.rs:112–135` (`UsbHid::send_keycode`)
+  - `services/usb-bao1x/src/main.rs:479–521` (`Opcode::SendKeyCode` server handler)
+  - `services/usb-bao1x/src/mappings.rs:6–229` (`char_to_hid_code_us101` / `char_to_hid_code_dvorak`)
+  - Same bug also exists in `services/usb-device-xous/src/main_hw.rs:1218–1265`
+- **Symptom:**
+  - `UsbHid::send_keycode(&self, code: Vec<UsbKeyCode>, auto_keyup: bool)` documents and transmits raw USB HID Keyboard/Keypad usage IDs (`code[i] as usize`, e.g., `UsbKeyCode::ScrollLock = 0x47`).
+  - On the server side, `Opcode::SendKeyCode` erroneously casts `codeN as u8 as char` and looks it up in the ASCII keymap tables instead of decoding it as a `xous_usb_hid::page::Keyboard` usage ID:
+    ```rust
+    if code0 != 0 {
+        cu.kbd_tx_queue.borrow_mut().push_back(match key_map {
+            KeyMap::Dvorak => mappings::char_to_hid_code_dvorak(code0 as u8 as char)[0],
+            _ => mappings::char_to_hid_code_us101(code0 as u8 as char)[0],
+        });
+    }
+    ```
+  - **Wrong keystrokes:** `UsbKeyCode::ScrollLock` (`0x47` = ASCII `'G'`) looks up `'G'` and enqueues `UsbKeyCode::G` — typing `'g'` (US101) or `'u'` (Dvorak) into the user's focused host window instead of toggling Scroll Lock.
+  - **Impossible to send lock/modifier/function keys:** Neither `char_to_hid_code_us101` nor `char_to_hid_code_dvorak` maps `ScrollLock`, `CapsLock`, or `KeypadNumLockAndClear`, and `HIDSetDescriptor`/`HIDWriteReport` are unimplemented in `usb-bao1x/src/main.rs`, so detached apps cannot emit raw HID `ScrollLock` on stock `xous.uf2`.
+  - **USB server panic on unmapped codes:** Any `UsbKeyCode` whose numeric byte is not present in `mappings.rs` (for example `UsbKeyCode::A = 0x04`) returns an empty `Vec`, causing `[0]` to panic `usb-bao1x` with index-out-of-bounds.
+- **Secondary Timing Note:**
+  - `Opcode::SendKeyCode` (`services/usb-bao1x/src/main.rs:510,517`) sleeps `autotype_delay_ms` (default 30 ms) synchronously after key-down and again after `auto_keyup` (60 ms blocking IPC per toggle).
+- **What Works on Stock `xous.uf2`:**
+  - `UsbHid::status()` (`Opcode::LinkStatus` -> `UsbDeviceState::Configured`) and `UsbHid::get_led_state()` (`Opcode::GetLedState` -> `KeyboardLedsReport { num_lock, caps_lock, scroll_lock, .. }`, updated in `hw.rs:340–343`) work cleanly.
+- **`le-baoski` Workaround:**
+  - `signal-scroll-lock` in `baosk-presence-svc` is **OFF by default** and logs a startup `UP-10` warning when enabled so it is only flashed with a patched `xous.uf2`.
+  - On stock `xous.uf2`, use `baosk-monitor watch --scroll-lock` over `signal-serial-status` to drive host Linux `/sys/class/leds/*::scrolllock/brightness` LEDs directly using the same `baosk_presence::ScrollLockBlinker` engine.
+- **Candidate Upstream Fix (3 lines in `usb-bao1x/src/main.rs:489–506` and `usb-device-xous/src/main_hw.rs:1224–1247`):**
+  `xous_usb_hid::page::Keyboard` already derives `num_enum::FromPrimitive` with `#[num_enum(default)] NoEventIndicated = 0x00`:
+  ```rust
+  for raw in [code0, code1, code2] {
+      if raw != 0 {
+          let k = Keyboard::from(raw as u8);
+          if k != Keyboard::NoEventIndicated {
+              cu.kbd_tx_queue.borrow_mut().push_back(k);
+          }
+      }
+  }
+  ```
+  (Keep `char_to_hid_code_*` strictly for `Opcode::SendString`, which actually receives UTF-8 characters.)
 
 ---
 

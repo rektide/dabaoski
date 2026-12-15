@@ -385,6 +385,12 @@ mod tests {
             assert_eq!(dec_t, uptime_ms);
             assert_eq!(dec_ev, event);
         }
+        let wink_ack = SignalEvent::Ack { cmd: AckKind::Wink };
+        let len = encode_jsonl(5350, &wink_ack, &mut buf).unwrap();
+        assert_eq!(
+            decode_jsonl_line(core::str::from_utf8(&buf[..len]).unwrap()).unwrap(),
+            (5350, wink_ack)
+        );
     }
 
     #[test]

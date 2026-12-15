@@ -50,7 +50,7 @@ mod disabled {
 
 #[cfg(feature = "signal-serial-status")]
 mod enabled {
-    #[cfg(feature = "signal-serial-reboot")]
+    #[cfg(feature = "signal-serial-rx")]
     use baosk_signal::AckKind;
     #[cfg(any(feature = "signal-serial-rx", feature = "signal-serial-tuning"))]
     use baosk_signal::CmdError;
@@ -92,6 +92,7 @@ mod enabled {
         SampleCap = 6,
         Reboot = 7,
         CmdErr = 8,
+        Wink = 9,
     }
 
     pub struct SerialSignal {
@@ -407,6 +408,13 @@ mod enabled {
                         });
                     }
                 }
+                x if x == RxCmdTag::Wink as usize => {
+                    let _ = xous::try_send_message(
+                        self.hw_cmd_cid,
+                        Message::new_scalar(HwCmd::TriggerWinkBurst as usize, 0, 0, 0, 0),
+                    );
+                    self.emit_reply(&SignalEvent::Ack { cmd: AckKind::Wink });
+                }
                 x if x == RxCmdTag::CmdErr as usize => {
                     let code = cmd_err_from_usize(arg2);
                     self.emit_reply(&SignalEvent::Err { code });
@@ -563,6 +571,9 @@ mod enabled {
             }
             HostCmd::Reboot => {
                 Message::new_scalar(OPCODE_RX_CMD, RxCmdTag::Reboot as usize, 0, 0, 0)
+            }
+            HostCmd::Wink => {
+                Message::new_scalar(OPCODE_RX_CMD, RxCmdTag::Wink as usize, 0, 0, 0)
             }
         };
         let _ = xous::try_send_message(server_cid, msg);

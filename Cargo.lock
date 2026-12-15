@@ -141,6 +141,7 @@ dependencies = [
 name = "baosk-monitor"
 version = "0.1.0"
 dependencies = [
+ "baosk-presence",
  "baosk-signal",
  "clap",
  "libc",
