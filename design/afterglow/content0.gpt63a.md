@@ -5,7 +5,10 @@ description: "A reader’s map of the technical stories, execution explorer, dra
 resource: /design/afterglow/content0.gpt63a.md
 status: draft
 generated: { by: "model:openai/gpt-6.3-astra", at: "2026-12-15" }
+updated: { by: "model:openai/gpt-6.2-sol#high", at: "2026-12-15" }
 sources:
+  - { resource: "opencode://ses_d842897e6ffeWI65qNXu4gvfum", title: "Linked the Afterglow content outline to the delivered introduction and checked the site entry routes" }
+  - { resource: /afterglow/README.md, title: "Finished introduction and stable reading routes" }
   - { resource: "opencode://ses_d8433b7c8ffeujtVcuqENAYnJV", title: "Human request for an introduction and content outline, Switchyard feedback and Afterglow art direction" }
   - { resource: /design/pinout/features0.gpt63a.md, title: "Board, host and build evidence; older technical essays" }
   - { resource: /pinout/README.md, title: "Five linked field notes and reader routes" }
@@ -20,6 +23,9 @@ sources:
 ---
 
 # le Baoski · the material behind Afterglow
+
+Open [the finished Afterglow introduction](../../afterglow/index.html) or use
+the routes below to go directly to its sources and related work.
 
 **le Baoski is experimental FIDO2 security-key firmware for the Dabao
 development board.** OpenSK speaks the authenticator side of the protocol.

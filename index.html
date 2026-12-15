@@ -5,6 +5,18 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#faf4e6">
     <title>le Baoski — A hardware key that really ties the stack together</title>
+    <script>
+      // Only the hosted directory is a front door. Other fragments may be
+      // gallery bookmarks, so forward just the introduction's named sections.
+      if (location.pathname === "/" && ["http:", "https:"].includes(location.protocol)) {
+        const introAnchors = ["", "#top", "#intro", "#switchyard", "#pinout", "#touch", "#storage"];
+        const openIntroduction = () => {
+          if (introAnchors.includes(location.hash)) location.replace(`afterglow/${location.search}${location.hash}`);
+        };
+        window.addEventListener("hashchange", openIntroduction);
+        openIntroduction();
+      }
+    </script>
     <link rel="icon" href="mark.svg">
     <link rel="stylesheet" href="site.css">
     <script src="gallery.js" defer></script>
@@ -20,6 +32,7 @@
     <header>
       <h1><a class="wordmark" href="./index.html"><img src="mark.svg" width="78" height="50" alt="">le Baoski</a></h1>
       <nav class="editions" aria-label="Editions and studies">
+        <a href="afterglow/index.html">Afterglow</a>
         <a href="pinout/index.html">Pinout</a>
         <a href="drafting/index.html#technical-diagrams">Diagrams</a>
         <a href="drafting/index.html">Drafting</a>

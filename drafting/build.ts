@@ -80,6 +80,16 @@ function text(value: Node | Node[] | string | undefined): string {
 	}
 }
 
+function* headingsIn(value: Node | Node[]): Generator<Node> {
+	if (Array.isArray(value)) {
+		for (const child of value) yield* headingsIn(child);
+	} else if (value?.t === "Header") {
+		yield value;
+	} else if (value?.c) {
+		yield* headingsIn(value.c);
+	}
+}
+
 function citation(target: string): string {
 	// Preserve useful source coordinates without carrying host paths or draft bindings.
 	const known = [
@@ -205,15 +215,16 @@ ${body}
 function article(source: string, view: string, input: string) {
 	const doc: Document = JSON.parse(pandoc(["-f", "markdown+gfm_auto_identifiers-native_divs-native_spans-raw_attribute-raw_tex", "-t", "json"], input));
 	doc.blocks = transform(doc.blocks, source, view);
-	const heading = doc.blocks.find((block) => block.t === "Header");
+	const headings = [...headingsIn(doc.blocks)];
+	const heading = headings[0];
 	const title = redacted(text(doc.meta.title) || text(heading?.c[2]) || source);
 	const description = redacted(text(doc.meta.description));
 	const needsTitle = heading?.c[0] !== 1;
 
 	// Keep the source's title and anchor if it already has one, and make every
-	// top-level section linkable. Only the article text goes to Pandoc's writer.
-	for (const block of doc.blocks) {
-		if (block.t !== "Header") continue;
+	// section linkable, including headings in layout divs. Only the article
+	// text goes to Pandoc's writer.
+	for (const block of headings) {
 		const [level, [id], label] = block.c;
 		if (level === 1 && (block !== heading || needsTitle)) block.c[0] = 2;
 		if (id) {
@@ -240,6 +251,7 @@ for (const [source, view] of views) {
 }
 
 const groups = [
+	{ title: "Afterglow manuscript and production notes", matches: (path: string) => path.startsWith("afterglow/") },
 	{ title: "Pinout manuscripts", matches: isPinoutArticle },
 	{ title: "Editorial and design discussion", matches: (path: string) => /^(?:design|personas|diagrams|pinout|xous-diagrams)\//.test(path) },
 	{ title: "Gallery, art and Tailwind", matches: (path: string) => /^(?:README\.md$|(?:carpet|dark-frames|logos|rug|spare|tailwind|white-russian)\/)/.test(path) },
@@ -320,6 +332,9 @@ const editorialBrief = views.get("design/pinout/README.md");
 const pinoutGuide = views.get("pinout/README.md");
 const switchyardGuide = views.get("xous-diagrams/README.md");
 const afterglowOutline = views.get("design/afterglow/content0.gpt63a.md");
+const afterglow = "afterglow/index.html";
+const afterglowGuide = views.get("afterglow/README.md");
+const afterglowSource = "afterglow/index.md";
 const afterglowNotes = views.get("afterglow/art/README.md");
 const afterglowArt = [
 	{
@@ -345,16 +360,24 @@ const indexBody = `    <h1>Drafting desk</h1>
     <p>Review le Baoski’s pages, artwork, diagrams and working drafts in one place.</p>
     <nav class="jump" aria-label="On this page">
       <a href="#editions">Editions</a>
-      <a href="#technical-diagrams">Technical diagrams</a>${afterglowOutline ? '\n      <a href="#afterglow">Afterglow outline</a>' : ""}
+      <a href="#technical-diagrams">Technical diagrams</a>${files.has(afterglow) || afterglowOutline ? '\n      <a href="#afterglow">Afterglow</a>' : ""}
       <a href="#artwork">Artwork</a>
       <a href="#proofs">Proofs</a>
       <a href="#views">Models and scenes</a>
       <a href="#notes">Manuscripts and notes</a>
       <a id="campaign-link" href="${href(index, views.get(guide)!)}#local-campaign-shelf">How to open the local campaign shelf</a>
     </nav>
-${afterglowOutline ? `    <section id="afterglow">
+${files.has(afterglow) || afterglowOutline ? `    <section id="afterglow">
       <h2>Afterglow</h2>
-      <p><strong>${link("Read the Afterglow content outline", afterglowOutline)}</strong> · The proposed introduction’s routes through Switchyard, Pinout and their evidence.${afterglowArt.length ? ' <a href="#afterglow-art">See the art proofs.</a>' : ""}</p>
+      ${files.has(afterglow) ? `<p><strong>${link("Open Afterglow · A security key, inside out", afterglow)}</strong> · ${link("Edit Afterglow in browser", `${afterglow}?editable=true`)}. Browser edits last until reload.</p>
+      <p>Compare borders: ${link("Wool (default)", `${afterglow}?border=wool`)} · ${link("Circuit", `${afterglow}?border=trace`)} · ${link("Kilim", `${afterglow}?border=kilim`)} · ${link("None", `${afterglow}?border=none`)}.</p>` : ""}
+      <p>${[
+		afterglowOutline && link("Content outline", afterglowOutline),
+		views.has(afterglowSource) && link("Afterglow reading copy", views.get(afterglowSource)!),
+		views.has(afterglowSource) && link("Afterglow Markdown source", afterglowSource),
+		afterglowGuide && link("Afterglow guide", afterglowGuide),
+		afterglowArt.length && '<a href="#afterglow-art">Art proofs</a>',
+	].filter(Boolean).join(" · ")}</p>
     </section>
 ` : ""}    <section id="editions">
       <h2>Read the editions</h2>

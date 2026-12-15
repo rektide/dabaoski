@@ -1,7 +1,7 @@
 ---
 type: Design
 title: "le Baoski — the contact sheet"
-description: "Pinout’s five technical articles, the Switchyard execution study, 40 architecture plates, the drafting desk, gallery and interactive hardware."
+description: "The Afterglow introduction, le Baoski artwork gallery, Pinout articles, Switchyard execution study and drafting desk."
 resource: /README.md
 status: draft
 generated:
@@ -12,7 +12,9 @@ updated:
   at: "2026-12-15"
 sources:
   - resource: "opencode://ses_d842897e6ffeWI65qNXu4gvfum"
-    title: "Connected the finished Switchyard study to the gallery, diagram book, Pinout articles and drafting desk"
+    title: "Integrated Afterglow as the hosted front door, preserved the artwork gallery, and linked Switchyard and the review routes"
+  - resource: /afterglow/README.md
+    title: "Finished introduction, border variants, browser editing and local-file playback"
   - resource: /xous-diagrams/README.md
     title: "Switchyard routes, source revision boundaries and the five reconstructed schedules"
   - resource: "opencode://ses_d8433b7c8ffeujtVcuqENAYnJV"
@@ -66,6 +68,14 @@ sources:
 # le Baoski — the contact sheet
 
 **Two Lebowskis. One name. One very sorry rug.**
+
+**[Afterglow · A security key, inside out](afterglow/index.html)** is the
+introduction to le Baoski. The hosted `/` opens it with JavaScript; direct links
+also work from disk. Compare the [wool](afterglow/index.html?border=wool),
+[circuit](afterglow/index.html?border=trace), [kilim](afterglow/index.html?border=kilim)
+and [plain](afterglow/index.html?border=none) borders. The
+[explicit gallery URL](index.html) and old gallery bookmarks such as
+`/#dabao-pile` still open the gallery.
 
 **[Drafting desk](drafting/index.html)** · Start here to review all the work,
 from the [technical diagrams](drafting/index.html#technical-diagrams) to
