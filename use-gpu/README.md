@@ -1,17 +1,22 @@
 ---
 type: Design
 title: "Dabao on the turntable"
-description: "Static Use.GPU viewer for the branded SolidCraft assembly, camera and lighting choices, and browser evidence."
+description: "Dabao turntable with Use.GPU, a WebGL 2 fallback, and local still views of the branded SolidCraft assembly."
 resource: /use-gpu/README.md
 status: draft
 generated:
   by: "model:openai/gpt-6.3-astra"
+  at: "2026-12-15"
+updated:
+  by: "model:openai/gpt-6.2-sol#high"
   at: "2026-12-15"
 sources:
   - resource: "opencode://ses_d84b8bcc2ffeejmZIGoum1xn6z"
     title: "Inspected the GLB and upstream renderer, built the interactive shot and tested it in Chromium"
   - resource: "opencode://ses_d8948c2a5ffeVlS3GwtH3Pcfy8"
     title: "Linked the gallery, clarified local-file fallback and verified the round trip with updated captures"
+  - resource: "opencode://ses_d8491e1deffet1sY98m9ocrW8F"
+    title: "Completed the renderer fallback and cutouts, and verified the board controls across browser paths"
   - resource: /dabao/README.md
     title: "Board reference, materials, assembly, switch and logo provenance"
   - resource: /dabao/branded.glb
@@ -28,23 +33,50 @@ sources:
 
 ![Browser capture of the green Dabao angled toward its USB-C end](turntable.webp)
 
-Serve **the repository root**. The page at `/use-gpu/` uses the same origin for
-the model, cutout and fonts. The browser bundle is checked in; no dev server,
-CDN, package install or build step is needed to see it.
+Serve **the repository root**, so `/use-gpu/` can reach the model and fonts in
+sibling directories. The browser bundles are checked in. A static HTTP server
+is enough; there is no package install or build step for viewing.
 
 ```sh
 python3 -m http.server 8000 --bind 127.0.0.1
 ```
 
-Open <http://127.0.0.1:8000/use-gpu/>. Use HTTPS away from localhost. Drag or
-use arrow keys on the focused board to turn it over. Pinch, scroll or use
-the zoom buttons or +/− keys. **USB-C** looks into the socket. **Logo** reads
-the mark upright; uncheck **Silkscreen** to see the bare mask. **Reset view**
-or Home restores the camera independently of the ink.
+Open <http://127.0.0.1:8000/use-gpu/>. Use HTTPS away from localhost so WebGPU
+can run. Drag or use arrow keys on the focused board to turn it over. Pinch,
+scroll or use the zoom buttons or +/− keys. **USB-C** looks into the socket.
+**Logo** reads the mark upright; uncheck **Silkscreen** to see the bare mask.
+**Reset view** or Home restores the camera independently of the ink.
 
 **Gallery** goes back to the [contact sheet](../index.html#artwork), including the
-[Dabao portraits](../dark-frames/README.md). Opening the viewer as a local file
-shows the cutout and serving instructions instead of trying to fetch the GLB.
+[Dabao portraits](../dark-frames/README.md).
+
+## Renderer and still views
+
+The control line names the active renderer: **Use.GPU** or **WebGL 2**. The
+[boot script](boot.ts) fetches the GLB once and tries Use.GPU first when
+`navigator.gpu` is present. The API can exist even when `requestAdapter()`
+returns `null`. If the adapter or device is unavailable, the first frame does
+not arrive within 15 seconds, or the device is lost, the boot script opens
+three.js WebGL 2 with the same GLB on a fresh canvas. It loads only the
+renderer bundles it tries. The two renderers share [camera controls and
+presets](camera.ts), and both toggle the original silkscreen node.
+
+- [`?renderer=webgl`](http://127.0.0.1:8000/use-gpu/?renderer=webgl) starts with
+  WebGL 2; the console records why an attempted renderer failed.
+- [`?renderer=stills`](http://127.0.0.1:8000/use-gpu/?renderer=stills) previews
+  the still views without fetching the GLB or a renderer.
+- Opening `use-gpu/index.html` directly as a `file://` URL also skips 3D. If
+  neither renderer can run, the WebGL context is lost, or the model cannot
+  load, the same **Angle**, **USB-C**, **Logo**, and **Overhead** buttons
+  remain available.
+
+The [angle](stills/board.webp), [USB-C](stills/socket.webp) and
+[logo](stills/ink.webp) stills are transparent WebPs from the actual Use.GPU
+stage and presets. They were captured at 1344 × 840 with the page background
+and CSS drop shadow disabled. The angle is trimmed to the board and the logo
+is cropped in closer. The [overhead](../dabao/branded.svg) is the separate
+[Blender cutout](../dabao/README.md#working-with-the-files), with more surface
+detail than the GLB.
 
 ## Making the shot
 
@@ -55,7 +87,7 @@ field of view let the lens get close without crossing the parts. The original
 root rotates the board into Y-up and converts millimetres to metres; the
 imported STEP subtree has its own placement matrix. Both stay in the scene.
 
-The [renderer](viewer.tsx) feeds the fetched binary directly to `GLTFData`.
+The [Use.GPU renderer](viewer.tsx) feeds the fetched binary directly to `GLTFData`.
 `GLTFModel` walks the nodes, binds the normals and indices, and reads the
 metallic/roughness factors. The 2,718,472-byte asset has 205 nodes, 202 meshes,
 258 indexed primitives, 74,936 triangles and 130 material entries. These are
@@ -67,10 +99,17 @@ A warm directional key casts component shadows across a 50 mm field. A cooler
 fill and Use.GPU's `pisa` environment give the shields and lands something to
 reflect. A 4× multisampled linear half-float target feeds an ACES display pass.
 Rendering responds to camera, ink and size changes; there is no automatic spin.
-Software rasterization is slow, especially while dragging. The model has no
-trace maps: the more detailed [overhead fallback](../dabao/branded.svg) uses
-the separate [Blender cutout](../dabao/README.md#working-with-the-files).
-It is visible before startup and on missing WebGPU, load failure or device loss.
+Software rasterization is slower, especially while dragging. The WebGL 2
+lighting uses a generated studio environment and directional lights, so its
+materials and shadows look different.
+
+For additional scenes, [`createStage`](webgl.ts) takes an HTML canvas, a record
+of named GLB `ArrayBuffer`s, and a context-loss callback. The returned `models`
+are named three.js groups for scene placement; their imported hierarchies keep
+the source transforms and scale. `draw(orbit)` takes a target, radius and clip
+planes in world units, plus bearing, pitch and vertical field of view in
+radians. Call `dispose()` when done. The board page's `start` wrapper binds DOM
+controls on top of this helper.
 
 ## Rebuilding
 
@@ -82,10 +121,12 @@ pnpm --dir use-gpu check
 pnpm --dir use-gpu build
 ```
 
-[Build source](build.ts) produces `viewer.js` and [third-party notices](notices.txt).
-Keep those together. It excludes the unused glyph and tangent WASM paths:
-labels are DOM text and this model has no UVs or normal maps. Revisit the
-build before enabling GPU text or generated tangents.
+[Build source](build.ts) produces `boot.js`, `viewer.js`, `webgl.js` and
+[third-party notices](notices.txt). Keep those together. `boot.js` is a classic
+script so the still controls work directly from disk. The Use.GPU bundle
+excludes the unused glyph and tangent WASM paths: labels are DOM text and this
+model has no UVs or normal maps. Revisit the build before enabling GPU text or
+generated tangents.
 
 Use.GPU **0.21.0** is the latest npm release checked on 2026-12-15 and is
 pinned in [the lockfile](pnpm-lock.yaml). The local archive was at
@@ -100,18 +141,16 @@ The shipped code comes from npm.
 
 [Portrait](portrait.webp) · [USB-C](socket.webp) · [Ink on](ink.webp) · [Ink off](bare.webp)
 
-The original interaction checks used Playwright Core 1.66.0; the updated WebP
-captures followed the gallery link with Playwright 1.58.2. Both used Chrome
-Headless Shell 160.0.8195.19 on Linux with software WebGPU (SwiftShader).
-The test server served the repo over loopback. For this
-headless setup the launch arguments were:
+The Use.GPU evidence uses Chrome Headless Shell 160.0.8195.19 on Linux with
+software WebGPU (SwiftShader). The test server served the repo over loopback.
+These arguments enable WebGPU in that headless setup:
 
 ```text
 --enable-unsafe-webgpu --use-angle=swiftshader --enable-unsafe-swiftshader
 --enable-features=Vulkan --use-vulkan=swiftshader --disable-vulkan-surface
 ```
 
-- At 1344 × 840 the page fetched `../dabao/branded.glb` once. A draw probe
+- At 1344 × 840 the original viewer fetched `../dabao/branded.glb` once. A draw probe
   counted 258 color draws and 224,808 vertices in the whole-board view.
   In the Logo view, frustum culling reduced that to 54 draws; hiding the
   12 ink meshes reduced it to 42. In a separate run without the probe the
@@ -120,10 +159,23 @@ headless setup the launch arguments were:
 - Dragging and scrolling changed the canvas pixels. Pressing Home restored a
   byte-identical canvas PNG. At 390 × 844 the board turns upright, with no
   horizontal page overflow. This tested the layout, not physical touch input.
-- Hiding `navigator.gpu` and returning HTTP 404 for the GLB both produced the
-  still with the interactive controls hidden. System Chromium 155 could read
-  the rendered pixels from the canvas but omitted them from page screenshots
-  in this headless configuration. The captures above use Headless Shell.
-  Hardware GPU performance and other browser engines remain unmeasured.
+- Chromium 155.0.8059.79 on the same machine exposed `navigator.gpu` but
+  returned a null adapter with its default launch flags. WebGL 2 displayed the
+  interactive board. An absent `navigator.gpu`, a rejected device request and
+  the `?renderer=webgl` override also started WebGL 2 and fetched the GLB once.
+  A deliberately stalled adapter request triggered the first-frame timeout;
+  destroying the WebGPU device after a successful frame switched to WebGL 2
+  without refetching the board.
+- The current Use.GPU and WebGL 2 checks exercised both close-ups, the ink
+  toggle, keyboard orbit, zoom, and a pixel-identical Home reset with the
+  keyboard focus outline excluded. At 390 × 844 there was no horizontal
+  overflow. The successful Use.GPU path did not request `webgl.js`.
+- All four stills decoded and selected correctly on `file://`, with both
+  graphics APIs disabled, after WebGL context loss, on an HTTP 404 for the
+  GLB, and with `?renderer=stills`. The explicit stills and local-file paths
+  did not request the GLB or either renderer. Hardware GPU performance and
+  other browser engines remain unmeasured.
+- A separate page check imported `createStage` from `webgl.js`, positioned two
+  named GLB groups, verified rendered pixels and disposed the stage.
 
 Model SHA-256: `694a8dd306b853e22d0b95209f346b64f4160b60994e4bbcd6c9be190db6e0a5`.
