@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="lb-plate" viewBox="0 0 460 312" role="img">
+<title>A light on the laptop</title>
+<desc>Presence can send CDC-ACM status to baosk-monitor on Linux, which mirrors events to the host LED via sysfs. Separately, optional keyboard HID signalling from the board needs corrected firmware. Neither feature supplies a presence decision.</desc>
+<style>
+/* Included once in the book and embedded in every standalone file. */
+.lb-plate {
+  --p: var(--lb-paper, #fffae9);
+  --i: var(--lb-ink, #212e31);
+  --a: var(--lb-signal, #9c341c);
+  --b: var(--lb-return, #065e56);
+  --w: var(--lb-wash, #f8d5aa);
+  --s: var(--lb-shade, #c4e4d7);
+  --g: var(--lb-rule, #727364);
+  display: block;
+  width: 100%;
+  height: auto;
+  font-size-adjust: none;
+  fill: var(--i);
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.lb-plate .paper { fill: var(--p) }
+.lb-plate .wash { fill: var(--w) }
+.lb-plate .shade { fill: var(--s) }
+.lb-plate .signal { fill: var(--a) }
+.lb-plate .return { fill: var(--b) }
+.lb-plate .ink { fill: var(--i) }
+.lb-plate .edge { stroke: var(--i); stroke-width: 2 }
+.lb-plate .wire { stroke: var(--i); stroke-width: 2.4; fill: none }
+.lb-plate .rule { stroke: var(--g); stroke-width: 1.4; fill: none }
+.lb-plate .request { stroke: var(--a); stroke-width: 3; fill: none }
+.lb-plate .reply { stroke: var(--b); stroke-width: 3; fill: none }
+.lb-plate .dash { stroke-dasharray: 5 6 }
+.lb-plate .heavy { stroke-width: 5 }
+.lb-plate text { font: 18px Arial, Helvetica, sans-serif; stroke: none; letter-spacing: 0 }
+.lb-plate .label { font-size: 20px; font-weight: 700 }
+.lb-plate .head { font: bold 26px Georgia, serif }
+.lb-plate .number { font: bold 39px Georgia, serif }
+.lb-plate .note { font-size: 16px }
+.lb-plate .code { font: bold 16px ui-monospace, monospace }
+.lb-plate .digit { font: bold 21px ui-monospace, monospace }
+@media (forced-colors: active) {
+  .lb-plate {
+    --p: Canvas; --i: CanvasText; --a: LinkText; --b: CanvasText;
+    --w: Canvas; --s: Canvas; --g: CanvasText;
+  }
+}
+</style>
+<rect x="0" y="0" width="460" height="312" rx="0" class="paper"/>
+<rect x="134" y="14" width="192" height="43" rx="22" class="shade edge"/>
+<text x="230" y="42" text-anchor="middle" class="label">Presence</text>
+<path d="M166 57V72H115V92" class="reply"/>
+<path d="M293 57V72H345V92" class="request dash"/>
+<text x="115" y="115" text-anchor="middle" class="label return">USB serial</text>
+<text x="345" y="115" text-anchor="middle" class="label signal">Keyboard HID</text>
+<path d="M115 125L115 147" class="reply"/><g transform="translate(115 155) rotate(90)"><path d="M0 0L-12 -6V6Z" class="return"/></g>
+<path d="M345 125L345 147" class="request dash"/><g transform="translate(345 155) rotate(90)"><path d="M0 0L-12 -6V6Z" class="signal"/></g>
+<rect x="17" y="156" width="196" height="64" rx="5" class="shade edge"/><text x="115" y="182" text-anchor="middle" class="label">baosk-monitor</text><text x="115" y="205" text-anchor="middle" class="note">Linux · sysfs</text>
+<rect x="247" y="156" width="196" height="64" rx="5" class="wash edge"/><text x="345" y="182" text-anchor="middle" class="label">Direct blink</text><text x="345" y="205" text-anchor="middle" class="note">needs UP-10 fix</text>
+<path d="M115 220V271H150" class="reply"/>
+<path d="M129 271L152 271" class="reply"/><g transform="translate(160 271) rotate(0)"><path d="M0 0L-12 -6V6Z" class="return"/></g>
+<path d="M345 220V271H308" class="request dash"/>
+<path d="M327 271L308 271" class="request"/><g transform="translate(300 271) rotate(180)"><path d="M0 0L-12 -6V6Z" class="signal"/></g>
+<rect x="161" y="246" width="138" height="50" rx="6" class="paper edge"/>
+<circle cx="180" cy="271" r="7" class="return"/>
+<text x="238" y="277" text-anchor="middle" class="note">Scroll Lock</text>
+</svg>

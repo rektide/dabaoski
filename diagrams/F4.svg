@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="lb-plate" viewBox="0 0 460 312" role="img">
+<title>What survived a reboot?</title>
+<desc>Two discoverable credentials, ES256 and ES384, were registered. The host kept each ID and public key. After a reboot the host requested fresh assertions by ID and verified both. This is distinct from the illustrated non-discoverable ID and host simulation.</desc>
+<style>
+/* Included once in the book and embedded in every standalone file. */
+.lb-plate {
+  --p: var(--lb-paper, #fffae9);
+  --i: var(--lb-ink, #212e31);
+  --a: var(--lb-signal, #9c341c);
+  --b: var(--lb-return, #065e56);
+  --w: var(--lb-wash, #f8d5aa);
+  --s: var(--lb-shade, #c4e4d7);
+  --g: var(--lb-rule, #727364);
+  display: block;
+  width: 100%;
+  height: auto;
+  font-size-adjust: none;
+  fill: var(--i);
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.lb-plate .paper { fill: var(--p) }
+.lb-plate .wash { fill: var(--w) }
+.lb-plate .shade { fill: var(--s) }
+.lb-plate .signal { fill: var(--a) }
+.lb-plate .return { fill: var(--b) }
+.lb-plate .ink { fill: var(--i) }
+.lb-plate .edge { stroke: var(--i); stroke-width: 2 }
+.lb-plate .wire { stroke: var(--i); stroke-width: 2.4; fill: none }
+.lb-plate .rule { stroke: var(--g); stroke-width: 1.4; fill: none }
+.lb-plate .request { stroke: var(--a); stroke-width: 3; fill: none }
+.lb-plate .reply { stroke: var(--b); stroke-width: 3; fill: none }
+.lb-plate .dash { stroke-dasharray: 5 6 }
+.lb-plate .heavy { stroke-width: 5 }
+.lb-plate text { font: 18px Arial, Helvetica, sans-serif; stroke: none; letter-spacing: 0 }
+.lb-plate .label { font-size: 20px; font-weight: 700 }
+.lb-plate .head { font: bold 26px Georgia, serif }
+.lb-plate .number { font: bold 39px Georgia, serif }
+.lb-plate .note { font-size: 16px }
+.lb-plate .code { font: bold 16px ui-monospace, monospace }
+.lb-plate .digit { font: bold 21px ui-monospace, monospace }
+@media (forced-colors: active) {
+  .lb-plate {
+    --p: Canvas; --i: CanvasText; --a: LinkText; --b: CanvasText;
+    --w: Canvas; --s: Canvas; --g: CanvasText;
+  }
+}
+</style>
+<rect x="0" y="0" width="460" height="312" rx="0" class="paper"/>
+<text x="22" y="33" text-anchor="start" class="label">Dabao X6PKYD</text>
+<text x="438" y="33" text-anchor="end" class="code">SoC reboot</text>
+<rect x="17" y="58" width="193" height="64" rx="5" class="wash edge"/><text x="113.5" y="84" text-anchor="middle" class="label">Register</text><text x="113.5" y="107" text-anchor="middle" class="note">ES256 + ES384</text>
+<path d="M210 90L241 90" class="wire"/><g transform="translate(249 90) rotate(0)"><path d="M0 0L-12 -6V6Z" class="ink"/></g>
+<rect x="250" y="58" width="193" height="64" rx="5" class="paper edge"/><text x="346.5" y="84" text-anchor="middle" class="label">Host keeps</text><text x="346.5" y="107" text-anchor="middle" class="note">IDs + public keys</text>
+<path d="M18 157H144M316 157H442" class="rule dash"/>
+<text x="230" y="163" text-anchor="middle" class="code signal">Board restarts</text>
+<path d="M420 122V146M420 168V179" class="reply"/>
+<path d="M420 172L420 192" class="reply"/><g transform="translate(420 200) rotate(90)"><path d="M0 0L-12 -6V6Z" class="return"/></g>
+<rect x="250" y="201" width="193" height="64" rx="5" class="paper edge"/><text x="346.5" y="227" text-anchor="middle" class="label">Ask by ID</text><text x="346.5" y="250" text-anchor="middle" class="note">fresh challenges</text>
+<path d="M250 233L219 233" class="reply"/><g transform="translate(211 233) rotate(180)"><path d="M0 0L-12 -6V6Z" class="return"/></g>
+<rect x="17" y="201" width="193" height="64" rx="5" class="shade edge"/><text x="113.5" y="227" text-anchor="middle" class="label">Verify both</text><text x="113.5" y="250" text-anchor="middle" class="note">on the host</text>
+<text x="230" y="294" text-anchor="middle" class="note">Earlier image · before PB12</text>
+</svg>

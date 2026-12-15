@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="lb-plate" viewBox="0 0 460 312" role="img">
+<title>Choose the hardware</title>
+<desc>Development auto-confirmation overrides all physical modes. GPIO selects an external PB1 button and PB5 LED. BIO selects external PB1 capacitive touch and PB5 RGB light. Bare uses PB12 with no light. With no backend, PendingHardware never confirms.</desc>
+<style>
+/* Included once in the book and embedded in every standalone file. */
+.lb-plate {
+  --p: var(--lb-paper, #fffae9);
+  --i: var(--lb-ink, #212e31);
+  --a: var(--lb-signal, #9c341c);
+  --b: var(--lb-return, #065e56);
+  --w: var(--lb-wash, #f8d5aa);
+  --s: var(--lb-shade, #c4e4d7);
+  --g: var(--lb-rule, #727364);
+  display: block;
+  width: 100%;
+  height: auto;
+  font-size-adjust: none;
+  fill: var(--i);
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.lb-plate .paper { fill: var(--p) }
+.lb-plate .wash { fill: var(--w) }
+.lb-plate .shade { fill: var(--s) }
+.lb-plate .signal { fill: var(--a) }
+.lb-plate .return { fill: var(--b) }
+.lb-plate .ink { fill: var(--i) }
+.lb-plate .edge { stroke: var(--i); stroke-width: 2 }
+.lb-plate .wire { stroke: var(--i); stroke-width: 2.4; fill: none }
+.lb-plate .rule { stroke: var(--g); stroke-width: 1.4; fill: none }
+.lb-plate .request { stroke: var(--a); stroke-width: 3; fill: none }
+.lb-plate .reply { stroke: var(--b); stroke-width: 3; fill: none }
+.lb-plate .dash { stroke-dasharray: 5 6 }
+.lb-plate .heavy { stroke-width: 5 }
+.lb-plate text { font: 18px Arial, Helvetica, sans-serif; stroke: none; letter-spacing: 0 }
+.lb-plate .label { font-size: 20px; font-weight: 700 }
+.lb-plate .head { font: bold 26px Georgia, serif }
+.lb-plate .number { font: bold 39px Georgia, serif }
+.lb-plate .note { font-size: 16px }
+.lb-plate .code { font: bold 16px ui-monospace, monospace }
+.lb-plate .digit { font: bold 21px ui-monospace, monospace }
+@media (forced-colors: active) {
+  .lb-plate {
+    --p: Canvas; --i: CanvasText; --a: LinkText; --b: CanvasText;
+    --w: Canvas; --s: Canvas; --g: CanvasText;
+  }
+}
+</style>
+<rect x="0" y="0" width="460" height="312" rx="0" class="paper"/>
+<text x="44" y="34" text-anchor="start" class="label">Mode</text>
+<text x="188" y="34" text-anchor="start" class="label">Input</text>
+<text x="349" y="34" text-anchor="start" class="label">Light</text>
+<path d="M23 54L23 277" class="wire"/><g transform="translate(23 285) rotate(90)"><path d="M0 0L-12 -6V6Z" class="ink"/></g>
+<g transform="translate(0 0)"><rect x="36" y="49" width="411" height="46" rx="4" class="wash"/><text x="47" y="79" text-anchor="start" class="label">Dev only</text><text x="188" y="79" text-anchor="start" class="">Automatic</text><text x="349" y="79" text-anchor="start" class="">None</text><path d="M37 97H445" class="rule"/></g>
+<g transform="translate(0 50)"><rect x="36" y="49" width="411" height="46" rx="4" class="paper"/><text x="47" y="79" text-anchor="start" class="label">GPIO</text><text x="188" y="79" text-anchor="start" class="">PB1 switch</text><text x="349" y="79" text-anchor="start" class="">PB5 LED</text><path d="M37 97H445" class="rule"/></g>
+<g transform="translate(0 100)"><rect x="36" y="49" width="411" height="46" rx="4" class="paper"/><text x="47" y="79" text-anchor="start" class="label">BIO</text><text x="188" y="79" text-anchor="start" class="">PB1 touch</text><text x="349" y="79" text-anchor="start" class="">PB5 RGB</text><path d="M37 97H445" class="rule"/></g>
+<g transform="translate(0 150)"><rect x="36" y="49" width="411" height="46" rx="4" class="shade edge"/><text x="47" y="79" text-anchor="start" class="label">Bare</text><text x="188" y="79" text-anchor="start" class="">PB12 touch</text><text x="349" y="79" text-anchor="start" class="">None</text><path d="M37 97H445" class="rule"/></g>
+<g transform="translate(0 200)"><rect x="36" y="49" width="411" height="46" rx="4" class="paper"/><text x="47" y="79" text-anchor="start" class="label">Fallback</text><text x="188" y="79" text-anchor="start" class="">Pending</text><text x="349" y="79" text-anchor="start" class="">None</text><path d="M37 97H445" class="rule"/></g>
+</svg>

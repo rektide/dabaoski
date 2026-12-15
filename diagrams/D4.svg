@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="lb-plate" viewBox="0 0 460 312" role="img">
+<title>What the key signs</title>
+<desc>The key builds authenticatorData with the RP ID hash, flags and counter, plus optional fields. The client hashes the original clientDataJSON, which includes the challenge, origin and type. The key signs authenticatorData followed by the 32-byte SHA-256 digest.</desc>
+<style>
+/* Included once in the book and embedded in every standalone file. */
+.lb-plate {
+  --p: var(--lb-paper, #fffae9);
+  --i: var(--lb-ink, #212e31);
+  --a: var(--lb-signal, #9c341c);
+  --b: var(--lb-return, #065e56);
+  --w: var(--lb-wash, #f8d5aa);
+  --s: var(--lb-shade, #c4e4d7);
+  --g: var(--lb-rule, #727364);
+  display: block;
+  width: 100%;
+  height: auto;
+  font-size-adjust: none;
+  fill: var(--i);
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.lb-plate .paper { fill: var(--p) }
+.lb-plate .wash { fill: var(--w) }
+.lb-plate .shade { fill: var(--s) }
+.lb-plate .signal { fill: var(--a) }
+.lb-plate .return { fill: var(--b) }
+.lb-plate .ink { fill: var(--i) }
+.lb-plate .edge { stroke: var(--i); stroke-width: 2 }
+.lb-plate .wire { stroke: var(--i); stroke-width: 2.4; fill: none }
+.lb-plate .rule { stroke: var(--g); stroke-width: 1.4; fill: none }
+.lb-plate .request { stroke: var(--a); stroke-width: 3; fill: none }
+.lb-plate .reply { stroke: var(--b); stroke-width: 3; fill: none }
+.lb-plate .dash { stroke-dasharray: 5 6 }
+.lb-plate .heavy { stroke-width: 5 }
+.lb-plate text { font: 18px Arial, Helvetica, sans-serif; stroke: none; letter-spacing: 0 }
+.lb-plate .label { font-size: 20px; font-weight: 700 }
+.lb-plate .head { font: bold 26px Georgia, serif }
+.lb-plate .number { font: bold 39px Georgia, serif }
+.lb-plate .note { font-size: 16px }
+.lb-plate .code { font: bold 16px ui-monospace, monospace }
+.lb-plate .digit { font: bold 21px ui-monospace, monospace }
+@media (forced-colors: active) {
+  .lb-plate {
+    --p: Canvas; --i: CanvasText; --a: LinkText; --b: CanvasText;
+    --w: Canvas; --s: Canvas; --g: CanvasText;
+  }
+}
+</style>
+<rect x="0" y="0" width="460" height="312" rx="0" class="paper"/>
+<text x="115" y="33" text-anchor="middle" class="head">Key</text>
+<text x="345" y="33" text-anchor="middle" class="head">Client</text>
+<rect x="14" y="51" width="202" height="86" rx="5" class="shade edge"/>
+<rect x="244" y="51" width="202" height="86" rx="5" class="wash edge"/>
+<text x="115" y="79" text-anchor="middle" class="">RP ID hash</text>
+<text x="115" y="103" text-anchor="middle" class="">flags · counter</text>
+<text x="115" y="126" text-anchor="middle" class="note">+ optional data</text>
+<text x="345" y="79" text-anchor="middle" class="">Challenge · origin</text>
+<text x="345" y="103" text-anchor="middle" class="">type · …</text>
+<text x="345" y="126" text-anchor="middle" class="code">clientDataJSON</text>
+<path d="M115 137L115 181" class="reply"/><g transform="translate(115 189) rotate(90)"><path d="M0 0L-12 -6V6Z" class="return"/></g>
+<path d="M345 137L345 181" class="request"/><g transform="translate(345 189) rotate(90)"><path d="M0 0L-12 -6V6Z" class="signal"/></g>
+<text x="356" y="167" text-anchor="start" class="note">SHA-256</text>
+<rect x="14" y="190" width="216" height="52" rx="0" class="shade edge"/>
+<rect x="230" y="190" width="216" height="52" rx="0" class="wash edge"/>
+<text x="122" y="222" text-anchor="middle" class="code">authenticatorData</text>
+<text x="338" y="222" text-anchor="middle" class="code">32-byte digest</text>
+<path d="M15 252V262H445V252" class="wire"/>
+<text x="230" y="292" text-anchor="middle" class="label">Sign in this order</text>
+</svg>

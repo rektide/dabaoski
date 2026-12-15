@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="lb-plate" viewBox="0 0 460 312" role="img">
+<title>One chip, four processes</title>
+<desc>A computer sends HID reports through usb-bao1x to CTAP. OpenSK and BaoskEnv run together there. CTAP calls three peer processes: Store for persistent values, Presence for a check, and Crypto for signing. Arrows show requests; replies are omitted.</desc>
+<style>
+/* Included once in the book and embedded in every standalone file. */
+.lb-plate {
+  --p: var(--lb-paper, #fffae9);
+  --i: var(--lb-ink, #212e31);
+  --a: var(--lb-signal, #9c341c);
+  --b: var(--lb-return, #065e56);
+  --w: var(--lb-wash, #f8d5aa);
+  --s: var(--lb-shade, #c4e4d7);
+  --g: var(--lb-rule, #727364);
+  display: block;
+  width: 100%;
+  height: auto;
+  font-size-adjust: none;
+  fill: var(--i);
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.lb-plate .paper { fill: var(--p) }
+.lb-plate .wash { fill: var(--w) }
+.lb-plate .shade { fill: var(--s) }
+.lb-plate .signal { fill: var(--a) }
+.lb-plate .return { fill: var(--b) }
+.lb-plate .ink { fill: var(--i) }
+.lb-plate .edge { stroke: var(--i); stroke-width: 2 }
+.lb-plate .wire { stroke: var(--i); stroke-width: 2.4; fill: none }
+.lb-plate .rule { stroke: var(--g); stroke-width: 1.4; fill: none }
+.lb-plate .request { stroke: var(--a); stroke-width: 3; fill: none }
+.lb-plate .reply { stroke: var(--b); stroke-width: 3; fill: none }
+.lb-plate .dash { stroke-dasharray: 5 6 }
+.lb-plate .heavy { stroke-width: 5 }
+.lb-plate text { font: 18px Arial, Helvetica, sans-serif; stroke: none; letter-spacing: 0 }
+.lb-plate .label { font-size: 20px; font-weight: 700 }
+.lb-plate .head { font: bold 26px Georgia, serif }
+.lb-plate .number { font: bold 39px Georgia, serif }
+.lb-plate .note { font-size: 16px }
+.lb-plate .code { font: bold 16px ui-monospace, monospace }
+.lb-plate .digit { font: bold 21px ui-monospace, monospace }
+@media (forced-colors: active) {
+  .lb-plate {
+    --p: Canvas; --i: CanvasText; --a: LinkText; --b: CanvasText;
+    --w: Canvas; --s: Canvas; --g: CanvasText;
+  }
+}
+</style>
+<rect x="0" y="0" width="460" height="312" rx="0" class="paper"/>
+<rect x="22" y="22" width="103" height="49" rx="4" class="shade edge"/>
+<path d="M14 75H133L125 82H22Z" class="paper edge"/>
+<text x="74" y="53" text-anchor="middle" class="label">Host</text>
+<path d="M135 49L241 49" class="request"/><g transform="translate(249 49) rotate(0)"><path d="M0 0L-12 -6V6Z" class="signal"/></g>
+<text x="192" y="38" text-anchor="middle" class="code signal">HID</text>
+<rect x="250" y="16" width="192" height="64" rx="5" class="paper edge"/><text x="346" y="42" text-anchor="middle" class="label">usb-bao1x</text><text x="346" y="65" text-anchor="middle" class="note">Xous service</text>
+<path d="M16 101H444" class="rule dash"/>
+<text x="20" y="128" text-anchor="start" class="code">APPS</text>
+<path d="M346 80V101H230" class="request"/>
+<path d="M230 101L230 116" class="request"/><g transform="translate(230 124) rotate(90)"><path d="M0 0L-12 -6V6Z" class="signal"/></g>
+<rect x="102" y="125" width="256" height="64" rx="5" class="wash edge"/><text x="230" y="151" text-anchor="middle" class="label">CTAP</text><text x="230" y="174" text-anchor="middle" class="note">OpenSK + BaoskEnv</text>
+<path d="M230 189V210H83V216 M230 210H377V216" class="request"/>
+<circle cx="230" cy="210" r="4" class="signal"/>
+<path d="M83 210L83 224" class="request"/><g transform="translate(83 232) rotate(90)"><path d="M0 0L-12 -6V6Z" class="signal"/></g>
+<path d="M230 210L230 224" class="request"/><g transform="translate(230 232) rotate(90)"><path d="M0 0L-12 -6V6Z" class="signal"/></g>
+<path d="M377 210L377 224" class="request"/><g transform="translate(377 232) rotate(90)"><path d="M0 0L-12 -6V6Z" class="signal"/></g>
+<rect x="16" y="233" width="134" height="64" rx="5" class="shade edge"/><text x="83" y="259" text-anchor="middle" class="label">Store</text><text x="83" y="282" text-anchor="middle" class="note">read / write</text>
+<rect x="163" y="233" width="134" height="64" rx="5" class="shade edge"/><text x="230" y="259" text-anchor="middle" class="label">Presence</text><text x="230" y="282" text-anchor="middle" class="note">check</text>
+<rect x="310" y="233" width="134" height="64" rx="5" class="shade edge"/><text x="377" y="259" text-anchor="middle" class="label">Crypto</text><text x="377" y="282" text-anchor="middle" class="note">sign</text>
+</svg>

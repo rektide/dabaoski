@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="lb-plate" viewBox="0 0 460 312" role="img">
+<title>A reference or a record?</title>
+<desc>In this implementation the discoverable credential uses a random 32-byte identifier and a record on the device. The non-discoverable version-one ID is a 241-byte envelope containing a wrapped record. Both paths still depend on device state.</desc>
+<style>
+/* Included once in the book and embedded in every standalone file. */
+.lb-plate {
+  --p: var(--lb-paper, #fffae9);
+  --i: var(--lb-ink, #212e31);
+  --a: var(--lb-signal, #9c341c);
+  --b: var(--lb-return, #065e56);
+  --w: var(--lb-wash, #f8d5aa);
+  --s: var(--lb-shade, #c4e4d7);
+  --g: var(--lb-rule, #727364);
+  display: block;
+  width: 100%;
+  height: auto;
+  font-size-adjust: none;
+  fill: var(--i);
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.lb-plate .paper { fill: var(--p) }
+.lb-plate .wash { fill: var(--w) }
+.lb-plate .shade { fill: var(--s) }
+.lb-plate .signal { fill: var(--a) }
+.lb-plate .return { fill: var(--b) }
+.lb-plate .ink { fill: var(--i) }
+.lb-plate .edge { stroke: var(--i); stroke-width: 2 }
+.lb-plate .wire { stroke: var(--i); stroke-width: 2.4; fill: none }
+.lb-plate .rule { stroke: var(--g); stroke-width: 1.4; fill: none }
+.lb-plate .request { stroke: var(--a); stroke-width: 3; fill: none }
+.lb-plate .reply { stroke: var(--b); stroke-width: 3; fill: none }
+.lb-plate .dash { stroke-dasharray: 5 6 }
+.lb-plate .heavy { stroke-width: 5 }
+.lb-plate text { font: 18px Arial, Helvetica, sans-serif; stroke: none; letter-spacing: 0 }
+.lb-plate .label { font-size: 20px; font-weight: 700 }
+.lb-plate .head { font: bold 26px Georgia, serif }
+.lb-plate .number { font: bold 39px Georgia, serif }
+.lb-plate .note { font-size: 16px }
+.lb-plate .code { font: bold 16px ui-monospace, monospace }
+.lb-plate .digit { font: bold 21px ui-monospace, monospace }
+@media (forced-colors: active) {
+  .lb-plate {
+    --p: Canvas; --i: CanvasText; --a: LinkText; --b: CanvasText;
+    --w: Canvas; --s: Canvas; --g: CanvasText;
+  }
+}
+</style>
+<rect x="0" y="0" width="460" height="312" rx="0" class="paper"/>
+<text x="115" y="33" text-anchor="middle" class="label">Discoverable</text>
+<text x="345" y="33" text-anchor="middle" class="label">Non-discoverable</text>
+<path d="M230 15V297" class="rule dash"/>
+<rect x="17" y="56" width="196" height="88" rx="5" class="shade edge"/>
+<text x="115" y="86" text-anchor="middle" class="digit">32-byte ID</text>
+<rect x="34" y="99" width="3" height="25" rx="0" class="ink"/>
+<rect x="44" y="99" width="4" height="25" rx="0" class="return"/>
+<rect x="54" y="99" width="5" height="25" rx="0" class="ink"/>
+<rect x="64" y="99" width="3" height="25" rx="0" class="return"/>
+<rect x="74" y="99" width="4" height="25" rx="0" class="ink"/>
+<rect x="84" y="99" width="5" height="25" rx="0" class="return"/>
+<rect x="94" y="99" width="3" height="25" rx="0" class="ink"/>
+<rect x="104" y="99" width="4" height="25" rx="0" class="return"/>
+<rect x="114" y="99" width="5" height="25" rx="0" class="ink"/>
+<rect x="124" y="99" width="3" height="25" rx="0" class="return"/>
+<rect x="134" y="99" width="4" height="25" rx="0" class="ink"/>
+<rect x="144" y="99" width="5" height="25" rx="0" class="return"/>
+<rect x="154" y="99" width="3" height="25" rx="0" class="ink"/>
+<rect x="164" y="99" width="4" height="25" rx="0" class="return"/>
+<rect x="174" y="99" width="5" height="25" rx="0" class="ink"/>
+<rect x="184" y="99" width="3" height="25" rx="0" class="return"/>
+<rect x="247" y="56" width="196" height="88" rx="5" class="wash edge"/>
+<text x="345" y="86" text-anchor="middle" class="digit">241-byte ID</text>
+<rect x="261" y="99" width="168" height="33" rx="4" class="paper edge"/>
+<text x="345" y="121" text-anchor="middle" class="note">Wrapped record</text>
+<path d="M115 144L115 200" class="reply"/><g transform="translate(115 208) rotate(90)"><path d="M0 0L-12 -6V6Z" class="return"/></g>
+<path d="M345 144L345 200" class="request"/><g transform="translate(345 208) rotate(90)"><path d="M0 0L-12 -6V6Z" class="signal"/></g>
+<text x="125" y="181" text-anchor="start" class="code return">Find</text>
+<text x="355" y="181" text-anchor="start" class="code signal">Open</text>
+<rect x="37" y="225" width="174" height="68" rx="3" class="paper edge"/>
+<rect x="29" y="217" width="174" height="68" rx="3" class="paper edge"/>
+<rect x="21" y="209" width="174" height="68" rx="3" class="shade edge"/>
+<text x="108" y="237" text-anchor="middle" class="label">Stored record</text>
+<text x="108" y="261" text-anchor="middle" class="note">on the key</text>
+<path d="M261 226L345 208L429 226V290H261Z" class="wash edge"/>
+<text x="345" y="251" text-anchor="middle" class="label">Device state</text>
+<text x="345" y="276" text-anchor="middle" class="note">still required</text>
+</svg>

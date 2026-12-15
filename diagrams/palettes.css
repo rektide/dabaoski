@@ -1,0 +1,37 @@
+/* Apply data-ink to an article or figure, or supply these tokens yourself. */
+[data-ink="wool"] {
+  --lb-paper: #fff3d6;
+  --lb-ink: #182437;
+  --lb-signal: #98292e;
+  --lb-return: #15545e;
+  --lb-wash: #ffcb6c;
+  --lb-shade: #a4dbca;
+  --lb-rule: #776650;
+}
+[data-ink="blue"] {
+  --lb-paper: #eff6fe;
+  --lb-ink: #102c51;
+  --lb-signal: #183c9a;
+  --lb-return: #783252;
+  --lb-wash: #bddbff;
+  --lb-shade: #eac8df;
+  --lb-rule: #587289;
+}
+[data-ink="night"] {
+  --lb-paper: #162537;
+  --lb-ink: #fff5d9;
+  --lb-signal: #ffc66e;
+  --lb-return: #8fe7d0;
+  --lb-wash: #573830;
+  --lb-shade: #164952;
+  --lb-rule: #a4b7bc;
+}
+[data-ink="proof"] {
+  --lb-paper: #fff;
+  --lb-ink: #101010;
+  --lb-signal: #111;
+  --lb-return: #393939;
+  --lb-wash: #ccc;
+  --lb-shade: #efefef;
+  --lb-rule: #666;
+}

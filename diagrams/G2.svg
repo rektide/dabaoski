@@ -1,0 +1,152 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="lb-plate" viewBox="0 0 460 312" role="img">
+<title>Inside a storage page</title>
+<desc>The reserved 44 KiB divides into 22 virtual storage pages of 2 KiB. Page zero spans store-local slots 0 to 63 or app-relative 128 to 191. Each 32-byte slot contains eight 4-byte words. Two header words leave 510 of the page’s 512 words, before log overhead.</desc>
+<style>
+/* Included once in the book and embedded in every standalone file. */
+.lb-plate {
+  --p: var(--lb-paper, #fffae9);
+  --i: var(--lb-ink, #212e31);
+  --a: var(--lb-signal, #9c341c);
+  --b: var(--lb-return, #065e56);
+  --w: var(--lb-wash, #f8d5aa);
+  --s: var(--lb-shade, #c4e4d7);
+  --g: var(--lb-rule, #727364);
+  display: block;
+  width: 100%;
+  height: auto;
+  font-size-adjust: none;
+  fill: var(--i);
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.lb-plate .paper { fill: var(--p) }
+.lb-plate .wash { fill: var(--w) }
+.lb-plate .shade { fill: var(--s) }
+.lb-plate .signal { fill: var(--a) }
+.lb-plate .return { fill: var(--b) }
+.lb-plate .ink { fill: var(--i) }
+.lb-plate .edge { stroke: var(--i); stroke-width: 2 }
+.lb-plate .wire { stroke: var(--i); stroke-width: 2.4; fill: none }
+.lb-plate .rule { stroke: var(--g); stroke-width: 1.4; fill: none }
+.lb-plate .request { stroke: var(--a); stroke-width: 3; fill: none }
+.lb-plate .reply { stroke: var(--b); stroke-width: 3; fill: none }
+.lb-plate .dash { stroke-dasharray: 5 6 }
+.lb-plate .heavy { stroke-width: 5 }
+.lb-plate text { font: 18px Arial, Helvetica, sans-serif; stroke: none; letter-spacing: 0 }
+.lb-plate .label { font-size: 20px; font-weight: 700 }
+.lb-plate .head { font: bold 26px Georgia, serif }
+.lb-plate .number { font: bold 39px Georgia, serif }
+.lb-plate .note { font-size: 16px }
+.lb-plate .code { font: bold 16px ui-monospace, monospace }
+.lb-plate .digit { font: bold 21px ui-monospace, monospace }
+@media (forced-colors: active) {
+  .lb-plate {
+    --p: Canvas; --i: CanvasText; --a: LinkText; --b: CanvasText;
+    --w: Canvas; --s: Canvas; --g: CanvasText;
+  }
+}
+</style>
+<rect x="0" y="0" width="460" height="312" rx="0" class="paper"/>
+<text x="21" y="31" text-anchor="start" class="label">22 pages × 2 KiB</text>
+<text x="439" y="31" text-anchor="end" class="digit">44 KiB</text>
+<g data-lens="pages"><rect x="21" y="45" width="18" height="28" rx="0" class="wash edge"/>
+<rect x="40" y="45" width="18" height="28" rx="0" class="shade edge"/>
+<rect x="59" y="45" width="18" height="28" rx="0" class="shade edge"/>
+<rect x="78" y="45" width="18" height="28" rx="0" class="shade edge"/>
+<rect x="97" y="45" width="18" height="28" rx="0" class="shade edge"/>
+<rect x="116" y="45" width="18" height="28" rx="0" class="shade edge"/>
+<rect x="135" y="45" width="18" height="28" rx="0" class="shade edge"/>
+<rect x="154" y="45" width="18" height="28" rx="0" class="shade edge"/>
+<rect x="173" y="45" width="18" height="28" rx="0" class="shade edge"/>
+<rect x="192" y="45" width="18" height="28" rx="0" class="shade edge"/>
+<rect x="211" y="45" width="18" height="28" rx="0" class="shade edge"/>
+<rect x="230" y="45" width="18" height="28" rx="0" class="shade edge"/>
+<rect x="249" y="45" width="18" height="28" rx="0" class="shade edge"/>
+<rect x="268" y="45" width="18" height="28" rx="0" class="shade edge"/>
+<rect x="287" y="45" width="18" height="28" rx="0" class="shade edge"/>
+<rect x="306" y="45" width="18" height="28" rx="0" class="shade edge"/>
+<rect x="325" y="45" width="18" height="28" rx="0" class="shade edge"/>
+<rect x="344" y="45" width="18" height="28" rx="0" class="shade edge"/>
+<rect x="363" y="45" width="18" height="28" rx="0" class="shade edge"/>
+<rect x="382" y="45" width="18" height="28" rx="0" class="shade edge"/>
+<rect x="401" y="45" width="18" height="28" rx="0" class="shade edge"/>
+<rect x="420" y="45" width="18" height="28" rx="0" class="shade edge"/></g>
+<g data-lens="zoom"><path d="M21 74V107M39 74L184 107" class="rule dash"/></g>
+<rect x="21" y="108" width="16" height="11" rx="1" class="wash edge"/>
+<rect x="42" y="108" width="16" height="11" rx="1" class="shade edge"/>
+<rect x="63" y="108" width="16" height="11" rx="1" class="shade edge"/>
+<rect x="84" y="108" width="16" height="11" rx="1" class="shade edge"/>
+<rect x="105" y="108" width="16" height="11" rx="1" class="shade edge"/>
+<rect x="126" y="108" width="16" height="11" rx="1" class="shade edge"/>
+<rect x="147" y="108" width="16" height="11" rx="1" class="shade edge"/>
+<rect x="168" y="108" width="16" height="11" rx="1" class="shade edge"/>
+<rect x="21" y="122" width="16" height="11" rx="1" class="shade edge"/>
+<rect x="42" y="122" width="16" height="11" rx="1" class="shade edge"/>
+<rect x="63" y="122" width="16" height="11" rx="1" class="shade edge"/>
+<rect x="84" y="122" width="16" height="11" rx="1" class="shade edge"/>
+<rect x="105" y="122" width="16" height="11" rx="1" class="shade edge"/>
+<rect x="126" y="122" width="16" height="11" rx="1" class="shade edge"/>
+<rect x="147" y="122" width="16" height="11" rx="1" class="shade edge"/>
+<rect x="168" y="122" width="16" height="11" rx="1" class="shade edge"/>
+<rect x="21" y="136" width="16" height="11" rx="1" class="shade edge"/>
+<rect x="42" y="136" width="16" height="11" rx="1" class="shade edge"/>
+<rect x="63" y="136" width="16" height="11" rx="1" class="shade edge"/>
+<rect x="84" y="136" width="16" height="11" rx="1" class="shade edge"/>
+<rect x="105" y="136" width="16" height="11" rx="1" class="shade edge"/>
+<rect x="126" y="136" width="16" height="11" rx="1" class="shade edge"/>
+<rect x="147" y="136" width="16" height="11" rx="1" class="shade edge"/>
+<rect x="168" y="136" width="16" height="11" rx="1" class="shade edge"/>
+<rect x="21" y="150" width="16" height="11" rx="1" class="shade edge"/>
+<rect x="42" y="150" width="16" height="11" rx="1" class="shade edge"/>
+<rect x="63" y="150" width="16" height="11" rx="1" class="shade edge"/>
+<rect x="84" y="150" width="16" height="11" rx="1" class="shade edge"/>
+<rect x="105" y="150" width="16" height="11" rx="1" class="shade edge"/>
+<rect x="126" y="150" width="16" height="11" rx="1" class="shade edge"/>
+<rect x="147" y="150" width="16" height="11" rx="1" class="shade edge"/>
+<rect x="168" y="150" width="16" height="11" rx="1" class="shade edge"/>
+<rect x="21" y="164" width="16" height="11" rx="1" class="shade edge"/>
+<rect x="42" y="164" width="16" height="11" rx="1" class="shade edge"/>
+<rect x="63" y="164" width="16" height="11" rx="1" class="shade edge"/>
+<rect x="84" y="164" width="16" height="11" rx="1" class="shade edge"/>
+<rect x="105" y="164" width="16" height="11" rx="1" class="shade edge"/>
+<rect x="126" y="164" width="16" height="11" rx="1" class="shade edge"/>
+<rect x="147" y="164" width="16" height="11" rx="1" class="shade edge"/>
+<rect x="168" y="164" width="16" height="11" rx="1" class="shade edge"/>
+<rect x="21" y="178" width="16" height="11" rx="1" class="shade edge"/>
+<rect x="42" y="178" width="16" height="11" rx="1" class="shade edge"/>
+<rect x="63" y="178" width="16" height="11" rx="1" class="shade edge"/>
+<rect x="84" y="178" width="16" height="11" rx="1" class="shade edge"/>
+<rect x="105" y="178" width="16" height="11" rx="1" class="shade edge"/>
+<rect x="126" y="178" width="16" height="11" rx="1" class="shade edge"/>
+<rect x="147" y="178" width="16" height="11" rx="1" class="shade edge"/>
+<rect x="168" y="178" width="16" height="11" rx="1" class="shade edge"/>
+<rect x="21" y="192" width="16" height="11" rx="1" class="shade edge"/>
+<rect x="42" y="192" width="16" height="11" rx="1" class="shade edge"/>
+<rect x="63" y="192" width="16" height="11" rx="1" class="shade edge"/>
+<rect x="84" y="192" width="16" height="11" rx="1" class="shade edge"/>
+<rect x="105" y="192" width="16" height="11" rx="1" class="shade edge"/>
+<rect x="126" y="192" width="16" height="11" rx="1" class="shade edge"/>
+<rect x="147" y="192" width="16" height="11" rx="1" class="shade edge"/>
+<rect x="168" y="192" width="16" height="11" rx="1" class="shade edge"/>
+<rect x="21" y="206" width="16" height="11" rx="1" class="shade edge"/>
+<rect x="42" y="206" width="16" height="11" rx="1" class="shade edge"/>
+<rect x="63" y="206" width="16" height="11" rx="1" class="shade edge"/>
+<rect x="84" y="206" width="16" height="11" rx="1" class="shade edge"/>
+<rect x="105" y="206" width="16" height="11" rx="1" class="shade edge"/>
+<rect x="126" y="206" width="16" height="11" rx="1" class="shade edge"/>
+<rect x="147" y="206" width="16" height="11" rx="1" class="shade edge"/>
+<rect x="168" y="206" width="16" height="11" rx="1" class="shade edge"/>
+<g data-lens="labels"><text x="209" y="125" text-anchor="start" class="head">Page 0</text><text x="209" y="154" text-anchor="start" class="">8 × 8 slots</text><text x="209" y="181" text-anchor="start" class="code">Store 0–63</text><text x="209" y="206" text-anchor="start" class="code">App 128–191</text><text x="292" y="255" text-anchor="start" class="code">Slot 0 · 32 B</text></g>
+<path d="M20 113H10V249H21" class="request"/>
+<rect x="21" y="233" width="32" height="32" rx="0" class="wash edge"/>
+<rect x="53" y="233" width="32" height="32" rx="0" class="wash edge"/>
+<rect x="85" y="233" width="32" height="32" rx="0" class="shade edge"/>
+<rect x="117" y="233" width="32" height="32" rx="0" class="shade edge"/>
+<rect x="149" y="233" width="32" height="32" rx="0" class="shade edge"/>
+<rect x="181" y="233" width="32" height="32" rx="0" class="shade edge"/>
+<rect x="213" y="233" width="32" height="32" rx="0" class="shade edge"/>
+<rect x="245" y="233" width="32" height="32" rx="0" class="shade edge"/>
+<path d="M21 271V277H85V271" class="request"/>
+<text x="22" y="298" text-anchor="start" class="note signal">Header</text>
+<text x="438" y="295" text-anchor="end" class="note">8 words × 4 B</text>
+</svg>

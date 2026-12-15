@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="lb-plate" viewBox="0 0 460 312" role="img">
+<title>A match in the lab</title>
+<desc>A direct call to the opt-in hmac-secret-mc helper and an OpenSK GetAssertion with hmac-secret produce the same PRF bytes for matching inputs in a test. The pinned MakeCredential wire path does not invoke the helper.</desc>
+<style>
+/* Included once in the book and embedded in every standalone file. */
+.lb-plate {
+  --p: var(--lb-paper, #fffae9);
+  --i: var(--lb-ink, #212e31);
+  --a: var(--lb-signal, #9c341c);
+  --b: var(--lb-return, #065e56);
+  --w: var(--lb-wash, #f8d5aa);
+  --s: var(--lb-shade, #c4e4d7);
+  --g: var(--lb-rule, #727364);
+  display: block;
+  width: 100%;
+  height: auto;
+  font-size-adjust: none;
+  fill: var(--i);
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.lb-plate .paper { fill: var(--p) }
+.lb-plate .wash { fill: var(--w) }
+.lb-plate .shade { fill: var(--s) }
+.lb-plate .signal { fill: var(--a) }
+.lb-plate .return { fill: var(--b) }
+.lb-plate .ink { fill: var(--i) }
+.lb-plate .edge { stroke: var(--i); stroke-width: 2 }
+.lb-plate .wire { stroke: var(--i); stroke-width: 2.4; fill: none }
+.lb-plate .rule { stroke: var(--g); stroke-width: 1.4; fill: none }
+.lb-plate .request { stroke: var(--a); stroke-width: 3; fill: none }
+.lb-plate .reply { stroke: var(--b); stroke-width: 3; fill: none }
+.lb-plate .dash { stroke-dasharray: 5 6 }
+.lb-plate .heavy { stroke-width: 5 }
+.lb-plate text { font: 18px Arial, Helvetica, sans-serif; stroke: none; letter-spacing: 0 }
+.lb-plate .label { font-size: 20px; font-weight: 700 }
+.lb-plate .head { font: bold 26px Georgia, serif }
+.lb-plate .number { font: bold 39px Georgia, serif }
+.lb-plate .note { font-size: 16px }
+.lb-plate .code { font: bold 16px ui-monospace, monospace }
+.lb-plate .digit { font: bold 21px ui-monospace, monospace }
+@media (forced-colors: active) {
+  .lb-plate {
+    --p: Canvas; --i: CanvasText; --a: LinkText; --b: CanvasText;
+    --w: Canvas; --s: Canvas; --g: CanvasText;
+  }
+}
+</style>
+<rect x="0" y="0" width="460" height="312" rx="0" class="paper"/>
+<text x="230" y="34" text-anchor="middle" class="label">Matching test inputs</text>
+<path d="M230 46V59H118 M230 59H342" class="wire"/>
+<path d="M118 59L118 80" class="request"/><g transform="translate(118 88) rotate(90)"><path d="M0 0L-12 -6V6Z" class="signal"/></g>
+<path d="M342 59L342 80" class="reply"/><g transform="translate(342 88) rotate(90)"><path d="M0 0L-12 -6V6Z" class="return"/></g>
+<rect x="14" y="89" width="208" height="64" rx="5" class="wash edge"/><text x="118" y="115" text-anchor="middle" class="label">Direct helper</text><text x="118" y="138" text-anchor="middle" class="note">hmac-secret-mc</text>
+<rect x="238" y="89" width="208" height="64" rx="5" class="shade edge"/><text x="342" y="115" text-anchor="middle" class="label">Mock HID</text><text x="342" y="138" text-anchor="middle" class="note">hmac-secret</text>
+<text x="118" y="181" text-anchor="middle" class="code">Rust call</text>
+<text x="342" y="181" text-anchor="middle" class="code">GetAssertion</text>
+<rect x="26" y="197" width="21" height="27" rx="0" class="wash edge"/><rect x="250" y="197" width="21" height="27" rx="0" class="wash edge"/>
+<rect x="49" y="197" width="21" height="27" rx="0" class="shade edge"/><rect x="273" y="197" width="21" height="27" rx="0" class="shade edge"/>
+<rect x="72" y="197" width="21" height="27" rx="0" class="shade edge"/><rect x="296" y="197" width="21" height="27" rx="0" class="shade edge"/>
+<rect x="95" y="197" width="21" height="27" rx="0" class="shade edge"/><rect x="319" y="197" width="21" height="27" rx="0" class="shade edge"/>
+<rect x="118" y="197" width="21" height="27" rx="0" class="shade edge"/><rect x="342" y="197" width="21" height="27" rx="0" class="shade edge"/>
+<rect x="141" y="197" width="21" height="27" rx="0" class="wash edge"/><rect x="365" y="197" width="21" height="27" rx="0" class="wash edge"/>
+<rect x="164" y="197" width="21" height="27" rx="0" class="shade edge"/><rect x="388" y="197" width="21" height="27" rx="0" class="shade edge"/>
+<rect x="187" y="197" width="21" height="27" rx="0" class="shade edge"/><rect x="411" y="197" width="21" height="27" rx="0" class="shade edge"/>
+<text x="230" y="218" text-anchor="middle" class="digit">=</text>
+<text x="230" y="259" text-anchor="middle" class="label">Equal output bytes</text>
+<text x="230" y="286" text-anchor="middle" class="note">Registration over USB still missing</text>
+</svg>

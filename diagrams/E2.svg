@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="lb-plate" viewBox="0 0 460 312" role="img">
+<title>What a username changes</title>
+<desc>Considering only credProtect for an otherwise matching credential: level 1 permits use. Level 2 permits use when the ID was supplied or the user was verified. Level 3 requires verification even when the ID was supplied.</desc>
+<style>
+/* Included once in the book and embedded in every standalone file. */
+.lb-plate {
+  --p: var(--lb-paper, #fffae9);
+  --i: var(--lb-ink, #212e31);
+  --a: var(--lb-signal, #9c341c);
+  --b: var(--lb-return, #065e56);
+  --w: var(--lb-wash, #f8d5aa);
+  --s: var(--lb-shade, #c4e4d7);
+  --g: var(--lb-rule, #727364);
+  display: block;
+  width: 100%;
+  height: auto;
+  font-size-adjust: none;
+  fill: var(--i);
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.lb-plate .paper { fill: var(--p) }
+.lb-plate .wash { fill: var(--w) }
+.lb-plate .shade { fill: var(--s) }
+.lb-plate .signal { fill: var(--a) }
+.lb-plate .return { fill: var(--b) }
+.lb-plate .ink { fill: var(--i) }
+.lb-plate .edge { stroke: var(--i); stroke-width: 2 }
+.lb-plate .wire { stroke: var(--i); stroke-width: 2.4; fill: none }
+.lb-plate .rule { stroke: var(--g); stroke-width: 1.4; fill: none }
+.lb-plate .request { stroke: var(--a); stroke-width: 3; fill: none }
+.lb-plate .reply { stroke: var(--b); stroke-width: 3; fill: none }
+.lb-plate .dash { stroke-dasharray: 5 6 }
+.lb-plate .heavy { stroke-width: 5 }
+.lb-plate text { font: 18px Arial, Helvetica, sans-serif; stroke: none; letter-spacing: 0 }
+.lb-plate .label { font-size: 20px; font-weight: 700 }
+.lb-plate .head { font: bold 26px Georgia, serif }
+.lb-plate .number { font: bold 39px Georgia, serif }
+.lb-plate .note { font-size: 16px }
+.lb-plate .code { font: bold 16px ui-monospace, monospace }
+.lb-plate .digit { font: bold 21px ui-monospace, monospace }
+@media (forced-colors: active) {
+  .lb-plate {
+    --p: Canvas; --i: CanvasText; --a: LinkText; --b: CanvasText;
+    --w: Canvas; --s: Canvas; --g: CanvasText;
+  }
+}
+</style>
+<rect x="0" y="0" width="460" height="312" rx="0" class="paper"/>
+<rect x="92" y="15" width="276" height="43" rx="21" class="shade edge"/>
+<text x="230" y="43" text-anchor="middle" class="label">User verified?</text>
+<path d="M230 58V76H110V86 M230 76H350V86" class="wire"/>
+<path d="M110 76L110 107" class="reply"/><g transform="translate(110 115) rotate(90)"><path d="M0 0L-12 -6V6Z" class="return"/></g>
+<path d="M350 76L350 107" class="request"/><g transform="translate(350 115) rotate(90)"><path d="M0 0L-12 -6V6Z" class="signal"/></g>
+<text x="125" y="103" text-anchor="start" class="code return">Yes</text>
+<text x="365" y="103" text-anchor="start" class="code signal">No</text>
+<rect x="14" y="116" width="192" height="64" rx="5" class="shade edge"/><text x="110" y="142" text-anchor="middle" class="label">Levels 1, 2, 3</text><text x="110" y="165" text-anchor="middle" class="note">pass this rule</text>
+<rect x="254" y="116" width="192" height="64" rx="5" class="wash edge"/><text x="350" y="142" text-anchor="middle" class="label">ID supplied?</text><text x="350" y="165" text-anchor="middle" class="note">for this credential</text>
+<path d="M350 180V201H173V219" class="wire"/>
+<path d="M173 201L173 230" class="wire"/><g transform="translate(173 238) rotate(90)"><path d="M0 0L-12 -6V6Z" class="ink"/></g>
+<path d="M350 180L350 230" class="wire"/><g transform="translate(350 238) rotate(90)"><path d="M0 0L-12 -6V6Z" class="ink"/></g>
+<text x="184" y="226" text-anchor="start" class="code">Yes</text>
+<text x="365" y="226" text-anchor="start" class="code">No</text>
+<rect x="83" y="239" width="180" height="49" rx="5" class="paper edge"/>
+<text x="173" y="270" text-anchor="middle" class="label">Levels 1, 2</text>
+<rect x="277" y="239" width="146" height="49" rx="5" class="paper edge"/>
+<text x="350" y="270" text-anchor="middle" class="label">Level 1</text>
+</svg>

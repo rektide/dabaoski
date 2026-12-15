@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="lb-plate" viewBox="0 0 460 312" role="img">
+<title>Two different restarts</title>
+<desc>On board X6PKYD, discoverable ES256 and ES384 credentials were named by ID and their fresh signatures verified. The host ES384 simulated-slot test left the list out and checked the returned ID, counter and signature shape, without cryptographic verification of the new assertion.</desc>
+<style>
+/* Included once in the book and embedded in every standalone file. */
+.lb-plate {
+  --p: var(--lb-paper, #fffae9);
+  --i: var(--lb-ink, #212e31);
+  --a: var(--lb-signal, #9c341c);
+  --b: var(--lb-return, #065e56);
+  --w: var(--lb-wash, #f8d5aa);
+  --s: var(--lb-shade, #c4e4d7);
+  --g: var(--lb-rule, #727364);
+  display: block;
+  width: 100%;
+  height: auto;
+  font-size-adjust: none;
+  fill: var(--i);
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.lb-plate .paper { fill: var(--p) }
+.lb-plate .wash { fill: var(--w) }
+.lb-plate .shade { fill: var(--s) }
+.lb-plate .signal { fill: var(--a) }
+.lb-plate .return { fill: var(--b) }
+.lb-plate .ink { fill: var(--i) }
+.lb-plate .edge { stroke: var(--i); stroke-width: 2 }
+.lb-plate .wire { stroke: var(--i); stroke-width: 2.4; fill: none }
+.lb-plate .rule { stroke: var(--g); stroke-width: 1.4; fill: none }
+.lb-plate .request { stroke: var(--a); stroke-width: 3; fill: none }
+.lb-plate .reply { stroke: var(--b); stroke-width: 3; fill: none }
+.lb-plate .dash { stroke-dasharray: 5 6 }
+.lb-plate .heavy { stroke-width: 5 }
+.lb-plate text { font: 18px Arial, Helvetica, sans-serif; stroke: none; letter-spacing: 0 }
+.lb-plate .label { font-size: 20px; font-weight: 700 }
+.lb-plate .head { font: bold 26px Georgia, serif }
+.lb-plate .number { font: bold 39px Georgia, serif }
+.lb-plate .note { font-size: 16px }
+.lb-plate .code { font: bold 16px ui-monospace, monospace }
+.lb-plate .digit { font: bold 21px ui-monospace, monospace }
+@media (forced-colors: active) {
+  .lb-plate {
+    --p: Canvas; --i: CanvasText; --a: LinkText; --b: CanvasText;
+    --w: Canvas; --s: Canvas; --g: CanvasText;
+  }
+}
+</style>
+<rect x="0" y="0" width="460" height="312" rx="0" class="paper"/>
+<text x="116" y="37" text-anchor="middle" class="head">Board</text>
+<text x="344" y="37" text-anchor="middle" class="head">Host test</text>
+<text x="116" y="64" text-anchor="middle" class="code">X6PKYD</text>
+<text x="344" y="64" text-anchor="middle" class="code">Simulated RRAM</text>
+<g transform="translate(0 0)"><path d="M18 92H164M296 92H442" class="rule"/><text x="230" y="98" text-anchor="middle" class="code">Restart</text><rect x="15" y="107" width="202" height="38" rx="4" class="wash"/><text x="116" y="132" text-anchor="middle" class="">SoC reboot</text><rect x="243" y="107" width="202" height="38" rx="4" class="shade"/><text x="344" y="132" text-anchor="middle" class="">New instance</text></g>
+<g transform="translate(0 76)"><path d="M18 92H164M296 92H442" class="rule"/><text x="230" y="98" text-anchor="middle" class="code">Request</text><rect x="15" y="107" width="202" height="38" rx="4" class="wash"/><text x="116" y="132" text-anchor="middle" class="">IDs supplied</text><rect x="243" y="107" width="202" height="38" rx="4" class="shade"/><text x="344" y="132" text-anchor="middle" class="">No ID list</text></g>
+<g transform="translate(0 152)"><path d="M18 92H164M296 92H442" class="rule"/><text x="230" y="98" text-anchor="middle" class="code">Checked</text><rect x="15" y="107" width="202" height="38" rx="4" class="wash"/><text x="116" y="132" text-anchor="middle" class="">Signatures</text><rect x="243" y="107" width="202" height="38" rx="4" class="shade"/><text x="344" y="132" text-anchor="middle" class="">ID + counter + shape</text></g>
+</svg>

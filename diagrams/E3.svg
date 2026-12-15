@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="lb-plate" viewBox="0 0 460 312" role="img">
+<title>Which request got the reply?</title>
+<desc>Client sends MakeCredential to OpenSK. During the wait for presence the client sends a matching CTAPHID_CANCEL. The cancellation error belongs to the outstanding MakeCredential. This shows simulated USB, not physical timing.</desc>
+<style>
+/* Included once in the book and embedded in every standalone file. */
+.lb-plate {
+  --p: var(--lb-paper, #fffae9);
+  --i: var(--lb-ink, #212e31);
+  --a: var(--lb-signal, #9c341c);
+  --b: var(--lb-return, #065e56);
+  --w: var(--lb-wash, #f8d5aa);
+  --s: var(--lb-shade, #c4e4d7);
+  --g: var(--lb-rule, #727364);
+  display: block;
+  width: 100%;
+  height: auto;
+  font-size-adjust: none;
+  fill: var(--i);
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.lb-plate .paper { fill: var(--p) }
+.lb-plate .wash { fill: var(--w) }
+.lb-plate .shade { fill: var(--s) }
+.lb-plate .signal { fill: var(--a) }
+.lb-plate .return { fill: var(--b) }
+.lb-plate .ink { fill: var(--i) }
+.lb-plate .edge { stroke: var(--i); stroke-width: 2 }
+.lb-plate .wire { stroke: var(--i); stroke-width: 2.4; fill: none }
+.lb-plate .rule { stroke: var(--g); stroke-width: 1.4; fill: none }
+.lb-plate .request { stroke: var(--a); stroke-width: 3; fill: none }
+.lb-plate .reply { stroke: var(--b); stroke-width: 3; fill: none }
+.lb-plate .dash { stroke-dasharray: 5 6 }
+.lb-plate .heavy { stroke-width: 5 }
+.lb-plate text { font: 18px Arial, Helvetica, sans-serif; stroke: none; letter-spacing: 0 }
+.lb-plate .label { font-size: 20px; font-weight: 700 }
+.lb-plate .head { font: bold 26px Georgia, serif }
+.lb-plate .number { font: bold 39px Georgia, serif }
+.lb-plate .note { font-size: 16px }
+.lb-plate .code { font: bold 16px ui-monospace, monospace }
+.lb-plate .digit { font: bold 21px ui-monospace, monospace }
+@media (forced-colors: active) {
+  .lb-plate {
+    --p: Canvas; --i: CanvasText; --a: LinkText; --b: CanvasText;
+    --w: Canvas; --s: Canvas; --g: CanvasText;
+  }
+}
+</style>
+<rect x="0" y="0" width="460" height="312" rx="0" class="paper"/>
+<rect x="18" y="16" width="148" height="38" rx="19" class="wash edge"/><text x="92" y="42" text-anchor="middle" class="label">Client</text><rect x="294" y="16" width="148" height="38" rx="19" class="shade edge"/><text x="368" y="42" text-anchor="middle" class="label">OpenSK</text><path d="M92 54V290 M368 54V290" class="rule dash"/>
+<text x="230" y="91" text-anchor="middle" class="code">MakeCredential</text><path d="M92 101L360 101" class="request"/><g transform="translate(368 101) rotate(0)"><path d="M0 0L-12 -6V6Z" class="signal"/></g><circle cx="92" cy="101" r="4" class="signal"/>
+<path d="M85 101H37V251H85" class="request"/>
+<circle cx="37" cy="101" r="4" class="signal"/>
+<circle cx="37" cy="251" r="4" class="signal"/>
+<rect x="134" y="122" width="192" height="37" rx="18" class="wash"/>
+<text x="230" y="146" text-anchor="middle" class="note">Presence pending</text>
+<text x="230" y="186" text-anchor="middle" class="code">CTAPHID_CANCEL</text><path d="M92 196L360 196" class="request"/><g transform="translate(368 196) rotate(0)"><path d="M0 0L-12 -6V6Z" class="signal"/></g><circle cx="92" cy="196" r="4" class="signal"/>
+<text x="230" y="241" text-anchor="middle" class="code">0x2D · registration</text><path d="M368 251L100 251" class="reply"/><g transform="translate(92 251) rotate(180)"><path d="M0 0L-12 -6V6Z" class="return"/></g><circle cx="368" cy="251" r="4" class="return"/>
+<text x="230" y="286" text-anchor="middle" class="note">No reply to CANCEL</text>
+</svg>

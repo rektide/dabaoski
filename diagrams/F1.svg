@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="lb-plate" viewBox="0 0 460 312" role="img">
+<title>Inside the returning ID</title>
+<desc>A non-discoverable ES256 example: 241 bytes comprise one version byte, 16 IV bytes, a 192-byte encrypted record and a 32-byte MAC. After decryption and decoding, one field is a 60-byte handle containing a 12-byte nonce, 32-byte encrypted scalar and 16-byte tag. Schematic, not a fixed offset.</desc>
+<style>
+/* Included once in the book and embedded in every standalone file. */
+.lb-plate {
+  --p: var(--lb-paper, #fffae9);
+  --i: var(--lb-ink, #212e31);
+  --a: var(--lb-signal, #9c341c);
+  --b: var(--lb-return, #065e56);
+  --w: var(--lb-wash, #f8d5aa);
+  --s: var(--lb-shade, #c4e4d7);
+  --g: var(--lb-rule, #727364);
+  display: block;
+  width: 100%;
+  height: auto;
+  font-size-adjust: none;
+  fill: var(--i);
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.lb-plate .paper { fill: var(--p) }
+.lb-plate .wash { fill: var(--w) }
+.lb-plate .shade { fill: var(--s) }
+.lb-plate .signal { fill: var(--a) }
+.lb-plate .return { fill: var(--b) }
+.lb-plate .ink { fill: var(--i) }
+.lb-plate .edge { stroke: var(--i); stroke-width: 2 }
+.lb-plate .wire { stroke: var(--i); stroke-width: 2.4; fill: none }
+.lb-plate .rule { stroke: var(--g); stroke-width: 1.4; fill: none }
+.lb-plate .request { stroke: var(--a); stroke-width: 3; fill: none }
+.lb-plate .reply { stroke: var(--b); stroke-width: 3; fill: none }
+.lb-plate .dash { stroke-dasharray: 5 6 }
+.lb-plate .heavy { stroke-width: 5 }
+.lb-plate text { font: 18px Arial, Helvetica, sans-serif; stroke: none; letter-spacing: 0 }
+.lb-plate .label { font-size: 20px; font-weight: 700 }
+.lb-plate .head { font: bold 26px Georgia, serif }
+.lb-plate .number { font: bold 39px Georgia, serif }
+.lb-plate .note { font-size: 16px }
+.lb-plate .code { font: bold 16px ui-monospace, monospace }
+.lb-plate .digit { font: bold 21px ui-monospace, monospace }
+@media (forced-colors: active) {
+  .lb-plate {
+    --p: Canvas; --i: CanvasText; --a: LinkText; --b: CanvasText;
+    --w: Canvas; --s: Canvas; --g: CanvasText;
+  }
+}
+</style>
+<rect x="0" y="0" width="460" height="312" rx="0" class="paper"/>
+<text x="18" y="35" text-anchor="start" class="head">Credential ID</text>
+<text x="442" y="35" text-anchor="end" class="digit">241 bytes</text>
+<rect x="18" y="53" width="74" height="63" rx="0" class="paper edge"/><text x="55" y="79" text-anchor="middle" class="digit">1</text><text x="55" y="104" text-anchor="middle" class="note">ver.</text>
+<rect x="92" y="53" width="71" height="63" rx="0" class="paper edge"/><text x="127.5" y="79" text-anchor="middle" class="digit">16</text><text x="127.5" y="104" text-anchor="middle" class="note">IV</text>
+<rect x="163" y="53" width="194" height="63" rx="0" class="wash edge"/><text x="260" y="79" text-anchor="middle" class="digit">192</text><text x="260" y="104" text-anchor="middle" class="note">encrypted record</text>
+<rect x="357" y="53" width="85" height="63" rx="0" class="paper edge"/><text x="399.5" y="79" text-anchor="middle" class="digit">32</text><text x="399.5" y="104" text-anchor="middle" class="note">MAC</text>
+<path d="M163 117L18 190 M357 117L442 190" class="rule dash"/>
+<text x="230" y="151" text-anchor="middle" class="code signal">Decrypt + decode</text>
+<text x="230" y="178" text-anchor="middle" class="label">One field: 60-byte handle</text>
+<rect x="18" y="191" width="85" height="68" rx="0" class="paper edge"/><text x="60.5" y="219" text-anchor="middle" class="digit">12</text><text x="60.5" y="245" text-anchor="middle" class="note">nonce</text>
+<rect x="103" y="191" width="226" height="68" rx="0" class="shade edge"/><text x="216" y="219" text-anchor="middle" class="digit">32</text><text x="216" y="245" text-anchor="middle" class="note">encrypted scalar</text>
+<rect x="329" y="191" width="113" height="68" rx="0" class="paper edge"/><text x="385.5" y="219" text-anchor="middle" class="digit">16</text><text x="385.5" y="245" text-anchor="middle" class="note">tag</text>
+<text x="230" y="292" text-anchor="middle" class="note">Non-discoverable · fields not to scale</text>
+</svg>

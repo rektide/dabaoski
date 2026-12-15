@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="lb-plate" viewBox="0 0 460 312" role="img">
+<title>The PIN can leave a job open</title>
+<desc>The PIN path starts a token with user_is_present set to false. The token records user_verified as true and user_present as false. Checking a PIN and recognizing a touch are separate operations.</desc>
+<style>
+/* Included once in the book and embedded in every standalone file. */
+.lb-plate {
+  --p: var(--lb-paper, #fffae9);
+  --i: var(--lb-ink, #212e31);
+  --a: var(--lb-signal, #9c341c);
+  --b: var(--lb-return, #065e56);
+  --w: var(--lb-wash, #f8d5aa);
+  --s: var(--lb-shade, #c4e4d7);
+  --g: var(--lb-rule, #727364);
+  display: block;
+  width: 100%;
+  height: auto;
+  font-size-adjust: none;
+  fill: var(--i);
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.lb-plate .paper { fill: var(--p) }
+.lb-plate .wash { fill: var(--w) }
+.lb-plate .shade { fill: var(--s) }
+.lb-plate .signal { fill: var(--a) }
+.lb-plate .return { fill: var(--b) }
+.lb-plate .ink { fill: var(--i) }
+.lb-plate .edge { stroke: var(--i); stroke-width: 2 }
+.lb-plate .wire { stroke: var(--i); stroke-width: 2.4; fill: none }
+.lb-plate .rule { stroke: var(--g); stroke-width: 1.4; fill: none }
+.lb-plate .request { stroke: var(--a); stroke-width: 3; fill: none }
+.lb-plate .reply { stroke: var(--b); stroke-width: 3; fill: none }
+.lb-plate .dash { stroke-dasharray: 5 6 }
+.lb-plate .heavy { stroke-width: 5 }
+.lb-plate text { font: 18px Arial, Helvetica, sans-serif; stroke: none; letter-spacing: 0 }
+.lb-plate .label { font-size: 20px; font-weight: 700 }
+.lb-plate .head { font: bold 26px Georgia, serif }
+.lb-plate .number { font: bold 39px Georgia, serif }
+.lb-plate .note { font-size: 16px }
+.lb-plate .code { font: bold 16px ui-monospace, monospace }
+.lb-plate .digit { font: bold 21px ui-monospace, monospace }
+@media (forced-colors: active) {
+  .lb-plate {
+    --p: Canvas; --i: CanvasText; --a: LinkText; --b: CanvasText;
+    --w: Canvas; --s: Canvas; --g: CanvasText;
+  }
+}
+</style>
+<rect x="0" y="0" width="460" height="312" rx="0" class="paper"/>
+<text x="230" y="36" text-anchor="middle" class="head">After the PIN exchange</text>
+<rect x="25" y="61" width="410" height="178" rx="10" class="paper edge"/>
+<text x="45" y="91" text-anchor="start" class="label">Token state</text>
+<text x="415" y="91" text-anchor="end" class="code">OpenSK</text>
+<path d="M26 108H434M26 173H434" class="rule"/>
+<g transform="translate(0 0)"><text x="44" y="147" text-anchor="start" class="digit">user_verified</text><rect x="301" y="121" width="116" height="39" rx="19" class="shade edge"/><circle cx="396" cy="140" r="12" class="return"/><text x="346" y="146" text-anchor="middle" class="code">true</text></g>
+<g transform="translate(0 65)"><text x="44" y="147" text-anchor="start" class="digit">user_present</text><rect x="301" y="121" width="116" height="39" rx="19" class="wash edge"/><circle cx="322" cy="140" r="12" class="signal"/><text x="373" y="146" text-anchor="middle" class="code">false</text></g>
+<path d="M322 226V273H300" class="request"/>
+<path d="M304 273L291 273" class="request"/><g transform="translate(283 273) rotate(180)"><path d="M0 0L-12 -6V6Z" class="signal"/></g>
+<text x="267" y="280" text-anchor="end" class="label">Touch can still be due</text>
+</svg>

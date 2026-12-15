@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="lb-plate" viewBox="0 0 460 312" role="img">
+<title>Who handles the command?</title>
+<desc>The optional vendor dispatcher handles enabled commands 0x40 for telemetry, 0x41 for provisioning and 0x42 for a separate signing operation. Standard, disabled or unassigned commands pass through. Pass-through does not imply a command is supported.</desc>
+<style>
+/* Included once in the book and embedded in every standalone file. */
+.lb-plate {
+  --p: var(--lb-paper, #fffae9);
+  --i: var(--lb-ink, #212e31);
+  --a: var(--lb-signal, #9c341c);
+  --b: var(--lb-return, #065e56);
+  --w: var(--lb-wash, #f8d5aa);
+  --s: var(--lb-shade, #c4e4d7);
+  --g: var(--lb-rule, #727364);
+  display: block;
+  width: 100%;
+  height: auto;
+  font-size-adjust: none;
+  fill: var(--i);
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.lb-plate .paper { fill: var(--p) }
+.lb-plate .wash { fill: var(--w) }
+.lb-plate .shade { fill: var(--s) }
+.lb-plate .signal { fill: var(--a) }
+.lb-plate .return { fill: var(--b) }
+.lb-plate .ink { fill: var(--i) }
+.lb-plate .edge { stroke: var(--i); stroke-width: 2 }
+.lb-plate .wire { stroke: var(--i); stroke-width: 2.4; fill: none }
+.lb-plate .rule { stroke: var(--g); stroke-width: 1.4; fill: none }
+.lb-plate .request { stroke: var(--a); stroke-width: 3; fill: none }
+.lb-plate .reply { stroke: var(--b); stroke-width: 3; fill: none }
+.lb-plate .dash { stroke-dasharray: 5 6 }
+.lb-plate .heavy { stroke-width: 5 }
+.lb-plate text { font: 18px Arial, Helvetica, sans-serif; stroke: none; letter-spacing: 0 }
+.lb-plate .label { font-size: 20px; font-weight: 700 }
+.lb-plate .head { font: bold 26px Georgia, serif }
+.lb-plate .number { font: bold 39px Georgia, serif }
+.lb-plate .note { font-size: 16px }
+.lb-plate .code { font: bold 16px ui-monospace, monospace }
+.lb-plate .digit { font: bold 21px ui-monospace, monospace }
+@media (forced-colors: active) {
+  .lb-plate {
+    --p: Canvas; --i: CanvasText; --a: LinkText; --b: CanvasText;
+    --w: Canvas; --s: Canvas; --g: CanvasText;
+  }
+}
+</style>
+<rect x="0" y="0" width="460" height="312" rx="0" class="paper"/>
+<text x="230" y="34" text-anchor="middle" class="head">CTAP command</text>
+<path d="M230 46L230 67" class="wire"/><g transform="translate(230 75) rotate(90)"><path d="M0 0L-12 -6V6Z" class="ink"/></g>
+<rect x="61" y="76" width="338" height="49" rx="24" class="paper edge"/>
+<text x="230" y="107" text-anchor="middle" class="label">Vendor handler enabled?</text>
+<path d="M230 125V145H118 M230 145H342" class="wire"/>
+<path d="M118 145L118 176" class="request"/><g transform="translate(118 184) rotate(90)"><path d="M0 0L-12 -6V6Z" class="signal"/></g>
+<path d="M342 145L342 176" class="reply"/><g transform="translate(342 184) rotate(90)"><path d="M0 0L-12 -6V6Z" class="return"/></g>
+<text x="132" y="170" text-anchor="start" class="code signal">Yes</text>
+<text x="356" y="170" text-anchor="start" class="code return">No</text>
+<rect x="15" y="185" width="207" height="111" rx="6" class="wash edge"/>
+<rect x="238" y="185" width="207" height="111" rx="6" class="shade edge"/>
+<text x="33" y="215" text-anchor="start" class="code">0x40 · Telemetry</text>
+<text x="33" y="244" text-anchor="start" class="code">0x41 · Provision</text>
+<text x="33" y="273" text-anchor="start" class="code">0x42 · Signing</text>
+<text x="342" y="216" text-anchor="middle" class="label">OpenSK</text>
+<text x="342" y="244" text-anchor="middle" class="">Normal parser</text>
+<text x="342" y="272" text-anchor="middle" class="note">may reject it</text>
+</svg>

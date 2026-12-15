@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="lb-plate" viewBox="0 0 460 312" role="img">
+<title>Only the first event counts</title>
+<desc>Start idle and ignore events. BeginCheck arms the machine. Pending leaves it armed. The first confirmation or decline latches the result. EndCheck returns either active state to idle. The host test injects a confirmation while idle, one while armed, then a duplicate.</desc>
+<style>
+/* Included once in the book and embedded in every standalone file. */
+.lb-plate {
+  --p: var(--lb-paper, #fffae9);
+  --i: var(--lb-ink, #212e31);
+  --a: var(--lb-signal, #9c341c);
+  --b: var(--lb-return, #065e56);
+  --w: var(--lb-wash, #f8d5aa);
+  --s: var(--lb-shade, #c4e4d7);
+  --g: var(--lb-rule, #727364);
+  display: block;
+  width: 100%;
+  height: auto;
+  font-size-adjust: none;
+  fill: var(--i);
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.lb-plate .paper { fill: var(--p) }
+.lb-plate .wash { fill: var(--w) }
+.lb-plate .shade { fill: var(--s) }
+.lb-plate .signal { fill: var(--a) }
+.lb-plate .return { fill: var(--b) }
+.lb-plate .ink { fill: var(--i) }
+.lb-plate .edge { stroke: var(--i); stroke-width: 2 }
+.lb-plate .wire { stroke: var(--i); stroke-width: 2.4; fill: none }
+.lb-plate .rule { stroke: var(--g); stroke-width: 1.4; fill: none }
+.lb-plate .request { stroke: var(--a); stroke-width: 3; fill: none }
+.lb-plate .reply { stroke: var(--b); stroke-width: 3; fill: none }
+.lb-plate .dash { stroke-dasharray: 5 6 }
+.lb-plate .heavy { stroke-width: 5 }
+.lb-plate text { font: 18px Arial, Helvetica, sans-serif; stroke: none; letter-spacing: 0 }
+.lb-plate .label { font-size: 20px; font-weight: 700 }
+.lb-plate .head { font: bold 26px Georgia, serif }
+.lb-plate .number { font: bold 39px Georgia, serif }
+.lb-plate .note { font-size: 16px }
+.lb-plate .code { font: bold 16px ui-monospace, monospace }
+.lb-plate .digit { font: bold 21px ui-monospace, monospace }
+@media (forced-colors: active) {
+  .lb-plate {
+    --p: Canvas; --i: CanvasText; --a: LinkText; --b: CanvasText;
+    --w: Canvas; --s: Canvas; --g: CanvasText;
+  }
+}
+</style>
+<rect x="0" y="0" width="460" height="312" rx="0" class="paper"/>
+<rect x="22" y="22" width="150" height="56" rx="28" class="paper edge"/>
+<text x="97" y="57" text-anchor="middle" class="head">Idle</text>
+<path d="M97 78L97 121" class="request"/><g transform="translate(97 129) rotate(90)"><path d="M0 0L-12 -6V6Z" class="signal"/></g>
+<text x="112" y="111" text-anchor="start" class="code signal">BeginCheck</text>
+<rect x="22" y="130" width="150" height="56" rx="8" class="wash edge"/>
+<text x="97" y="166" text-anchor="middle" class="head">Armed</text>
+<path d="M97 186L97 229" class="request"/><g transform="translate(97 237) rotate(90)"><path d="M0 0L-12 -6V6Z" class="signal"/></g>
+<text x="112" y="218" text-anchor="start" class="code signal">Confirm / decline</text>
+<rect x="22" y="238" width="150" height="56" rx="8" class="shade edge"/>
+<text x="97" y="273" text-anchor="middle" class="head">Latched</text>
+<path d="M172 266H420V50H194 M172 158H420" class="reply"/>
+<path d="M201 50L180 50" class="reply"/><g transform="translate(172 50) rotate(180)"><path d="M0 0L-12 -6V6Z" class="return"/></g>
+<circle cx="420" cy="158" r="4" class="return"/>
+<text x="406" y="40" text-anchor="end" class="code return">EndCheck</text>
+<text x="406" y="78" text-anchor="end" class="note">Ignore idle events</text>
+<text x="406" y="184" text-anchor="end" class="note">Clear the latch</text>
+<text x="406" y="290" text-anchor="end" class="note">Ignore duplicates</text>
+</svg>

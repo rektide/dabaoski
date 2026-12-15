@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="lb-plate" viewBox="0 0 460 312" role="img">
+<title>Where the work happens</title>
+<desc>CTAP uses local SHA-256, HMAC and HKDF. Crypto performs AES with Zkn and uses ComboHash for ECDSA hashing in this board profile. Crypto wraps signing handles; Store encrypts persistent values. Both use ChaCha20-Poly1305 under separate key domains.</desc>
+<style>
+/* Included once in the book and embedded in every standalone file. */
+.lb-plate {
+  --p: var(--lb-paper, #fffae9);
+  --i: var(--lb-ink, #212e31);
+  --a: var(--lb-signal, #9c341c);
+  --b: var(--lb-return, #065e56);
+  --w: var(--lb-wash, #f8d5aa);
+  --s: var(--lb-shade, #c4e4d7);
+  --g: var(--lb-rule, #727364);
+  display: block;
+  width: 100%;
+  height: auto;
+  font-size-adjust: none;
+  fill: var(--i);
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.lb-plate .paper { fill: var(--p) }
+.lb-plate .wash { fill: var(--w) }
+.lb-plate .shade { fill: var(--s) }
+.lb-plate .signal { fill: var(--a) }
+.lb-plate .return { fill: var(--b) }
+.lb-plate .ink { fill: var(--i) }
+.lb-plate .edge { stroke: var(--i); stroke-width: 2 }
+.lb-plate .wire { stroke: var(--i); stroke-width: 2.4; fill: none }
+.lb-plate .rule { stroke: var(--g); stroke-width: 1.4; fill: none }
+.lb-plate .request { stroke: var(--a); stroke-width: 3; fill: none }
+.lb-plate .reply { stroke: var(--b); stroke-width: 3; fill: none }
+.lb-plate .dash { stroke-dasharray: 5 6 }
+.lb-plate .heavy { stroke-width: 5 }
+.lb-plate text { font: 18px Arial, Helvetica, sans-serif; stroke: none; letter-spacing: 0 }
+.lb-plate .label { font-size: 20px; font-weight: 700 }
+.lb-plate .head { font: bold 26px Georgia, serif }
+.lb-plate .number { font: bold 39px Georgia, serif }
+.lb-plate .note { font-size: 16px }
+.lb-plate .code { font: bold 16px ui-monospace, monospace }
+.lb-plate .digit { font: bold 21px ui-monospace, monospace }
+@media (forced-colors: active) {
+  .lb-plate {
+    --p: Canvas; --i: CanvasText; --a: LinkText; --b: CanvasText;
+    --w: Canvas; --s: Canvas; --g: CanvasText;
+  }
+}
+</style>
+<rect x="0" y="0" width="460" height="312" rx="0" class="paper"/>
+<rect x="16" y="17" width="428" height="59" rx="5" class="wash edge"/>
+<text x="32" y="53" text-anchor="start" class="label">CTAP</text>
+<text x="428" y="53" text-anchor="end" class="code">SHA-256 · HMAC · HKDF</text>
+<path d="M119 76L119 114" class="request"/><g transform="translate(119 122) rotate(90)"><path d="M0 0L-12 -6V6Z" class="signal"/></g>
+<path d="M341 76L341 114" class="request"/><g transform="translate(341 122) rotate(90)"><path d="M0 0L-12 -6V6Z" class="signal"/></g>
+<text x="134" y="106" text-anchor="start" class="code signal">IPC</text>
+<text x="356" y="106" text-anchor="start" class="code signal">IPC</text>
+<rect x="16" y="123" width="206" height="173" rx="6" class="shade edge"/>
+<rect x="238" y="123" width="206" height="173" rx="6" class="shade edge"/>
+<text x="119" y="155" text-anchor="middle" class="head">Crypto</text>
+<text x="341" y="155" text-anchor="middle" class="head">Store</text>
+<text x="119" y="185" text-anchor="middle" class="">Zkn · AES</text>
+<text x="119" y="211" text-anchor="middle" class="">ComboHash · SHA-2</text>
+<text x="341" y="185" text-anchor="middle" class="">Encrypted KV</text>
+<text x="341" y="211" text-anchor="middle" class="">RRAM slots</text>
+<path d="M30 226H208M252 226H430" class="rule"/>
+<text x="119" y="251" text-anchor="middle" class="note">Wraps handles</text>
+<text x="341" y="251" text-anchor="middle" class="note">Wraps values</text>
+<text x="119" y="279" text-anchor="middle" class="code">baosk-crypto-v1</text>
+<text x="341" y="279" text-anchor="middle" class="code">baosk-store-v1</text>
+</svg>

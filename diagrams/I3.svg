@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="lb-plate" viewBox="0 0 460 312" role="img">
+<title>Which client can ask?</title>
+<desc>ES256, COSE minus seven, corresponds to ecdsa-sk. ES384, minus 35, has no matching OpenSSH security-key type. Ed25519, minus eight here, corresponds to ed25519-sk and requires an opt-in build. These are type relationships, not an interoperability test.</desc>
+<style>
+/* Included once in the book and embedded in every standalone file. */
+.lb-plate {
+  --p: var(--lb-paper, #fffae9);
+  --i: var(--lb-ink, #212e31);
+  --a: var(--lb-signal, #9c341c);
+  --b: var(--lb-return, #065e56);
+  --w: var(--lb-wash, #f8d5aa);
+  --s: var(--lb-shade, #c4e4d7);
+  --g: var(--lb-rule, #727364);
+  display: block;
+  width: 100%;
+  height: auto;
+  font-size-adjust: none;
+  fill: var(--i);
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.lb-plate .paper { fill: var(--p) }
+.lb-plate .wash { fill: var(--w) }
+.lb-plate .shade { fill: var(--s) }
+.lb-plate .signal { fill: var(--a) }
+.lb-plate .return { fill: var(--b) }
+.lb-plate .ink { fill: var(--i) }
+.lb-plate .edge { stroke: var(--i); stroke-width: 2 }
+.lb-plate .wire { stroke: var(--i); stroke-width: 2.4; fill: none }
+.lb-plate .rule { stroke: var(--g); stroke-width: 1.4; fill: none }
+.lb-plate .request { stroke: var(--a); stroke-width: 3; fill: none }
+.lb-plate .reply { stroke: var(--b); stroke-width: 3; fill: none }
+.lb-plate .dash { stroke-dasharray: 5 6 }
+.lb-plate .heavy { stroke-width: 5 }
+.lb-plate text { font: 18px Arial, Helvetica, sans-serif; stroke: none; letter-spacing: 0 }
+.lb-plate .label { font-size: 20px; font-weight: 700 }
+.lb-plate .head { font: bold 26px Georgia, serif }
+.lb-plate .number { font: bold 39px Georgia, serif }
+.lb-plate .note { font-size: 16px }
+.lb-plate .code { font: bold 16px ui-monospace, monospace }
+.lb-plate .digit { font: bold 21px ui-monospace, monospace }
+@media (forced-colors: active) {
+  .lb-plate {
+    --p: Canvas; --i: CanvasText; --a: LinkText; --b: CanvasText;
+    --w: Canvas; --s: Canvas; --g: CanvasText;
+  }
+}
+</style>
+<rect x="0" y="0" width="460" height="312" rx="0" class="paper"/>
+<text x="22" y="37" text-anchor="start" class="label">CTAP / COSE</text>
+<text x="438" y="37" text-anchor="end" class="label">OpenSSH · -sk</text>
+<g transform="translate(0 0)"><rect x="20" y="58" width="165" height="48" rx="5" class="wash edge"/><text x="31" y="89" text-anchor="start" class="label">ES256</text><text x="173" y="89" text-anchor="end" class="code">−7</text><path d="M185 82H274" class="reply"/><rect x="275" y="58" width="165" height="48" rx="5" class="shade edge"/><text x="357" y="89" text-anchor="middle" class="code">ecdsa-sk</text></g>
+<g transform="translate(0 70)"><rect x="20" y="58" width="165" height="48" rx="5" class="wash edge"/><text x="31" y="89" text-anchor="start" class="label">ES384</text><text x="173" y="89" text-anchor="end" class="code">−35</text><path d="M185 82H219M246 82H274" class="rule dash"/><path d="M225 74L240 90M240 74L225 90" class="request"/><rect x="275" y="58" width="165" height="48" rx="5" class="paper edge"/><text x="357" y="89" text-anchor="middle" class="code">No type</text></g>
+<g transform="translate(0 140)"><rect x="20" y="58" width="165" height="48" rx="5" class="wash edge"/><text x="31" y="89" text-anchor="start" class="label">Ed25519</text><text x="173" y="89" text-anchor="end" class="code">−8</text><path d="M185 82H274" class="reply"/><rect x="275" y="58" width="165" height="48" rx="5" class="shade edge"/><text x="357" y="89" text-anchor="middle" class="code">ed25519-sk</text></g>
+<text x="20" y="283" text-anchor="start" class="note">Ed25519 is opt-in here.</text>
+<text x="438" y="283" text-anchor="end" class="code">Type map</text>
+</svg>

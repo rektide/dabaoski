@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="lb-plate" viewBox="0 0 460 312" role="img">
+<title>Where the 44 KiB starts</title>
+<desc>The application range is absolute slots 384 through 1919. Relative to the application, slots 0 through 122 belong to BIO, 123 through 127 are a gap, and 128 through 1535 are reserved for the store. Each slot is 32 bytes. All end labels are exclusive.</desc>
+<style>
+/* Included once in the book and embedded in every standalone file. */
+.lb-plate {
+  --p: var(--lb-paper, #fffae9);
+  --i: var(--lb-ink, #212e31);
+  --a: var(--lb-signal, #9c341c);
+  --b: var(--lb-return, #065e56);
+  --w: var(--lb-wash, #f8d5aa);
+  --s: var(--lb-shade, #c4e4d7);
+  --g: var(--lb-rule, #727364);
+  display: block;
+  width: 100%;
+  height: auto;
+  font-size-adjust: none;
+  fill: var(--i);
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.lb-plate .paper { fill: var(--p) }
+.lb-plate .wash { fill: var(--w) }
+.lb-plate .shade { fill: var(--s) }
+.lb-plate .signal { fill: var(--a) }
+.lb-plate .return { fill: var(--b) }
+.lb-plate .ink { fill: var(--i) }
+.lb-plate .edge { stroke: var(--i); stroke-width: 2 }
+.lb-plate .wire { stroke: var(--i); stroke-width: 2.4; fill: none }
+.lb-plate .rule { stroke: var(--g); stroke-width: 1.4; fill: none }
+.lb-plate .request { stroke: var(--a); stroke-width: 3; fill: none }
+.lb-plate .reply { stroke: var(--b); stroke-width: 3; fill: none }
+.lb-plate .dash { stroke-dasharray: 5 6 }
+.lb-plate .heavy { stroke-width: 5 }
+.lb-plate text { font: 18px Arial, Helvetica, sans-serif; stroke: none; letter-spacing: 0 }
+.lb-plate .label { font-size: 20px; font-weight: 700 }
+.lb-plate .head { font: bold 26px Georgia, serif }
+.lb-plate .number { font: bold 39px Georgia, serif }
+.lb-plate .note { font-size: 16px }
+.lb-plate .code { font: bold 16px ui-monospace, monospace }
+.lb-plate .digit { font: bold 21px ui-monospace, monospace }
+@media (forced-colors: active) {
+  .lb-plate {
+    --p: Canvas; --i: CanvasText; --a: LinkText; --b: CanvasText;
+    --w: Canvas; --s: Canvas; --g: CanvasText;
+  }
+}
+</style>
+<rect x="0" y="0" width="460" height="312" rx="0" class="paper"/>
+<text x="20" y="31" text-anchor="start" class="label">App-relative slots</text>
+<text x="440" y="31" text-anchor="end" class="digit">48 KiB</text>
+<text x="20" y="65" text-anchor="start" class="code">0</text>
+<text x="64" y="65" text-anchor="start" class="code">128</text>
+<text x="440" y="65" text-anchor="end" class="code">1536</text>
+<rect x="20" y="75" width="35" height="53" rx="0" class="wash edge"/>
+<rect x="55" y="75" width="385" height="53" rx="0" class="shade edge"/>
+<text x="248" y="108" text-anchor="middle" class="label">Store · 1,408 slots · 44 KiB</text>
+<path d="M20 129V200M55 129L440 200" class="rule dash"/>
+<text x="32" y="180" text-anchor="start" class="digit signal">×12</text>
+<text x="440" y="156" text-anchor="end" class="code">First 4 KiB</text>
+<rect x="20" y="201" width="403.59375" height="40" rx="0" class="wash edge"/>
+<rect x="423.59375" y="201" width="16.40625" height="40" rx="0" class="paper edge"/>
+<path d="M427 202v38" class="rule"/>
+<path d="M430.28 202v38" class="rule"/>
+<path d="M433.56 202v38" class="rule"/>
+<path d="M436.84 202v38" class="rule"/>
+<text x="201" y="227" text-anchor="middle" class="label">BIO · 0 to 122</text>
+<path d="M431 243V263H389" class="wire"/>
+<text x="382" y="269" text-anchor="end" class="code">Gap · 123 to 127</text>
+<text x="20" y="295" text-anchor="start" class="note">1 slot = 32 B</text>
+<text x="440" y="295" text-anchor="end" class="note">End: 1536 exclusive</text>
+</svg>
