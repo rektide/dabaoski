@@ -1,7 +1,7 @@
 ---
 type: Design
 title: "le Baoski — the contact sheet"
-description: "The le Baoski artwork gallery, 3D turntable, Key change scene player, and a bank of removable copy."
+description: "The le Baoski gallery, two Tailwind microsites, logo book, 3D turntable, Key change scene player, and removable copy."
 resource: /README.md
 status: draft
 generated:
@@ -11,6 +11,12 @@ updated:
   by: "model:openai/gpt-6.3-astra#high"
   at: "2026-12-15"
 sources:
+  - resource: "opencode://ses_d84563922ffe72efQG0IA721jM"
+    title: "Built both Tailwind takes, revised the Dark frames pitch and verified gallery, logo kit and Full cycle navigation"
+  - resource: /tailwind/README.md
+    title: "Poster and record sleeve compositions, reader guide, source drafts and browser evidence"
+  - resource: /logos/README.md
+    title: "Eight symbol families, Cruise and Bus lettering, export counts and proposed campaign lockup"
   - resource: "opencode://ses_d845e67caffe5lTrY0ggqEgYiE"
     title: "Featured the sunset loop on the contact sheet and verified its hosted and offline player links"
   - resource: "opencode://ses_d8948c2a5ffeVlS3GwtH3Pcfy8"
@@ -48,6 +54,31 @@ Pick a thumbnail to see it in place. Use **← / →** to cycle through the curr
 **Show copy** to remove the lettering and shading, and **Original** to open the clean asset.
 The hearts build a shortlist in this browser. If storage is disabled, it lasts until you reload.
 Bookmark a particular selection from the address bar, e.g. [the pool](index.html#noir-deep-end).
+
+## Two sides of Tailwind
+
+**You're the dude, man** — Your password is one factor. The other’s in your pocket.
+
+Open [Tailwind in the gallery](index.html#tailwind) to try the live pitch. Its
+two links disappear with **Show copy**. Both pages also work directly from disk:
+
+- [Side A · Poster](tailwind/index.html) — follow a second-factor sign-in from
+  browser to board. Can you unplug the key now?
+- [Side B · Record sleeve](tailwind/side-b.html) — go inside a registration.
+  Try **Wait**, **Touch** and **Cancel** and see which reply changes.
+
+Both have [optional reader notes](tailwind/README.md#editing-the-print) for
+using a key, building sign-in, building a key and checking claims.
+
+## Logo book
+
+[Browse eight symbols](logos/index.html) or [download the complete ZIP](logos/le-baoski-logos.zip)
+with 100 SVGs and 216 transparent PNGs. Side B tries the
+[Day trip + Cruise lockup](logos/day-trip/day-trip-cruise.svg) on paper and in
+reverse. The gallery and Side A keep the bowling mark. See the
+[logo notes](logos/README.md) for optical cuts, reader colors and regeneration.
+
+## Interactive board
 
 For the [interactive 3D board](use-gpu/index.html) and
 [Key change scene player](use-gpu/scenes/index.html#cycle), serve this folder over HTTP:
@@ -161,7 +192,7 @@ and use **→** to move through all four. The copy comes off with **Show copy**.
 - A little cream. A little coffee. A second factor you can hold.
 - Take it easy. Keep a spare.
 - Your name gets you on the list. Your key gets you in.
-- Well, that's just, like, your assertion, man.
+- You're the dude, man
 
 **Below the fold**
 

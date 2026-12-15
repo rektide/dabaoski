@@ -9,7 +9,9 @@ generated:
   at: "2026-12-15"
 sources:
   - resource: "opencode://ses_d84563922ffe72efQG0IA721jM"
-    title: "Art direction, two static landing pages, reader detours, interactive registration and Chromium checks"
+    title: "Two static landing pages, interactive registration, gallery integration, Day trip + Cruise trial and Chromium checks"
+  - resource: /logos/README.md
+    title: "Day trip symbol, Cruise lettering and optical cuts for the Side B trial"
   - resource: /README.md
     title: "Tailwind art, bowling mark, campaign copy and local type"
   - resource: /dabao/README.md
@@ -58,17 +60,19 @@ and its consequence change. This is a diagram of three possible paths through
 registration. It neither talks to a key nor starts a real authentication.
 
 Open either HTML file directly, or serve the **repository root** with the
-[gallery’s static server](../README.md#le-baoski--the-contact-sheet).
+[gallery’s static server](../README.md#interactive-board).
 The pages use native links, radio groups and disclosures, with no JavaScript,
 remote assets or build step. The [board viewer](../use-gpu/index.html) and
-[Key change](../use-gpu/scenes/index.html#room) have still or cutout views on
+[Full cycle](../use-gpu/scenes/index.html#cycle) have still or cutout views on
 disk. Serve over HTTP to try the interactive 3D renderers.
 
 ## Editing the print
 
 - [print.css](print.css) owns the paper, local typography, wordmark, reader
-  colors and disclosures. The bowling icon is the existing [mark](../mark.svg);
-  the name and both pitch lines are text. [poster.css](poster.css) and
+  colors and disclosures. Side A combines the [bowling mark](../mark.svg)
+  with live type. Side B tries [Day trip + Cruise](../logos/day-trip/day-trip-cruise.svg)
+  from the [logo book](../logos/index.html), with the reverse cut in the footer.
+  Both pitch lines are live text. [poster.css](poster.css) and
   [sleeve.css](sleeve.css) own their respective compositions.
 - Side A follows an ordinary second-factor sign-in. The green board below
   the story is a [studio render of the development board](../dabao/README.md),
@@ -87,7 +91,9 @@ Chromium via Playwright: inspected desktop and mobile screenshots, exercised
 both flip links, the story links, all eight disclosures, and all three radio
 choices with touch and keyboard. Checked HTTP at 320, 390, 801 and 1440 CSS
 pixels, plus `file:` at 360 and 1024 with scripts disabled. Followed the
-gallery, room and viewer links on both transports. Checked for horizontal
+gallery, room and viewer links on both transports. After gallery integration,
+checked the [Tailwind selection](../index.html#tailwind), both takes, Full cycle,
+logo book and ZIP download on both transports. Checked for horizontal
 overflow with the browser default font at 32 px and notes open at twelve
 widths from 320 through 1440. Axe reported no violations on either page with
 notes open at 390 and 1440. These checks cover the site, not firmware or
