@@ -102,6 +102,12 @@ impl SerialPort {
         if unsafe { libc::tcsetattr(self.fd, libc::TCSANOW, &tio) } != 0 {
             return Err(io::Error::last_os_error());
         }
+        // Flush any stale boot-time or pre-open bytes sitting in the kernel tty
+        // RX/TX queues so command #1 starts cleanly aligned.
+        // SAFETY: `self.fd` is an open tty file descriptor owned by `self`.
+        if unsafe { libc::tcflush(self.fd, libc::TCIOFLUSH) } != 0 {
+            return Err(io::Error::last_os_error());
+        }
         Ok(())
     }
 
@@ -143,6 +149,20 @@ impl SerialPort {
             return Err(err);
         }
         Ok(n as usize)
+    }
+
+    /// Drain any stale bytes already queued in the kernel RX buffer without
+    /// blocking, passing each drained chunk to `on_chunk`.
+    pub fn drain_rx(&mut self, mut on_chunk: impl FnMut(&[u8])) -> io::Result<()> {
+        let mut buf = [0u8; 512];
+        for _ in 0..16 {
+            let n = self.read_timeout(&mut buf, 0)?;
+            if n == 0 {
+                break;
+            }
+            on_chunk(&buf[..n]);
+        }
+        Ok(())
     }
 
     /// Write all bytes in `data` to the serial port.

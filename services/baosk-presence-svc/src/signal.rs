@@ -54,13 +54,23 @@ mod enabled {
     use baosk_signal::AckKind;
     #[cfg(any(feature = "signal-serial-rx", feature = "signal-serial-tuning"))]
     use baosk_signal::CmdError;
-    #[cfg(feature = "signal-serial-rx")]
-    use baosk_signal::{BlinkConfig, HostCmd, MAX_LEVEL};
     #[cfg(any(feature = "signal-serial-rx", feature = "signal-serial-tuning"))]
     use baosk_signal::SignalLevel;
+    #[cfg(feature = "signal-serial-rx")]
+    use baosk_signal::wire::FrameAccumulator;
+    use baosk_signal::wire::WireCodec;
+    #[cfg(feature = "signal-serial-rx")]
+    use baosk_signal::{BlinkConfig, HostCmd, MAX_LEVEL};
     use baosk_signal::{FaultCode, RuntimeSignalConfig, SignalEvent};
     use usb_bao1x::UsbHid;
     use xous::{CID, Message, SID};
+
+    #[cfg(feature = "signal-wire-postcard")]
+    type ActiveCodec = baosk_signal::wire::PostcardCodec;
+    #[cfg(all(feature = "signal-wire-kv", not(feature = "signal-wire-postcard")))]
+    type ActiveCodec = baosk_signal::wire::KvCodec;
+    #[cfg(not(any(feature = "signal-wire-postcard", feature = "signal-wire-kv")))]
+    type ActiveCodec = baosk_signal::wire::JsonlCodec;
 
     #[cfg(any(feature = "signal-serial-rx", feature = "signal-serial-tuning"))]
     use crate::HwCmd;
@@ -159,36 +169,13 @@ mod enabled {
             self.send_frame(self.uptime_ms(), event);
         }
 
-        /// Encode `event` using the single compile-time selected wire encoding
-        /// (precedence: `postcard` > `kv` > `jsonl`) and send via non-blocking
-        /// `usb.serial_send_nb`.
+        /// Encode `event` using the single compile-time selected [`WireCodec`]
+        /// (precedence: `PostcardCodec` > `KvCodec` > `JsonlCodec`) and send via
+        /// non-blocking `usb.serial_send_nb`.
         fn send_frame(&self, uptime_ms: u32, event: &SignalEvent) {
-            #[cfg(feature = "signal-wire-postcard")]
-            {
-                let mut buf = [0u8; baosk_signal::wire::postcard::MAX_POSTCARD_FRAME_LEN];
-                let frame = baosk_signal::wire::postcard::PostcardDeviceFrame {
-                    uptime_ms,
-                    event: *event,
-                };
-                if let Ok(n) = baosk_signal::wire::postcard::encode_device_frame(&frame, &mut buf) {
-                    let _ = self.usb.serial_send_nb(&buf[..n]);
-                }
-            }
-
-            #[cfg(all(feature = "signal-wire-kv", not(feature = "signal-wire-postcard")))]
-            {
-                let mut buf = [0u8; baosk_signal::wire::kv::MAX_KV_FRAME_LEN];
-                if let Ok(n) = baosk_signal::wire::kv::encode_kv(uptime_ms, event, &mut buf) {
-                    let _ = self.usb.serial_send_nb(&buf[..n]);
-                }
-            }
-
-            #[cfg(not(any(feature = "signal-wire-postcard", feature = "signal-wire-kv")))]
-            {
-                let mut buf = [0u8; baosk_signal::wire::jsonl::MAX_JSONL_FRAME_LEN];
-                if let Ok(n) = baosk_signal::wire::jsonl::encode_jsonl(uptime_ms, event, &mut buf) {
-                    let _ = self.usb.serial_send_nb(&buf[..n]);
-                }
+            let mut buf = [0u8; ActiveCodec::MAX_FRAME_LEN];
+            if let Ok(frame) = ActiveCodec::encode_event(uptime_ms, event, &mut buf) {
+                let _ = self.usb.serial_send_nb(frame);
             }
         }
 
@@ -241,11 +228,19 @@ mod enabled {
                 #[cfg(feature = "signal-serial-tuning")]
                 OPCODE_CAP_CALIBRATED => {
                     if let Some(s) = msg.body.scalar_message() {
-                        self.emit_unsolicited(&SignalEvent::CapCalibrated {
-                            pin: s.arg1 as u8,
-                            baseline: s.arg2 as u32,
-                            threshold: s.arg3 as u32,
-                        });
+                        // Emit the one-shot boot calibration summary whenever
+                        // status signalling is active, even though periodic
+                        // idle `CapSample` streaming waits for `level tuning`.
+                        if self.config.allows(SignalLevel::Status) {
+                            self.send_frame(
+                                self.uptime_ms(),
+                                &SignalEvent::CapCalibrated {
+                                    pin: s.arg1 as u8,
+                                    baseline: s.arg2 as u32,
+                                    threshold: s.arg3 as u32,
+                                },
+                            );
+                        }
                     }
                     true
                 }
@@ -595,37 +590,20 @@ mod enabled {
             xous::connect(server_sid).expect("failed to connect serial RX thread to server SID");
         let usb = UsbHid::new();
 
-        #[cfg(feature = "signal-wire-postcard")]
-        {
-            // CRITICAL: Never use `serial_wait_ascii` in binary postcard mode because
-            // `usb-bao1x` runs `String::from_utf8_lossy` on ASCII hook data and
-            // corrupts bytes >= 0x80.
-            let mut acc = baosk_signal::wire::postcard::CobsAccumulator::<
-                { baosk_signal::wire::postcard::MAX_POSTCARD_FRAME_LEN },
-            >::new();
-            loop {
-                let chunk = usb.serial_wait_binary();
-                acc.push_bytes(&chunk, |frame_buf| {
-                    match baosk_signal::wire::postcard::decode_host_frame(frame_buf) {
-                        Ok(frame) => forward_host_cmd(server_cid, frame.cmd),
-                        Err(_) => forward_cmd_err(server_cid, CmdError::DecodeError),
-                    }
-                });
-            }
-        }
-
-        #[cfg(not(feature = "signal-wire-postcard"))]
-        {
-            loop {
-                let line = usb.serial_wait_ascii(Some('\n'));
-                if line.trim().is_empty() {
-                    continue;
-                }
-                match baosk_signal::wire::text_cmd::parse_text_cmd(&line) {
-                    Ok(cmd) => forward_host_cmd(server_cid, cmd),
-                    Err(err) => forward_cmd_err(server_cid, err),
-                }
-            }
+        // Read raw bytes via `serial_wait_binary()` and frame with the shared
+        // `FrameAccumulator` for ALL codecs (text and binary):
+        // - Avoids `usb-bao1x`'s `from_utf8_lossy` ASCII hook (which corrupts
+        //   binary Postcard bytes >= 0x80 and concatenates multi-line bursts).
+        // - Silently ignores empty delimiters / whitespace-only lines / `0x00`
+        //   COBS resync frames (`Ok(None)`) without emitting spurious errors.
+        let mut acc = FrameAccumulator::<{ ActiveCodec::MAX_FRAME_LEN }>::for_codec::<ActiveCodec>();
+        loop {
+            let chunk = usb.serial_wait_binary();
+            acc.push_bytes(&chunk, |frame| match ActiveCodec::decode_cmd(frame) {
+                Ok(Some((_seq, cmd))) => forward_host_cmd(server_cid, cmd),
+                Ok(None) => {}
+                Err(err) => forward_cmd_err(server_cid, err.to_cmd_error()),
+            });
         }
     }
 }

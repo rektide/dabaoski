@@ -7,7 +7,7 @@ use std::time::{Duration, Instant};
 use baosk_monitor::render::{render_event, render_raw};
 use baosk_monitor::scroll_lock::{HostScrollLock, SysfsScrollLock};
 use baosk_monitor::serial::{SerialPort, discover_port};
-use baosk_monitor::{StreamDecoder, WireMode, encode_host_command, matches_command_reply};
+use baosk_monitor::{StreamDecoder, WireMode, encode_host_command_for_tx, matches_command_reply};
 use baosk_presence::DEFAULT_SCROLL_LOCK_TICK_MS;
 use baosk_signal::{BlinkConfig, HostCmd, SignalLevel};
 use clap::{Parser, Subcommand, ValueEnum};
@@ -15,17 +15,60 @@ use clap::{Parser, Subcommand, ValueEnum};
 #[derive(Copy, Clone, Debug, ValueEnum)]
 enum WireArg {
     Auto,
+    #[cfg(feature = "wire-jsonl")]
     Jsonl,
+    #[cfg(feature = "wire-kv")]
     Kv,
+    #[cfg(feature = "wire-postcard")]
     Postcard,
+}
+
+impl WireArg {
+    const fn default_compiled() -> Self {
+        #[cfg(all(
+            feature = "wire-jsonl",
+            not(feature = "wire-kv"),
+            not(feature = "wire-postcard")
+        ))]
+        {
+            Self::Jsonl
+        }
+        #[cfg(all(
+            feature = "wire-kv",
+            not(feature = "wire-jsonl"),
+            not(feature = "wire-postcard")
+        ))]
+        {
+            Self::Kv
+        }
+        #[cfg(all(
+            feature = "wire-postcard",
+            not(feature = "wire-jsonl"),
+            not(feature = "wire-kv")
+        ))]
+        {
+            Self::Postcard
+        }
+        #[cfg(any(
+            all(feature = "wire-jsonl", feature = "wire-kv"),
+            all(feature = "wire-jsonl", feature = "wire-postcard"),
+            all(feature = "wire-kv", feature = "wire-postcard"),
+        ))]
+        {
+            Self::Auto
+        }
+    }
 }
 
 impl From<WireArg> for WireMode {
     fn from(value: WireArg) -> Self {
         match value {
             WireArg::Auto => Self::Auto,
+            #[cfg(feature = "wire-jsonl")]
             WireArg::Jsonl => Self::Jsonl,
+            #[cfg(feature = "wire-kv")]
             WireArg::Kv => Self::Kv,
+            #[cfg(feature = "wire-postcard")]
             WireArg::Postcard => Self::Postcard,
         }
     }
@@ -61,8 +104,8 @@ struct Cli {
     #[arg(short, long, global = true)]
     port: Option<PathBuf>,
 
-    /// Wire protocol mode (auto-detects JSONL, KV, and Postcard+COBS on read).
-    #[arg(short, long, value_enum, default_value_t = WireArg::Auto, global = true)]
+    /// Wire protocol mode (defaults to the single compiled codec, or `auto` when multiple codecs are compiled).
+    #[arg(short, long, value_enum, default_value_t = WireArg::default_compiled(), global = true)]
     wire: WireArg,
 
     /// Also print raw wire frames (text lines or hex bytes for postcard).
@@ -256,8 +299,15 @@ fn run_oneshot(
     show_raw: bool,
     timeout_ms: u64,
 ) -> Result<(), String> {
+    // Drain any stale buffered bytes before sending (also lets `--wire auto`
+    // detect the device's wire format if unsolicited frames arrived right after open).
+    port.drain_rx(|chunk| {
+        let _ = decoder.push_bytes(chunk);
+    })
+    .map_err(|e| format!("serial drain error: {e}"))?;
+
     let out_wire = wire_mode.outbound_format(decoder.detected_wire());
-    let encoded = encode_host_command(out_wire, 1, cmd)
+    let encoded = encode_host_command_for_tx(out_wire, 1, cmd)
         .map_err(|e| format!("failed to encode command: {e:?}"))?;
     port.write_all(&encoded)
         .map_err(|e| format!("serial write error: {e}"))?;

@@ -7,6 +7,12 @@ description = "Host Rust USB CDC-ACM serial reader, virtual-LED monitor, captouc
 
 [dependencies]
 baosk-presence.workspace = true
-baosk-signal.workspace = true
+baosk-signal = { path = "../baosk-signal", default-features = false, features = ["std", "level-tuning"] }
 clap = { version = "4.5", features = ["derive"] }
 libc = "0.2"
+
+[features]
+default = ["wire-jsonl", "wire-kv", "wire-postcard"]
+wire-jsonl = ["baosk-signal/wire-jsonl"]
+wire-kv = ["baosk-signal/wire-kv"]
+wire-postcard = ["baosk-signal/wire-postcard"]

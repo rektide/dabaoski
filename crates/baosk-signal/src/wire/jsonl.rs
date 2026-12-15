@@ -7,15 +7,61 @@
 
 use core::fmt::Write as _;
 
+use crate::wire::WireCodec;
 use crate::wire::buf::BufWriter;
 use crate::wire::text_cmd::{encode_text_cmd, parse_text_cmd};
 use crate::{
     AckKind, BlinkConfig, CmdError, FaultCode, HostCmd, PresenceMode, SignalEvent, SignalLevel,
-    WireError,
+    WireError, WireFormat,
 };
 
 /// Recommended stack buffer size for [`encode_jsonl`].
 pub const MAX_JSONL_FRAME_LEN: usize = 192;
+
+/// Zero-sized [`WireCodec`] driver for compact zero-alloc JSONL outbound + text
+/// command inbound framing (`wire-jsonl`).
+#[derive(Copy, Clone, Debug, Default, PartialEq, Eq)]
+pub struct JsonlCodec;
+
+impl WireCodec for JsonlCodec {
+    const NAME: &'static str = "jsonl";
+    const FORMAT: WireFormat = WireFormat::Jsonl;
+    const DELIMITER: u8 = b'\n';
+    const IS_BINARY: bool = false;
+    const MAX_FRAME_LEN: usize = MAX_JSONL_FRAME_LEN;
+
+    fn encode_event<'a>(
+        uptime_ms: u32,
+        event: &SignalEvent,
+        out: &'a mut [u8],
+    ) -> Result<&'a [u8], WireError> {
+        let n = encode_jsonl(uptime_ms, event, out)?;
+        Ok(&out[..n])
+    }
+
+    fn decode_event(frame: &[u8]) -> Result<(u32, SignalEvent), WireError> {
+        let line = core::str::from_utf8(frame).map_err(|_| WireError::InvalidFormat)?;
+        decode_jsonl_line(line)
+    }
+
+    fn encode_cmd<'a>(_seq: u16, cmd: HostCmd, out: &'a mut [u8]) -> Result<&'a [u8], WireError> {
+        let n = encode_jsonl_cmd(cmd, out)?;
+        Ok(&out[..n])
+    }
+
+    fn decode_cmd(frame: &[u8]) -> Result<Option<(u16, HostCmd)>, WireError> {
+        let line = core::str::from_utf8(frame).map_err(|_| WireError::InvalidFormat)?;
+        if line.trim().is_empty() {
+            return Ok(None);
+        }
+        match decode_jsonl_cmd(line) {
+            Ok(cmd) => Ok(Some((0, cmd))),
+            Err(CmdError::UnknownCmd) => Err(WireError::UnknownCmd),
+            Err(CmdError::InvalidArgs) => Err(WireError::InvalidValue),
+            Err(_) => Err(WireError::InvalidFormat),
+        }
+    }
+}
 
 /// Encode `(uptime_ms, event)` as a single `\n`-terminated JSONL frame.
 pub fn encode_jsonl(

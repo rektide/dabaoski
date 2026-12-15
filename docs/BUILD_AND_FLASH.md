@@ -252,12 +252,18 @@ cargo +1.100.1 build \
 >
 > Upstream `xous-app-uf2` hardcodes `detached_offset = (APP_RRAM_START - KERNEL_START) - 0x1000` (`0x25F000`). That `-0x1000` fudge factor only works for single-ELF images where `XArg` (`132 B`) fits before the first ELF's `alignment_offset` (`0x114`/`0x118`). With 4 services, `XArg` grows to `424 B` (`0x1A8 > 0x114`), so `XousArguments::write()` places ELF 0 on page 1 (`0x6030_1114`), while `IniF.load_offset` still points to page 0 (`0x6030_0114`) — shifting every service's XIP mapping off by 4,096 bytes into zeroes.
 >
-> **Verified fix (hardware-validated on Dabao `X6PKYD`):** Package multi-ELF detached apps using `xous-create-detached-app --detached-offset 2494464` (`0x261000` = `APP_RRAM_START - KERNEL_START + 0x1000`, compensating for the `-0x1000` fudge) + `xous-sign-image` from matching `xous-core@ce9a96e16` (which also embeds the PQ SLH-DSA signature):
+> **Verified fix (hardware-validated on Dabao `X6PKYD`):** Package multi-ELF detached apps using [`scripts/package_apps.sh`](../scripts/package_apps.sh), which wraps `xous-create-detached-app --detached-offset 2494464` (`0x261000` = `APP_RRAM_START - KERNEL_START + 0x1000`, compensating for the `-0x1000` fudge) + `xous-sign-image` from matching `xous-core@ce9a96e16` (embedding the PQ SLH-DSA signature) + offline `scripts/dabao_flash.py verify`, while guarding against the `libc 0.2.174` / `emcc` host build trap (see §8):
 
 ```bash
-# Run from your matching xous-core@ce9a96e16 checkout:
-mkdir -p /tmp/le-baoski-out
-./target/debug/xous-create-detached-app /tmp/le-baoski-out/app-presign.img \
+# Recommended: guarded helper outputting to .test-agent/hil/apps.uf2 (never /tmp)
+scripts/package_apps.sh --xous-core /path/to/xous-core
+```
+
+Equivalent manual commands from your matching `xous-core@ce9a96e16` checkout:
+
+```bash
+mkdir -p "$LE_BAOSKI/.test-agent/hil"
+./target/release/xous-create-detached-app "$LE_BAOSKI/.test-agent/hil/apps-presign.img" \
   --detached-offset 2494464 \
   --inif "$LE_BAOSKI/services/target/riscv32imac-unknown-xous-elf/release/baosk-store-svc" \
   --inif "$LE_BAOSKI/services/target/riscv32imac-unknown-xous-elf/release/baosk-presence-svc" \
@@ -265,9 +271,9 @@ mkdir -p /tmp/le-baoski-out
   --inif "$LE_BAOSKI/services/target/riscv32imac-unknown-xous-elf/release/baosk-ctap-svc"
 
 ./target/release/xous-sign-image \
-  --kernel-image /tmp/le-baoski-out/app-presign.img \
+  --kernel-image "$LE_BAOSKI/.test-agent/hil/apps-presign.img" \
   --kernel-key devkey/dev.key \
-  --kernel-output /tmp/le-baoski-out/apps.img \
+  --kernel-output "$LE_BAOSKI/.test-agent/hil/apps.img" \
   --min-xous-ver v0.9.8-791 \
   --sig-length 768 \
   --with-jump \
@@ -276,7 +282,8 @@ mkdir -p /tmp/le-baoski-out
   --pq-key devkey/dev-pq.key \
   --pq-key-cache devkey/dev-pq.cache
 
-ls -lh /tmp/le-baoski-out/apps.uf2
+python3 "$LE_BAOSKI/scripts/dabao_flash.py" verify "$LE_BAOSKI/.test-agent/hil/apps.uf2"
+ls -lh "$LE_BAOSKI/.test-agent/hil/apps.uf2"
 ```
 
 Verify the `Arguments:` summary printed by `xous-create-detached-app`:
@@ -495,3 +502,4 @@ In `xous-core@ce9a96e16` (`services/usb-bao1x/src/main.rs:204`), `usb_bao1x::Usb
 | `fido2-token -L` shows nothing in Mode A (`ctap-bringup`) | Bring-up responder only implements `CTAPHID_INIT`/`PING` (`caps = 0x00`, no CBOR) | Verify with the Python `INIT`/`PING` script in §7.4, or build Mode B (`--no-default-features`) for full CTAP2.1. |
 | `xous-app-uf2` output exceeds 872 KiB (`APP_RRAM_LEN`) | Extra crates or unwind tables pushed RRAM footprint past `0xDA000` | Check `llvm-size` on the 3 ELFs; build with `CARGO_PROFILE_RELEASE_PANIC=abort` (−140.0 KiB verified) and/or `RUSTFLAGS='--cfg aes_backend_soft="compact" --cfg sha2_backend_soft="compact"'` (−48.0 KiB additional), or migrate to an integrated `xous-core` build (`baosk-kg6`). |
 | `usb.u2f_send` returns `AccessDenied` | Another Xous process already claimed the FIDO HID interface | Ensure stock `dabao-console` is not bundled in `apps.uf2` alongside `baosk-ctap-svc`. |
+| Building `xous-sign-image` from `xous-core@ce9a96e16` hangs or fails inside `libc 0.2.174` `build.rs` on `emcc -dumpversion` | `libc 0.2.174`'s `build.rs` unconditionally probes `emcc -dumpversion` even on Linux host builds; a lazy `emcc` wrapper (e.g. `/usr/local/bin/emcc` invoking `mise x emsdk@latest -- emcc` or `~/.local/share/mise/shims/emcc`) triggers a network install or fails offline | Use [`scripts/package_apps.sh`](../scripts/package_apps.sh) (`--build-tools`), which automatically strips any `PATH` directory containing an `emcc` shim before building `xous-sign-image` and fails fast if `xous-sign-image` lacks `--pq-key`. |

@@ -12,15 +12,61 @@
 
 use core::fmt::Write as _;
 
+use crate::wire::WireCodec;
 use crate::wire::buf::BufWriter;
 use crate::wire::text_cmd::{encode_text_cmd, parse_text_cmd};
 use crate::{
     AckKind, BlinkConfig, CmdError, FaultCode, HostCmd, PresenceMode, SignalEvent, SignalLevel,
-    WireError,
+    WireError, WireFormat,
 };
 
 /// Recommended stack buffer size for [`encode_kv`].
 pub const MAX_KV_FRAME_LEN: usize = 192;
+
+/// Zero-sized [`WireCodec`] driver for symmetric bidirectional `verb [name] key=val`
+/// text framing (`wire-kv`).
+#[derive(Copy, Clone, Debug, Default, PartialEq, Eq)]
+pub struct KvCodec;
+
+impl WireCodec for KvCodec {
+    const NAME: &'static str = "kv";
+    const FORMAT: WireFormat = WireFormat::Kv;
+    const DELIMITER: u8 = b'\n';
+    const IS_BINARY: bool = false;
+    const MAX_FRAME_LEN: usize = MAX_KV_FRAME_LEN;
+
+    fn encode_event<'a>(
+        uptime_ms: u32,
+        event: &SignalEvent,
+        out: &'a mut [u8],
+    ) -> Result<&'a [u8], WireError> {
+        let n = encode_kv(uptime_ms, event, out)?;
+        Ok(&out[..n])
+    }
+
+    fn decode_event(frame: &[u8]) -> Result<(u32, SignalEvent), WireError> {
+        let line = core::str::from_utf8(frame).map_err(|_| WireError::InvalidFormat)?;
+        decode_kv_line(line)
+    }
+
+    fn encode_cmd<'a>(_seq: u16, cmd: HostCmd, out: &'a mut [u8]) -> Result<&'a [u8], WireError> {
+        let n = encode_kv_cmd(cmd, out)?;
+        Ok(&out[..n])
+    }
+
+    fn decode_cmd(frame: &[u8]) -> Result<Option<(u16, HostCmd)>, WireError> {
+        let line = core::str::from_utf8(frame).map_err(|_| WireError::InvalidFormat)?;
+        if line.trim().is_empty() {
+            return Ok(None);
+        }
+        match decode_kv_cmd(line) {
+            Ok(cmd) => Ok(Some((0, cmd))),
+            Err(CmdError::UnknownCmd) => Err(WireError::UnknownCmd),
+            Err(CmdError::InvalidArgs) => Err(WireError::InvalidValue),
+            Err(_) => Err(WireError::InvalidFormat),
+        }
+    }
+}
 
 /// Encode `(uptime_ms, event)` as a single `\n`-terminated symmetric KV line.
 pub fn encode_kv(uptime_ms: u32, event: &SignalEvent, buf: &mut [u8]) -> Result<usize, WireError> {

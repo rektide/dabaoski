@@ -180,11 +180,15 @@ pub struct RuntimeSignalConfig {
 }
 
 impl RuntimeSignalConfig {
-    /// Create a runtime config initialized to [`MAX_LEVEL`] and
-    /// [`BlinkConfig::DEFAULT_UP_PROMPT`].
+    /// Create a runtime config initialized to `SignalLevel::Status.min(MAX_LEVEL)`
+    /// and [`BlinkConfig::DEFAULT_UP_PROMPT`].
+    ///
+    /// Starting at `Status` (rather than `MAX_LEVEL`) ensures boot-time status
+    /// and virtual-LED transitions emit cleanly without flooding the serial port
+    /// with idle `CapSample` frames until the host explicitly enables `level tuning`.
     pub const fn new() -> Self {
         Self {
-            level: MAX_LEVEL,
+            level: clamp_level(SignalLevel::Status),
             blink: BlinkConfig::DEFAULT_UP_PROMPT,
         }
     }
@@ -520,8 +524,24 @@ pub enum WireError {
     MissingField,
     InvalidValue,
     UnknownEvent,
+    UnknownCmd,
     CobsError,
     PostcardError,
+}
+
+impl WireError {
+    /// Map a wire decoding error into the device-side [`CmdError`] reply code.
+    pub const fn to_cmd_error(self) -> CmdError {
+        match self {
+            Self::UnknownCmd => CmdError::UnknownCmd,
+            Self::InvalidValue | Self::MissingField => CmdError::InvalidArgs,
+            Self::BufferTooSmall
+            | Self::InvalidFormat
+            | Self::UnknownEvent
+            | Self::CobsError
+            | Self::PostcardError => CmdError::DecodeError,
+        }
+    }
 }
 
 /// Sink abstraction for emitting device events.
@@ -583,10 +603,20 @@ mod tests {
     #[test]
     fn runtime_config_level_clamping_and_filtering() {
         let mut cfg = RuntimeSignalConfig::new();
-        assert_eq!(cfg.level(), MAX_LEVEL);
+        // Default boot level is Status clamped to MAX_LEVEL (never floods Tuning samples on boot).
+        let expected_boot = if level_compiled(SignalLevel::Status) {
+            SignalLevel::Status
+        } else {
+            SignalLevel::Off
+        };
+        assert_eq!(cfg.level(), expected_boot);
+        assert!(!cfg.allows(SignalLevel::Tuning));
 
         // Clamping via set_level always obeys MAX_LEVEL.
         assert_eq!(cfg.set_level(SignalLevel::Tuning), MAX_LEVEL);
+        if level_compiled(SignalLevel::Tuning) {
+            assert!(cfg.allows(SignalLevel::Tuning));
+        }
         assert_eq!(cfg.set_level(SignalLevel::Off), SignalLevel::Off);
         assert!(!cfg.allows(SignalLevel::Status));
         assert!(!cfg.allows(SignalLevel::Off));

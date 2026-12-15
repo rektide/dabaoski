@@ -5,10 +5,57 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::{HostCmd, SignalEvent, WireError};
+use crate::wire::{FrameAccumulator, WireCodec};
+use crate::{HostCmd, SignalEvent, WireError, WireFormat};
 
 /// Recommended stack buffer size for COBS-framed `postcard` payloads.
 pub const MAX_POSTCARD_FRAME_LEN: usize = 128;
+
+/// Zero-sized [`WireCodec`] driver for compact binary `postcard` + COBS
+/// (`0x00`-delimited) framing (`wire-postcard`).
+#[derive(Copy, Clone, Debug, Default, PartialEq, Eq)]
+pub struct PostcardCodec;
+
+impl WireCodec for PostcardCodec {
+    const NAME: &'static str = "postcard";
+    const FORMAT: WireFormat = WireFormat::Postcard;
+    const DELIMITER: u8 = 0x00;
+    const IS_BINARY: bool = true;
+    const MAX_FRAME_LEN: usize = MAX_POSTCARD_FRAME_LEN;
+
+    fn encode_event<'a>(
+        uptime_ms: u32,
+        event: &SignalEvent,
+        out: &'a mut [u8],
+    ) -> Result<&'a [u8], WireError> {
+        let frame = PostcardDeviceFrame {
+            uptime_ms,
+            event: *event,
+        };
+        let n = encode_device_frame(&frame, out)?;
+        Ok(&out[..n])
+    }
+
+    fn decode_event(frame: &[u8]) -> Result<(u32, SignalEvent), WireError> {
+        let decoded = decode_device_frame_slice(frame)?;
+        Ok((decoded.uptime_ms, decoded.event))
+    }
+
+    fn encode_cmd<'a>(seq: u16, cmd: HostCmd, out: &'a mut [u8]) -> Result<&'a [u8], WireError> {
+        let frame = PostcardHostFrame { seq, cmd };
+        let n = encode_host_frame(&frame, out)?;
+        Ok(&out[..n])
+    }
+
+    fn decode_cmd(frame: &[u8]) -> Result<Option<(u16, HostCmd)>, WireError> {
+        // Silently ignore empty slices or bare 0x00 COBS resync delimiters.
+        if frame.is_empty() || frame == [0x00] {
+            return Ok(None);
+        }
+        let decoded = decode_host_frame_slice(frame)?;
+        Ok(Some((decoded.seq, decoded.cmd)))
+    }
+}
 
 /// Device -> Host binary frame envelope.
 #[derive(Copy, Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -78,15 +125,10 @@ fn map_postcard_err(err: postcard::Error) -> WireError {
 }
 
 /// Incremental `0x00`-delimited COBS frame accumulator for byte-stream transports
-/// (such as `usb-bao1x`'s `serial_wait_binary()` or Linux serial `read()`).
-///
-/// Handles arbitrary chunk boundaries, back-to-back frames, empty `0x00` sync
-/// bytes, and graceful resynchronization after oversized/corrupt frames.
+/// (thin compatibility wrapper around [`FrameAccumulator`]).
 #[derive(Debug)]
 pub struct CobsAccumulator<const N: usize> {
-    buf: [u8; N],
-    len: usize,
-    discarding: bool,
+    inner: FrameAccumulator<N>,
 }
 
 impl<const N: usize> Default for CobsAccumulator<N> {
@@ -98,55 +140,22 @@ impl<const N: usize> Default for CobsAccumulator<N> {
 impl<const N: usize> CobsAccumulator<N> {
     pub const fn new() -> Self {
         Self {
-            buf: [0u8; N],
-            len: 0,
-            discarding: false,
+            inner: FrameAccumulator::for_codec::<PostcardCodec>(),
         }
     }
 
     /// Reset accumulator state.
     pub fn clear(&mut self) {
-        self.len = 0;
-        self.discarding = false;
+        self.inner.clear();
     }
 
     /// Feed raw bytes from the serial stream and invoke `on_frame` with a
     /// mutable slice containing each complete `0x00`-terminated COBS frame.
-    pub fn push_bytes<F>(&mut self, bytes: &[u8], mut on_frame: F)
+    pub fn push_bytes<F>(&mut self, bytes: &[u8], on_frame: F)
     where
         F: FnMut(&mut [u8]),
     {
-        for &b in bytes {
-            if b == 0 {
-                if self.discarding {
-                    self.discarding = false;
-                    self.len = 0;
-                    continue;
-                }
-                if self.len == 0 {
-                    // Empty delimiter / sync byte.
-                    continue;
-                }
-                if self.len < N {
-                    self.buf[self.len] = 0;
-                    let frame_len = self.len + 1;
-                    self.len = 0;
-                    on_frame(&mut self.buf[..frame_len]);
-                } else {
-                    self.len = 0;
-                }
-            } else if !self.discarding {
-                // Reserve 1 byte for the trailing 0x00 sentinel.
-                if self.len + 1 < N {
-                    self.buf[self.len] = b;
-                    self.len += 1;
-                } else {
-                    // Oversized frame: discard until next 0x00 delimiter.
-                    self.discarding = true;
-                    self.len = 0;
-                }
-            }
-        }
+        self.inner.push_bytes(bytes, on_frame);
     }
 }
 

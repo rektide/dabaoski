@@ -91,13 +91,13 @@ All serial signalling features are **OFF by default** (0 bytes / 0 symbols from 
 - **Tiered compile-time ceilings:**
   - `signal-serial-status`: Virtual-LED status events (`BootReady`, `UpPrompt`, `UpConfirmed`, `UpDeclined`, `UpCancelled`, `Wink`, `Fault`) via non-blocking `usb-bao1x::serial_send_nb`.
   - `signal-serial-telemetry`: Extends `signal-serial-status` with operational non-PII snapshots (`StatusSnapshot`, `LevelInfo`, `BlinkInfo`, `Ack`, `Err`, `Pong`).
-  - `signal-serial-tuning`: Extends `signal-serial-telemetry` with captouch calibration (`CapCalibrated`) and live `CapSample` streaming (100 ms during active checks, 250 ms while idle when runtime level is `Tuning`, or on-demand via `SampleCap`).
-- **Compile-time wire encodings** (precedence: `signal-wire-postcard` > `signal-wire-kv` > `signal-wire-jsonl`, defaulting to `jsonl` whenever any `signal-serial-*` is enabled):
-  - `signal-wire-jsonl`: Zero-alloc stack-formatted compact JSONL outbound, concise/KV text commands inbound.
-  - `signal-wire-kv`: Symmetric bidirectional `verb [name] key=val` text protocol.
-  - `signal-wire-postcard`: Compact binary `postcard` + COBS (`0x00`-delimited) framing (uses `usb.serial_wait_binary()` on RX so bytes `>= 0x80` are never corrupted).
+  - `signal-serial-tuning`: Extends `signal-serial-telemetry` with boot-time captouch calibration (`CapCalibrated`) and live `CapSample` streaming (100 ms during active checks, 250 ms while idle once the host enables `level tuning`, or on-demand via `SampleCap`). Runtime level initializes to `Status.min(MAX_LEVEL)` so boot never floods idle `CapSample` frames.
+- **Compile-time wire encodings** (`WireCodec` + shared `FrameAccumulator`, precedence: `signal-wire-postcard` > `signal-wire-kv` > `signal-wire-jsonl`, defaulting to `jsonl` whenever any `signal-serial-*` is enabled):
+  - `signal-wire-jsonl` (`JsonlCodec`): Zero-alloc stack-formatted compact JSONL outbound, concise/KV text commands inbound.
+  - `signal-wire-kv` (`KvCodec`): Symmetric bidirectional `verb [name] key=val` text protocol.
+  - `signal-wire-postcard` (`PostcardCodec`): Compact binary `postcard` + COBS (`0x00`-delimited) framing.
 - **Opt-in RX & reboot:**
-  - `signal-serial-rx`: Spawns a lightweight `xous::create_thread_1` serial RX command thread (`ping`, `status`, `cap`, `level`, `blink`, `wink`, `reboot`). Updates `MonitorBlinkConfig` dynamically via `HwCmd::SetBlinkConfig` and triggers finite wink/Scroll-Lock test bursts via `HwCmd::TriggerWinkBurst`.
+  - `signal-serial-rx`: Spawns a lightweight `xous::create_thread_1` serial RX command thread (`ping`, `status`, `cap`, `level`, `blink`, `wink`, `reboot`) backed by `usb.serial_wait_binary()` + `FrameAccumulator::for_codec::<ActiveCodec>()` across all three codecs (avoiding `usb-bao1x` `from_utf8_lossy` corruption and silently ignoring empty/whitespace/`0x00` resync frames). Updates `MonitorBlinkConfig` dynamically via `HwCmd::SetBlinkConfig` and triggers finite wink/Scroll-Lock test bursts via `HwCmd::TriggerWinkBurst`.
   - `signal-serial-reboot`: Explicitly authorizes host-initiated reboot via `_Suspend/resume manager_` (`RebootRequest = 7`, `RebootSocConfirm = 8` after 50 ms).
 - **Opt-in Keyboard HID Scroll Lock Virtual-LED (`signal-scroll-lock`):**
   - Completely **OFF by default** (`0 B` / `0` `scroll_lock` or `usb_bao1x` symbols when disabled) and orthogonal to both presence input modes (`bare-presence`, `bio-presence`, `gpio-presence`, `dev-auto-presence`) and `signal-serial-*`.
@@ -112,11 +112,11 @@ All serial signalling features are **OFF by default** (0 bytes / 0 symbols from 
 | **`board-dabao,signal-scroll-lock`** (bare `PB12` + Scroll Lock only, no serial) | 121,844 B | **122,464 B** (~119.6 KiB) | **+3,016 B (+2.95 KiB)** | `scroll_lock=8`, `usb_bao1x=1`, `baosk_signal=0`, `postcard=0`, `cobs=0` |
 | **`board-dabao,gpio-presence,signal-scroll-lock`** (GPIO + Scroll Lock, no serial) | 99,714 B | **100,334 B** (~98.0 KiB) | *(+4,822 B vs `gpio-presence`)* | `scroll_lock=8`, `usb_bao1x=1`, `baosk_signal=0`, `postcard=0`, `cobs=0` |
 | **`board-dabao,signal-serial-status`** (JSONL TX-only) | 123,446 B | **124,074 B** (~121.2 KiB) | **+4,626 B (+4.52 KiB)** | `baosk_signal=6`, `usb_bao1x=3`, `postcard=0`, `cobs=0` |
-| **`board-dabao,signal-serial-tuning,signal-serial-rx`** (JSONL + RX) | 133,418 B | **134,038 B** (~130.9 KiB) | **+14,590 B (+14.25 KiB)** | `baosk_signal=10`, `usb_bao1x=6`, `postcard=0`, `cobs=0` |
+| **`board-dabao,signal-serial-tuning,signal-wire-jsonl,signal-serial-rx`** (JSONL + RX) | 133,688 B | **134,308 B** (~131.2 KiB) | **+14,860 B (+14.51 KiB)** | `baosk_signal=10`, `usb_bao1x=5`, `postcard=0`, `cobs=0` |
 | **`board-dabao,signal-serial-status,signal-wire-kv`** (KV TX-only) | 123,382 B | **124,010 B** (~121.1 KiB) | **+4,562 B (+4.45 KiB)** | `baosk_signal=6`, `usb_bao1x=3`, `postcard=0`, `cobs=0` |
-| **`board-dabao,signal-serial-tuning,signal-wire-kv,signal-serial-rx`** (KV + RX) | 133,196 B | **133,816 B** (~130.7 KiB) | **+14,368 B (+14.03 KiB)** | `baosk_signal=10`, `usb_bao1x=6`, `postcard=0`, `cobs=0` |
+| **`board-dabao,signal-serial-tuning,signal-wire-kv,signal-serial-rx`** (KV + RX) | 133,456 B | **134,076 B** (~130.9 KiB) | **+14,628 B (+14.29 KiB)** | `baosk_signal=10`, `usb_bao1x=5`, `postcard=0`, `cobs=0` |
 | **`board-dabao,signal-serial-status,signal-wire-postcard`** (Postcard+COBS TX-only) | 124,902 B | **125,530 B** (~122.6 KiB) | **+6,082 B (+5.94 KiB)** | `baosk_signal=3`, `usb_bao1x=3`, `postcard=9`, `cobs=1` |
-| **`board-dabao,signal-serial-tuning,signal-wire-postcard,signal-serial-rx`** (Postcard+COBS + RX + `wink`) | 130,140 B | **130,760 B** (~127.7 KiB) | **+11,312 B (+11.05 KiB)** | `scroll_lock=0`, `baosk_signal=3`, `usb_bao1x=5`, `postcard=12` |
+| **`board-dabao,signal-serial-tuning,signal-wire-postcard,signal-serial-rx`** (Postcard+COBS + RX + `wink`) | 130,394 B | **131,014 B** (~127.9 KiB) | **+11,566 B (+11.29 KiB)** | `scroll_lock=0`, `baosk_signal=3`, `usb_bao1x=5`, `postcard=12`, `cobs=1` |
 | **`board-dabao,signal-serial-tuning,signal-wire-postcard,signal-serial-rx,signal-scroll-lock`** (Full Tuning/RX + Scroll Lock) | 132,334 B | **132,954 B** (~129.8 KiB) | **+13,506 B (+13.19 KiB)** *(+2,194 B marginal)* | `scroll_lock=8`, `baosk_signal=3`, `usb_bao1x=5`, `postcard=12` |
 
 See [`crates/baosk-signal/README.md`](../../crates/baosk-signal/README.md) for the wire protocol specification, [`crates/baosk-monitor/README.md`](../../crates/baosk-monitor/README.md) for the host CLI monitor/tuner, and [`crates/baosk-presence/README.md`](../../crates/baosk-presence/README.md) for the host-testable filter/LED logic and OpenSK keepalive/cancel coordination.

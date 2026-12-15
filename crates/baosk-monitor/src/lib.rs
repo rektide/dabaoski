@@ -1,45 +1,163 @@
 //! Host Rust reader, virtual-LED renderer, captouch tuner, and control library
 //! for `le-baoski`'s USB CDC-ACM signalling protocol (`baosk-signal`).
 //!
-//! Speaks all 3 compile-time wire encodings (`jsonl`, `kv`, and `postcard`+COBS)
-//! with automatic wire format detection on incoming streams.
+//! Routes all framing, encoding, and decoding through `baosk_signal::wire::WireCodec`
+//! and `baosk_signal::wire::FrameAccumulator`. Compile with all three codecs
+//! (`default`: `wire-jsonl`, `wire-kv`, `wire-postcard`) for automatic format
+//! detection, or with a single codec (`--no-default-features --features wire-jsonl`
+//! / `wire-kv` / `wire-postcard`) to eliminate unused codecs and crates completely.
+
+#[cfg(not(any(
+    feature = "wire-jsonl",
+    feature = "wire-kv",
+    feature = "wire-postcard"
+)))]
+compile_error!(
+    "baosk-monitor requires at least one wire codec feature: `wire-jsonl`, `wire-kv`, or `wire-postcard`"
+);
 
 pub mod render;
 pub mod scroll_lock;
 pub mod serial;
 
-use baosk_signal::wire::jsonl::{decode_jsonl_line, encode_jsonl_cmd};
-use baosk_signal::wire::kv::{decode_kv_line, encode_kv_cmd};
-use baosk_signal::wire::postcard::{
-    CobsAccumulator, MAX_POSTCARD_FRAME_LEN, PostcardHostFrame, decode_device_frame,
-    encode_host_frame,
-};
+#[cfg(feature = "wire-jsonl")]
+use baosk_signal::wire::JsonlCodec;
+#[cfg(feature = "wire-kv")]
+use baosk_signal::wire::KvCodec;
+#[cfg(feature = "wire-postcard")]
+use baosk_signal::wire::PostcardCodec;
+use baosk_signal::wire::{FrameAccumulator, WireCodec};
 use baosk_signal::{HostCmd, SignalEvent, WireError, WireFormat};
 
-/// CLI / API wire mode selection.
+/// CLI / API wire mode selection (variants gated by compiled-in codec features).
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
 pub enum WireMode {
     Auto,
+    #[cfg(feature = "wire-jsonl")]
     Jsonl,
+    #[cfg(feature = "wire-kv")]
     Kv,
+    #[cfg(feature = "wire-postcard")]
     Postcard,
 }
 
 impl WireMode {
+    /// Default wire mode for the currently compiled codec feature set:
+    /// - Single-codec builds default directly to that single codec.
+    /// - Multi-codec builds default to [`WireMode::Auto`].
+    pub const fn default_compiled() -> Self {
+        #[cfg(all(
+            feature = "wire-jsonl",
+            not(feature = "wire-kv"),
+            not(feature = "wire-postcard")
+        ))]
+        {
+            Self::Jsonl
+        }
+        #[cfg(all(
+            feature = "wire-kv",
+            not(feature = "wire-jsonl"),
+            not(feature = "wire-postcard")
+        ))]
+        {
+            Self::Kv
+        }
+        #[cfg(all(
+            feature = "wire-postcard",
+            not(feature = "wire-jsonl"),
+            not(feature = "wire-kv")
+        ))]
+        {
+            Self::Postcard
+        }
+        #[cfg(any(
+            all(feature = "wire-jsonl", feature = "wire-kv"),
+            all(feature = "wire-jsonl", feature = "wire-postcard"),
+            all(feature = "wire-kv", feature = "wire-postcard"),
+            not(any(feature = "wire-jsonl", feature = "wire-kv", feature = "wire-postcard")),
+        ))]
+        {
+            Self::Auto
+        }
+    }
+
     /// Outbound wire format to use when encoding host commands.
     ///
-    /// In `Auto` mode, defaults to concise text (`WireFormat::Jsonl`), which
-    /// both `wire-jsonl` and `wire-kv` device builds parse identically.
+    /// In `Auto` mode, uses `detected` when already known; otherwise falls back
+    /// to the first compiled codec (`Jsonl` > `Kv` > `Postcard`).
     pub const fn outbound_format(self, detected: Option<WireFormat>) -> WireFormat {
         match self {
             Self::Auto => match detected {
                 Some(fmt) => fmt,
-                None => WireFormat::Jsonl,
+                None => default_outbound_format(),
             },
+            #[cfg(feature = "wire-jsonl")]
             Self::Jsonl => WireFormat::Jsonl,
+            #[cfg(feature = "wire-kv")]
             Self::Kv => WireFormat::Kv,
+            #[cfg(feature = "wire-postcard")]
             Self::Postcard => WireFormat::Postcard,
         }
+    }
+}
+
+const fn default_outbound_format() -> WireFormat {
+    #[cfg(feature = "wire-jsonl")]
+    {
+        WireFormat::Jsonl
+    }
+    #[cfg(all(feature = "wire-kv", not(feature = "wire-jsonl")))]
+    {
+        WireFormat::Kv
+    }
+    #[cfg(all(
+        feature = "wire-postcard",
+        not(feature = "wire-jsonl"),
+        not(feature = "wire-kv")
+    ))]
+    {
+        WireFormat::Postcard
+    }
+    #[cfg(not(any(feature = "wire-jsonl", feature = "wire-kv", feature = "wire-postcard")))]
+    {
+        WireFormat::Jsonl
+    }
+}
+
+/// Returns `Some(fmt)` when only a single codec is compiled into this binary.
+const fn single_compiled_format() -> Option<WireFormat> {
+    #[cfg(all(
+        feature = "wire-jsonl",
+        not(feature = "wire-kv"),
+        not(feature = "wire-postcard")
+    ))]
+    {
+        Some(WireFormat::Jsonl)
+    }
+    #[cfg(all(
+        feature = "wire-kv",
+        not(feature = "wire-jsonl"),
+        not(feature = "wire-postcard")
+    ))]
+    {
+        Some(WireFormat::Kv)
+    }
+    #[cfg(all(
+        feature = "wire-postcard",
+        not(feature = "wire-jsonl"),
+        not(feature = "wire-kv")
+    ))]
+    {
+        Some(WireFormat::Postcard)
+    }
+    #[cfg(any(
+        all(feature = "wire-jsonl", feature = "wire-kv"),
+        all(feature = "wire-jsonl", feature = "wire-postcard"),
+        all(feature = "wire-kv", feature = "wire-postcard"),
+        not(any(feature = "wire-jsonl", feature = "wire-kv", feature = "wire-postcard")),
+    ))]
+    {
+        None
     }
 }
 
@@ -52,27 +170,49 @@ pub struct DecodedFrame {
     pub raw: Vec<u8>,
 }
 
-/// Stateful incremental decoder for JSONL, KV, Postcard+COBS, or `Auto` streams.
+fn decode_with_codec<C: WireCodec>(frame: &[u8]) -> Option<DecodedFrame> {
+    let (uptime_ms, event) = C::decode_event(frame).ok()?;
+    Some(DecodedFrame {
+        wire: C::FORMAT,
+        uptime_ms,
+        event,
+        raw: frame.to_vec(),
+    })
+}
+
+fn encode_with_codec<C: WireCodec>(seq: u16, cmd: HostCmd) -> Result<Vec<u8>, WireError> {
+    let mut buf = [0u8; 192];
+    let encoded = C::encode_cmd(seq, cmd, &mut buf)?;
+    Ok(encoded.to_vec())
+}
+
+/// Stateful incremental decoder backed by `baosk_signal::wire::FrameAccumulator`
+/// and `WireCodec` for all compiled-in codecs.
 pub struct StreamDecoder {
-    mode: WireMode,
     detected: Option<WireFormat>,
-    line_buf: Vec<u8>,
-    cobs_acc: CobsAccumulator<MAX_POSTCARD_FRAME_LEN>,
+    #[cfg(any(feature = "wire-jsonl", feature = "wire-kv"))]
+    text_acc: FrameAccumulator<512>,
+    #[cfg(feature = "wire-postcard")]
+    binary_acc: FrameAccumulator<{ PostcardCodec::MAX_FRAME_LEN }>,
 }
 
 impl StreamDecoder {
     pub fn new(mode: WireMode) -> Self {
         let detected = match mode {
-            WireMode::Auto => None,
+            WireMode::Auto => single_compiled_format(),
+            #[cfg(feature = "wire-jsonl")]
             WireMode::Jsonl => Some(WireFormat::Jsonl),
+            #[cfg(feature = "wire-kv")]
             WireMode::Kv => Some(WireFormat::Kv),
+            #[cfg(feature = "wire-postcard")]
             WireMode::Postcard => Some(WireFormat::Postcard),
         };
         Self {
-            mode,
             detected,
-            line_buf: Vec::with_capacity(256),
-            cobs_acc: CobsAccumulator::new(),
+            #[cfg(any(feature = "wire-jsonl", feature = "wire-kv"))]
+            text_acc: FrameAccumulator::new(b'\n'),
+            #[cfg(feature = "wire-postcard")]
+            binary_acc: FrameAccumulator::for_codec::<PostcardCodec>(),
         }
     }
 
@@ -84,169 +224,154 @@ impl StreamDecoder {
     /// Feed a chunk of raw bytes from the serial port and return all decoded frames.
     pub fn push_bytes(&mut self, bytes: &[u8]) -> Vec<DecodedFrame> {
         let mut out = Vec::new();
-        match self.effective_mode() {
-            EffectiveMode::Jsonl => self.push_text_lines(bytes, TextCodec::Jsonl, &mut out),
-            EffectiveMode::Kv => self.push_text_lines(bytes, TextCodec::Kv, &mut out),
-            EffectiveMode::Postcard => self.push_postcard_bytes(bytes, &mut out),
-            EffectiveMode::Auto => self.push_auto_bytes(bytes, &mut out),
+        match self.detected {
+            Some(locked) => self.push_locked_bytes(locked, bytes, &mut out),
+            #[cfg(any(
+                all(feature = "wire-jsonl", feature = "wire-kv"),
+                all(feature = "wire-jsonl", feature = "wire-postcard"),
+                all(feature = "wire-kv", feature = "wire-postcard"),
+            ))]
+            None => self.push_auto_bytes(bytes, &mut out),
+            #[cfg(not(any(
+                all(feature = "wire-jsonl", feature = "wire-kv"),
+                all(feature = "wire-jsonl", feature = "wire-postcard"),
+                all(feature = "wire-kv", feature = "wire-postcard"),
+            )))]
+            None => {}
         }
         out
     }
 
-    fn effective_mode(&self) -> EffectiveMode {
-        match (self.mode, self.detected) {
-            (WireMode::Jsonl, _) | (WireMode::Auto, Some(WireFormat::Jsonl)) => {
-                EffectiveMode::Jsonl
-            }
-            (WireMode::Kv, _) | (WireMode::Auto, Some(WireFormat::Kv)) => EffectiveMode::Kv,
-            (WireMode::Postcard, _) | (WireMode::Auto, Some(WireFormat::Postcard)) => {
-                EffectiveMode::Postcard
-            }
-            (WireMode::Auto, None) => EffectiveMode::Auto,
-        }
-    }
-
-    fn push_text_lines(&mut self, bytes: &[u8], codec: TextCodec, out: &mut Vec<DecodedFrame>) {
-        for &b in bytes {
-            if b == b'\n' {
-                if !self.line_buf.is_empty() {
-                    let raw = core::mem::take(&mut self.line_buf);
-                    if let Ok(line) = core::str::from_utf8(&raw) {
-                        let parsed = match codec {
-                            TextCodec::Jsonl => {
-                                decode_jsonl_line(line).map(|(t, ev)| (WireFormat::Jsonl, t, ev))
-                            }
-                            TextCodec::Kv => {
-                                decode_kv_line(line).map(|(t, ev)| (WireFormat::Kv, t, ev))
-                            }
-                        };
-                        if let Ok((wire, uptime_ms, event)) = parsed {
-                            out.push(DecodedFrame {
-                                wire,
-                                uptime_ms,
-                                event,
-                                raw,
-                            });
-                        }
+    fn push_locked_bytes(
+        &mut self,
+        format: WireFormat,
+        bytes: &[u8],
+        out: &mut Vec<DecodedFrame>,
+    ) {
+        match format {
+            #[cfg(feature = "wire-jsonl")]
+            WireFormat::Jsonl => {
+                self.text_acc.push_bytes(bytes, |frame| {
+                    if let Some(decoded) = decode_with_codec::<JsonlCodec>(frame) {
+                        out.push(decoded);
                     }
-                }
-            } else if self.line_buf.len() < 512 {
-                self.line_buf.push(b);
-            } else {
-                self.line_buf.clear();
-            }
-        }
-    }
-
-    fn push_postcard_bytes(&mut self, bytes: &[u8], out: &mut Vec<DecodedFrame>) {
-        self.cobs_acc.push_bytes(bytes, |frame_buf| {
-            let raw = frame_buf.to_vec();
-            if let Ok(frame) = decode_device_frame(frame_buf) {
-                out.push(DecodedFrame {
-                    wire: WireFormat::Postcard,
-                    uptime_ms: frame.uptime_ms,
-                    event: frame.event,
-                    raw,
                 });
             }
-        });
+            #[cfg(feature = "wire-kv")]
+            WireFormat::Kv => {
+                self.text_acc.push_bytes(bytes, |frame| {
+                    if let Some(decoded) = decode_with_codec::<KvCodec>(frame) {
+                        out.push(decoded);
+                    }
+                });
+            }
+            #[cfg(feature = "wire-postcard")]
+            WireFormat::Postcard => {
+                self.binary_acc.push_bytes(bytes, |frame| {
+                    if let Some(decoded) = decode_with_codec::<PostcardCodec>(frame) {
+                        out.push(decoded);
+                    }
+                });
+            }
+            #[allow(unreachable_patterns)]
+            _ => {}
+        }
     }
 
+    #[cfg(any(
+        all(feature = "wire-jsonl", feature = "wire-kv"),
+        all(feature = "wire-jsonl", feature = "wire-postcard"),
+        all(feature = "wire-kv", feature = "wire-postcard"),
+    ))]
     fn push_auto_bytes(&mut self, bytes: &[u8], out: &mut Vec<DecodedFrame>) {
         for &b in bytes {
             if let Some(locked) = self.detected {
-                match locked {
-                    WireFormat::Jsonl => self.push_text_lines(&[b], TextCodec::Jsonl, out),
-                    WireFormat::Kv => self.push_text_lines(&[b], TextCodec::Kv, out),
-                    WireFormat::Postcard => self.push_postcard_bytes(&[b], out),
-                }
+                self.push_locked_bytes(locked, &[b], out);
                 continue;
             }
 
             // Feed byte to COBS accumulator first so `0x00`-terminated binary frames
             // are detected immediately.
-            let mut postcard_hit = false;
-            self.cobs_acc.push_bytes(&[b], |frame_buf| {
-                let raw = frame_buf.to_vec();
-                if let Ok(frame) = decode_device_frame(frame_buf) {
-                    out.push(DecodedFrame {
-                        wire: WireFormat::Postcard,
-                        uptime_ms: frame.uptime_ms,
-                        event: frame.event,
-                        raw,
-                    });
-                    postcard_hit = true;
+            #[cfg(feature = "wire-postcard")]
+            {
+                let mut postcard_hit = false;
+                self.binary_acc.push_bytes(&[b], |frame| {
+                    if let Some(decoded) = decode_with_codec::<PostcardCodec>(frame) {
+                        out.push(decoded);
+                        postcard_hit = true;
+                    }
+                });
+                if postcard_hit {
+                    self.detected = Some(WireFormat::Postcard);
+                    #[cfg(any(feature = "wire-jsonl", feature = "wire-kv"))]
+                    self.text_acc.clear();
+                    continue;
                 }
-            });
-            if postcard_hit {
-                self.detected = Some(WireFormat::Postcard);
-                self.line_buf.clear();
-                continue;
             }
 
-            // Simultaneously feed text line buffer for JSONL / KV auto-detection.
-            if b == b'\n' {
-                if !self.line_buf.is_empty() {
-                    let raw = core::mem::take(&mut self.line_buf);
-                    if let Ok(line) = core::str::from_utf8(&raw) {
-                        let trimmed = line.trim();
-                        if trimmed.starts_with('{') {
-                            if let Ok((uptime_ms, event)) = decode_jsonl_line(trimmed) {
-                                self.detected = Some(WireFormat::Jsonl);
-                                self.cobs_acc.clear();
-                                out.push(DecodedFrame {
-                                    wire: WireFormat::Jsonl,
-                                    uptime_ms,
-                                    event,
-                                    raw,
-                                });
-                            }
-                        } else if let Ok((uptime_ms, event)) = decode_kv_line(trimmed) {
-                            self.detected = Some(WireFormat::Kv);
-                            self.cobs_acc.clear();
-                            out.push(DecodedFrame {
-                                wire: WireFormat::Kv,
-                                uptime_ms,
-                                event,
-                                raw,
-                            });
-                        }
+            // Simultaneously feed newline accumulator for JSONL / KV auto-detection,
+            // skipping NUL bytes so COBS delimiters cannot pollute text framing.
+            #[cfg(any(feature = "wire-jsonl", feature = "wire-kv"))]
+            if b != 0 {
+                let mut detected_text: Option<WireFormat> = None;
+                self.text_acc.push_bytes(&[b], |frame| {
+                    #[cfg(feature = "wire-jsonl")]
+                    if let Some(decoded) = decode_with_codec::<JsonlCodec>(frame) {
+                        detected_text = Some(WireFormat::Jsonl);
+                        out.push(decoded);
+                        return;
                     }
-                }
-            } else if b != 0 {
-                if self.line_buf.len() < 512 {
-                    self.line_buf.push(b);
-                } else {
-                    self.line_buf.clear();
+                    #[cfg(feature = "wire-kv")]
+                    if let Some(decoded) = decode_with_codec::<KvCodec>(frame) {
+                        detected_text = Some(WireFormat::Kv);
+                        out.push(decoded);
+                    }
+                });
+                if let Some(fmt) = detected_text {
+                    self.detected = Some(fmt);
+                    #[cfg(feature = "wire-postcard")]
+                    self.binary_acc.clear();
                 }
             }
         }
     }
 }
 
-#[derive(Copy, Clone)]
-enum EffectiveMode {
-    Auto,
-    Jsonl,
-    Kv,
-    Postcard,
-}
-
-#[derive(Copy, Clone)]
-enum TextCodec {
-    Jsonl,
-    Kv,
-}
-
-/// Encode a [`HostCmd`] for the chosen wire format.
+/// Encode a single [`HostCmd`] frame for `wire` using its [`WireCodec`].
 pub fn encode_host_command(wire: WireFormat, seq: u16, cmd: HostCmd) -> Result<Vec<u8>, WireError> {
-    let mut buf = [0u8; MAX_POSTCARD_FRAME_LEN];
-    let n = match wire {
-        WireFormat::Jsonl => encode_jsonl_cmd(cmd, &mut buf)?,
-        WireFormat::Kv => encode_kv_cmd(cmd, &mut buf)?,
-        WireFormat::Postcard => encode_host_frame(&PostcardHostFrame { seq, cmd }, &mut buf)?,
-    };
-    Ok(buf[..n].to_vec())
+    match wire {
+        #[cfg(feature = "wire-jsonl")]
+        WireFormat::Jsonl => encode_with_codec::<JsonlCodec>(seq, cmd),
+        #[cfg(feature = "wire-kv")]
+        WireFormat::Kv => encode_with_codec::<KvCodec>(seq, cmd),
+        #[cfg(feature = "wire-postcard")]
+        WireFormat::Postcard => encode_with_codec::<PostcardCodec>(seq, cmd),
+        #[allow(unreachable_patterns)]
+        _ => Err(WireError::InvalidFormat),
+    }
+}
+
+/// Encode a [`HostCmd`] ready for serial transmission on a freshly opened port.
+///
+/// For binary Postcard+COBS commands, prefixes a leading `0x00` COBS resync
+/// delimiter so that:
+/// - an already-aligned device RX accumulator silently ignores the empty `0x00`,
+/// - a misaligned RX accumulator flushes any partial stale frame before decoding
+///   the command cleanly.
+pub fn encode_host_command_for_tx(
+    wire: WireFormat,
+    seq: u16,
+    cmd: HostCmd,
+) -> Result<Vec<u8>, WireError> {
+    let payload = encode_host_command(wire, seq, cmd)?;
+    if wire == WireFormat::Postcard {
+        let mut out = Vec::with_capacity(1 + payload.len());
+        out.push(0x00);
+        out.extend_from_slice(&payload);
+        Ok(out)
+    } else {
+        Ok(payload)
+    }
 }
 
 /// Returns `true` when `event` is a direct reply expected for `cmd`.
@@ -272,16 +397,31 @@ pub fn matches_command_reply(cmd: HostCmd, event: &SignalEvent) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use baosk_signal::wire::jsonl::encode_jsonl;
-    use baosk_signal::wire::kv::encode_kv;
-    use baosk_signal::wire::postcard::{PostcardDeviceFrame, decode_host_frame_slice, encode_device_frame};
-    use baosk_signal::wire::text_cmd::parse_text_cmd;
     use baosk_signal::{BlinkConfig, PresenceMode, SignalLevel};
 
+    fn all_cmds() -> [HostCmd; 9] {
+        [
+            HostCmd::Ping,
+            HostCmd::GetStatus,
+            HostCmd::GetLevel,
+            HostCmd::SetLevel(SignalLevel::Tuning),
+            HostCmd::GetBlink,
+            HostCmd::SetBlink(BlinkConfig {
+                count: 3,
+                on_ms: 120,
+                off_ms: 240,
+            }),
+            HostCmd::SampleCap,
+            HostCmd::Reboot,
+            HostCmd::Wink,
+        ]
+    }
+
+    #[cfg(feature = "wire-jsonl")]
     #[test]
-    fn auto_decoder_detects_and_decodes_jsonl_stream() {
+    fn decoder_detects_and_decodes_jsonl_stream() {
         let mut wire_bytes = Vec::new();
-        let mut buf = [0u8; 192];
+        let mut buf = [0u8; JsonlCodec::MAX_FRAME_LEN];
         let e1 = SignalEvent::BootReady {
             mode: PresenceMode::Bare,
         };
@@ -293,10 +433,8 @@ mod tests {
             threshold: 5,
             touched: true,
         };
-        let n1 = encode_jsonl(10, &e1, &mut buf).unwrap();
-        wire_bytes.extend_from_slice(&buf[..n1]);
-        let n2 = encode_jsonl(1254, &e2, &mut buf).unwrap();
-        wire_bytes.extend_from_slice(&buf[..n2]);
+        wire_bytes.extend_from_slice(JsonlCodec::encode_event(10, &e1, &mut buf).unwrap());
+        wire_bytes.extend_from_slice(JsonlCodec::encode_event(1254, &e2, &mut buf).unwrap());
 
         let mut dec = StreamDecoder::new(WireMode::Auto);
         let mut frames = Vec::new();
@@ -312,10 +450,11 @@ mod tests {
         assert_eq!(frames[1].event, e2);
     }
 
+    #[cfg(feature = "wire-kv")]
     #[test]
-    fn auto_decoder_detects_and_decodes_kv_stream() {
+    fn decoder_detects_and_decodes_kv_stream() {
         let mut wire_bytes = Vec::new();
-        let mut buf = [0u8; 192];
+        let mut buf = [0u8; KvCodec::MAX_FRAME_LEN];
         let e1 = SignalEvent::UpPrompt;
         let e2 = SignalEvent::BlinkInfo {
             blink: BlinkConfig {
@@ -324,10 +463,8 @@ mod tests {
                 off_ms: 240,
             },
         };
-        let n1 = encode_kv(500, &e1, &mut buf).unwrap();
-        wire_bytes.extend_from_slice(&buf[..n1]);
-        let n2 = encode_kv(600, &e2, &mut buf).unwrap();
-        wire_bytes.extend_from_slice(&buf[..n2]);
+        wire_bytes.extend_from_slice(KvCodec::encode_event(500, &e1, &mut buf).unwrap());
+        wire_bytes.extend_from_slice(KvCodec::encode_event(600, &e2, &mut buf).unwrap());
 
         let mut dec = StreamDecoder::new(WireMode::Auto);
         let mut frames = Vec::new();
@@ -341,29 +478,22 @@ mod tests {
         assert_eq!(frames[1].event, e2);
     }
 
+    #[cfg(feature = "wire-postcard")]
     #[test]
-    fn auto_decoder_detects_and_decodes_postcard_cobs_stream() {
+    fn decoder_detects_and_decodes_postcard_cobs_stream() {
         let mut wire_bytes = Vec::new();
-        let mut buf = [0u8; MAX_POSTCARD_FRAME_LEN];
-        let f1 = PostcardDeviceFrame {
-            uptime_ms: 42,
-            event: SignalEvent::UpConfirmed,
+        let mut buf = [0u8; PostcardCodec::MAX_FRAME_LEN];
+        let e1 = SignalEvent::UpConfirmed;
+        let e2 = SignalEvent::CapSample {
+            pin: 12,
+            raw: 150,
+            baseline: 128,
+            delta: 22,
+            threshold: 5,
+            touched: true,
         };
-        let f2 = PostcardDeviceFrame {
-            uptime_ms: 900,
-            event: SignalEvent::CapSample {
-                pin: 12,
-                raw: 150,
-                baseline: 128,
-                delta: 22,
-                threshold: 5,
-                touched: true,
-            },
-        };
-        let n1 = encode_device_frame(&f1, &mut buf).unwrap();
-        wire_bytes.extend_from_slice(&buf[..n1]);
-        let n2 = encode_device_frame(&f2, &mut buf).unwrap();
-        wire_bytes.extend_from_slice(&buf[..n2]);
+        wire_bytes.extend_from_slice(PostcardCodec::encode_event(42, &e1, &mut buf).unwrap());
+        wire_bytes.extend_from_slice(PostcardCodec::encode_event(900, &e2, &mut buf).unwrap());
 
         let mut dec = StreamDecoder::new(WireMode::Auto);
         let mut frames = Vec::new();
@@ -374,40 +504,47 @@ mod tests {
         assert_eq!(dec.detected_wire(), Some(WireFormat::Postcard));
         assert_eq!(frames.len(), 2);
         assert_eq!(frames[0].uptime_ms, 42);
-        assert_eq!(frames[0].event, f1.event);
+        assert_eq!(frames[0].event, e1);
         assert_eq!(frames[1].uptime_ms, 900);
-        assert_eq!(frames[1].event, f2.event);
+        assert_eq!(frames[1].event, e2);
     }
 
     #[test]
-    fn command_encoding_roundtrips_for_all_three_wires() {
-        let cmds = [
-            HostCmd::Ping,
-            HostCmd::GetStatus,
-            HostCmd::GetLevel,
-            HostCmd::SetLevel(SignalLevel::Tuning),
-            HostCmd::GetBlink,
-            HostCmd::SetBlink(BlinkConfig {
-                count: 3,
-                on_ms: 120,
-                off_ms: 240,
-            }),
-            HostCmd::SampleCap,
-            HostCmd::Reboot,
-            HostCmd::Wink,
-        ];
+    fn command_encoding_roundtrips_for_compiled_codecs() {
+        let _ = PresenceMode::Bare;
+        for cmd in all_cmds() {
+            #[cfg(feature = "wire-jsonl")]
+            {
+                let j = encode_host_command(WireFormat::Jsonl, 1, cmd).unwrap();
+                assert_eq!(JsonlCodec::decode_cmd(&j), Ok(Some((0, cmd))));
+            }
 
-        for cmd in cmds {
-            let j = encode_host_command(WireFormat::Jsonl, 1, cmd).unwrap();
-            assert_eq!(parse_text_cmd(core::str::from_utf8(&j).unwrap()), Ok(cmd));
+            #[cfg(feature = "wire-kv")]
+            {
+                let k = encode_host_command(WireFormat::Kv, 2, cmd).unwrap();
+                assert_eq!(KvCodec::decode_cmd(&k), Ok(Some((0, cmd))));
+            }
 
-            let k = encode_host_command(WireFormat::Kv, 2, cmd).unwrap();
-            assert_eq!(parse_text_cmd(core::str::from_utf8(&k).unwrap()), Ok(cmd));
+            #[cfg(feature = "wire-postcard")]
+            {
+                let p = encode_host_command(WireFormat::Postcard, 7, cmd).unwrap();
+                assert_eq!(PostcardCodec::decode_cmd(&p), Ok(Some((7, cmd))));
 
-            let p = encode_host_command(WireFormat::Postcard, 7, cmd).unwrap();
-            let decoded = decode_host_frame_slice(&p).unwrap();
-            assert_eq!(decoded.seq, 7);
-            assert_eq!(decoded.cmd, cmd);
+                // Verify tx-framed Postcard command prefixes 0x00 resync byte
+                // and cleanly recovers through FrameAccumulator even after stale bytes.
+                let tx = encode_host_command_for_tx(WireFormat::Postcard, 7, cmd).unwrap();
+                assert_eq!(tx.first(), Some(&0x00));
+                assert_eq!(tx.last(), Some(&0x00));
+
+                let mut acc =
+                    FrameAccumulator::<{ PostcardCodec::MAX_FRAME_LEN }>::for_codec::<PostcardCodec>(
+                    );
+                let mut got = None;
+                acc.push_bytes(&tx, |frame| {
+                    got = PostcardCodec::decode_cmd(frame).unwrap();
+                });
+                assert_eq!(got, Some((7, cmd)));
+            }
         }
     }
 }
