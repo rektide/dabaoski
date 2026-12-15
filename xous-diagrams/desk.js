@@ -53,7 +53,7 @@
     })
     if (text) {
       const anchor = document.getElementById(location.hash.slice(1)) || notes
-      document.title = "Text & sources · Switchyard"
+      document.title = "Text & sources · One assertion on Xous · Da Baoski"
       anchor.scrollIntoView()
       return
     }
@@ -72,7 +72,7 @@
     const active = articles.filter(item => item.dataset.section === article.dataset.section && supports(item.id, path))
     const index = active.indexOf(article)
     current = id
-    document.title = `${article.querySelector("h3").textContent} · Switchyard`
+    document.title = `${article.querySelector("h3").textContent} · Xous · Da Baoski`
     const clone = article.cloneNode(true)
     clone.removeAttribute("id")
     clone.removeAttribute("tabindex")

@@ -1,13 +1,16 @@
 ---
 type: Guide
-title: "Switchyard · One assertion on Xous"
+title: "One assertion on Xous · Da Baoski"
 description: "Read and regenerate the Dabao process map, five GetAssertion schedules and the RV32 SignWire page-table and byte drawing."
 resource: /xous-diagrams/README.md
 status: draft
 generated: { by: "model:openai/gpt-6.3-astra", at: "2026-12-15" }
+updated: { by: "model:openai/gpt-6.3-astra", at: "2026-12-16" }
 sources:
+  - { resource: "opencode://ses_d8433b7c8ffeujtVcuqENAYnJV", title: "Used the project identity and linked the self-contained Xous view back to the introduction" }
+  - { resource: /personas/league/dude.svg, title: "Dude portrait embedded in the diagram header" }
   - resource: "opencode://ses_d84108308ffebg36I0GaEl3SbY"
-    title: "Switchyard: traced two different Cancel orderings, mapped the firmware and OS, drew the loans and checked both browser engines"
+    title: "Traced two different Cancel orderings, mapped the firmware and OS, drew the loans and checked both browser engines"
   - { resource: /design/pinout/features0.gpt63a.md, title: "Revision split, profile A and evidence boundaries" }
   - { resource: /pinout/waiting.md, title: "Registration, the callback and what the host cancellation fixture exercises" }
   - { resource: /pinout/wrapped.md, title: "The credential envelope and handle on the return journey" }
@@ -27,11 +30,12 @@ sources:
   - { resource: "https://github.com/djmdjm/OpenSK/blob/46a7593d853eb9c31f2380a177610bac229c27b6/libraries/opensk/src/ctap/mod.rs#L1289-L1466", title: "Selection before UP; counter and assertion response afterwards" }
 ---
 
-# Switchyard
+# One assertion on Xous
 
-Open [the desk](index.html) by file or HTTP. The checked-in HTML contains
-the SVGs, CSS, classic script, text edition and source coordinates. Copying
-that one file is enough. Only upstream source links need the network.
+Open [the interactive diagrams](index.html) by file or HTTP. The checked-in
+HTML contains the SVGs, portrait, CSS, classic script, text edition and source
+coordinates. Copying that one file is enough to explore the diagrams. In
+the full site the Dude links back to [Da Baoski](../afterglow/index.html).
 
 ## Three ways into one operation
 

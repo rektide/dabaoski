@@ -1,11 +1,14 @@
 ---
 type: Guide
 title: "Inside a security key · the Pinout diagram book"
-description: "Forty standalone SVG plates, paired readings, evidence boundaries, per-page inks and author-time embedding for le Baoski."
+description: "Forty standalone SVG plates, paired readings, evidence boundaries, per-page inks and author-time embedding for Da Baoski."
 resource: /diagrams/README.md
 status: draft
 generated: { by: "model:openai/gpt-6.3-astra", at: "2026-12-15" }
+updated: { by: "model:openai/gpt-6.3-astra", at: "2026-12-16" }
 sources:
+  - { resource: "opencode://ses_d8433b7c8ffeujtVcuqENAYnJV", title: "Connected the book to the Da Baoski introduction and the thread-level Xous diagrams" }
+  - { resource: /xous-diagrams/README.md, title: "GetAssertion, alternate schedules and page loans" }
   - resource: "opencode://ses_d842986b8ffe2W3Efadvqz69YP"
     title: "Read both Leaflet series against current services, drew and proofed the comparison book, and documented Pinout embedding"
   - { resource: /design/pinout/README.md, title: "Reader paths and question-led editorial brief" }
@@ -37,6 +40,9 @@ Open [the book](index.html) directly or serve the site root. No install, build,
 network access or script is needed to read the plates. Each **code** links to
 its place in the book; **SVG** opens the reusable file. **Text & sources**
 gives a prose equivalent and the paths, symbols or tests behind that drawing.
+
+For the whole operation, [trace a sign-in through Xous](../xous-diagrams/index.html#receive).
+The Dude in the top left of both views links to [Da Baoski](../afterglow/index.html).
 
 With JavaScript, use **Pair with** for a suggested comparison, or **Pick**
 any set and open **Shortlist**. Copy the resulting address to keep the codes

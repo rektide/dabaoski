@@ -53,8 +53,8 @@ const index = `<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Inside a security key · le Baoski diagram book</title>
-<link rel="icon" href="../mark.svg" type="image/svg+xml">
+<title>Inside a security key · Da Baoski diagram book</title>
+<link rel="icon" href="../personas/league/dude-small.svg" type="image/svg+xml">
 <link rel="stylesheet" href="plate.css">
 <link rel="stylesheet" href="palettes.css">
 <link rel="stylesheet" href="book.css">
@@ -65,10 +65,10 @@ const index = `<!doctype html>
 <a class="sr" href="#A">Skip to diagrams</a>
 <div class="selvage"></div>
 <div class="measure">
-<div class="mast"><a href="../index.html">le Baoski</a><span>Architecture &nbsp; / &nbsp; ${plates.length} plates</span></div>
+<div class="mast"><a href="../afterglow/index.html"><img src="../personas/league/dude.svg" width="42" height="42" alt="">Da Baoski</a><span>Architecture &nbsp; / &nbsp; ${plates.length} plates</span></div>
 <h1>Inside a security key</h1>
 <p>Follow one sign-in through OpenSK, Xous and the Dabao board. <span class="js">Pick plates to compare, then share the shortlist URL.</span> Each code links to a single drawing.</p>
-<p>To follow one operation at thread level, open <a href="../xous-diagrams/index.html#receive">Switchyard’s source reconstruction of one GetAssertion</a> and compare its five schedules.</p>
+<p>To follow one operation thread by thread, <a href="../xous-diagrams/index.html#receive">trace a sign-in through Xous</a> and compare five possible schedules.</p>
 <nav aria-label="Chapters">${chapters.map(([id,name])=>`<a href="#${id}"><b>${id}</b> ${name}</a>`).join("\n")}</nav>
 </div>
 </header>

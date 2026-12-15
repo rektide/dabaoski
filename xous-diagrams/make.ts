@@ -6,7 +6,11 @@ import { lanes, steps, routes, type Step, type Lane, type Route } from "./flow.t
 import { receipt, scopeRefs, trees } from "./source.ts"
 
 const local = (file: string) => new URL(file, import.meta.url)
-const [style, script] = await Promise.all(["style.css", "desk.js"].map(file => readFile(local(file), "utf8")))
+const [style, script, portrait] = await Promise.all([
+  readFile(local("style.css"), "utf8"),
+  readFile(local("desk.js"), "utf8"),
+  readFile(local("../personas/league/dude.svg"), "base64"),
+])
 const items = [...wires, ...steps, ...loans]
 const byId = new Map(items.map(row => [row.id, row]))
 if (byId.size !== items.length) throw Error("Duplicate reading")
@@ -153,7 +157,7 @@ const views = [
   ["loan","Page loan","What moves when Crypto signs?", "RV32 · fixed SignWire · offsets in bytes", memory()],
 ]
 const guide = `<section id="notes" tabindex="-1"><h2>Reading the source</h2>
-  <p>This is a reconstruction of a possible run of le Baoski, a FIDO authenticator for the Baochip-1x Dabao. It follows the full, four-process source path with bare PB12 input. It is neither an instruction trace nor evidence of a particular image running on hardware.</p>
+  <p>This is a reconstruction of a possible run of Da Baoski, a FIDO authenticator for the Baochip-1x Dabao. It follows the full, four-process source path with bare PB12 input. It is neither an instruction trace nor evidence of a particular image running on hardware.</p>
   <p><b>Working example.</b> The client supplies a valid, wrapped 241-byte ES256 credential ID in an allow list on an allocated channel. No resident records, no extensions, no UV requirement, a fresh presence check, a pre-existing master record and successful IPC unless noted. The scenario starts at the last inbound report. One quiet slice precedes the decisive slice. The drawings compress repeated reports, log traffic, timer reads and internal scheduling.</p>
   <h3>Five possible schedules</h3><ul>${Object.values(routes).map(([name,id,desc]) =>
     `<li>${jump(id,name)} — ${desc}</li>`).join("")}</ul>
@@ -171,13 +175,13 @@ const guide = `<section id="notes" tabindex="-1"><h2>Reading the source</h2>
 
 const html = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Switchyard · One assertion on Xous</title>
+<title>One assertion on Xous · Da Baoski</title>
 <meta name="description" content="Trace a Dabao GetAssertion across Xous processes, USB IRQs, competing wakeups and a borrowed signing page.">
 <style>${style}</style></head><body>
 ${defs}
 <header>
-  <h1><svg aria-hidden="true" viewBox="0 0 56 40"><path d="M2 5H14L42 35H54 M2 35H14L42 5H54" stroke="currentColor" stroke-width="5" fill="none"/><path d="M2 20H54" stroke="#ffb44b" stroke-width="5"/></svg>Switchyard</h1>
-  <div class="brand">le Baoski <span>/</span> Xous <span>/</span> Dabao</div>
+  <a class="brand" href="../afterglow/index.html"><img width="40" height="40" alt="" src="data:image/svg+xml;base64,${portrait}">Da Baoski</a>
+  <h1>One assertion on Xous</h1>
   <nav aria-label="Views">${views.map(([id,name],i) => `<a href="#${id}"><span>0${i+1}</span> ${name}</a>`).join("")}<a href="#notes">Text &amp; sources</a></nav>
 </header>
 <main>
@@ -206,7 +210,7 @@ ${guide}
 <script>${script}</script></body></html>
 `.replace(/^[ \t]+$/gm, "")
 if (process.argv.includes("--check")) {
-  if (await readFile(local("index.html"), "utf8") !== html) throw Error("Stale Switchyard output")
+  if (await readFile(local("index.html"), "utf8") !== html) throw Error("Stale Xous diagram output")
 } else {
   await writeFile(local("index.html"), html)
 }

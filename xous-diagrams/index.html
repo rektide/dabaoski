@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Switchyard · One assertion on Xous</title>
+<title>One assertion on Xous · Da Baoski</title>
 <meta name="description" content="Trace a Dabao GetAssertion across Xous processes, USB IRQs, competing wakeups and a borrowed signing page.">
-<style>/* Switchyard — drawing ink and solids are shared across all three scales. */
+<style>/* Drawing ink and solids are shared across all three scales. */
 :root {
   --ink: #192d3c;
   --paper: #faf9f3;
@@ -40,16 +40,20 @@ button, select, .controls a {
 }
 button:hover, select:hover, .controls a[href]:hover { background: var(--wash); border-color: var(--ink) }
 button[aria-pressed=true] { background: var(--ink); color: white }
-code, small, .brand, .locator, h4, .legend, .controls span, .foot, label, nav span, .chapter { font-family: var(--mono) }
+code, small, .locator, h4, .legend, .controls span, .foot, label, nav span, .chapter { font-family: var(--mono) }
 .sr { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%) }
 header {
   display: flex; align-items: center; flex-wrap: wrap; gap: 0 1.5rem;
   padding-inline: clamp(.8rem, 1.7vw, 2rem); background: var(--ink); color: white;
 }
-h1 { font-size: 1.48rem; letter-spacing: -.04em; display: flex; align-items: center; gap: .55rem; padding-block: .55rem }
-h1 svg { width: 2.25rem }
-.brand { color: #e1eaed; font-size: .85rem }
-.brand span { color: #ffb44b }
+h1 { color: #e1eaed; font: 600 .96rem/1.3 var(--mono) }
+.brand {
+  display: inline-flex; align-items: center; gap: .5rem; padding-block: .36rem;
+  color: #fff7e0; font: italic bold 1.45rem/1 Georgia, serif; letter-spacing: -.04em;
+  text-decoration: none;
+}
+.brand:hover { text-decoration: underline }
+.brand:focus-visible { outline-color: #ffb44b }
 nav { display: flex; margin-inline-start: auto; flex-wrap: wrap; align-self: stretch }
 nav a {
   display: flex; align-items: center; gap: .5rem; padding: .85rem clamp(.65rem, 1.3vw, 1.65rem);
@@ -231,14 +235,14 @@ article p:not(.locator), #notes > p { margin-block: .85rem; text-wrap: pretty }
   nav { margin: 0; inline-size: 100%; justify-content: space-between }
   nav a { padding: .5rem .2rem; font-size: .83rem }
   nav span { display: none }
-  h1 { font-size: 1.17rem }
-  h1 svg { width: 1.7rem }
-  .brand { font-size: .7rem }
+  h1 { font-size: .77rem }
+  .brand { font-size: 1.22rem }
+  .brand img { width: 2rem; height: auto }
   .controls { padding: .45rem .8rem }
 }
 @media (max-width: 24rem) {
   nav a { font-size: .72rem }
-  .brand { font-size: .62rem }
+  h1 { font-size: .68rem }
 }
 @media (pointer: coarse) {
   button, select, nav a, .controls a, .related a { min-block-size: 44px; min-inline-size: 44px }
@@ -257,8 +261,8 @@ article p:not(.locator), #notes > p { margin-block: .85rem; text-wrap: pretty }
   </pattern>
   </defs></svg>
 <header>
-  <h1><svg aria-hidden="true" viewBox="0 0 56 40"><path d="M2 5H14L42 35H54 M2 35H14L42 5H54" stroke="currentColor" stroke-width="5" fill="none"/><path d="M2 20H54" stroke="#ffb44b" stroke-width="5"/></svg>Switchyard</h1>
-  <div class="brand">le Baoski <span>/</span> Xous <span>/</span> Dabao</div>
+  <a class="brand" href="../afterglow/index.html"><img width="40" height="40" alt="" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxNDQgMTQ0IiByb2xlPSJpbWciPgogIDx0aXRsZT5UaGUgRHVkZSBpbiBkYXJrIGdsYXNzZXMsIGEgbG9vc2UgZ3JheSByb2JlIGFuZCB3aGl0ZSB0ZWUsIHJvY2tzIGdsYXNzIGluIGhhbmQ8L3RpdGxlPgogIDxkZWZzPgogICAgPHBhdGggaWQ9ImVkZ2UiIGQ9Ik0yNCA3N1ExMyA2OCAyNCA1NVEyOCA1MSAyNyA0MFEyNiA5IDUyIDEwUTY3IDIgODUgMTNROTkgMjEgMTAwIDM5UTEwMSA0NiAxMDcgNTFRMTE3IDU3IDExMSA2NUwxMTcgNjNRMTE2IDc0IDEwOCA3OFExMjUgODYgMTMzIDExNUwxMjYgMTMwUTg1IDEzOSA1MyAxMzZRMjYgMTM1IDcgMTI1UTcgOTEgMjQgNzdaIi8+CiAgPC9kZWZzPgogIDxnIHN0cm9rZT0iIzI5MWUyNyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj4KICAgIDx1c2UgaHJlZj0iI2VkZ2UiIGZpbGw9IiNmZmY5ZTYiIHN0cm9rZT0iI2ZmZjllNiIgc3Ryb2tlLXdpZHRoPSIxMSIvPgogICAgPHVzZSBocmVmPSIjZWRnZSIgZmlsbD0iI2EzYTA5ZCIgc3Ryb2tlLXdpZHRoPSI1Ii8+CiAgICA8IS0tIFRoZSBzbG91Y2ggb2YgdGhlIHJvYmUgYW5kIHRoZSBmbGFyZSBvZiB0aGUgdGVlLiAtLT4KICAgIDxwYXRoIGZpbGw9IiM2ODY4NzMiIHN0cm9rZT0ibm9uZSIgZD0iTTEwIDEyM1ExMyA5OCAzMiA4N0wyMSAxMTJMMzAgMTA5TDI1IDEyOVpNNzMgMTMzTDEwMyA4NkwxMTUgOTVMMTA5IDEzMFoiLz4KICAgIDxwYXRoIGZpbGw9IiNmZmZkZjEiIHN0cm9rZS13aWR0aD0iMy4yIiBkPSJNNDggNzhMODMgNjlMOTYgNzlMODQgMTM0UTYzIDEzNyA0NCAxMzNaIi8+CiAgICA8cGF0aCBmaWxsPSIjZDVkNmQ0IiBzdHJva2U9Im5vbmUiIGQ9Ik00OCAxMDlMNjggMTE5TDUxIDExNkw1OSAxMzRMNDUgMTMzWk03MCAxMjlMODYgMTE2TDgzIDEzMVoiLz4KICAgIDxwYXRoIGZpbGw9IiNmZmMxODgiIHN0cm9rZS13aWR0aD0iMi44IiBkPSJNNDUgNzNMNzYgNTdMODggNzhMNjggMTAxTDQ5IDg3WiIvPgogICAgPHBhdGggZmlsbD0iI2NmNzU0YyIgc3Ryb2tlPSJub25lIiBkPSJNNTEgODBMNzggNjdMODEgODBMNjcgOTFaIi8+CiAgICA8cGF0aCBmaWxsPSIjZDJjZGMyIiBzdHJva2Utd2lkdGg9IjMuNiIgZD0iTTQxIDY0UTU0IDc4IDUyIDk5TDQ4IDEzNEwyOSAxMzFRMzIgOTggMjQgOTFaTTgyIDcwUTg2IDEwMyA2NyAxMzVMODQgMTM1UTEwNiA5NiAxMDMgNzhaIi8+CiAgICA8cGF0aCBmaWxsPSJub25lIiBzdHJva2U9IiM3OTc1N2EiIHN0cm9rZS13aWR0aD0iMi41IiBkPSJNMzcgOTlRMzkgMTE4IDM1IDEyOE05NSA5MVE5NCAxMDkgODAgMTMxIi8+CiAgICA8IS0tIFR1bWJsaW5nIGhhaXIsIGRhcmsgcmVjdGFuZ3VsYXIgZnJhbWVzIGFuZCBhbiB1bmJyb2tlbiBiZWFyZC4gLS0+CiAgICA8cGF0aCBmaWxsPSIjNzM0MDJjIiBzdHJva2Utd2lkdGg9IjQuMiIgZD0iTTUzIDEwUTcwIDIgODUgMTNROTkgMjEgMTAwIDM5UTEwMSA0NiAxMDcgNTFRMTE3IDU3IDExMSA2NUwxMTcgNjNRMTE2IDc5IDk3IDgwTDEwMCA4NlE4NSA4NCA4MSA3M0w0OSA4MVE0MiA5MiAzMCA5MEwzNCA4M1ExNSA4MCAyMyA2MFEyOSA1MSAyNyA0MFEyNiAxMCA1MyAxMFoiLz4KICAgIDxwYXRoIGZpbGw9IiNhZDY0MzQiIHN0cm9rZT0ibm9uZSIgZD0iTTMzIDQ0UTI4IDIyIDQ4IDE1UTM1IDI0IDMzIDQ0TTU4IDEzUTg2IDYgOTQgNDBRODQgMTYgNTggMTNNOTQgNDVROTQgNTQgMTAzIDU3UTExMSA2MCAxMDUgNzBRMTA3IDYzIDk5IDYwUTkxIDU1IDk0IDQ1TTM2IDUyUTM4IDYyIDMwIDY3UTI3IDcxIDMzIDc2UTIxIDcyIDI5IDYzWiIvPgogICAgPHBhdGggZmlsbD0ibm9uZSIgc3Ryb2tlLXdpZHRoPSIzIiBkPSJNNDMgNTJRNDcgNjIgMzggNjlRMzUgNzIgNDEgNzdNODggNTJRODYgNjUgOTcgNjlNNTMgMTFMNTUgMTgiLz4KICAgIDxnIHRyYW5zZm9ybT0icm90YXRlKC0xMSA2NSA0OCkiPgogICAgICA8cGF0aCBmaWxsPSIjZmZjMTg4IiBzdHJva2Utd2lkdGg9IjMuNCIgZD0iTTQyIDQxUTU0IDM1IDYwIDE4UTc4IDE4IDg3IDM0TDg3IDU1UTg2IDc0IDY5IDgwUTQ3IDc2IDQyIDU1WiIvPgogICAgICA8cGF0aCBmaWxsPSIjZGM3YjQ5IiBzdHJva2U9Im5vbmUiIGQ9Ik00NSA0MlE1MyAzNiA2MSAyMVE1NyAzOCA1MyA0Mkw1NiA2MUw0NyA1NVoiLz4KICAgICAgPHBhdGggZmlsbD0iIzU1MzEyOSIgc3Ryb2tlLXdpZHRoPSIzIiBkPSJNNDMgNDlRNTAgNjEgNTUgNjBRNjYgNTAgNzggNTlRODMgNTkgODcgNTBROTEgNzIgNzQgODFMNzQgODVMNjYgODJMNjEgODVRNDQgNzUgNDMgNDlaIi8+CiAgICAgIDxwYXRoIGZpbGw9IiNhNTYwMzYiIHN0cm9rZT0ibm9uZSIgZD0iTTUwIDY0TDYwIDc3UTUxIDc0IDUwIDY0TTgwIDY0TDc2IDc0TDgyIDY5TDc0IDc5WiIvPgogICAgICA8cGF0aCBmaWxsPSIjMjQxYzJiIiBzdHJva2Utd2lkdGg9IjMuNyIgZD0iTTM5IDM3SDYxTDY1IDQwTDY5IDM3SDkwTDg4IDQ5UTg2IDU1IDc2IDUzUTcxIDUzIDY3IDQzSDYzUTYxIDU1IDUxIDUzUTQzIDUzIDQyIDQ4WiIvPgogICAgICA8cGF0aCBmaWxsPSIjOTI3NjgyIiBzdHJva2U9Im5vbmUiIGQ9Ik00NCA0MEg1NEw0NiA0N1pNNzIgNDBIODJMNzUgNDdaIi8+CiAgICA8L2c+CiAgICA8IS0tIEEgbG93IHR1bWJsZXIsIGNyZWFtIG92ZXIgY29mZmVlLCB3aXRoIGEgY2h1bmt5IGljZSBjdWJlLiAtLT4KICAgIDxnIHRyYW5zZm9ybT0icm90YXRlKDggMTEzIDEwMikiPgogICAgICA8cGF0aCBmaWxsPSIjZmZmOWU2IiBzdHJva2U9IiNmZmY5ZTYiIHN0cm9rZS13aWR0aD0iMTAiIGQ9Ik05MyA4MUgxMzRMMTMwIDExOUwxMDAgMTI0WiIvPgogICAgICA8cGF0aCBmaWxsPSIjYTlkOGNjIiBzdHJva2Utd2lkdGg9IjQiIGQ9Ik05MyA4MUgxMzRMMTMwIDEyMFExMTUgMTI2IDk4IDEyMFoiLz4KICAgICAgPHBhdGggZmlsbD0iIzhjNDMyNCIgc3Ryb2tlPSJub25lIiBkPSJNOTcgOTNIMTMxTDEyOCAxMTZRMTEzIDEyMCAxMDAgMTE2WiIvPgogICAgICA8cGF0aCBmaWxsPSIjZmZmNmRhIiBzdHJva2U9Im5vbmUiIGQ9Ik05NyA5MUwxMzEgODlMMTMwIDEwMVExMjEgOTcgMTE2IDEwNFExMTEgMTA4IDEwOCAxMDJRMTAzIDk2IDk4IDEwMVoiLz4KICAgICAgPHBhdGggZmlsbD0iI2ZmZmVmMCIgc3Ryb2tlPSIjNjU5ODhlIiBzdHJva2Utd2lkdGg9IjEuOCIgZD0iTTExNSA4OEwxMjQgODVMMTI3IDkzTDExOCA5NloiLz4KICAgICAgPHBhdGggZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmZWYwIiBzdHJva2Utd2lkdGg9IjIuNCIgZD0iTTEwMSA4NkwxMDIgOTQiLz4KICAgIDwvZz4KICAgIDxwYXRoIGZpbGw9IiNmZmJkN2YiIHN0cm9rZS13aWR0aD0iMy44IiBkPSJNOTIgMTI3TDk3IDExM1ExMDcgMTE0IDExOCAxMTBMMTI2IDk5UTEzMyA5MiAxMzYgMTAwUTEzOCAxMDggMTMzIDExN1ExMzYgMTI0IDEyMyAxMzBMMTAyIDEzNVoiLz4KICAgIDxwYXRoIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2E1NDgzMCIgc3Ryb2tlLXdpZHRoPSIyLjIiIGQ9Ik0xMTQgMTE4TDEzMyAxMTJNMTE2IDEyNEwxMzIgMTE4Ii8+CiAgICA8cGF0aCBmaWxsPSIjYzhjNGJlIiBzdHJva2Utd2lkdGg9IjMuNSIgZD0iTTc2IDEzNEw5MSAxMTBMMTA3IDExOEwxMDEgMTM1UTkyIDEzNyA3NiAxMzRaIi8+CiAgPC9nPgo8L3N2Zz4K">Da Baoski</a>
+  <h1>One assertion on Xous</h1>
   <nav aria-label="Views"><a href="#wiring"><span>01</span> Wiring</a><a href="#receive"><span>02</span> Execution</a><a href="#loan"><span>03</span> Page loan</a><a href="#notes">Text &amp; sources</a></nav>
 </header>
 <main>
@@ -590,7 +594,7 @@ article p:not(.locator), #notes > p { margin-block: .85rem; text-wrap: pretty }
   <div class="foot"><a href="#notes">L firmware · X Xous · O OpenSK</a><span>Source, not a trace</span></div>
 </aside>
 <section id="notes" tabindex="-1"><h2>Reading the source</h2>
-  <p>This is a reconstruction of a possible run of le Baoski, a FIDO authenticator for the Baochip-1x Dabao. It follows the full, four-process source path with bare PB12 input. It is neither an instruction trace nor evidence of a particular image running on hardware.</p>
+  <p>This is a reconstruction of a possible run of Da Baoski, a FIDO authenticator for the Baochip-1x Dabao. It follows the full, four-process source path with bare PB12 input. It is neither an instruction trace nor evidence of a particular image running on hardware.</p>
   <p><b>Working example.</b> The client supplies a valid, wrapped 241-byte ES256 credential ID in an allow list on an allocated channel. No resident records, no extensions, no UV requirement, a fresh presence check, a pre-existing master record and successful IPC unless noted. The scenario starts at the last inbound report. One quiet slice precedes the decisive slice. The drawings compress repeated reports, log traffic, timer reads and internal scheduling.</p>
   <h3>Five possible schedules</h3><ul><li><a href="#wake">Touch</a> — Only confirmation reaches the waiting worker. Follow the resulting signature.</li><li><a href="#cancel">Cancel</a> — A matching USB Cancel arrives while presence is pending.</li><li><a href="#early">Both before poll</a> — Both events are queued before the next initial poll. USB stays queued.</li><li><a href="#race">Both inside recv</a> — Initial poll saw Pending. Both reach the next USB drain. Cancel is processed.</li><li><a href="#expire">Deadline</a> — No result reaches the worker before the loop timer expires.</li></ul>
   <p>Read the numbered rows in order, following only the rows marked for your schedule. Numbers are stable across alternatives. The shaded bars track selected waits; a gap does not assert CPU occupancy. MPSC arrows end at the worker’s inbox. The public and private servers in the map are classified by directory registration, not by a security guarantee.</p>
@@ -607,7 +611,7 @@ article p:not(.locator), #notes > p { margin-block: .85rem; text-wrap: pretty }
 
     <code class="signal">Dabao · full CTAP · RV32</code>
 
-    <p>This is le Baoski, a FIDO authenticator on Xous. On the left, USB can return a report to the RX thread. On the right, Presence can send a new message to CTAP’s main thread. Both threads feed the same Rust channel. Only the worker runs OpenSK.</p><p>Heavy outlines enclose processes. Follow the numbered connections or open Execution to watch a GetAssertion cross them. The six base services are user processes too; the kernel sits below all ten.</p>
+    <p>This is Da Baoski, a FIDO authenticator on Xous. On the left, USB can return a report to the RX thread. On the right, Presence can send a new message to CTAP’s main thread. Both threads feed the same Rust channel. Only the worker runs OpenSK.</p><p>Heavy outlines enclose processes. Follow the numbered connections or open Execution to watch a GetAssertion cross them. The six base services are user processes too; the kernel sits below all ten.</p>
     <div class="related"><a href="#receive">Leave a receive open</a><a href="#race">Both inside the USB receive</a><a href="#lend">Revoke A, map B</a></div>
     <h4>Source lines</h4><ul class="refs"><li title="ce9a96e16c18aaff69a3a17635c177c3e4026df6"><a href="https://github.com/betrusted-io/xous-core/blob/ce9a96e16c18aaff69a3a17635c177c3e4026df6/xtask/src/main.rs#L1007-L1045"><b>X</b> xtask/src/main.rs<strong>:1007–1045</strong> ↗</a></li><li title="f9d848c75e1d5e3619d84c6b24405c5564614b22"><b>L</b> docs/FEATURES.md<strong>:94–104</strong></li><li title="f9d848c75e1d5e3619d84c6b24405c5564614b22"><b>L</b> services/baosk-ctap-svc/src/main.rs<strong>:549–594</strong></li><li title="f9d848c75e1d5e3619d84c6b24405c5564614b22"><b>L</b> services/baosk-ctap-svc/src/main.rs<strong>:616–650</strong></li><li title="f9d848c75e1d5e3619d84c6b24405c5564614b22"><b>L</b> services/baosk-ctap-svc/src/main.rs<strong>:671–695</strong></li></ul>
   </article><span class="alias" id="ports~cancel"></span><span class="alias" id="ports~early"></span><span class="alias" id="ports~late"></span><span class="alias" id="ports~expire"></span><article id="ports" data-section="Wiring" tabindex="-1">
@@ -1270,7 +1274,7 @@ article p:not(.locator), #notes > p { margin-block: .85rem; text-wrap: pretty }
     })
     if (text) {
       const anchor = document.getElementById(location.hash.slice(1)) || notes
-      document.title = "Text & sources · Switchyard"
+      document.title = "Text & sources · One assertion on Xous · Da Baoski"
       anchor.scrollIntoView()
       return
     }
@@ -1289,7 +1293,7 @@ article p:not(.locator), #notes > p { margin-block: .85rem; text-wrap: pretty }
     const active = articles.filter(item => item.dataset.section === article.dataset.section && supports(item.id, path))
     const index = active.indexOf(article)
     current = id
-    document.title = `${article.querySelector("h3").textContent} · Switchyard`
+    document.title = `${article.querySelector("h3").textContent} · Xous · Da Baoski`
     const clone = article.cloneNode(true)
     clone.removeAttribute("id")
     clone.removeAttribute("tabindex")
