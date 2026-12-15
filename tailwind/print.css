@@ -66,6 +66,7 @@ p + p, h3 + p { margin-top: .65rem }
 .measure { width: min(100% - 2 * var(--gutter), 77rem); margin-inline: auto }
 .bar, footer {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 1rem 3vw;
@@ -112,7 +113,6 @@ footer {
   background: var(--ink) url("grain.svg");
   color: var(--paper);
   padding-block: 2.4rem;
-  flex-wrap: wrap;
 }
 footer .wordmark img, .poster .wordmark img { filter: brightness(1.65) saturate(1.4) }
 .actions { display: flex; align-items: center; flex-wrap: wrap; gap: .8rem 2rem }
@@ -212,6 +212,15 @@ details p { max-width: 62ch }
 @media (max-width: 24rem) {
   .bar .wordmark { font-size: 1.67rem }
   .flip { font-size: .8rem; padding-inline: .65rem }
+}
+/* The device can be wider than this in pixels with enlarged browser text. */
+@media (max-width: 19rem) {
+  :root { --gutter: 5vw; overflow-wrap: anywhere }
+  .bar { justify-content: center }
+  .wordmark, .bar .wordmark { font-size: min(1.8rem, 14vw) }
+  h1, h2 { hyphens: auto }
+  h2 { font-size: 2rem }
+  .button { padding-inline: .8em; gap: .5em }
 }
 @media (forced-colors: active) {
   summary::after { content: "+" }

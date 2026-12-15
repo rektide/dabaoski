@@ -130,8 +130,14 @@ figcaption { justify-content: center; letter-spacing: .1em; margin-top: 1.65rem;
   .hardware { margin-top: 3rem }
   .weave { height: 21px; background-size: auto 100% }
 }
-@media (max-width: 23rem) {
+@media (max-width: 23rem), (50rem < width < 52rem) {
   .actions { gap: .6rem }
   .actions a { font-size: .92rem }
   .button { padding-inline: .8rem }
+}
+@media (max-width: 19rem) {
+  h1 { font-size: 2.65rem }
+  h1::before { right: .22em }
+  .wind { height: 86vw }
+  .steps li { padding-left: 0; padding-top: 3.75rem }
 }
