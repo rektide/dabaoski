@@ -22,6 +22,8 @@ sources:
     title: "Reader silhouettes and optical sizing for each medium"
   - resource: /design/pinout/features0.gpt63a.md
     title: "Implementation alternatives, board history, host experiments and evidence boundaries"
+  - resource: /pinout/README.md
+    title: "The composed edition, eleven selected diagrams and browser checks"
 ---
 
 # Pinout
@@ -104,6 +106,12 @@ when checked on December 15. Use real upstream links and legible local
 source coordinates. Keep authoring metadata out of rendered articles.
 
 ## Deciding on the next edition
+
+Use the [five printed articles](../../pinout/README.md) as the first comparison.
+The [drafting desk](../../drafting/index.html#editions) puts their manuscripts
+beside the finished pages. Try [the inbox in context](../../pinout/waiting.html#A4)
+and [the two service views](../../diagrams/index.html#pair=A1,A2&ink=wool)
+to decide whether the reader needs a thread, process or message diagram.
 
 Try three readings, starting on a phone as well as a desktop. Can the
 Dude explain what a successful ping established before scrolling through

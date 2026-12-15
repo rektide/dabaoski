@@ -12,7 +12,9 @@ updated:
   at: "2026-12-15"
 sources:
   - resource: "opencode://ses_d8433b7c8ffeujtVcuqENAYnJV"
-    title: "Connected Pinout, the diagram book and drafting desk to the gallery; recovered Dabao’s carpet and mapped the touch contacts"
+    title: "Connected Pinout, the diagram book and drafting desk to the gallery; recovered Dabao’s carpet, mapped the touch contacts and checked the review routes"
+  - resource: /pinout/README.md
+    title: "Five article manuscripts, diagram selection, edition styling and publication order"
   - resource: /design/pinout/features0.gpt63a.md
     title: "Evidence and alternatives behind the five articles"
   - resource: /diagrams/README.md
@@ -98,6 +100,17 @@ See the [feature inventory](design/pinout/features0.gpt63a.md#find-a-thread)
 for evidence, implementation variants and local code references. The
 [editorial brief](design/pinout/README.md) connects the two earlier collections
 of campaign drafts to the new articles.
+
+**Editing the edition:** [Pinout’s guide](pinout/README.md#publishing-another-impression)
+describes the manuscripts, layout and plate codes. The articles embed drawings
+and the desk renders separate reading copies. When a drawing changes, refresh
+in this order from the repository root (Node 26 and Pandoc 3.1.11.1):
+
+```sh
+node diagrams/make.ts
+pandoc lua pinout/render.lua
+node drafting/build.ts
+```
 
 ## Inside a security key
 
