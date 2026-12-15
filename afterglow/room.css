@@ -1,0 +1,310 @@
+@font-face {
+  font-family: Fraunces;
+  src: url("../type/fraunces/files/fraunces-latin-full-normal.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: Fraunces;
+  src: url("../type/fraunces/files/fraunces-latin-full-italic.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: "DM Sans";
+  src: url("../type/dm-sans/files/dm-sans-latin-wght-normal.woff2") format("woff2");
+  font-weight: 100 1000;
+  font-display: swap;
+}
+
+* { box-sizing: border-box }
+:root {
+  --paper: #fff2d8;
+  --ink: #2a1720;
+  --red: #953022;
+  --wine: #391119;
+  --sun: #ffca72;
+  --gutter: clamp(1.2rem, 5vw, 5.5rem);
+  --gap: clamp(2rem, 5vw, 5rem);
+  --edge: clamp(10px, 2.2vw, 35px);
+  --textile: url("selvedge.webp");
+  background: #210d13;
+  font: 500 clamp(1rem, .845rem + .29vw, 1.18rem)/1.55 "DM Sans", sans-serif;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+:root[data-border="trace"] { --textile: url("../pinout/binding.svg") }
+:root[data-border="kilim"], :root[data-border="none"] { --edge: 0px }
+body, h1, h2, p { margin: 0 }
+body {
+  position: relative;
+  container: edition / inline-size;
+  max-inline-size: 1580px;
+  margin-inline: auto;
+  padding-inline: var(--edge);
+  background: var(--paper) url("../tailwind/grain.svg");
+  box-shadow: 0 0 3rem #10030b;
+}
+body::before, body::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  inline-size: var(--edge);
+  background: var(--textile) center top / 100% auto repeat-y;
+}
+body::after { inset-inline: auto 0; transform: scaleX(-1) }
+img, canvas { display: block; inline-size: 100%; block-size: auto }
+a { color: var(--red); font-weight: 700; text-decoration-thickness: .075em; text-underline-offset: .17em }
+a:hover { text-decoration-thickness: .145em }
+:focus-visible { outline: .16rem solid currentColor; outline-offset: .23rem }
+:target { scroll-margin-block-start: 4.5rem }
+p { text-wrap: pretty }
+p + p { margin-block-start: .88em }
+strong { font-weight: 780 }
+code { font-size: .89em; font-weight: bold }
+::selection { color: var(--ink); background: #ffdd92 }
+header, footer {
+  background: #2d1017 url("../tailwind/grain.svg");
+  color: var(--paper);
+  padding-inline: var(--gutter);
+}
+header, nav, .controls, .binding {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 clamp(1rem, 2.6vw, 2.7rem);
+}
+header, .binding { justify-content: space-between }
+header { padding-block: .77rem; border-block-end: 1px solid #ffda9338 }
+header img { width: clamp(7rem, 12vw, 11rem); filter: sepia(.42) }
+nav, .binding { font-size: .87rem }
+header a, footer a { color: inherit; padding-block: .55rem }
+header a { text-decoration: none }
+header a:is(:hover,:focus-visible), footer a:is(:hover,:focus-visible) { color: var(--sun); text-decoration: underline }
+.skip:not(:focus) { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden }
+
+/* The camera plate stays at 2:1. Its shadow and both transparent layers
+   share that coordinate system, even when the chair is cropped. */
+main {
+  display: grid;
+  grid-template-columns: minmax(0, 59fr) minmax(0, 41fr);
+  grid-template-rows: minmax(min(28vw, 442px), auto);
+}
+main > * { grid-column: 1 / -1; min-inline-size: 0 }
+.room {
+  grid-column: 1;
+  position: relative;
+  overflow: hidden;
+  container-type: size;
+  background: #451d10;
+}
+.set {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 50%;
+  transform: translateX(-50%);
+  inline-size: 100%;
+  inline-size: max(100%, 200cqh);
+  aspect-ratio: 2;
+}
+.set::after {
+  content: "";
+  position: absolute;
+  inset: 63% 23% 11% 32%;
+  background: radial-gradient(closest-side, #21020ae6, #2b071099 47%, transparent);
+  mix-blend-mode: multiply;
+  transform: rotate(-4deg);
+}
+.turn { position: absolute; width: 53%; aspect-ratio: 1.5; left: 26%; top: 8.5%; z-index: 1 }
+.object, .object canvas { position: absolute; inset: 0; width: 100%; height: 100% }
+.object[data-model="lock"], .live img { opacity: 0 }
+.controls {
+  position: absolute;
+  z-index: 2;
+  inset: auto 0 0;
+  justify-content: space-between;
+  gap: .25rem;
+  padding: 1.5rem 1rem .68rem;
+  background: linear-gradient(transparent, #1c060cc9 90%);
+  font-size: .77rem;
+  color: #fff9eb;
+}
+.controls :is(a,button) {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: .48em;
+  padding: .4em .84em;
+  background: #19080cbf;
+  border-radius: 2rem;
+  color: inherit;
+  font: inherit;
+  font-weight: 690;
+  text-decoration: none;
+  cursor: pointer;
+  min-height: 2.35rem;
+  border: 1px solid #fff6da80;
+}
+.controls :is(a,button):hover { color: var(--sun); background: #1c090e }
+.controls button { min-width: 6.1em }
+.controls button::before {
+  content: "";
+  width: .8em;
+  height: .85em;
+  background: currentColor;
+  clip-path: polygon(10% 0, 100% 50%, 10% 100%);
+}
+.controls .playing::before { clip-path: polygon(0 0, 35% 0, 35% 100%, 65% 100%, 65% 0, 100% 0, 100% 100%, 0 100%) }
+.controls [hidden] { display: none }
+
+.introduction {
+  grid-column: 2;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: clamp(1.6rem, 3.5vw, 3.5rem) clamp(1.6rem, 3.6vw, 3.6rem);
+  color: var(--paper);
+  background: url("../tailwind/grain.svg"), radial-gradient(ellipse at left top, #862c21, transparent 82%), #46131e;
+}
+.eyebrow, .caption strong {
+  font-size: .76rem;
+  font-weight: 820;
+  letter-spacing: .135em;
+  line-height: 1.48;
+  text-transform: uppercase;
+}
+.eyebrow { margin-block-end: .84rem; color: var(--red) }
+.eyebrow a { font-weight: inherit }
+h1, h2 {
+  font: 790 clamp(1.85rem, 1rem + 2.15vw, 3.2rem)/1.04 Fraunces, Georgia, serif;
+  font-variation-settings: "SOFT" 65, "WONK" 1;
+  text-wrap: balance;
+  letter-spacing: -.048em;
+  margin-block-end: 1.2rem;
+}
+h1 { font-size: clamp(2.5rem, 4.45vw, 4.25rem); line-height: 1 }
+h1 em { display: block }
+h1 em, h2 em { color: var(--red); font-weight: 690 }
+.introduction :is(.eyebrow, em), .bench :is(.eyebrow, h2 em, a) { color: var(--sun) }
+.introduction > p { max-width: 44ch; font-size: 1.04rem; line-height: 1.47 }
+
+/* The highlighted row is in the actual execution view at #race. */
+.feature, .reading, .choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.8rem var(--gap);
+}
+.feature, .reading {
+  padding: clamp(2.25rem, 4.6vw, 4.5rem) var(--gutter);
+  max-width: 78rem;
+  margin-inline: auto;
+}
+.proof { align-self: center }
+.proof > p a { display: block; border: 1px solid #35212a; box-shadow: .28rem .28rem var(--ink) }
+.proof > p a:hover { box-shadow: .28rem .28rem var(--red) }
+.caption { margin-top: .98rem; font-size: .84rem }
+.caption strong { letter-spacing: .055em }
+.caption a { white-space: nowrap }
+.choices, .coda { grid-column: 1 / -1 }
+.choices { gap: 1rem var(--gap) }
+.choices p { margin: 0; border-block: 1px solid #b49274 }
+.choices a {
+  display: block;
+  padding-block: 1rem;
+  color: inherit;
+  font-weight: 500;
+  text-decoration: none;
+}
+.choices strong { display: block; color: var(--red); text-decoration: underline; text-underline-offset: .18em }
+.choices a:hover strong { text-decoration-thickness: .14em }
+.choices strong::after { content: " ↗" / ""; white-space: nowrap }
+.coda { max-width: 76ch; justify-self: center; text-align: center }
+
+.bench {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 46fr) minmax(0, 54fr);
+  align-items: center;
+  color: var(--paper);
+  background: #59101b url("../tailwind/grain.svg");
+}
+.print { align-self: stretch; overflow: hidden; position: relative; z-index: -1; margin-right: -12% }
+.print img {
+  position: absolute;
+  height: 100%;
+  object-fit: cover;
+  object-position: left center;
+  mask-image: linear-gradient(to right, black 74%, transparent);
+}
+.bench .copy { padding: clamp(2.5rem, 4.6vw, 4.5rem) var(--gutter) clamp(2.5rem, 4.6vw, 4.5rem) 2rem }
+.bench a:hover { color: white }
+.reading h2 { font-size: clamp(1.75rem, .8rem + 1.85vw, 2.5rem) }
+footer { padding-block: 2rem 1.25rem }
+footer h2 { font-size: 1.44rem; margin: 0 auto 0 0; color: var(--sun) }
+.binding { border-top: 1px solid #ffdcb966; margin-top: 1.4rem; padding-top: 1rem; gap: .6rem 1.75rem }
+.binding span { margin-right: auto }
+.binding i { color: var(--sun); margin-inline: .4rem }
+.binding select { background: var(--wine); color: inherit; border: 1px solid; font: inherit; padding: .45rem; margin-left: .3rem }
+[data-border="kilim"] :is(main,.bench,footer)::before {
+  content: "";
+  display: block;
+  height: 21px;
+  background: url("../tailwind/weave.svg") center / auto 100%;
+}
+[data-border="kilim"] main::before { grid-area: 2 / 1 / 3 / -1 }
+[data-border="kilim"] :is(.bench,footer)::before { position: absolute; inset: 0 0 auto }
+footer { position: relative }
+
+@container edition (width <= 59rem) {
+  main { display: block }
+  .room { aspect-ratio: 2.35 }
+  .introduction { display: block; padding: 2rem var(--gutter) }
+  .introduction > p { margin-inline-start: 46%; max-width: none }
+  h1, .introduction .eyebrow { float: left; width: 41%; clear: left }
+  h1 { font-size: clamp(2.15rem, 5vw, 3.3rem) }
+  .feature { grid-template-columns: minmax(0, 1fr); max-width: 45rem }
+  .proof { max-width: 37rem; margin-inline: auto }
+  .bench { grid-template-columns: minmax(0, 41fr) minmax(0, 59fr) }
+  .print img { object-position: 17% center }
+  .bench .copy { padding-inline-start: 1.3rem }
+  .reading { gap: 2rem }
+}
+@container edition (width <= 41rem) {
+  header { justify-content: center; row-gap: .25rem; padding-block: .7rem .4rem }
+  header img { width: 8.5rem }
+  header nav { width: 100%; justify-content: space-evenly; column-gap: .85rem; font-size: .82rem }
+  .room { aspect-ratio: 1.62 }
+  .controls { padding: 1rem .6rem .55rem; font-size: .74rem }
+  .introduction, .reading, .choices, .bench { display: block }
+  .introduction { padding-block: 1.65rem 2rem }
+  h1, .introduction .eyebrow { float: none; width: auto }
+  h1 { font-size: clamp(2.25rem, .88rem + 8vw, 3.5rem) }
+  .introduction > p { margin-inline-start: 0 }
+  .feature { gap: 1.4rem }
+  .choices p + p { border-top: 0 }
+  .coda { text-align: start }
+  .print { width: 100%; margin: 0; aspect-ratio: 1.51 }
+  .print img { object-position: 20% center; mask-image: linear-gradient(black 81%, transparent) }
+  .bench .copy { padding: .65rem var(--gutter) 2rem }
+  .reading section + section { margin-top: 2.1rem }
+  footer nav { gap: 0 1.2rem }
+  footer h2 { width: 100%; margin-bottom: .6rem }
+}
+@container edition (width < 17rem) {
+  .controls { position: relative; padding: .35rem .6rem; background: var(--wine) }
+  .room { aspect-ratio: auto; container-type: normal }
+  .set { position: relative; inset: auto; transform: none; width: 100% }
+  .caption a { white-space: normal }
+}
+@media print {
+  :root { --edge: 0px; font-size: 10pt }
+  body, header, footer, .bench, .introduction { color: black; box-shadow: none; background: none }
+  .controls, header nav, .binding, .room, .print { display: none }
+  main, .bench, .introduction { display: block }
+  header img { filter: brightness(0) }
+  .introduction :is(.eyebrow, em), .bench :is(.eyebrow, h2 em, a) { color: var(--red) }
+  .proof, section, .bench { break-inside: avoid }
+}

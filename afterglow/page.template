@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en" id="top">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>$pagetitle$</title>
+  <meta name="description" content="$description$">
+  <meta name="theme-color" content="#351319">
+  <link rel="icon" href="../logos/kilim/kilim-micro.svg">
+  <link rel="stylesheet" href="room.css">
+  <script defer src="room.js"></script>
+</head>
+<body>
+<header>
+  <a class="skip" href="#intro">Skip to introduction</a>
+  <img src="../logos/lettering/cruise-reverse.svg" width="520" height="128" alt="le Baoski">
+  <nav aria-label="Explore">
+    <a href="#switchyard">Switchyard</a>
+    <a href="#pinout">Field notes</a>
+    <a href="../diagrams/index.html">Diagram book</a>
+  </nav>
+</header>
+<main>
+  <div class="room">
+    <div class="set">
+      <img class="backdrop" src="art/backdrop.webp" width="2240" height="1120" alt="" fetchpriority="high">
+      <div class="turn">
+        <div class="object" data-model="board">
+          <img src="board.webp" width="1440" height="960" alt="Dabao v3c model, USB-C on the left, turning into a silver padlock above a rug.">
+        </div>
+        <div class="object" data-model="lock">
+          <img src="lock.webp" width="1440" height="960" alt="" fetchpriority="low">
+        </div>
+      </div>
+    </div>
+    <div class="controls" contenteditable="false">
+      <a href="../use-gpu/index.html">Dabao v3c · Turntable <span aria-hidden="true">↗</span></a>
+      <button type="button" hidden>Play</button>
+    </div>
+  </div>
+$body$
+</main>
+<footer>
+  <nav aria-label="References">
+    <h2>On the bench</h2>
+    <a href="https://github.com/baochip/dabao/tree/501ca3e0aac3ca84ece96a9212e0b49d3a6cd8cd/docs/pinout">Dabao pin map</a>
+    <a href="https://github.com/djmdjm/OpenSK/tree/46a7593d853eb9c31f2380a177610bac229c27b6/libraries/opensk/src">OpenSK library</a>
+    <a href="https://github.com/betrusted-io/xous-core/tree/ce9a96e16c18aaff69a3a17635c177c3e4026df6">Xous source</a>
+    <a href="https://manpages.debian.org/trixie/fido2-tools/fido2-token.1.en.html">fido2-token(1)</a>
+    <a href="../index.html#dabao-pile">Art gallery</a>
+  </nav>
+  <div class="binding">
+    <span>le Baoski <i>/</i> Afterglow</span>
+    <label hidden contenteditable="false">Border
+      <select>
+        <option value="wool">Wool</option>
+        <option value="kilim">Kilim</option>
+        <option value="trace">Circuit</option>
+        <option value="none">None</option>
+      </select>
+    </label>
+    <a href="#top">Back to top ↑</a>
+  </div>
+</footer>
+</body>
+</html>
