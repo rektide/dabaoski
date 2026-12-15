@@ -23,6 +23,8 @@ sources:
 
 # Xous Packaging & Multi-Service Size-Tradeoff Analysis for `le-baoski`
 
+> **Update & consolidated sizing hub:** The prebuilt `1.100.1` `libstd` unwind floor (`84.0–88.0 KiB` per `std` ELF) documented here was subsequently broken open via `-Z build-std=std,panic_abort` in [`docs/LIBSTD_ABORT_EXPERIMENT.md`](LIBSTD_ABORT_EXPERIMENT.md) (reclaiming **`204–380 KiB`** across 4 ELFs and dropping the minimal `std` service floor from `84.0 KiB` to **`44.0 KiB`** / **`16.0 KiB`**). See [`docs/SIZE_OPTIMIZATION.md`](SIZE_OPTIMIZATION.md) for the canonical consolidated lever catalog and the **revised 7-topology architecture matrix** under the new `libstd` floor.
+
 ## Executive Summary
 
 Cross-cutting capabilities—USB CDC-ACM virtual-LED signalling, tiered telemetry, captouch tuning, Scroll Lock blinking, and CTAPHID keepalive observation—naturally span multiple `le-baoski` concerns. In Xous on Baochip Dabao, however, **every additional `std` ELF process carries a steep fixed RRAM tax inside stock `APP_RRAM_LEN = 893,696 B` (`872.75 KiB`)**.
