@@ -74,7 +74,15 @@ Precedence (highest wins): `dev-auto-presence` > `gpio-presence` > `bio-presence
 
 ---
 
-## 6. Example Build Recipes (`services/`)
+## 6. USB Signalling & Observability (`crates/baosk-hid-keepalive`, `services/baosk-ctap-svc`)
+
+| Feature | Default | Scope & RV32IMAC Size (`panic = "abort"`) |
+| --- | :---: | --- |
+| `signal-hid-keepalive` (`baosk-ctap-svc`) | off | Wraps `EventUsbTransport` in `baosk_hid_keepalive::KeepaliveTransport` at the 64-byte `FidoTransport` boundary (zero upstream OpenSK changes). Tracks active unicast CIDs, observes outgoing `CTAPHID_KEEPALIVE` (`0xBB`: `PROCESSING`/`UPNEEDED`/vendor `0x80..=0xFF`) frames, logs status/CID transitions at `info` (steady-state repeats at `debug`), and provides rate-limited explicit keepalive emission (100 ms default). **+1,594 B (+1.56 KiB)** loaded RV32IMAC `.text`/`.rodata` when on; **0 B / 0 `baosk_hid_keepalive` symbols** when off. |
+
+---
+
+## 7. Example Build Recipes (`services/`)
 
 All commands assume `SKIP_TOOLKIT_INSTALL=1` once the `1.100.1` Xous sysroot is installed (see [`docs/BUILD_AND_FLASH.md`](BUILD_AND_FLASH.md)). Add `CARGO_PROFILE_RELEASE_PANIC=abort` for ~140–160 KiB extra RRAM headroom.
 

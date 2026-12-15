@@ -1,0 +1,13 @@
+[package]
+name = "baosk-hid-keepalive"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Opt-in, zero-alloc FIDO CTAPHID_KEEPALIVE observer and emitter wrapper at the 64-byte FidoTransport boundary"
+
+[dependencies]
+baosk-usb = { workspace = true, default-features = false }
+
+[features]
+default = ["std"]
+std = ["baosk-usb/std"]

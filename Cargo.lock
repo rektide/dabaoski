@@ -81,6 +81,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "baosk-hid-keepalive"
+version = "0.1.0"
+dependencies = [
+ "baosk-usb",
+]
+
+[[package]]
 name = "baosk-presence"
 version = "0.1.0"
 

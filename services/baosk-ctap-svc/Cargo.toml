@@ -7,6 +7,7 @@ description = "Xous CTAP2 authenticator service owning usb-bao1x FIDO HID and Op
 
 [dependencies]
 baosk-usb.workspace = true
+baosk-hid-keepalive = { workspace = true, optional = true }
 baosk-crypto.workspace = true
 baosk-presence.workspace = true
 baosk-env.workspace = true
@@ -82,3 +83,6 @@ vendor-telemetry = ["baosk-env/vendor-telemetry"]
 vendor-provisioning = ["baosk-env/vendor-provisioning"]
 vendor-provisioning-dev-unlock = ["baosk-env/vendor-provisioning-dev-unlock"]
 vendor-raw-sign = ["baosk-env/vendor-raw-sign"]
+
+# Opt-in FIDO CTAPHID_KEEPALIVE observer/signalling wrapper at the FidoTransport boundary (OFF by default).
+signal-hid-keepalive = ["dep:baosk-hid-keepalive"]

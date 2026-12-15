@@ -454,6 +454,48 @@ impl FidoTransport for EventUsbTransport {
     }
 }
 
+/// Opt-in [`baosk_hid_keepalive::KeepaliveObserver`] logging `CTAPHID_KEEPALIVE`
+/// transitions at `info` and steady-state repeats at `debug`.
+#[cfg(all(not(feature = "ctap-bringup"), feature = "signal-hid-keepalive"))]
+struct LogKeepaliveObserver {
+    last_cid: Option<[u8; 4]>,
+    last_status: Option<baosk_hid_keepalive::KeepaliveStatus>,
+}
+
+#[cfg(all(not(feature = "ctap-bringup"), feature = "signal-hid-keepalive"))]
+impl LogKeepaliveObserver {
+    const fn new() -> Self {
+        Self {
+            last_cid: None,
+            last_status: None,
+        }
+    }
+}
+
+#[cfg(all(not(feature = "ctap-bringup"), feature = "signal-hid-keepalive"))]
+impl baosk_hid_keepalive::KeepaliveObserver for LogKeepaliveObserver {
+    fn on_keepalive(&mut self, event: baosk_hid_keepalive::KeepaliveEvent) {
+        let transitioned =
+            self.last_cid != Some(event.cid) || self.last_status != Some(event.status);
+        self.last_cid = Some(event.cid);
+        self.last_status = Some(event.status);
+        let cid = u32::from_be_bytes(event.cid);
+        if transitioned {
+            log::info!(
+                "baosk-ctap-svc: CTAPHID_KEEPALIVE cid=0x{cid:08x} status={} (#{})",
+                event.status,
+                event.counter
+            );
+        } else {
+            log::debug!(
+                "baosk-ctap-svc: CTAPHID_KEEPALIVE cid=0x{cid:08x} status={} (#{})",
+                event.status,
+                event.counter
+            );
+        }
+    }
+}
+
 /// Event-driven [`PresenceProvider`] backed by `baosk-presence-svc` plus local
 /// Xous SID scalar callbacks (never calls `PresenceOpcode::Poll` in steady state).
 #[cfg(not(feature = "ctap-bringup"))]
@@ -557,10 +599,20 @@ fn run_opensk_service(
         #[cfg(not(feature = "ed25519"))]
         log::info!("baosk-ctap-svc OpenSK CTAP2.1 (ES256+ES384) event-driven worker started");
         let mux = Rc::new(RefCell::new(MuxConsumer::new(event_rx)));
-        let transport = EventUsbTransport {
+        let raw_transport = EventUsbTransport {
             usb,
             mux: Rc::clone(&mux),
         };
+        #[cfg(feature = "signal-hid-keepalive")]
+        let transport = {
+            log::info!("baosk-ctap-svc: signal-hid-keepalive observer enabled");
+            baosk_hid_keepalive::KeepaliveTransport::with_observer(
+                raw_transport,
+                LogKeepaliveObserver::new(),
+            )
+        };
+        #[cfg(not(feature = "signal-hid-keepalive"))]
+        let transport = raw_transport;
         let event_presence = EventPresenceProvider {
             client: presence,
             mux,

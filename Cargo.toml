@@ -3,6 +3,7 @@ resolver = "2"
 members = [
     "crates/baosk-store",
     "crates/baosk-usb",
+    "crates/baosk-hid-keepalive",
     "crates/baosk-crypto",
     "crates/baosk-presence",
     "crates/baosk-ctap22",
@@ -30,6 +31,7 @@ license = "Apache-2.0 OR MIT"
 
 [workspace.dependencies]
 baosk-usb = { path = "crates/baosk-usb" }
+baosk-hid-keepalive = { path = "crates/baosk-hid-keepalive" }
 baosk-crypto = { path = "crates/baosk-crypto" }
 baosk-presence = { path = "crates/baosk-presence" }
 baosk-ctap22 = { path = "crates/baosk-ctap22" }
