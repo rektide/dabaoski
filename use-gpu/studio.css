@@ -28,7 +28,7 @@ body {
   background: radial-gradient(ellipse at 55% 33%, #fffdf1, transparent 75%),
               linear-gradient(150deg, #f3e5ca, #f8e2bf);
 }
-header, #tools, #controls, [role="group"]:not(canvas), label {
+header, header nav, #tools, #controls, [role="group"]:not(canvas), label {
   display: flex;
   align-items: center;
 }
@@ -51,9 +51,11 @@ header p {
   letter-spacing: .03em;
 }
 header p span { display: block; font-weight: 460 }
-header a { text-underline-offset: .3em; padding: .75rem 0 }
-header a:first-of-type { margin-left: auto }
+header nav { gap: .5rem 1rem; flex-wrap: wrap; margin-inline-start: auto }
+header a { display: inline-flex; align-items: center; min-height: 44px; text-underline-offset: .3em }
 header a:hover { color: var(--rust) }
+header .scene-link { gap: .35em; padding-inline: .85em; border-radius: 2rem; background: var(--rust); color: white; text-decoration: none }
+header .scene-link:hover { background: #782f1e }
 header { border-bottom: 1px solid var(--rule) }
 main { display: grid; grid-template-rows: minmax(18rem, 1fr) auto }
 #stage {
@@ -113,8 +115,12 @@ canvas:focus-visible { outline-offset: -4px }
 @media (width < 36rem) {
   header { gap: .65rem }
   header p { display: none }
-  header p, header a { font-size: .8rem }
-  header a { max-width: 10ch; text-align: end }
+  header nav { column-gap: .7rem }
+  header a { font-size: .8rem }
   button, label { padding-inline: .8rem }
   #controls { max-width: 22rem }
+}
+@media (width < 29rem) {
+  header { gap: .25rem; padding-block: .8rem }
+  header nav { width: 100%; justify-content: space-between }
 }

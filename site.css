@@ -58,6 +58,7 @@ header, footer {
   min-height: clamp(4.6rem, 6vw, 6rem);
   padding: 0 var(--gutter);
 }
+header { flex-wrap: wrap; column-gap: 1rem }
 .wordmark, h2, #title {
   font-family: Fraunces, Georgia, serif;
   font-variation-settings: "SOFT" 80, "WONK" 1;
@@ -74,8 +75,10 @@ header, footer {
 }
 .wordmark img { width: 1.66em; height: auto }
 nav, .actions, .filters, footer { font-size: .9375rem; font-weight: 610 }
-nav { gap: clamp(1.3rem, 3vw, 3.5rem) }
+nav { gap: clamp(1.3rem, 3vw, 3.5rem); flex-wrap: wrap; margin-inline-start: auto }
 nav a, footer a, .actions > *, .filters button { gap: .48rem; min-height: 44px }
+nav a { white-space: nowrap }
+nav .scene-link { color: var(--rust); font-weight: 760; text-decoration: underline; text-underline-offset: .28em }
 #shortlist {
   color: var(--paper);
   background: var(--ink);
@@ -307,7 +310,7 @@ footer .wordmark { font-size: 1.55rem }
   .filters button { min-height: 36px }
 }
 @media (max-width: 580px) {
-  nav > a:first-child { display: none }
+  nav > a[href="#key"] { display: none }
   #prints { grid-template-columns: 1fr; gap: .8rem }
   .actions { width: 100% }
   .actions span { display: inline }
@@ -318,7 +321,8 @@ footer .wordmark { font-size: 1.55rem }
   .actions { font-size: .89rem }
 }
 @media (max-width: 450px) {
-  nav { gap: .7rem; font-size: .8rem }
+  header { padding-block-start: .6rem }
+  nav { width: 100%; justify-content: space-between; gap: .7rem; font-size: .8rem }
   #browse { min-width: 24px }
   #browse span { display: none }
   #browse svg { display: block }
