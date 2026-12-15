@@ -7,7 +7,16 @@ status: draft
 generated:
   by: "model:openai/gpt-6.3-astra"
   at: "2026-12-15"
+updated:
+  by: "model:openai/gpt-6.3-astra"
+  at: "2026-12-15"
 sources:
+  - resource: "opencode://ses_d8433b7c8ffeujtVcuqENAYnJV"
+    title: "Drew the presence contact plate and checked its coordinates against the PCB and header table"
+  - resource: "https://github.com/baochip/dabao/blob/501ca3e0aac3ca84ece96a9212e0b49d3a6cd8cd/docs/pinout/pins.csv"
+    title: "Header numbers and signal names"
+  - resource: "file:///home/rektide/src/le-baoski/services/baosk-presence-svc/src/hardware.rs"
+    title: "Input and indicator assignments in the three physical backends"
   - resource: "opencode://ses_d8948c2a5ffeVlS3GwtH3Pcfy8"
     title: "Rebuilt and lit the board, revised the switch shoulders, restored the silkscreen and verified the viewer"
   - resource: "file:///home/rektide/src/le/dabao-sideways-front.jpg"
@@ -27,6 +36,23 @@ Both have transparent margins. [The rug shot](../rug/dabao-pile.webp) uses the s
 and the textile from [Deep pile](../rug/studio-pile.webp). Compare them in the
 [microsite](../index.html#dabao-pile): the printed board here is the development hardware;
 the gold bowling-ball disc in the original is a design concept.
+
+## Presence contacts
+
+[![Dabao front, USB-C left. The upper edge ends in PB12 at pin 26 and ground at 25. External input and indicator use 29 and 35.](presence.svg)](presence.svg)
+
+There are **two switches** on this board, and neither is the ordinary
+confirmation input. The bare-board implementation senses capacitance on
+**PB12** beside ground. For an external touch pad or button, the service
+instead reads **PB1**; **PB5** drives the corresponding LED. See
+[the three physical backends](file:///home/rektide/src/le-baoski/services/baosk-presence-svc/src/hardware.rs)
+and [Baochip's header numbering](https://github.com/baochip/dabao/blob/501ca3e0aac3ca84ece96a9212e0b49d3a6cd8cd/docs/pinout/pins.csv).
+
+The [SVG plate](presence.svg) is a simplified component-side drawing for
+Pinout. It uses the same rotation as the cutouts. With USB-C on the left,
+the top row runs from **40 to 25**. The four outlined holes were checked
+against the [U3 footprint](https://github.com/baochip/dabao/blob/501ca3e0aac3ca84ece96a9212e0b49d3a6cd8cd/dabao_v3c.kicad_pcb#L1061)
+at 20 drawing units per mm. Component outlines and population are illustrative.
 
 ## Baochip silkscreen
 

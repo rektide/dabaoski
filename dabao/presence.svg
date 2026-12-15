@@ -1,0 +1,140 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 652" width="920" height="652"
+     role="img" aria-labelledby="name description">
+  <title id="name">Dabao v3c · the four contacts used for presence and feedback</title>
+  <desc id="description">Component side, USB-C to the left. On the top edge, counting from the right: ground at 25, PB12 at 26, PB1 at 29 and PB5 at 35. Bare-board touch uses PB12 beside ground. External input uses PB1 and external light uses PB5. The two switches are PROG and RESET.</desc>
+  <!-- SPDX-License-Identifier: CERN-OHL-W-2.0
+       Adapted 2026-12-15 from baochip/dabao 501ca3e0, front, simplified.
+       At 20 units/mm the KiCad point (x, y) maps to (466 + 20(y−80), 326 − 20(x−132)).
+       See README.md for source files, projection and service selections. -->
+  <defs>
+    <g id="land">
+      <path d="M-17 0H17V49H-17Z" fill="#e8b765"/>
+      <path d="M-10 0a10 10 0 0 0 20 0" fill="#fff4d9"/>
+      <circle cy="32.2" r="10.2" fill="#192529"/>
+    </g>
+    <g id="pair">
+      <use href="#land"/>
+      <use href="#land" x="50.8"/>
+    </g>
+    <g id="quartet">
+      <use href="#pair"/>
+      <use href="#pair" x="101.6"/>
+    </g>
+    <g id="row">
+      <use href="#quartet"/>
+      <use href="#quartet" x="203.2"/>
+      <use href="#quartet" x="406.4"/>
+      <use href="#quartet" x="609.6"/>
+    </g>
+    <g id="hole">
+      <circle r="23" stroke="#103d39" stroke-width="5" fill="#fff4d9"/>
+    </g>
+    <g id="switch" stroke="#192529" stroke-width="3" stroke-linejoin="round">
+      <path d="M-65-42H65V-29H-65ZM-65 29H65V42H-65Z" fill="#ccbca1"/>
+      <path d="M-29-52H29L52-29V29L29 52H-29L-52 29V-29Z" fill="#b8b7a7"/>
+      <path d="M-25-42H25L42-25V25L25 42H-25L-42 25V-25Z" stroke="#fff4d9" fill="none"/>
+      <circle r="20" fill="#e8b765"/>
+    </g>
+    <g id="passive">
+      <rect x="-18" y="-8" width="36" height="16" rx="3" fill="#d5ceae"/>
+      <rect x="-11" y="-9" width="22" height="18" rx="2" fill="#8b8c78"/>
+    </g>
+    <g id="package">
+      <path d="M-35-18H35M-35 0H35M-35 18H35" stroke="#d5ceae" stroke-width="8"/>
+      <rect x="-16" y="-30" width="32" height="60" rx="3" fill="#192529"/>
+      <circle cx="8" cy="22" r="3" fill="#d5ceae"/>
+    </g>
+    <g id="pin">
+      <rect x="-21" y="-4" width="42" height="58" rx="7" stroke="#fff4d9" stroke-width="4"/>
+      <circle cy="32.2" r="5" fill="#fff4d9" stroke="none"/>
+    </g>
+  </defs>
+
+  <rect width="920" height="652" fill="#fff4d9"/>
+  <rect x="56" y="116" width="820" height="420" fill="#16604e" stroke="#192529" stroke-width="4"/>
+  <use href="#row" x="83.4" y="116"/>
+  <use href="#row" transform="translate(83.4 536) scale(1 -1)"/>
+  <use href="#hole" x="96" y="203"/>
+  <use href="#hole" x="96" y="449"/>
+  <use href="#hole" x="836" y="203"/>
+  <use href="#hole" x="836" y="449"/>
+
+  <g stroke="#192529" stroke-width="4">
+    <path d="M31 235H181V417H31Z" fill="#dfd7be"/>
+    <path d="M31 248H180M31 404H180" stroke="#fff4d9"/>
+    <path d="M46 261H75L82 279H46M46 391H75L82 373H46" fill="none" stroke-linejoin="round"/>
+    <path d="M182 274H195M182 291H195M182 308H195M182 325H195M182 342H195M182 359H195M182 376H195" stroke-width="8" stroke="#c1bca7"/>
+  </g>
+  <use href="#switch" x="282" y="406"/>
+  <use href="#switch" transform="translate(813 325.5) rotate(90)"/>
+  <g fill="#192529">
+    <rect x="261" y="306" width="34" height="28" rx="2"/>
+    <rect x="213" y="232" width="21" height="34" rx="2"/>
+    <rect x="408" y="286" width="76" height="76" rx="3" transform="rotate(45 446 324)" stroke="#0e4239" stroke-width="4"/>
+    <circle cx="446" cy="288" r="4" fill="#d5ceae"/>
+    <rect x="411" y="394" width="72" height="58" rx="4" fill="#d5ceae" stroke="#192529" stroke-width="4"/>
+    <rect x="420" y="402" width="54" height="42" rx="4" fill="#8b8c78"/>
+  </g>
+  <use href="#package" x="286" y="241"/>
+  <use href="#package" transform="translate(572 404) rotate(-90)"/>
+  <use href="#passive" transform="translate(344 221) rotate(90)"/>
+  <use href="#passive" transform="translate(382 229) rotate(90)"/>
+  <use href="#passive" x="274" y="191"/>
+  <use href="#passive" x="581" y="345"/>
+  <use href="#passive" transform="translate(627 393) rotate(90)"/>
+  <use href="#passive" transform="translate(389 302) rotate(45) scale(.65)"/>
+  <use href="#passive" transform="translate(509 337) rotate(45) scale(.65)"/>
+  <use href="#passive" transform="translate(526 320) rotate(45) scale(.65)"/>
+  <use href="#passive" transform="translate(407 270) rotate(45) scale(.65)"/>
+  <use href="#passive" transform="translate(386 359) rotate(-45) scale(.65)"/>
+
+  <!-- The socket is on the left. Header indices decrease from 40 to 25. -->
+  <g fill="none" stroke-width="5" stroke-linejoin="round">
+    <g stroke="#075446">
+      <path d="M300 88H310.4L337.4 115M551 88H615.2L642.2 115"/>
+      <use href="#pin" x="337.4" y="116"/>
+      <use href="#pin" x="642.2" y="116"/>
+    </g>
+    <g stroke="#9d381d">
+      <path d="M721 88H767.6L794.6 115M845.4 87V115"/>
+      <use href="#pin" x="794.6" y="116"/>
+      <use href="#pin" x="845.4" y="116"/>
+    </g>
+    <g stroke="#192529">
+      <path id="leaders" d="M282 406V444L261.2 464.8V565L236.2 590H189M446 324L485 363H515.2V590M813 325.5V369L769.2 412.8V565L794.2 590H808"/>
+      <use href="#leaders" stroke="#fff4d9" stroke-width="10"/>
+      <use href="#leaders" stroke-width="4"/>
+    </g>
+  </g>
+  <g fill="#fff4d9" stroke="#192529" stroke-width="4">
+    <circle cx="282" cy="406" r="7"/>
+    <circle cx="446" cy="324" r="7"/>
+    <circle cx="813" cy="325.5" r="7"/>
+  </g>
+  <g font-family="ui-monospace, monospace" font-size="41" font-weight="bold" text-anchor="middle">
+    <g text-anchor="start" fill="#525044" font-size="29">
+      <text x="54" y="32">Pin</text>
+      <text x="54" y="73">Signal</text>
+    </g>
+    <g fill="#075446">
+      <text x="300" y="73">PB5</text>
+      <text x="551" y="73">PB1</text>
+    </g>
+    <g fill="#9d381d">
+      <text x="721" y="73">PB12</text>
+      <text x="845" y="73">GND</text>
+    </g>
+    <g fill="#192529" font-size="31">
+      <text x="300" y="32">35</text>
+      <text x="551" y="32">29</text>
+      <text x="721" y="32">26</text>
+      <text x="845" y="32">25</text>
+    </g>
+    <g fill="#192529" font-size="37">
+      <text x="106" y="338">USB-C</text>
+      <text x="189" y="630">PROG</text>
+      <text x="515.2" y="630">Baochip-1x</text>
+      <text x="808" y="630">RESET</text>
+    </g>
+  </g>
+</svg>
