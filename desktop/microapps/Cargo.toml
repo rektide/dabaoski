@@ -1,0 +1,47 @@
+[package]
+name = "baosk-microapps"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Six composable Rune capability micro-apps (Presence/Wink, PB12 Captouch Scope, CTAP/Vendor Info, Passkey & PIN Vault, Whole Test-Flows, Postcard+COBS Wire Inspector) launchable standalone or assembled into Omni and Workbench"
+
+[lib]
+name = "baosk_microapps"
+path = "src/lib.rs"
+
+[[bin]]
+name = "baosk-micro"
+path = "src/bin/baosk_micro.rs"
+
+[[bin]]
+name = "baosk-app-presence"
+path = "src/bin/presence.rs"
+
+[[bin]]
+name = "baosk-app-captouch"
+path = "src/bin/captouch.rs"
+
+[[bin]]
+name = "baosk-app-info"
+path = "src/bin/info.rs"
+
+[[bin]]
+name = "baosk-app-creds"
+path = "src/bin/creds.rs"
+
+[[bin]]
+name = "baosk-app-flows"
+path = "src/bin/flows.rs"
+
+[[bin]]
+name = "baosk-app-wire"
+path = "src/bin/wire.rs"
+
+[dependencies]
+baosk-assets.workspace = true
+baosk-client = { path = "../client" }
+baosk-monitor.workspace = true
+baosk-signal.workspace = true
+baosk-vendor.workspace = true
+clap.workspace = true
+rune.workspace = true

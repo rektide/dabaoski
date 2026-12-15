@@ -1,0 +1,539 @@
+//! Six composable Rune capability micro-apps (`baosk-microapps`) for `le-baoski`:
+//! 1. [`presence`] (`baosk-app-presence`) — Virtual-LED, Dude Wink & Blink Studio
+//! 2. [`captouch`] (`baosk-app-captouch`) — BIO `PB12` Captouch Live Scope & Signal Tuner
+//! 3. [`info`] (`baosk-app-info`) — CTAP 2.1/2.2 `GetInfo`, 44 KiB RRAM & Vendor `0x40..0x42`
+//! 4. [`creds`] (`baosk-app-creds`) — Passkey Vault, WebAuthn PRF & `ClientPIN` v2 Manager
+//! 5. [`flows`] (`baosk-app-flows`) — Whole FIDO2 / CTAP2 / RRAM Test-Flow Suite Runner
+//! 6. [`wire`] (`baosk-app-wire`) — Postcard+COBS & 64B CTAPHID Live Wire Inspector
+//!
+//! Each capability can be launched completely standalone ("one thing at a time") AND
+//! mounts via generic state-projection lenses (`fn(&mut S) -> &mut UiShellState`) into
+//! both `baosk-omni` (single-screen at-a-glance Omni app) and `baosk-workbench` (multi-tabbed app).
+
+pub mod captouch;
+pub mod creds;
+pub mod flows;
+pub mod info;
+pub mod presence;
+pub mod widgets;
+pub mod wire;
+
+use std::sync::Arc;
+use std::time::Duration;
+
+use baosk_assets::{BaoskArt, BaoskPalette, CutStyle, type_};
+use baosk_client::ctap::COSE_ALG_ES384;
+use baosk_client::flows::TestFlowId;
+use baosk_client::prefs::{PrefsStore, UiPrefs};
+use baosk_client::signal_link::{WireChannel, default_blink_presets};
+use baosk_client::{BaoskSession, TargetMode};
+use baosk_monitor::WireMode;
+use baosk_signal::{HostCmd, SignalLevel};
+use baosk_vendor::raw_sign::RawSignAlgorithm;
+use rune::{App, AppSpec, Cx, El, ScrollSpec, TextEdit, Tx, WindowOptions, col, el, row, spacer, text};
+
+use crate::widgets::{Tone, badge, btn, led_color};
+
+/// Individual standalone-launchable capability micro-app identifier.
+#[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
+pub enum MicroAppKind {
+    Presence,
+    Captouch,
+    Info,
+    Creds,
+    Flows,
+    Wire,
+}
+
+impl MicroAppKind {
+    pub const ALL: [Self; 6] = [
+        Self::Presence,
+        Self::Captouch,
+        Self::Info,
+        Self::Creds,
+        Self::Flows,
+        Self::Wire,
+    ];
+
+    pub const fn slug(self) -> &'static str {
+        match self {
+            Self::Presence => "presence",
+            Self::Captouch => "captouch",
+            Self::Info => "info",
+            Self::Creds => "creds",
+            Self::Flows => "flows",
+            Self::Wire => "wire",
+        }
+    }
+
+    pub const fn window_title(self) -> &'static str {
+        match self {
+            Self::Presence => "le-baoski · Presence & Dude Wink Studio",
+            Self::Captouch => "le-baoski · PB12 Captouch Oscilloscope",
+            Self::Info => "le-baoski · CTAP2 & Vendor 0x40 Diagnostics",
+            Self::Creds => "le-baoski · Passkey Vault & ClientPIN v2",
+            Self::Flows => "le-baoski · Whole FIDO2 & RRAM Test-Flows",
+            Self::Wire => "le-baoski · Postcard+COBS & CTAPHID Wire Inspector",
+        }
+    }
+
+    pub const fn app_id(self) -> &'static str {
+        match self {
+            Self::Presence => "org.rektide.Baosk.Presence",
+            Self::Captouch => "org.rektide.Baosk.Captouch",
+            Self::Info => "org.rektide.Baosk.Info",
+            Self::Creds => "org.rektide.Baosk.Creds",
+            Self::Flows => "org.rektide.Baosk.Flows",
+            Self::Wire => "org.rektide.Baosk.Wire",
+        }
+    }
+
+    pub const fn default_size(self) -> (f32, f32) {
+        match self {
+            Self::Presence => (860.0, 470.0),
+            Self::Captouch => (860.0, 520.0),
+            Self::Info => (920.0, 620.0),
+            Self::Creds => (960.0, 620.0),
+            Self::Flows => (980.0, 620.0),
+            Self::Wire => (960.0, 640.0),
+        }
+    }
+}
+
+#[derive(Copy, Clone, Debug, PartialEq, Eq)]
+pub enum WireFilter {
+    All,
+    PostcardOnly,
+    CtapHidOnly,
+}
+
+impl WireFilter {
+    pub const fn matches(self, ch: WireChannel) -> bool {
+        match self {
+            Self::All => true,
+            Self::PostcardOnly => matches!(ch, WireChannel::PostcardCobs),
+            Self::CtapHidOnly => matches!(ch, WireChannel::CtapHid),
+        }
+    }
+}
+
+/// Shared UI domain state slice used by every standalone micro-app, `baosk-omni`, and `baosk-workbench`.
+pub struct UiShellState {
+    pub session: BaoskSession,
+    pub art: Option<BaoskArt>,
+    pub cut_style: CutStyle,
+    pub prefs_store: PrefsStore,
+    pub prefs: UiPrefs,
+    pub rp_id_input: TextEdit,
+    pub user_name_input: TextEdit,
+    pub pin_input: TextEdit,
+    pub new_pin_input: TextEdit,
+    pub raw_domain_tag: TextEdit,
+    pub raw_message: TextEdit,
+    pub selected_cose_alg: i64,
+    pub selected_cred_protect: u64,
+    pub enroll_hmac_secret: bool,
+    pub selected_flow: TestFlowId,
+    pub wire_filter: WireFilter,
+    blink_preset_idx: usize,
+}
+
+impl UiShellState {
+    pub fn open(persist_prefs: bool) -> Self {
+        let (prefs_store, prefs) = PrefsStore::open(persist_prefs);
+        let cut_style = if prefs.cut_style == "raster" {
+            CutStyle::Raster
+        } else {
+            CutStyle::League
+        };
+        let target_mode = if prefs.target_mode == "sim" {
+            TargetMode::Simulated
+        } else {
+            TargetMode::Auto
+        };
+        let session = if !persist_prefs {
+            BaoskSession::deterministic_demo()
+        } else {
+            BaoskSession::connect(target_mode, WireMode::Postcard, prefs.sim_auto_touch)
+        };
+
+        Self {
+            session,
+            art: None,
+            cut_style,
+            prefs_store,
+            prefs,
+            rp_id_input: TextEdit::new("le-baoski.app"),
+            user_name_input: TextEdit::new("dude@le-baoski.app"),
+            pin_input: TextEdit::new("123456"),
+            new_pin_input: TextEdit::new("123456"),
+            raw_domain_tag: TextEdit::new("ssh-agent-v1"),
+            raw_message: TextEdit::new("The rug really tied the stack together."),
+            selected_cose_alg: COSE_ALG_ES384,
+            selected_cred_protect: 1,
+            enroll_hmac_secret: true,
+            selected_flow: TestFlowId::TransportAndWink,
+            wire_filter: WireFilter::All,
+            blink_preset_idx: 0,
+        }
+    }
+
+    pub fn ensure_art(&mut self, waker: rune::Waker) {
+        if self.art.is_none() {
+            self.art = BaoskArt::load_warm(waker).ok();
+        }
+    }
+
+    pub fn toggle_cut_style(&mut self) {
+        self.cut_style = match self.cut_style {
+            CutStyle::League => CutStyle::Raster,
+            CutStyle::Raster => CutStyle::League,
+        };
+        let tag = match self.cut_style {
+            CutStyle::League => "league",
+            CutStyle::Raster => "raster",
+        };
+        self.prefs.cut_style = tag.to_string();
+        let _ = self.prefs_store.update(|p| p.cut_style = tag.to_string());
+    }
+
+    pub fn toggle_target_mode(&mut self) {
+        let next = match self.session.target_mode {
+            TargetMode::Auto => TargetMode::Simulated,
+            TargetMode::Simulated => TargetMode::Auto,
+        };
+        self.session.switch_target(next, self.prefs.sim_auto_touch);
+        let tag = match next {
+            TargetMode::Auto => "auto",
+            TargetMode::Simulated => "sim",
+        };
+        let _ = self.prefs_store.update(|p| p.target_mode = tag.to_string());
+    }
+
+    pub fn cycle_blink_preset(&mut self) {
+        let presets = default_blink_presets();
+        self.blink_preset_idx = (self.blink_preset_idx + 1) % presets.len();
+        let (_, cfg) = presets[self.blink_preset_idx];
+        let _ = self.session.send_signal_cmd(HostCmd::SetBlink(cfg));
+    }
+
+    pub fn effective_pin(&self) -> Option<String> {
+        let typed = self.pin_input.text.trim();
+        if !typed.is_empty() && self.session.snapshot.pin_configured {
+            Some(typed.to_string())
+        } else {
+            self.session.active_pin_or_none()
+        }
+    }
+
+    pub fn apply_pin_change(&mut self) {
+        let cur = self.pin_input.text.trim().to_string();
+        let new_pin = self.new_pin_input.text.trim().to_string();
+        if new_pin.is_empty() {
+            self.session.snapshot.last_status_banner = "Enter a non-empty New PIN".to_string();
+            return;
+        }
+        let cur_opt = (!cur.is_empty()).then_some(cur.as_str());
+        match self.session.configure_pin(cur_opt, &new_pin) {
+            Ok(()) => {
+                self.pin_input = TextEdit::new(new_pin);
+            }
+            Err(e) => self.session.snapshot.last_status_banner = e,
+        }
+    }
+
+    pub fn enumerate_with_form_pin(&mut self) {
+        let pin = if !self.pin_input.text.trim().is_empty() {
+            self.pin_input.text.trim().to_string()
+        } else {
+            match self.session.ensure_demo_pin("123456") {
+                Ok(p) => {
+                    self.pin_input = TextEdit::new(p.clone());
+                    p
+                }
+                Err(e) => {
+                    self.session.snapshot.last_status_banner = e;
+                    return;
+                }
+            }
+        };
+        if let Err(e) = self.session.refresh_credentials(&pin) {
+            self.session.snapshot.last_status_banner = e;
+        }
+    }
+
+    pub fn enroll_from_form(&mut self) {
+        let rp = {
+            let t = self.rp_id_input.text.trim();
+            if t.is_empty() { "le-baoski.app" } else { t }
+        }
+        .to_string();
+        let user = {
+            let t = self.user_name_input.text.trim();
+            if t.is_empty() { "dude@le-baoski.app" } else { t }
+        }
+        .to_string();
+        let pin = self.effective_pin();
+        let prot = (self.selected_cred_protect > 1).then_some(self.selected_cred_protect);
+        if let Err(e) = self.session.make_passkey(
+            &rp,
+            &user,
+            self.selected_cose_alg,
+            true,
+            prot,
+            self.enroll_hmac_secret,
+            None,
+            pin.as_deref(),
+        ) {
+            self.session.snapshot.last_status_banner = e;
+        }
+    }
+
+    pub fn run_quick_raw_sign(&mut self) {
+        let tag = {
+            let t = self.raw_domain_tag.text.trim();
+            if t.is_empty() { "cli-sign-v1" } else { t }
+        }
+        .to_string();
+        let msg = self.raw_message.text.as_bytes().to_vec();
+        let pin = self.effective_pin();
+        match self.session.make_passkey(
+            "rawsign.baosk.local",
+            "walter@baosk.local",
+            COSE_ALG_ES384,
+            true,
+            None,
+            false,
+            None,
+            pin.as_deref(),
+        ) {
+            Ok(cred) => {
+                if let Err(e) = self.session.vendor_raw_sign(
+                    &cred.cred_id,
+                    RawSignAlgorithm::Es384,
+                    &tag,
+                    &msg,
+                    Some("rawsign.baosk.local"),
+                ) {
+                    self.session.snapshot.last_status_banner = e;
+                }
+            }
+            Err(e) => self.session.snapshot.last_status_banner = e,
+        }
+    }
+
+    /// Poll non-blocking Postcard+COBS serial/mux frames. Schedules a timer ONLY while
+    /// live `SignalLevel::Tuning` captouch sampling or USB serial polling is active.
+    pub fn poll(&mut self, tx: &mut Tx) -> bool {
+        let mut changed = self.session.poll_signal();
+        if self.session.snapshot.signal_level >= SignalLevel::Tuning {
+            changed |= self.session.tick_simulated_tuning();
+            tx.wake_after(Duration::from_millis(250));
+        } else if !self.session.is_simulated() {
+            // Live hardware USB serial / mux check when active window is open.
+            tx.wake_after(Duration::from_millis(120));
+        }
+        changed
+    }
+}
+
+/// Shared mission-control header strip used across standalone micro-apps, Omni, and Workbench.
+pub fn top_command_bar<S: 'static>(
+    s: &UiShellState,
+    app_title: &'static str,
+    lens: fn(&mut S) -> &mut UiShellState,
+) -> El {
+    let p = BaoskPalette::dark();
+    let snap = &s.session.snapshot;
+    let led_col = led_color(&p, snap.led);
+
+    let brand_mark = if let Some(art) = &s.art {
+        art.counterpart_el("hdr-counterpart-mark", 28.0)
+    } else {
+        el().size(28.0, 28.0).radius(6.0).fill(p.wink_vermilion)
+    };
+
+    row()
+        .key("top-command-bar")
+        .w_full()
+        .px(14.0)
+        .py(10.0)
+        .gap(10.0)
+        .center_y()
+        .fill(p.bg_surface)
+        .border_sides([0.0, 0.0, 1.0, 0.0], p.border)
+        .child(brand_mark)
+        .child(
+            col()
+                .shrink()
+                .gap(2.0)
+                .child(text(app_title).font(type_::HEADING).color(p.text).truncate())
+                .child(
+                    text(&snap.last_status_banner)
+                        .font(type_::CAPTION)
+                        .color(p.text_secondary)
+                        .truncate(),
+                ),
+        )
+        .child(spacer())
+        .child(
+            row()
+                .key("hdr-led-pill")
+                .h(26.0)
+                .px(10.0)
+                .gap(6.0)
+                .center()
+                .radius(13.0)
+                .fill(led_col.alpha(0.18))
+                .border(1.5, led_col)
+                .child(el().size(8.0, 8.0).radius(4.0).fill(led_col))
+                .child(text(snap.led.label()).font(type_::CAPTION).color(p.cream)),
+        )
+        .child(badge("hdr-sig-link", snap.signal_backend.badge(), Tone::Teal))
+        .child(btn(
+            "hdr-target-btn",
+            s.session.target_mode.label(),
+            Tone::Neutral,
+            true,
+            move |root: &mut S| {
+                lens(root).toggle_target_mode();
+            },
+        ))
+        .child(btn("hdr-wink-btn", "Wink!", Tone::Primary, true, move |root: &mut S| {
+            let st = lens(root);
+            let _ = st.session.send_signal_cmd(HostCmd::Wink);
+            let _ = st.session.ctaphid_wink();
+        }))
+        .child(btn("hdr-run-all-btn", "Run 6 Flows", Tone::Amber, true, move |root: &mut S| {
+            lens(root).session.run_all_flows();
+        }))
+}
+
+pub fn view_standalone(kind: MicroAppKind, s: &UiShellState) -> El {
+    let p = BaoskPalette::dark();
+    let content = match kind {
+        MicroAppKind::Presence => presence::view_full::<UiShellState>(s, |x| x),
+        MicroAppKind::Captouch => captouch::view_full::<UiShellState>(s, |x| x),
+        MicroAppKind::Info => info::view_full::<UiShellState>(s, |x| x),
+        MicroAppKind::Creds => creds::view_full::<UiShellState>(s, |x| x),
+        MicroAppKind::Flows => flows::view_full::<UiShellState>(s, |x| x),
+        MicroAppKind::Wire => wire::view_full::<UiShellState>(s, |x| x),
+    };
+
+    col()
+        .key("microapp-root")
+        .w_full()
+        .h_full()
+        .fill(p.bg_deep)
+        .child(top_command_bar::<UiShellState>(s, kind.window_title(), |x| x))
+        .child(
+            col()
+                .w_full()
+                .grow(1.0)
+                .min_h(0.0)
+                .padding(14.0)
+                .scroll(ScrollSpec::default())
+                .child(content),
+        )
+}
+
+fn scene_raster(s: &mut UiShellState) {
+    s.ensure_art(Arc::new(|| {}));
+    s.cut_style = CutStyle::Raster;
+}
+
+fn scene_all_flows(s: &mut UiShellState) {
+    s.ensure_art(Arc::new(|| {}));
+    s.session.run_all_flows();
+}
+
+pub const MICRO_SCENES: &[(&str, fn(&mut UiShellState))] = &[
+    ("raster", scene_raster),
+    ("all-flows", scene_all_flows),
+];
+
+/// Detect Rune headless tooling flags before `App::new` so `--snap` / `--tree` runs
+/// always select `persist = false` (`BaoskSession::deterministic_demo()`).
+pub fn is_headless_cli() -> bool {
+    rune::is_headless()
+        || std::env::args().any(|a| {
+            matches!(
+                a.as_str(),
+                "--snap"
+                    | "--tree"
+                    | "--script"
+                    | "--list-scenes"
+                    | "--list-windows"
+                    | "--frames"
+                    | "--strip"
+                    | "--video"
+                    | "--trace"
+            )
+        })
+}
+
+/// Launch a single capability micro-app window ("one thing at a time").
+pub fn run_standalone_microapp(kind: MicroAppKind) {
+    #[cfg(target_os = "linux")]
+    rune::set_app_id(kind.app_id());
+
+    let persist = !is_headless_cli();
+    let view_fn: fn(&UiShellState, &mut Cx<UiShellState>) -> El = match kind {
+        MicroAppKind::Presence => |s, _| view_standalone(MicroAppKind::Presence, s),
+        MicroAppKind::Captouch => |s, _| view_standalone(MicroAppKind::Captouch, s),
+        MicroAppKind::Info => |s, _| view_standalone(MicroAppKind::Info, s),
+        MicroAppKind::Creds => |s, _| view_standalone(MicroAppKind::Creds, s),
+        MicroAppKind::Flows => |s, _| view_standalone(MicroAppKind::Flows, s),
+        MicroAppKind::Wire => |s, _| view_standalone(MicroAppKind::Wire, s),
+    };
+
+    let app = App::new(AppSpec::<UiShellState> {
+        setup: Some(|s, waker| s.ensure_art(waker)),
+        poll: Some(|s, _t, tx| s.poll(tx)),
+        min_size: Some((640.0, 420.0)),
+        scenes: MICRO_SCENES,
+        ..AppSpec::new(
+            kind.window_title(),
+            kind.default_size(),
+            || UiShellState::open(false),
+            view_fn,
+        )
+    })
+    .init(move || UiShellState::open(persist))
+    .tab_visits_controls(true)
+    .window_options(WindowOptions::default().resizable(true));
+
+    app.run();
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use rune::{Env, Runtime};
+
+    #[test]
+    fn all_six_standalone_microapps_mount_and_render_headlessly() {
+        for kind in MicroAppKind::ALL {
+            let mut state = UiShellState::open(false);
+            state.ensure_art(Arc::new(|| {}));
+            let view_fn: fn(&UiShellState, &mut Cx<UiShellState>) -> El = match kind {
+                MicroAppKind::Presence => |s, _| view_standalone(MicroAppKind::Presence, s),
+                MicroAppKind::Captouch => |s, _| view_standalone(MicroAppKind::Captouch, s),
+                MicroAppKind::Info => |s, _| view_standalone(MicroAppKind::Info, s),
+                MicroAppKind::Creds => |s, _| view_standalone(MicroAppKind::Creds, s),
+                MicroAppKind::Flows => |s, _| view_standalone(MicroAppKind::Flows, s),
+                MicroAppKind::Wire => |s, _| view_standalone(MicroAppKind::Wire, s),
+            };
+            let mut rt = Runtime::new(state, view_fn, kind.default_size(), Env::new(true, 1.0));
+            rt.frame(0.0);
+            assert!(
+                rt.find("top-command-bar").is_some(),
+                "micro-app {kind:?} missing top command bar"
+            );
+            assert!(
+                rt.find("microapp-root").is_some(),
+                "micro-app {kind:?} missing root"
+            );
+        }
+    }
+}
