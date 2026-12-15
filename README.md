@@ -1,17 +1,22 @@
 ---
 type: Design
 title: "le Baoski — the contact sheet"
-description: "Microsite hero art, alternative compositions and a bank of removable copy for the le-baoski security key."
+description: "The le Baoski artwork gallery, 3D turntable, Key change scene player, and a bank of removable copy."
 resource: /README.md
 status: draft
 generated:
   by: "model:openai/gpt-6.3-astra"
   at: "2026-12-14"
+updated:
+  by: "model:openai/gpt-6.2-sol#high"
+  at: "2026-12-15"
 sources:
   - resource: "opencode://ses_d8948c2a5ffeVlS3GwtH3Pcfy8"
     title: "Brand copy, studio renders, photo-referenced model, Dark frames gallery and 3D viewer integration"
   - resource: "opencode://ses_d84b8bcc2ffeejmZIGoum1xn6z"
     title: "Use.GPU board viewer and browser verification of the branded assembly"
+  - resource: "opencode://ses_d8491e1deffet1sY98m9ocrW8F"
+    title: "Linked Key change from the gallery and turntable and verified hosted and local-file navigation"
   - resource: "opencode://ses_d84b8bcbdffe0FCa0yy572o0RO"
     title: "Dark frames: board portraits based on the supplied still, cover and board photograph"
   - resource: "opencode://ses_d892c432bffe4EgwrMJXt3W5hQ"
@@ -28,6 +33,8 @@ sources:
     title: "What a touch means on the Dabao board"
   - resource: "https://github.com/baochip/dabao/blob/501ca3e0aac3ca84ece96a9212e0b49d3a6cd8cd/docs/pinout/dabao-front.png"
     title: "Reference for the proportions and edge contacts of the studio concept"
+  - resource: /use-gpu/scenes/README.md
+    title: "Key change staging, playback, renderer fallback and browser evidence"
 ---
 
 # le Baoski — the contact sheet
@@ -40,23 +47,41 @@ Pick a thumbnail to see it in place. Use **← / →** to cycle through the curr
 The hearts build a shortlist in this browser. If storage is disabled, it lasts until you reload.
 Bookmark a particular selection from the address bar, e.g. [the pool](index.html#noir-deep-end).
 
-For the [interactive 3D board](use-gpu/index.html), serve this folder over HTTP:
+For the [interactive 3D board](use-gpu/index.html) and
+[Key change scene player](use-gpu/scenes/index.html), serve this folder over HTTP:
 
 ```sh
 python3 -m http.server 8000 --bind 127.0.0.1
 ```
 
-Open [the turntable](http://127.0.0.1:8000/use-gpu/) or
-[Dark frames](http://127.0.0.1:8000/index.html#last-exit). Use.GPU loads the
-[branded GLB](dabao/branded.glb) directly. Try **Logo**, then switch **Silkscreen**
-off and on. [Viewer notes and captures](use-gpu/README.md) show the controls,
-camera positions and fallback for browsers without WebGPU.
+Open [the turntable](http://127.0.0.1:8000/use-gpu/) to inspect the
+[branded Dabao](dabao/branded.glb). Try **Logo**, then switch **Silkscreen**
+off and on. The header links to [Key change](#key-change) and back to the
+gallery. The [viewer notes](use-gpu/README.md) cover WebGL 2 and still views.
 
 **26 clean 2:1 originals.** Ten rugs, six White Russians, six takes on the spare and four [Dark frames](#dark-frames) portraits.
 The rows below follow that order. Start with [Kilim](index.html#foil-kilim) for the product,
 [Vacancy](index.html#dusk-vacancy) for the atmosphere or [Hot swap](index.html#foil-hot-swap) for the punchline.
 
 [![Three rows of rugs, two of cocktails, two of bowling and backup keys, and one of Dabao portraits](contact-sheet.webp)](index.html)
+
+## Key change
+
+A skeleton key or padlock dissolves into the Dabao. **Play** loops the
+transition; drag the slider to hold a particular mix.
+
+- [The room](http://127.0.0.1:8000/use-gpu/scenes/#room) — a furnished sunset room.
+- [Wall to wall](http://127.0.0.1:8000/use-gpu/scenes/#floor) — a giant 3D rug beneath the key.
+- [Magic carpet](http://127.0.0.1:8000/use-gpu/scenes/#mini) — a miniature rug that fits under the key.
+- [Padlock on the mini rug](http://127.0.0.1:8000/use-gpu/scenes/?prop=lock#mini) — the same set with the other brass prop.
+
+[Open the local player](use-gpu/scenes/index.html) from disk to use the cutout
+version. It still plays the dissolve; 3D turning requires the served page and
+a supported renderer. See the [scene notes and captures](use-gpu/scenes/README.md).
+The [brass prop sources](hardware/README.md) cover the
+[skeleton key](hardware/skeleton-key.glb) and [padlock](hardware/padlock.glb);
+the [carpet sources](carpet/README.md) cover the [rug model](carpet/carpet.glb)
+and [room plate](carpet/backdrop.webp).
 
 ## The rug
 

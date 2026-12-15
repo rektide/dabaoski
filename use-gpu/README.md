@@ -16,7 +16,7 @@ sources:
   - resource: "opencode://ses_d8948c2a5ffeVlS3GwtH3Pcfy8"
     title: "Linked the gallery, clarified local-file fallback and verified the round trip with updated captures"
   - resource: "opencode://ses_d8491e1deffet1sY98m9ocrW8F"
-    title: "Completed the renderer fallback and cutouts, and verified the board controls across browser paths"
+    title: "Verified the board renderer fallbacks and integrated Key change with the turntable and gallery"
   - resource: /dabao/README.md
     title: "Board reference, materials, assembly, switch and logo provenance"
   - resource: /dabao/branded.glb
@@ -25,11 +25,13 @@ sources:
     title: "Upstream glTF sources compared to the local archive"
   - resource: "https://gitlab.com/unconed/use.gpu/-/blob/c2c0d761ef25e0b4e9fdfd95367d06a3d11f8373/packages/app/src/pages/geometry/gltf.tsx"
     title: "Native Use.GPU GLTFData and GLTFModel scene example"
+  - resource: /use-gpu/scenes/README.md
+    title: "Key change set design, playback controls and browser evidence"
 ---
 
 # Dabao on the turntable
 
-[Open the viewer](index.html) · [Download the model](../dabao/branded.glb) · [Board notes and hardware license](../dabao/README.md#geometry-and-provenance)
+[Open the viewer](index.html) · [Key change](scenes/index.html) · [Download the model](../dabao/branded.glb) · [Board notes and hardware license](../dabao/README.md#geometry-and-provenance)
 
 ![Browser capture of the green Dabao angled toward its USB-C end](turntable.webp)
 
@@ -49,6 +51,21 @@ scroll or use the zoom buttons or +/− keys. **USB-C** looks into the socket.
 
 **Gallery** goes back to the [contact sheet](../index.html#artwork), including the
 [Dabao portraits](../dark-frames/README.md).
+
+## Key change scenes
+
+Choose **Key change** in the turntable header to dissolve a brass prop into
+the upright Dabao. The player’s **Turntable** and **Gallery** links bring you
+back. Start directly in [The room](http://127.0.0.1:8000/use-gpu/scenes/#room),
+[Wall to wall](http://127.0.0.1:8000/use-gpu/scenes/#floor),
+[Magic carpet](http://127.0.0.1:8000/use-gpu/scenes/#mini), or with the
+[padlock on the miniature rug](http://127.0.0.1:8000/use-gpu/scenes/?prop=lock#mini).
+
+The [scene notes](scenes/README.md) cover the controls and include captures.
+The [local player](scenes/index.html) keeps the dissolve when opened from
+disk, using cutouts. Source assets: [Dabao](../dabao/README.md),
+[skeleton key and padlock](../hardware/README.md), and
+[carpet and room](../carpet/README.md).
 
 ## Renderer and still views
 
