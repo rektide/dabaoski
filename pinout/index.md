@@ -1,0 +1,96 @@
+---
+type: Article
+title: "What survived the reboot?"
+description: "A Linux query that tells a USB echo from OpenSK, and two signatures a Dabao made after restarting."
+resource: /pinout/index.md
+status: draft
+generated: { by: "model:openai/gpt-6.3-astra", at: "2026-12-15" }
+sources:
+  - { resource: "opencode://ses_d84265ef5ffeqUWxcTeBVlOR1Y", title: "Compared the board record, verifier, HID responder and host persistence test; wrote the Linux article" }
+  - { resource: /design/pinout/README.md, title: "Pinout editorial brief" }
+  - { resource: /design/pinout/features0.gpt63a.md, title: "Revision key, evidence ledger and build identities" }
+  - { resource: "file:///home/rektide/src/le-baoski/blog/wave0/lead0.gpt63a.mdx", title: "OpenSK meets Xous and the two workers" }
+  - { resource: "file:///home/rektide/src/le-baoski/blog/wave0/lead0.gpt63a.md", title: "Host test receipts and scope" }
+  - { resource: "file:///home/rektide/r/le-baoski/campaign/upstream-signed-recipes-and-hil.mdx", title: "Earlier hardware and build narrative" }
+  - { resource: "file:///home/rektide/r/le-baoski/campaign/ctap22-and-sk-keys.mdx", title: "Comparing the SSH key types with the authenticator algorithms" }
+  - { resource: "file:///home/rektide/src/le-baoski/docs/BUILD_AND_FLASH.md", title: "X6PKYD GetInfo and timing report, section 7.5; hardware work recorded at 27fd824" }
+  - { resource: "file:///home/rektide/src/le-baoski/scripts/ctap_verify.py", title: "test_ctap2 request construction, timer and verifier" }
+  - { resource: "file:///home/rektide/src/le-baoski/crates/baosk-usb/src/bringup.rs", title: "BringupResponder capability bits and dispatch at f9d848c7" }
+  - { resource: "file:///home/rektide/src/le-baoski/services/baosk-ctap-svc/src/main.rs", title: "Startup and worker selection" }
+  - { resource: "file:///home/rektide/src/le-baoski/crates/baosk-env/src/lib.rs", title: "GetInfo framing and large-blob policy" }
+  - { resource: "file:///home/rektide/src/le-baoski/crates/baosk-env/tests/rram_persistence.rs", title: "ES384 discovery after simulated restart" }
+---
+
+# What survived the reboot?
+
+A Dabao running le Baoski can answer a USB ping in a build that can’t sign a thing. On one physical board, the project got a much better answer: after a reboot, it signed two fresh requests. Both signatures checked out against public keys saved **before** the reboot.
+
+That’s OpenSK running on Xous, on the Baochip-1x inside a Dabao development board. Le Baoski is experimental FIDO2 firmware. On Linux, you can tell quite a bit about an already configured board without making a single credential.
+
+> **Donny.** Ask for `GetInfo`. A ping tells you the board can hear you. `GetInfo` tells you which kinds of security key requests it says it understands.
+
+## Ask Linux what answered
+
+With [libfido2’s command-line tools](https://manpages.debian.org/trixie/fido2-tools/fido2-token.1.en.html), list the keys first. In the second command, replace `/dev/hidrawX` with the Dabao path from the list.
+
+```sh
+fido2-token -L
+fido2-token -I /dev/hidrawX
+```
+
+One USB plug gives Linux several interfaces. In the recorded run the device was `1d50:6197`. The interesting interface is FIDO HID, usage page `0xF1D0`. The keyboard interface can have a `hidraw` node too. The serial port is [useful for something else](presence.md).
+
+Here’s how to read the project’s results on board **X6PKYD**:
+
+| Part of the exchange | Reported value |
+| --- | --- |
+| HID channel setup | Protocol `0x02`, capabilities `0x0d`: wink, CBOR, no legacy MSG |
+| Authenticator versions | `FIDO_2_0`, `FIDO_2_1` |
+| Public-key algorithms | ES256 and ES384 |
+| Extensions | `hmac-secret`, `credProtect`, `minPinLength`, `credBlob` |
+
+The first line comes from `INIT`. The next three come from `authenticatorGetInfo`, a command in the Client to Authenticator Protocol, or CTAP. That distinction matters even if the very first packet looks promising.
+
+## A convincing echo
+
+The default feature of `baosk-ctap-svc` is `ctap-bringup`. Its little responder allocates a channel and echoes up to 57 bytes of `PING` data. It even sets the **CBOR** and **wink** bits in its `INIT` answer (`0x05`). Look at the two arms of `BringupResponder::process_packet` in `crates/baosk-usb/src/bringup.rs`. Neither advertised operation has a handler.
+
+Here’s the start of a `GetInfo` request, drawn without the padding of the 64-byte report:
+
+```text
+cc cc cc cc    90       00 01     04
+channel        CBOR     length    GetInfo
+```
+
+The four `cc` bytes stand for the assigned channel. The payload is one byte. A successful reply starts its payload with `00`, then a map of capabilities encoded in CBOR. That’s the answer the echo program can’t give.
+
+> **Walter.** Even seeing all four le Baoski processes start isn’t decisive. In `services/baosk-ctap-svc/src/main.rs`, the service connects to storage, presence and crypto **before** the choice of responder. With `ctap-bringup` disabled, `run_opensk_service` hands a `BaoskEnv` to `Ctap::new`. Now the [OpenSK command engine](https://github.com/djmdjm/OpenSK/blob/46a7593d853eb9c31f2380a177610bac229c27b6/libraries/opensk/src/ctap/mod.rs#L1476-L1569) gets a vote.
+>
+> So does the adapter. In `crates/baosk-env/src/lib.rs`, `poll_hid_once` recognizes those eight bytes. It can reassemble OpenSK’s reply, adjust the large-blob fields to match the store’s budget and split it into reports again. Reading the library’s list of extensions alone can give you a different answer from Linux.
+
+### Would SSH use both curves?
+
+No. [OpenSSH’s `ecdsa-sk`](https://man.openbsd.org/ssh-keygen.1) uses P-256. There’s no `es384-sk` counterpart. Its other choice, `ed25519-sk`, needs the optional Ed25519 build. The host test `end_to_end_openssh_ed25519_sk_and_ecdsa_sk_over_vault_crypto` in that same Rust file checks signatures for the `ssh:` application with a software vault. It stops short of an SSH session with a Dabao.
+
+## Keep the public keys
+
+The next question takes two boots to answer. On December 9, 2026, the project recorded this experiment on X6PKYD in developer mode, with four application processes and Xous revision `ce9a96e16`.
+
+For a test site, `le-baoski.example.test`, the host requested two discoverable credentials. One used P-256 with SHA-256, the other P-384 with SHA-384. It checked an assertion from each and saved the IDs, public keys and signature counters. Then the chip rebooted.
+
+On the second boot the host supplied each old ID with a **new client-data hash**. A recording of yesterday’s answer wouldn’t verify. The original public keys verified both new signatures, and neither counter went backwards.
+
+| Algorithm | Create | Answer a signature request |
+| --- | ---: | ---: |
+| ES256 (`-7`) | 241 ms | 238–245 ms |
+| ES384 (`-35`) | 475 ms | 465–466 ms |
+
+These are USB round-trip samples from `docs/BUILD_AND_FLASH.md` §7.5. In `scripts/ctap_verify.py`, `test_ctap2` stops the timer **before** the host verifies the signature. The run predates the [PB12 touch input](presence.md). Those numbers tell us neither how quickly it notices a finger nor how long a browser login takes.
+
+## Leave out the ID
+
+There’s a lovely loose end in the experiment. It asked for discoverable credentials, then told the board exactly which ones to find. What happens if the computer supplies only the site and a request to sign?
+
+The companion **host test** in `crates/baosk-env/tests/rram_persistence.rs` does just that. It drops the running authenticator, starts another with the same simulated storage and wrapping key, and gets the ES384 credential back without an ID list. It checks the ID, counter and shape of the signature. The cryptographic verification of a fresh answer came from the **board** experiment.
+
+So the board remembered enough to sign again. Whether it will volunteer an account name is a [different question, with three surprisingly different answers](sign-in.md).
