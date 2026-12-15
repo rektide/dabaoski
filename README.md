@@ -12,7 +12,7 @@ updated:
   at: "2026-12-15"
 sources:
   - resource: "opencode://ses_d8433b7c8ffeujtVcuqENAYnJV"
-    title: "Opened on Dabao v3c on wool and linked the visual inventory, Pinout reader brief, portrait proofs and contact drawing"
+    title: "Opened on Dabao v3c on wool and linked the recovered pattern, visual inventory, Pinout reader brief, portrait proofs and contact drawing"
   - resource: /personas/README.md
     title: "League and Raster illustrations in two optical cuts"
   - resource: /design/materials0.gpt63a.md
@@ -139,6 +139,12 @@ the [carpet sources](carpet/README.md) cover the [rug model](carpet/carpet.glb)
 and [room plate](carpet/backdrop.webp).
 
 ## The rug
+
+See [the whole carpet](rug/pile.webp) beneath [Dabao v3c](index.html#dabao-pile).
+Its alternating blue and brick flowers
+also make a [continuous border](rug/selvedge.webp). The
+[weaving notes](carpet/README.md#the-carpet-under-dabao) explain how three
+different patterns line up across a page.
 
 The opening gag is a case of mistaken identity. It's also a good reason to distinguish a name
 from a credential. You can play it straight with the hardware, or let the audience find the joke.
