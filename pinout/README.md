@@ -5,9 +5,12 @@ description: "Five technical field notes for Baochip-1x, their Markdown original
 resource: /pinout/README.md
 status: draft
 generated: { by: "model:openai/gpt-6.3-astra", at: "2026-12-15" }
+updated: { by: "model:openai/gpt-6.2-sol", at: "2026-12-15" }
 sources:
   - resource: "opencode://ses_d842ba293ffeIV8KhXpw81jMFT"
     title: "Designed and implemented Pinout, set the five manuscripts with the carpet and eleven diagram plates, and checked the generated edition on disk and HTTP"
+  - resource: "opencode://ses_d840eb35effewz5gjrGGWNol90"
+    title: "Added and verified opt-in browser editing across the five Pinout articles"
   - { resource: /design/pinout/README.md, title: "Three reader roles and the hardware-first brief" }
   - { resource: /design/materials0.gpt63a.md, title: "Gallery compositions, crop guidance and local type" }
   - { resource: /pinout/index.md, title: "Linux and the two restarts" }
@@ -46,6 +49,20 @@ ordinary links. Reading them requires no JavaScript or build step.
 | 03 · [One site, three accounts, one match](sign-in.html) | [sign-in.md](sign-in.md) | Follow the band’s credential through [E2](sign-in.html#E2), then see which bytes each side contributes in [D4](sign-in.html#D4). |
 | 04 · [Who’s listening while the key waits?](waiting.html) | [waiting.md](waiting.md) | [A2](waiting.html#A2) compares return paths. [A4](waiting.html#A4) follows two threads into one inbox. [E3](waiting.html#E3) shows which command gets the error. |
 | 05 · [What left the chip?](wrapped.html) | [wrapped.md](wrapped.md) | Open the [nested ID](wrapped.html#F1), count the [storage slots](wrapped.html#G1) and compare [signature sizes](wrapped.html#H3). |
+
+## Try edits in your browser
+
+Add `?editable=true` to any article URL, including `file://` URLs. For
+example, [edit the touch article](http://127.0.0.1:8000/pinout/presence.html?editable=true#B4).
+If the URL already has a query, add `&editable=true` before any `#` fragment.
+
+Click or tap visible text—including link labels, captions, table cells and
+the reader key—and type. Use your browser’s usual editing shortcuts for
+formatting and undo (for example, Ctrl/⌘+B and Ctrl/⌘+Z). In edit mode,
+clicking link text places the caret; use a regular reading tab to follow links.
+Images and SVG artwork aren’t live text. Edits live only in the open document;
+reloading discards them. Editing requires JavaScript. To browse normally,
+open the article without the parameter.
 
 ## Reading the margin
 

@@ -228,5 +228,10 @@
       </div>
     </nav>
   </footer>
+  <script>
+    if (new URLSearchParams(window.location.search).get("editable") === "true") {
+      document.body.contentEditable = "true";
+    }
+  </script>
 </body>
 </html>
