@@ -43,17 +43,20 @@ def main():
     cli.add_argument("--samples", type=int)
     cli.add_argument("--out", type=Path)
     args = cli.parse_args()
-    proof = args.shot == "proof"
-    out = args.out or HERE/(args.shot+".webp")
+    render(args.out or HERE/(args.shot+".webp"), proof=args.shot == "proof",
+           width=args.width, samples=args.samples)
 
+
+def render(out, *, proof=False, width=None, samples=None, dress=None):
+    """Use the same camera and light rig for the bare room and dressed sets."""
     bpy.ops.wm.read_factory_settings(use_empty=True)
     s = bpy.context.scene
     s.render.engine = "CYCLES"
     s.render.threads_mode, s.render.threads = "FIXED", 12
-    s.cycles.samples = args.samples or (12 if proof else 18)
+    s.cycles.samples = samples or (12 if proof else 18)
     s.cycles.use_denoising = True
     s.cycles.max_bounces = 4
-    s.render.resolution_x = args.width or (1800 if proof else 2240)
+    s.render.resolution_x = width or (1800 if proof else 2240)
     s.render.resolution_y = round(s.render.resolution_x*(.59 if proof else .5))
     s.render.resolution_percentage = 100
     s.render.film_transparent = proof
@@ -89,6 +92,8 @@ def main():
         cam.data.dof.focus_distance = 2.93
         cam.data.dof.aperture_fstop = .99
         interior(lamp)
+        if dress:
+            dress(s)
     cam.rotation_euler = (Vector(aim)-cam.location).to_track_quat("-Z", "Y").to_euler()
     with tempfile.TemporaryDirectory() as td:
         s.render.filepath = str(Path(td)/"frame.png")
