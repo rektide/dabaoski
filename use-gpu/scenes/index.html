@@ -30,20 +30,23 @@
   <main>
     <section id="stage" data-scene="room" data-prop="key" tabindex="0" aria-label="Skeleton key and Dabao in the room"
       aria-describedby="hint">
-      <div id="carpet" class="layer" aria-hidden="true"><img src="../../carpet/proof.webp" alt=""></div>
+      <div id="carpet" class="layer" data-model="carpet" aria-hidden="true"><img data-src="../../carpet/proof.webp" alt=""></div>
       <div id="shadow" aria-hidden="true"></div>
       <div id="pair" aria-hidden="true">
         <div class="layer" id="hardware">
-          <img class="key" src="../../hardware/skeleton-key.webp" alt="" fetchpriority="high">
-          <img class="lock" src="../../hardware/padlock.webp" alt="">
+          <div data-model="key"><img data-src="../../hardware/skeleton-key.webp" alt=""></div>
+          <div data-model="lock"><img data-src="../../hardware/padlock.webp" alt=""></div>
         </div>
-        <div class="layer" id="board"><img src="../../dabao/branded.svg" alt=""></div>
+        <div class="layer" id="board" data-model="board"><img data-src="../../dabao/branded.svg" alt=""></div>
       </div>
       <p id="hint" hidden><svg aria-hidden="true"><use href="#spin"/></svg>Drag or use ← → to turn</p>
     </section>
     <aside aria-label="Scene selector">
       <h1>Key <em>change.</em></h1>
       <div id="settings" role="group" aria-label="Scenery">
+        <button data-scene="cycle" aria-pressed="false">
+          <img src="cycle.webp" alt=""><span>Full cycle<small>All three · sunset</small></span>
+        </button>
         <button data-scene="room" aria-pressed="true">
           <img src="room.webp" alt=""><span>The room<small>Still backdrop</small></span>
         </button>
@@ -67,6 +70,13 @@
         <button id="start" title="Fade back to the prop">Skeleton key</button>
         <input type="range" id="fade" aria-label="Dissolve to Dabao" min="0" max="100" step=".1" value="0">
         <button id="end" title="Fade to the board">Dabao</button>
+        <div id="cues" role="group" aria-label="Jump to a subject and pause" hidden>
+          <button>Key</button>
+          <button>Dabao</button>
+          <button>Lock</button>
+          <button aria-label="Dabao on return">Dabao</button>
+          <button aria-label="Key at loop end">Key</button>
+        </div>
       </div>
       <button id="spinOnly" aria-pressed="false" title="Keep turning at the current mix" hidden>
         <svg aria-hidden="true"><use href="#spin"/></svg>Spin only

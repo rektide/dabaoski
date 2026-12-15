@@ -97,7 +97,7 @@ aside {
   grid-area: settings;
   display: grid;
   align-content: center;
-  gap: clamp(1rem, 3.2vh, 2.8rem);
+  gap: clamp(.75rem, 2.4vh, 2.5rem);
   border-left: 1px solid var(--rule);
   padding: 1.5rem clamp(1.25rem, 2.1vw, 2.5rem);
 }
@@ -127,7 +127,7 @@ em { color: var(--rust); font-weight: 575 }
 }
 #settings img {
   width: 40%;
-  max-height: 12vh;
+  max-height: 10.5vh;
   aspect-ratio: 1.5;
   object-fit: cover;
   border-radius: .5rem;
@@ -180,9 +180,10 @@ small {
   inset: 0;
   background: radial-gradient(ellipse at 50% 63%, transparent 25%, #270e0b54 70%);
 }
-[data-scene="room"] #carpet { visibility: hidden }
-.live .layer img, [data-prop="key"] .lock, [data-prop="lock"] .key { display: none }
-#stage:not(.live) canvas { visibility: hidden }
+:is([data-scene="room"], [data-scene="cycle"]) #carpet,
+[data-prop="key"] [data-model="lock"], [data-prop="lock"] [data-model="key"],
+[data-model]:not(.rendered) canvas { visibility: hidden }
+.rendered > img, .layer img:not([src]) { display: none }
 .layer img {
   position: absolute;
   left: 50%;
@@ -191,7 +192,6 @@ small {
   transform: translate(-50%, -50%);
 }
 #board img { height: 28%; transform: translate(-50%, -50%) rotate(90deg) }
-#hardware .lock { height: 66% }
 #carpet img { top: 79%; height: auto; width: min(96%, 87cqh); transform: translate(-50%, -50%) scaleY(.62) }
 [data-scene="floor"] #carpet img { width: max(168%, 290cqh); transform: translate(-50%, -50%) scaleY(.49) }
 #shadow {
@@ -228,6 +228,24 @@ small {
 #mixer { gap: .8rem; margin-inline: auto; width: 69%; min-width: 0; justify-content: center }
 #mixer button { white-space: nowrap; text-decoration: underline dotted #ab8a72; text-underline-offset: .3em }
 #start { min-width: 6rem }
+#mixer.cycle {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+  max-width: 36rem;
+  padding: 0 1.25rem;
+}
+.cycle #fade { width: 100%; max-width: none }
+#cues {
+  display: flex;
+  justify-content: space-between;
+  /* Align 56px cue centres with the 18px slider thumb, including both ends. */
+  width: calc(100% + 38px);
+  justify-self: center;
+  margin-block: -.6rem -.75rem;
+}
+#cues button { width: 56px; font-size: .85rem; text-decoration: none }
+#cues button[aria-current="true"] { color: var(--rust); font-weight: 850; text-decoration: underline }
 #fade {
   flex: 1;
   min-width: 4rem;
@@ -273,9 +291,9 @@ small {
   #stage { max-height: 128vw }
   aside { border: 0; padding: 0 1rem .75rem; gap: .75rem }
   h1 { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden }
-  #settings { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .4rem }
-  #settings button { gap: .65rem; font-size: .95rem }
-  #settings img { max-height: 4.2rem }
+  #settings { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .4rem }
+  #settings button { gap: .4rem; font-size: .95rem; flex-direction: column; text-align: center }
+  #settings img { width: 100%; max-height: 4.2rem }
   #props { width: min(100%, 24rem); justify-self: center }
   #hint { font-size: .75rem; bottom: .65rem; left: .65rem }
   #controls { padding: .75rem 1rem }
@@ -288,12 +306,14 @@ small {
   nav a:last-child { padding: 0; color: var(--ink); background: transparent }
   nav a:last-child:hover { background: transparent; color: var(--rust) }
   .brand { font-size: 1.55rem }
-  #settings button { flex-direction: column; text-align: center; font-size: .86rem; gap: .38rem; padding: .3rem .3rem .48rem }
-  #settings img { width: 100%; aspect-ratio: 1.95; max-height: 3.9rem }
-  small { font-size: .74rem }
+  #settings { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .25rem }
+  #settings button { flex-direction: row; text-align: left; font-size: .84rem; gap: .45rem; padding: .35rem }
+  #settings img { width: 38%; aspect-ratio: 1.35; max-height: 3.9rem }
+  small { font-size: .72rem }
   #controls { flex-wrap: wrap; padding-block: .25rem .65rem }
   #spinOnly { margin-left: auto }
   #mixer { order: -1; width: 100%; gap: .65rem }
+  #cues { margin-bottom: 0 }
   #start { min-width: auto }
   #hint { bottom: .45rem; left: .45rem; font-size: .69rem }
   aside { gap: .6rem }
