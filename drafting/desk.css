@@ -52,6 +52,13 @@ a {
 	gap: 0.25rem 1rem;
 }
 
+.pinout-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.25rem 1rem;
+	font-size: 0.9rem;
+}
+
 .feature {
 	max-inline-size: 38rem;
 }

@@ -262,9 +262,10 @@ const sections = groups.map(({ title, matches }) => {
 	return `      <section>\n        <h3>${title}</h3>\n        <ul class="documents">\n${docs.join("\n")}\n        </ul>\n      </section>\n`;
 });
 const labelFor = (path: string) => posix.basename(path, posix.extname(path)).replaceAll("-", " ");
-const link = (label: string, target: string) => {
+const link = (label: string, target: string, accessibleName?: string) => {
 	const [, path, suffix] = target.match(/^([^?#]*)(.*)$/)!;
-	return `<a href="${escapeHtml(href(index, path) + suffix)}">${escapeHtml(label)}</a>`;
+	const name = accessibleName ? ` aria-label="${escapeHtml(accessibleName)}"` : "";
+	return `<a href="${escapeHtml(href(index, path) + suffix)}"${name}>${escapeHtml(label)}</a>`;
 };
 const linkList = (links: [string, string][]) => `<ul>${links.filter(([, target]) => files.has(target.split(/[?#]/, 1)[0]))
 	.map(([label, target]) => `<li>${link(label, target)}</li>`).join("")}</ul>`;
@@ -303,7 +304,15 @@ for (const path of [...files].sort()) {
 const pinoutSources = entries.filter(({ source }) => isPinoutArticle(source));
 const pinoutList = pinoutSources.map(({ source, title }) => {
 	const editionPath = source.replace(/\.md$/i, ".html");
-	return `<li>${link(title, views.get(source)!)} · ${link(`Markdown: ${posix.basename(source)}`, source)}${files.has(editionPath) ? ` · ${link(`Pinout edition: ${title}`, editionPath)}` : ""}</li>`;
+	const actions = files.has(editionPath) ? [
+		link("Read in Pinout", editionPath, `Read in Pinout: ${title}`),
+		link("Edit in browser", `${editionPath}?editable=true`, `Edit in browser: ${title}`),
+	] : [];
+	actions.push(link("Markdown", source, `Markdown: ${title}`));
+	return `          <li>
+            ${link(title, views.get(source)!)}
+            <div class="pinout-actions">${actions.join("\n              ")}</div>
+          </li>`;
 });
 const captures: [string, string][] = [...files].sort().filter((path) => /^use-gpu\/scenes\/proof\/[^/]+\.webp$/.test(path))
 	.map((path) => [labelFor(path), path]);
@@ -323,7 +332,13 @@ const indexBody = `    <h1>Drafting desk</h1>
     <section id="editions">
       <h2>Read the editions</h2>
       ${linkList(editions)}
-      ${pinoutList.length ? `<details><summary>Pinout articles and Markdown</summary><ul>${pinoutList.join("")}</ul></details>` : ""}
+      ${pinoutList.length ? `<details>
+        <summary>Pinout articles · read, edit or open Markdown</summary>
+        <p>Edits stay in this tab and disappear when you reload.</p>
+        <ul class="documents">
+${pinoutList.join("\n")}
+        </ul>
+      </details>` : ""}
     </section>
     <section id="technical-diagrams">
       <h2>Technical diagrams</h2>
