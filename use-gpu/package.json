@@ -1,0 +1,23 @@
+{
+  "name": "dabao-use-gpu",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.ts",
+    "check": "tsgo --noEmit"
+  },
+  "dependencies": {
+    "@use-gpu/frame": "0.21.0",
+    "@use-gpu/gltf": "0.21.0",
+    "@use-gpu/live": "0.21.0",
+    "@use-gpu/webgpu": "0.21.0",
+    "@use-gpu/wgsl": "0.21.0",
+    "@use-gpu/workbench": "0.21.0"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "@typescript/native-preview": "7.0.0-dev.20260707.2",
+    "@webgpu/types": "0.1.74",
+    "esbuild": "0.28.2"
+  }
+}

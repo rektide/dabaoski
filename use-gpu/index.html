@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dabao v3c · Baochip board viewer</title>
+  <link rel="icon" href="../mark.svg">
+  <link rel="stylesheet" href="studio.css">
+</head>
+<body>
+  <header>
+    <h1>Dabao<span>.</span></h1>
+    <p>Baochip v3c <span>41 × 21 mm</span></p>
+    <a href="../dabao/branded.glb" download>Download GLB&nbsp;<span aria-hidden="true">↓</span></a>
+  </header>
+  <main>
+    <div id="stage">
+      <img id="still" src="../dabao/branded.svg" width="2400" height="1200" fetchpriority="high"
+        alt="Green Dabao with USB-C at left, two gold switches and the white Baochip mark beside RESET">
+      <canvas inert role="group" tabindex="0" aria-label="Dabao board, interactive 3D view"
+        aria-describedby="help"></canvas>
+    </div>
+    <div id="tools">
+      <p id="status" role="status">Overhead view · WebGPU required for 3D</p>
+      <p id="help" hidden>Drag or use arrow keys to orbit. Scroll or use + / − to zoom.</p>
+      <div id="controls" hidden>
+        <div role="group" aria-label="Camera positions">
+          <button id="home">Reset view</button>
+          <button id="socket">USB-C</button>
+          <button id="brand">Logo</button>
+        </div>
+        <div role="group" aria-label="Zoom">
+          <button id="out" aria-label="Zoom out">−</button>
+          <button id="in" aria-label="Zoom in">+</button>
+        </div>
+        <label for="ink"><input type="checkbox" id="ink" checked> Silkscreen</label>
+      </div>
+    </div>
+  </main>
+  <script type="module">
+    if (navigator.gpu) {
+      const note = document.querySelector("#status")
+      note.textContent = "Loading 3D view…"
+      import("./viewer.js").catch(error => {
+        note.textContent = "Overhead view · 3D unavailable"
+        console.error(error)
+      })
+    }
+  </script>
+</body>
+</html>
