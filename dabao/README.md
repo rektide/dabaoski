@@ -9,7 +9,7 @@ generated:
   at: "2026-12-15"
 sources:
   - resource: "opencode://ses_d8948c2a5ffeVlS3GwtH3Pcfy8"
-    title: "Located the reference photograph, rebuilt the presentation assembly in SolidCraft and lit the GLB"
+    title: "Rebuilt and lit the presentation assembly; matched the switch shoulders to the photo after review"
   - resource: "file:///home/rektide/src/le/dabao-sideways-front.jpg"
     title: "Operator-supplied reference for orientation, population and finish"
   - resource: "https://github.com/baochip/dabao/tree/501ca3e0aac3ca84ece96a9212e0b49d3a6cd8cd"
@@ -27,6 +27,28 @@ Both have transparent margins. [The rug shot](../rug/dabao-pile.webp) uses the s
 and the textile from [Deep pile](../rug/studio-pile.webp). Compare them in the
 [microsite](../index.html#dabao-pile): the printed board here is the development hardware;
 the gold bowling-ball disc in the original is a design concept.
+
+## Switch comparison
+
+[Revised SolidCraft model](switches.sc) · [Revised overhead cutout](switches.webp) · [Close-up comparison](switch-comparison.webp)
+
+The original STEP uses TL3342 switch models. The BOM calls for XKB TS-1187A switches,
+and the photo shows longer straight sides. In `switches.sc`, the corner cut on each
+5.2 mm shield comes back **1.18 mm** along each edge, down from **1.52 mm**.
+The raised crown has a 0.94 mm cut and a rolled lip. These are visual estimates.
+Both gold plungers keep their original centres and top height.
+
+![Original PROG switch at left and shorter, rounded corner cuts at right](switch-comparison.webp)
+
+Use the `PROG detail` and `RESET detail` views. Adjust `switchClip` to tune both
+switches together; smaller values give longer flats. The variant rebuilt at 1.0,
+1.18 and 1.4 mm with 190 closed solids. To replay [the correction](switches.ts)
+and get the updated mesh:
+
+```sh
+node switches.ts | solidcraft-cli run - --in dabao.sc --param-check strict \
+  --save revised.sc --out revised.glb --chord 0.008
+```
 
 ## Working with the files
 
