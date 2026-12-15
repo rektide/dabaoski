@@ -12,7 +12,9 @@ updated:
   at: "2026-12-15"
 sources:
   - resource: "opencode://ses_d8433b7c8ffeujtVcuqENAYnJV"
-    title: "Opened on Dabao v3c on wool and connected the gallery with the drafting desk, recovered pattern, reader portraits and contact drawing"
+    title: "Connected the gallery with the diagram book, drafting desk, recovered carpet, reader portraits and contact drawing"
+  - resource: /diagrams/README.md
+    title: "Diagram choices, comparisons, palettes and per-article SVG embedding"
   - resource: /drafting/README.md
     title: "How to rebuild the reading copies and local campaign shelf"
   - resource: /personas/README.md
@@ -77,6 +79,20 @@ for headers and mid-page breaks. For **Pinout**, start with
 [the three readers](design/pinout/README.md#the-key-in-the-margin),
 [their portrait proofs](personas/index.html#large) and
 [the contact drawing](dabao/README.md#presence-contacts).
+
+## Inside a security key
+
+The [diagram book](diagrams/index.html) has **40 SVGs** in ten chapters.
+Compare [the four processes and their messages](diagrams/index.html#pair=A1,A2&ink=wool),
+[two ways to show cancellation](diagrams/index.html#pair=E3,E4&ink=blue)
+or [two views of account discovery](diagrams/index.html#pair=E1,E2&ink=night).
+In [G2](diagrams/index.html#G2), move the slider to see how a storage page
+maps onto the device’s numbered slots.
+
+Use **Pick** on any drawings, then open **Shortlist**. Its URL records both
+the codes and the palette. Each plate also has a permanent anchor, an
+individual SVG, and text and sources. See the [embedding guide](diagrams/README.md#in-pinout)
+for the shared CSS roles and the [suggested figures by topic](diagrams/README.md#pick-by-manuscript).
 
 ## Two sides of Tailwind
 
