@@ -3,7 +3,12 @@
 
 #![cfg_attr(not(feature = "std"), no_std)]
 
-#[cfg(any(feature = "opensk-crypto", feature = "vault", feature = "ml-dsa"))]
+#[cfg(any(
+    feature = "opensk-crypto",
+    feature = "vault",
+    feature = "ml-dsa",
+    feature = "pqc-vault"
+))]
 extern crate alloc;
 
 pub mod api;

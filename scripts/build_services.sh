@@ -1,8 +1,15 @@
 #!/usr/bin/env bash
-# Build all le-baoski RV32IMAC Xous services using one of 3 size profiles:
-#   --profile c0  Pinned 1.100.1 prebuilt sysroot + panic=abort (~733 KiB dual-signed)
-#   --profile c2  -Z build-std=std,panic_abort + optimize_for_size (~513 KiB, full panic msgs — best for debugging)
-#   --profile c3  C2 + -Z panic-immediate-abort (~353 KiB, 16 KiB service floor — best for running devices!)
+# Build le-baoski RV32IMAC Xous services using one of 3 size profiles and
+# selectable service topologies:
+#   --profile c0  Pinned 1.100.1 prebuilt sysroot + panic=abort (~733 KiB 4-ELF)
+#   --profile c2  -Z build-std=std,panic_abort + optimize_for_size (~513 KiB 4-ELF, full panic msgs)
+#   --profile c3  C2 + -Z panic-immediate-abort (~353 KiB 4-ELF / 16 KiB service floor)
+#
+#   --topology 4elf      Classic 4-service topology (store, presence, crypto, ctap)
+#   --topology opt3      Option 3 7-service max-isolation + reusable Dabao platform
+#                        (dabao-ctl, dabao-indicator, baosk-hid, baosk-presence,
+#                         baosk-store, baosk-crypto, baosk-ctap)
+#   --topology opt3-pqc  Option 3 8-service topology (+ isolated baosk-pqc-svc ML-DSA vault)
 #
 # Automatically strips lazy `emcc` shims from PATH and resolves rust-src vendor
 # crates offline when building with -Z build-std.
@@ -11,34 +18,40 @@ set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PROFILE="c3"
+TOPOLOGY="4elf"
 TOOLCHAIN=""
 TARGET_DIR=""
 OFFLINE=0
-FEATURES="baosk-ctap-svc/bao1x,baosk-ctap-svc/board-dabao,baosk-crypto-svc/bao1x,baosk-crypto-svc/board-dabao,baosk-store-svc/board-dabao,baosk-presence-svc/board-dabao"
+FEATURES=""
 EXTRA_CARGO_ARGS=()
 
 usage() {
   cat <<'EOF'
 Usage: scripts/build_services.sh [OPTIONS] [-- EXTRA_CARGO_ARGS...]
 
-Builds all le-baoski RV32IMAC Xous services for Dabao.
+Builds le-baoski RV32IMAC Xous services for Baochip Dabao.
 
 Options:
-  --profile <c0|c2|c3>   Size/panic profile (default: c3)
-                           c0: prebuilt 1.100.1 sysroot, panic=abort (~733 KiB)
-                           c2: -Z build-std + optimize_for_size, panic=abort (~513 KiB, full panic msgs)
-                           c3: C2 + -Z panic-immediate-abort (~353 KiB, ideal for running devices)
-  --toolchain <TC>       Rustup toolchain override (default: 1.100.1 for c0, nightly for c2/c3)
-  --features <LIST>      Comma-separated Cargo features for services/Cargo.toml
-  --target-dir <DIR>     Custom CARGO_TARGET_DIR
-  --offline              Pass --offline and auto-patch rust-src vendored std crates
-  -h, --help             Show this help
+  --profile <c0|c2|c3>             Size/panic profile (default: c3)
+                                     c0: prebuilt 1.100.1 sysroot, panic=abort
+                                     c2: -Z build-std + optimize_for_size, panic=abort (full panic msgs)
+                                     c3: C2 + -Z panic-immediate-abort (16 KiB service floor)
+  --topology <4elf|opt3|opt3-pqc>  Service topology (default: 4elf)
+                                     4elf:     4 classic services (store, presence, crypto, ctap)
+                                     opt3:     7 Option 3 services (+ dabao-ctl, dabao-indicator, baosk-hid)
+                                     opt3-pqc: 8 Option 3 services (+ isolated baosk-pqc-svc ML-DSA vault)
+  --toolchain <TC>                 Rustup toolchain override (default: 1.100.1 for c0, nightly for c2/c3)
+  --features <LIST>                Override comma-separated Cargo features for services/Cargo.toml
+  --target-dir <DIR>               Custom CARGO_TARGET_DIR
+  --offline                        Pass --offline and auto-patch rust-src vendored std crates
+  -h, --help                       Show this help
 EOF
 }
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --profile)    PROFILE="$2"; shift 2 ;;
+    --topology)   TOPOLOGY="$2"; shift 2 ;;
     --toolchain)  TOOLCHAIN="$2"; shift 2 ;;
     --features)   FEATURES="$2"; shift 2 ;;
     --target-dir) TARGET_DIR="$2"; shift 2 ;;
@@ -54,6 +67,53 @@ case "$PROFILE" in
   c2|c3) [[ -z "$TOOLCHAIN" ]] && TOOLCHAIN="nightly" ;;
   *) echo "error: invalid --profile '$PROFILE' (expected c0, c2, or c3)" >&2; exit 2 ;;
 esac
+
+PACKAGES=()
+DEFAULT_FEATURES=""
+case "$TOPOLOGY" in
+  4elf)
+    PACKAGES=(
+      baosk-store-svc
+      baosk-presence-svc
+      baosk-crypto-svc
+      baosk-ctap-svc
+    )
+    DEFAULT_FEATURES="baosk-ctap-svc/bao1x,baosk-ctap-svc/board-dabao,baosk-crypto-svc/bao1x,baosk-crypto-svc/board-dabao,baosk-store-svc/board-dabao,baosk-presence-svc/board-dabao"
+    ;;
+  opt3)
+    PACKAGES=(
+      dabao-ctl-svc
+      dabao-indicator-svc
+      baosk-hid-svc
+      baosk-presence-svc
+      baosk-store-svc
+      baosk-crypto-svc
+      baosk-ctap-svc
+    )
+    DEFAULT_FEATURES="dabao-ctl-svc/board-dabao,dabao-ctl-svc/level-tuning,dabao-ctl-svc/wire-postcard,dabao-ctl-svc/serial-rx,dabao-ctl-svc/serial-reboot,dabao-indicator-svc/indicator-ctl-mirror,baosk-hid-svc/board-dabao,baosk-hid-svc/signal-hid-keepalive,baosk-hid-svc/delegated-ctl,baosk-presence-svc/board-dabao,baosk-presence-svc/delegated-tuning,baosk-store-svc/board-dabao,baosk-crypto-svc/bao1x,baosk-crypto-svc/board-dabao,baosk-ctap-svc/bao1x,baosk-ctap-svc/board-dabao-opt3"
+    ;;
+  opt3-pqc)
+    PACKAGES=(
+      dabao-ctl-svc
+      dabao-indicator-svc
+      baosk-hid-svc
+      baosk-presence-svc
+      baosk-store-svc
+      baosk-crypto-svc
+      baosk-pqc-svc
+      baosk-ctap-svc
+    )
+    DEFAULT_FEATURES="dabao-ctl-svc/board-dabao,dabao-ctl-svc/level-tuning,dabao-ctl-svc/wire-postcard,dabao-ctl-svc/serial-rx,dabao-ctl-svc/serial-reboot,dabao-indicator-svc/indicator-ctl-mirror,baosk-hid-svc/board-dabao,baosk-hid-svc/signal-hid-keepalive,baosk-hid-svc/delegated-ctl,baosk-presence-svc/board-dabao,baosk-presence-svc/delegated-tuning,baosk-store-svc/board-dabao,baosk-crypto-svc/bao1x,baosk-crypto-svc/board-dabao,baosk-pqc-svc/board-dabao,baosk-pqc-svc/delegated-ctl,baosk-ctap-svc/bao1x,baosk-ctap-svc/board-dabao-opt3,baosk-ctap-svc/pqc-vault"
+    ;;
+  *)
+    echo "error: invalid --topology '$TOPOLOGY' (expected 4elf, opt3, or opt3-pqc)" >&2
+    exit 2
+    ;;
+esac
+
+if [[ -z "$FEATURES" ]]; then
+  FEATURES="$DEFAULT_FEATURES"
+fi
 
 # Filter any PATH entry containing an `emcc` executable (prevents libc <= 0.2.174
 # build.rs from stalling on lazy `mise x emsdk@latest` shims).
@@ -86,6 +146,10 @@ CARGO_CMD=(
   --no-default-features
   --features "$FEATURES"
 )
+
+for pkg in "${PACKAGES[@]}"; do
+  CARGO_CMD+=(-p "$pkg")
+done
 
 if [[ "$OFFLINE" -eq 1 ]]; then
   CARGO_CMD+=(--offline)
@@ -134,5 +198,5 @@ if [[ ${#EXTRA_CARGO_ARGS[@]} -gt 0 ]]; then
   CARGO_CMD+=("${EXTRA_CARGO_ARGS[@]}")
 fi
 
-echo "[build_services] profile=$PROFILE toolchain=$TOOLCHAIN panic=$CARGO_PROFILE_RELEASE_PANIC"
+echo "[build_services] topology=$TOPOLOGY profile=$PROFILE toolchain=$TOOLCHAIN panic=$CARGO_PROFILE_RELEASE_PANIC packages=(${PACKAGES[*]})"
 exec "${CARGO_CMD[@]}"

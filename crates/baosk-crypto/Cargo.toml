@@ -53,3 +53,5 @@ soft-aes = ["dep:aes"]
 soft-sha2 = ["dep:sha2"]
 # Opt-in FIPS 204 ML-DSA-44 / ML-DSA-65 prototype (requires `vault` for CryptoVault seed handles).
 ml-dsa = ["dep:ml-dsa"]
+# Standalone isolated PQC vault (for `baosk-pqc-svc`) — ZERO p256/p384/ecdsa/aes/digest!
+pqc-vault = ["dep:chacha20poly1305", "dep:ml-dsa", "dep:rand_core"]

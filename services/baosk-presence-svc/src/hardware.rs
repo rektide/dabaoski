@@ -26,12 +26,19 @@ mod backend {
     #[cfg(feature = "signal-serial-status")]
     pub fn report_init_status(_hw: &ActiveHardware, _server_cid: xous::CID) {}
 
-    #[cfg(feature = "signal-serial-tuning")]
+    #[cfg(any(feature = "signal-serial-tuning", feature = "delegated-tuning"))]
     pub fn read_captouch_sample(
         _hw: &mut ActiveHardware,
         _use_last_if_checked: bool,
     ) -> Option<(u8, u32, u32, u32, bool)> {
         None
+    }
+
+    #[cfg(feature = "delegated-io")]
+    pub fn report_delegated_init(
+        _hw: &ActiveHardware,
+        _sink: &mut crate::delegated::MonitorCtlSink,
+    ) {
     }
 }
 
@@ -177,12 +184,19 @@ mod backend {
     #[cfg(feature = "signal-serial-status")]
     pub fn report_init_status(_hw: &ActiveHardware, _server_cid: xous::CID) {}
 
-    #[cfg(feature = "signal-serial-tuning")]
+    #[cfg(any(feature = "signal-serial-tuning", feature = "delegated-tuning"))]
     pub fn read_captouch_sample(
         _hw: &mut ActiveHardware,
         _use_last_if_checked: bool,
     ) -> Option<(u8, u32, u32, u32, bool)> {
         None
+    }
+
+    #[cfg(feature = "delegated-io")]
+    pub fn report_delegated_init(
+        _hw: &ActiveHardware,
+        _sink: &mut crate::delegated::MonitorCtlSink,
+    ) {
     }
 }
 
@@ -232,7 +246,7 @@ mod backend {
         led: LedStateMachine,
         check_active: bool,
         last_led_grb: Option<u32>,
-        #[cfg(feature = "signal-serial-tuning")]
+        #[cfg(any(feature = "signal-serial-tuning", feature = "delegated-tuning"))]
         last_raw: u32,
     }
 
@@ -315,7 +329,7 @@ mod backend {
                 led,
                 check_active: false,
                 last_led_grb: Some(RgbColor::OFF.to_ws2812_grb()),
-                #[cfg(feature = "signal-serial-tuning")]
+                #[cfg(any(feature = "signal-serial-tuning", feature = "delegated-tuning"))]
                 last_raw: baseline,
             }
         }
@@ -366,7 +380,7 @@ mod backend {
                 return PresenceOutcome::Pending;
             };
             let raw = cap.raw_status();
-            #[cfg(feature = "signal-serial-tuning")]
+            #[cfg(any(feature = "signal-serial-tuning", feature = "delegated-tuning"))]
             {
                 self.last_raw = raw;
             }
@@ -412,7 +426,27 @@ mod backend {
         }
     }
 
-    #[cfg(feature = "signal-serial-tuning")]
+    #[cfg(feature = "delegated-io")]
+    pub fn report_delegated_init(
+        hw: &ActiveHardware,
+        sink: &mut crate::delegated::MonitorCtlSink,
+    ) {
+        if hw.captouch.is_none() {
+            sink.emit_fault(0); // CaptouchInitFailed
+        } else {
+            #[cfg(feature = "delegated-tuning")]
+            sink.emit_cap_calibrated(
+                DEFAULT_CAPTOUCH_PIN,
+                hw.filter.baseline(),
+                hw.filter.threshold(),
+            );
+        }
+        if hw.ws2812.is_none() {
+            sink.emit_fault(1); // Ws2812InitFailed
+        }
+    }
+
+    #[cfg(any(feature = "signal-serial-tuning", feature = "delegated-tuning"))]
     pub fn read_captouch_sample(
         hw: &mut ActiveHardware,
         use_last_if_checked: bool,
@@ -474,7 +508,7 @@ mod backend {
         captouch: Option<Captouch>,
         filter: CaptouchFilter,
         check_active: bool,
-        #[cfg(feature = "signal-serial-tuning")]
+        #[cfg(any(feature = "signal-serial-tuning", feature = "delegated-tuning"))]
         last_raw: u32,
     }
 
@@ -529,7 +563,7 @@ mod backend {
                 captouch,
                 filter,
                 check_active: false,
-                #[cfg(feature = "signal-serial-tuning")]
+                #[cfg(any(feature = "signal-serial-tuning", feature = "delegated-tuning"))]
                 last_raw: baseline,
             }
         }
@@ -564,7 +598,7 @@ mod backend {
                 return PresenceOutcome::Pending;
             };
             let raw = cap.raw_status();
-            #[cfg(feature = "signal-serial-tuning")]
+            #[cfg(any(feature = "signal-serial-tuning", feature = "delegated-tuning"))]
             {
                 self.last_raw = raw;
             }
@@ -602,7 +636,24 @@ mod backend {
         }
     }
 
-    #[cfg(feature = "signal-serial-tuning")]
+    #[cfg(feature = "delegated-io")]
+    pub fn report_delegated_init(
+        hw: &ActiveHardware,
+        sink: &mut crate::delegated::MonitorCtlSink,
+    ) {
+        if hw.captouch.is_none() {
+            sink.emit_fault(0); // CaptouchInitFailed
+        } else {
+            #[cfg(feature = "delegated-tuning")]
+            sink.emit_cap_calibrated(
+                DEFAULT_CAPTOUCH_PIN,
+                hw.filter.baseline(),
+                hw.filter.threshold(),
+            );
+        }
+    }
+
+    #[cfg(any(feature = "signal-serial-tuning", feature = "delegated-tuning"))]
     pub fn read_captouch_sample(
         hw: &mut ActiveHardware,
         use_last_if_checked: bool,
@@ -649,12 +700,19 @@ mod backend {
     #[cfg(feature = "signal-serial-status")]
     pub fn report_init_status(_hw: &ActiveHardware, _server_cid: xous::CID) {}
 
-    #[cfg(feature = "signal-serial-tuning")]
+    #[cfg(any(feature = "signal-serial-tuning", feature = "delegated-tuning"))]
     pub fn read_captouch_sample(
         _hw: &mut ActiveHardware,
         _use_last_if_checked: bool,
     ) -> Option<(u8, u32, u32, u32, bool)> {
         None
+    }
+
+    #[cfg(feature = "delegated-io")]
+    pub fn report_delegated_init(
+        _hw: &ActiveHardware,
+        _sink: &mut crate::delegated::MonitorCtlSink,
+    ) {
     }
 }
 
@@ -670,6 +728,8 @@ use bio_lib as _;
 
 #[cfg(feature = "signal-serial-status")]
 pub use backend::{PRESENCE_MODE, report_init_status};
-#[cfg(feature = "signal-serial-tuning")]
+#[cfg(feature = "delegated-io")]
+pub use backend::report_delegated_init;
+#[cfg(any(feature = "signal-serial-tuning", feature = "delegated-tuning"))]
 pub use backend::read_captouch_sample;
 pub use backend::{ActiveHardware, MODE_NAME, init_hardware};

@@ -1,0 +1,77 @@
+[package]
+name = "dabao-indicator-svc"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Reusable Baochip Dabao pluggable human-feedback and virtual-LED output multiplexer Xous service"
+
+[lib]
+name = "dabao_indicator_svc"
+path = "src/lib.rs"
+
+[[bin]]
+name = "dabao-indicator-svc"
+path = "src/main.rs"
+required-features = ["server"]
+
+[dependencies]
+dabao-platform-ipc.workspace = true
+xous.workspace = true
+xous-names.workspace = true
+
+# Server-only dependencies (excluded when peer services import client lib with default-features = false)
+ticktimer = { workspace = true, optional = true }
+log-server = { workspace = true, optional = true }
+log = { workspace = true, optional = true }
+dabao-ctl-svc = { workspace = true, optional = true }
+usb-bao1x = { workspace = true, optional = true }
+bio-lib = { workspace = true, optional = true }
+bao1x-api = { workspace = true, optional = true }
+bao1x-hal = { workspace = true, optional = true }
+utralib = { workspace = true, optional = true }
+
+[features]
+default = ["server"]
+server = [
+    "dep:ticktimer",
+    "dep:log-server",
+    "dep:log",
+]
+
+# Mirror semantic visual transitions (UpPrompt / Wink / Confirmed / Declined / Cancelled)
+# to `dabao-ctl-svc` over non-blocking scalar IPC and receive `SetBlinkConfig` / `TriggerWinkBurst`.
+indicator-ctl-mirror = [
+    "server",
+    "dep:dabao-ctl-svc",
+]
+
+# Opt-in USB HID Keyboard Scroll Lock virtual-LED output (UP-10: requires patched xous.uf2).
+indicator-scroll-lock = [
+    "server",
+    "dep:usb-bao1x",
+    "usb-bao1x/bao1x",
+    "usb-bao1x/board-dabao",
+]
+
+# Opt-in Dabao BIO WS2812 RGB LED on PB5 / BIO[5] (IoConfigMode::SetOnly).
+indicator-ws2812 = [
+    "server",
+    "dep:bio-lib",
+    "bio-lib/ws2812",
+    "dep:bao1x-api",
+    "bao1x-api/std",
+    "dep:bao1x-hal",
+    "bao1x-hal/board-dabao",
+    "dep:utralib",
+    "utralib/bao1x",
+    "utralib/std",
+]
+led-dim = []
+
+# Opt-in plain GPIO LED on PB5.
+indicator-gpio = [
+    "server",
+    "dep:bao1x-api",
+    "bao1x-api/std",
+]
+gpio-led-active-low = []

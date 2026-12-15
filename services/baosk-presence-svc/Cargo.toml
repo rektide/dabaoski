@@ -26,6 +26,9 @@ utralib = { workspace = true, optional = true }
 bio-lib = { workspace = true, optional = true }
 baosk-signal = { workspace = true, optional = true }
 usb-bao1x = { workspace = true, optional = true }
+dabao-platform-ipc = { workspace = true, optional = true }
+dabao-ctl-svc = { workspace = true, optional = true }
+dabao-indicator-svc = { workspace = true, optional = true }
 
 [features]
 default = []
@@ -117,3 +120,17 @@ signal-serial-reboot = ["signal-serial-rx"]
 # IDs through ASCII tables (typing 'g'/'u' for ScrollLock 0x47); requires the 3-line `UP-10`
 # upstream fix in `xous.uf2` before flashing to hardware.
 signal-scroll-lock = ["dep:usb-bao1x"]
+
+# Option 3 decomposed I/O mode: delegates visual/virtual-LED feedback to
+# `dabao-indicator-svc` and sensor telemetry to `dabao-ctl-svc` over pure
+# 4-word scalar IPC. Links ZERO `usb-bao1x` and ZERO `baosk-signal` wire code!
+delegated-io = [
+    "dep:dabao-platform-ipc",
+    "dep:dabao-ctl-svc",
+    "dep:dabao-indicator-svc",
+]
+
+# Option 3 unprivileged captouch tuning bridge: registers a separate read-only
+# tuning callback SID with `dabao-ctl-svc` (completely isolated from `_baosk user presence_`)
+# and pushes `CapCalibrated`/`CapSample` scalars to `dabao-ctl-svc`.
+delegated-tuning = ["delegated-io"]

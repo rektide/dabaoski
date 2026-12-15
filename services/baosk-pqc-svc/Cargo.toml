@@ -1,0 +1,45 @@
+[package]
+name = "baosk-pqc-svc"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Isolated experimental FIPS 204 ML-DSA-44/65 Xous vault service with dedicated stack and keystore domain for baosk on Dabao"
+
+[lib]
+name = "baosk_pqc_svc"
+path = "src/lib.rs"
+
+[[bin]]
+name = "baosk-pqc-svc"
+path = "src/main.rs"
+required-features = ["server"]
+
+[dependencies]
+baosk-crypto = { path = "../../crates/baosk-crypto", default-features = false, features = ["std", "xous"] }
+xous.workspace = true
+xous-names.workspace = true
+
+# Server-only dependencies (excluded when `baosk-ctap-svc` imports client lib with `default-features = false`)
+log-server = { workspace = true, optional = true }
+log = { workspace = true, optional = true }
+zeroize = { workspace = true, optional = true }
+baosk-store = { workspace = true, optional = true }
+baosk-xous-keystore = { workspace = true, optional = true }
+baosk-xous-trng = { workspace = true, optional = true }
+dabao-ctl-svc = { workspace = true, optional = true }
+
+[features]
+default = ["server"]
+server = [
+    "baosk-crypto/pqc-vault",
+    "dep:log-server",
+    "dep:log",
+    "dep:zeroize",
+]
+board-dabao = [
+    "server",
+    "dep:baosk-store",
+    "dep:baosk-xous-keystore",
+    "dep:baosk-xous-trng",
+]
+delegated-ctl = ["server", "dep:dabao-ctl-svc"]

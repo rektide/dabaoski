@@ -24,8 +24,11 @@
 use baosk_crypto_svc::CryptoClient;
 #[cfg(not(feature = "ctap-bringup"))]
 use baosk_crypto_svc::RemoteCrypto;
+#[cfg(feature = "delegated-hid")]
+use baosk_hid_svc::{HidClient, HidSender};
 use baosk_presence_svc::PresenceClient;
 use baosk_store_svc::StoreClient;
+#[cfg(not(feature = "delegated-hid"))]
 use usb_bao1x::{RawFidoReport, UsbDeviceState, UsbHid};
 
 #[cfg(not(feature = "ctap-bringup"))]
@@ -44,13 +47,16 @@ use std::cell::RefCell;
 use std::collections::VecDeque;
 #[cfg(not(feature = "ctap-bringup"))]
 use std::rc::Rc;
+#[cfg(all(not(feature = "ctap-bringup"), not(feature = "delegated-hid")))]
+use std::sync::Arc;
 #[cfg(not(feature = "ctap-bringup"))]
-use std::sync::{Arc, mpsc};
+use std::sync::mpsc;
 #[cfg(not(feature = "ctap-bringup"))]
 use std::time::Duration;
 
 /// Poll `usb.status()` briefly until `UsbDeviceState::Configured` (capped at
 /// 500 ms) instead of sleeping unconditionally on boot.
+#[cfg(not(feature = "delegated-hid"))]
 fn wait_for_usb_configured(usb: &UsbHid, tt: &ticktimer::Ticktimer) {
     const MAX_WAIT_MS: u64 = 500;
     const POLL_STEP_MS: usize = 20;
@@ -78,16 +84,16 @@ fn wait_for_usb_configured(usb: &UsbHid, tt: &ticktimer::Ticktimer) {
     }
 }
 
-#[cfg(feature = "hw-serial-ctl")]
+#[cfg(all(feature = "hw-serial-ctl", not(feature = "delegated-hid")))]
 use std::sync::Mutex;
 
-#[cfg(feature = "hw-serial-ctl")]
+#[cfg(all(feature = "hw-serial-ctl", not(feature = "delegated-hid")))]
 #[derive(Clone)]
 struct HwDiagLog {
     buf: std::sync::Arc<Mutex<String>>,
 }
 
-#[cfg(feature = "hw-serial-ctl")]
+#[cfg(all(feature = "hw-serial-ctl", not(feature = "delegated-hid")))]
 impl HwDiagLog {
     fn new() -> Self {
         Self {
@@ -157,9 +163,10 @@ fn main() {
     log::info!("baosk-ctap-svc starting (PID {})", xous::process::id());
 
     let xns = xous_names::XousNames::new().expect("failed to connect to xous-names");
+    #[cfg(not(feature = "delegated-hid"))]
     let tt = ticktimer::Ticktimer::new().unwrap();
 
-    #[cfg(feature = "board-dabao")]
+    #[cfg(any(feature = "board-dabao", feature = "board-dabao-opt3"))]
     let (soft_reset, reset_desc) = {
         let hal = bao1x_hal_service::Hal::new();
         hal.set_preemption(true);
@@ -172,14 +179,24 @@ fn main() {
         )
     };
 
-    #[cfg(not(feature = "board-dabao"))]
+    #[cfg(not(any(feature = "board-dabao", feature = "board-dabao-opt3")))]
     let (soft_reset, reset_desc) = (false, String::from("hosted"));
     let _ = &reset_desc;
 
-    let usb = UsbHid::new();
-    wait_for_usb_configured(&usb, &tt);
+    #[cfg(feature = "delegated-ctl")]
+    let mut ctl = dabao_ctl_svc::DabaoCtlClient::try_connect(&xns);
 
-    #[cfg(feature = "hw-serial-ctl")]
+    #[cfg(not(feature = "delegated-hid"))]
+    let usb = {
+        let u = UsbHid::new();
+        wait_for_usb_configured(&u, &tt);
+        u
+    };
+
+    #[cfg(feature = "delegated-hid")]
+    let hid = HidClient::new(&xns).expect("failed to connect to baosk-hid-svc");
+
+    #[cfg(all(feature = "hw-serial-ctl", not(feature = "delegated-hid")))]
     let diag = {
         let d = HwDiagLog::new();
         d.spawn_serial_ctl();
@@ -196,14 +213,16 @@ fn main() {
     };
 
     // Connect to sibling baosk Xous services (each enforces max_conns = Some(1)).
-    #[cfg(feature = "hw-serial-ctl")]
+    #[cfg(all(feature = "hw-serial-ctl", not(feature = "delegated-hid")))]
     diag.log_line(&usb, "[baosk] connecting baosk-store-svc...");
     let store = StoreClient::new(&xns).expect("failed to connect to baosk-store-svc");
     let store_init_res = store.init();
     if let Err(e) = &store_init_res {
         log::error!("baosk-store-svc init failed: {e}");
+        #[cfg(feature = "delegated-ctl")]
+        ctl.emit_fault(dabao_ctl_svc::FaultKind::StorageError);
     }
-    #[cfg(feature = "hw-serial-ctl")]
+    #[cfg(all(feature = "hw-serial-ctl", not(feature = "delegated-hid")))]
     {
         let stats_res = store.stats();
         diag.log_line(
@@ -214,14 +233,31 @@ fn main() {
     }
 
     let presence = PresenceClient::new(&xns).expect("failed to connect to baosk-presence-svc");
-    #[cfg(feature = "hw-serial-ctl")]
+    #[cfg(all(feature = "hw-serial-ctl", not(feature = "delegated-hid")))]
     diag.log_line(&usb, "[baosk] presence connected; connecting baosk-crypto-svc...");
 
     let crypto = CryptoClient::init(&xns).expect("failed to connect to baosk-crypto-svc");
-    #[cfg(feature = "hw-serial-ctl")]
+    #[cfg(all(feature = "hw-serial-ctl", not(feature = "delegated-hid")))]
     diag.log_line(&usb, "[baosk] crypto connected OK!");
 
-    #[cfg(feature = "ctap-bringup")]
+    #[cfg(feature = "pqc-vault")]
+    let _pqc = {
+        let client = baosk_pqc_svc::PqcClient::try_connect(&xns);
+        log::info!(
+            "baosk-ctap-svc: optional baosk-pqc-svc {}",
+            if client.is_some() {
+                "connected"
+            } else {
+                "not present"
+            }
+        );
+        client
+    };
+
+    #[cfg(feature = "delegated-ctl")]
+    ctl.emit_ctap_op(1, 0, usize::from(soft_reset), 0);
+
+    #[cfg(all(feature = "ctap-bringup", not(feature = "delegated-hid")))]
     {
         let _ = (store, presence, crypto, soft_reset);
         #[cfg(feature = "hw-serial-ctl")]
@@ -230,17 +266,47 @@ fn main() {
         run_ctap_bringup_worker(usb, &tt);
     }
 
-    #[cfg(not(feature = "ctap-bringup"))]
+    #[cfg(all(feature = "ctap-bringup", feature = "delegated-hid"))]
+    {
+        let _ = (store, presence, crypto, soft_reset);
+        run_ctap_bringup_delegated(hid);
+    }
+
+    #[cfg(all(not(feature = "ctap-bringup"), not(feature = "delegated-hid")))]
     {
         #[cfg(feature = "hw-serial-ctl")]
         diag.log_line(&usb, "[baosk] starting OpenSK CTAP2.1 worker...");
         run_opensk_service(store, presence, crypto, usb, soft_reset);
     }
+
+    #[cfg(all(not(feature = "ctap-bringup"), feature = "delegated-hid"))]
+    {
+        run_opensk_service_delegated(store, presence, crypto, hid, soft_reset);
+    }
+}
+
+#[cfg(all(feature = "ctap-bringup", feature = "delegated-hid"))]
+fn run_ctap_bringup_delegated(hid: HidClient) -> ! {
+    log::info!("baosk-ctap-svc CTAPHID bring-up worker started (delegated-hid)");
+    let (mut tx, mut rx) = hid.split().expect("failed to split HidClient");
+    let mut responder = baosk_usb::bringup::BringupResponder::new();
+    loop {
+        match rx.recv_packet_blocking() {
+            Ok(pkt) => {
+                if let Some(reply) = responder.process_packet(&pkt) {
+                    let _ = tx.send_packet(&reply);
+                }
+            }
+            Err(e) => {
+                log::warn!("baosk-ctap-svc delegated hid rx error: {e:?}");
+            }
+        }
+    }
 }
 
 /// Milestone 1 bring-up worker: owns `usb-bao1x` FIDO HID and runs
 /// `baosk_usb::bringup::BringupResponder` (`CTAPHID_INIT` + `CTAPHID_PING`).
-#[cfg(feature = "ctap-bringup")]
+#[cfg(all(feature = "ctap-bringup", not(feature = "delegated-hid")))]
 fn run_ctap_bringup_worker(
     usb: UsbHid,
     tt: &ticktimer::Ticktimer,
@@ -325,7 +391,7 @@ enum MuxEvent {
     Presence(PresenceOutcome),
 }
 
-#[cfg(not(feature = "ctap-bringup"))]
+#[cfg(all(not(feature = "ctap-bringup"), not(feature = "delegated-hid")))]
 fn map_usb_error(err: xous::Error) -> TransportError {
     match err {
         xous::Error::AccessDenied => TransportError::AccessDenied,
@@ -435,18 +501,35 @@ impl MuxConsumer {
     }
 }
 
-#[cfg(not(feature = "ctap-bringup"))]
+#[cfg(all(not(feature = "ctap-bringup"), not(feature = "delegated-hid")))]
 struct EventUsbTransport {
     usb: Arc<UsbHid>,
     mux: Rc<RefCell<MuxConsumer>>,
 }
 
-#[cfg(not(feature = "ctap-bringup"))]
+#[cfg(all(not(feature = "ctap-bringup"), not(feature = "delegated-hid")))]
 impl FidoTransport for EventUsbTransport {
     fn send_packet(&mut self, packet: &HidPacket) -> Result<(), TransportError> {
         let mut report = RawFidoReport::default();
         report.packet = *packet;
         self.usb.u2f_send(report).map_err(map_usb_error)
+    }
+
+    fn recv_packet(&mut self, timeout_ms: Option<u64>) -> Result<RecvOutcome, TransportError> {
+        self.mux.borrow_mut().recv_usb(timeout_ms)
+    }
+}
+
+#[cfg(all(not(feature = "ctap-bringup"), feature = "delegated-hid"))]
+struct DelegatedHidTransport {
+    tx: HidSender,
+    mux: Rc<RefCell<MuxConsumer>>,
+}
+
+#[cfg(all(not(feature = "ctap-bringup"), feature = "delegated-hid"))]
+impl FidoTransport for DelegatedHidTransport {
+    fn send_packet(&mut self, packet: &HidPacket) -> Result<(), TransportError> {
+        self.tx.send_packet(packet)
     }
 
     fn recv_packet(&mut self, timeout_ms: Option<u64>) -> Result<RecvOutcome, TransportError> {
@@ -551,7 +634,7 @@ impl ClockProvider for TicktimerClock {
 /// 2. Spawns a thin USB RX reader thread blocking on `usb.u2f_wait_incoming()`.
 /// 3. Spawns the OpenSK CTAP2.1 worker consuming multiplexed USB + presence events.
 /// 4. Serves the local Xous presence-event `SID` directly on the main thread.
-#[cfg(not(feature = "ctap-bringup"))]
+#[cfg(all(not(feature = "ctap-bringup"), not(feature = "delegated-hid")))]
 fn run_opensk_service(
     store: StoreClient,
     presence: PresenceClient,
@@ -669,6 +752,113 @@ fn run_opensk_service(
     });
 
     // Local Xous event server loop receiving scalar PresenceEvent pushes from baosk-presence-svc.
+    run_presence_event_loop(event_sid, event_tx);
+}
+
+/// Option 3 OpenSK CTAP2.1 service orchestration backed by isolated `baosk-hid-svc`
+/// (`_baosk fido hid_`): zero `usb-bao1x` linked into `baosk-ctap-svc`.
+#[cfg(all(not(feature = "ctap-bringup"), feature = "delegated-hid"))]
+fn run_opensk_service_delegated(
+    store: StoreClient,
+    presence: PresenceClient,
+    crypto: CryptoClient,
+    hid: HidClient,
+    soft_reset: bool,
+) -> ! {
+    let event_sid = xous::create_server().expect("failed to create local presence event server");
+    presence
+        .register_listener(event_sid)
+        .expect("failed to register presence event listener");
+
+    let (hid_tx, mut hid_rx) = hid.split().expect("failed to split HidClient");
+    let (event_tx, event_rx) = mpsc::channel::<MuxEvent>();
+
+    // Thin HID IPC RX reader thread: blocks on `baosk-hid-svc`'s deferred-reply RecvPacket.
+    let rx_tx = event_tx.clone();
+    let _ = std::thread::spawn(move || {
+        let backoff_tt = ticktimer::Ticktimer::new().expect("failed to connect to ticktimer");
+        loop {
+            match hid_rx.recv_packet_blocking() {
+                Ok(pkt) => {
+                    if rx_tx.send(MuxEvent::UsbPacket(pkt)).is_err() {
+                        break;
+                    }
+                }
+                Err(err) => {
+                    if rx_tx.send(MuxEvent::UsbError(err)).is_err() {
+                        break;
+                    }
+                    backoff_tt.sleep_ms(50).ok();
+                }
+            }
+        }
+    });
+
+    // OpenSK CTAP2.1 worker thread.
+    let _ = std::thread::spawn(move || {
+        log::info!(
+            "baosk-ctap-svc OpenSK CTAP2.1 worker started (Option 3 delegated-hid, zero usb-bao1x)"
+        );
+        let mux = Rc::new(RefCell::new(MuxConsumer::new(event_rx)));
+        let raw_transport = DelegatedHidTransport {
+            tx: hid_tx,
+            mux: Rc::clone(&mux),
+        };
+        #[cfg(feature = "signal-hid-keepalive")]
+        let transport = baosk_hid_keepalive::KeepaliveTransport::with_observer(
+            raw_transport,
+            LogKeepaliveObserver::new(),
+        );
+        #[cfg(not(feature = "signal-hid-keepalive"))]
+        let transport = raw_transport;
+        let event_presence = EventPresenceProvider {
+            client: presence,
+            mux,
+        };
+        let clock = TicktimerClock::new();
+        let backoff_tt = ticktimer::Ticktimer::new().expect("failed to connect to ticktimer");
+        let rng = crypto.entropy();
+
+        let env: BaoskEnv<_, _, _, _, _, RemoteCrypto> = BaoskEnv::new(
+            store,
+            transport,
+            rng,
+            event_presence,
+            clock,
+            BaoskCustomization::dabao_default(),
+            soft_reset,
+        );
+        let mut ctap = Ctap::new(env);
+        let mut wink_active = false;
+        let mut errcnt = 0usize;
+
+        loop {
+            match poll_hid_once(&mut ctap, 100) {
+                Ok(_) => {
+                    errcnt = 0;
+                }
+                Err(code) => {
+                    if errcnt < 8 {
+                        log::warn!("opensk poll_hid_once error: {code:?}");
+                    }
+                    errcnt = errcnt.saturating_add(1);
+                    backoff_tt.sleep_ms(50).ok();
+                }
+            }
+
+            let should_wink = ctap.should_wink();
+            if should_wink != wink_active {
+                ctap.env().user_presence.set_wink(should_wink);
+                wink_active = should_wink;
+            }
+        }
+    });
+
+    run_presence_event_loop(event_sid, event_tx);
+}
+
+#[cfg(not(feature = "ctap-bringup"))]
+fn run_presence_event_loop(event_sid: xous::SID, event_tx: mpsc::Sender<MuxEvent>) -> ! {
     loop {
         let msg = xous::receive_message(event_sid).expect("local presence event receive failed");
         if let Some(s) = msg.body.scalar_message() {

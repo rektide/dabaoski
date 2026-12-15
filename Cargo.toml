@@ -11,6 +11,7 @@ members = [
     "crates/baosk-ctap22",
     "crates/baosk-vendor",
     "crates/baosk-env",
+    "crates/dabao-platform-ipc",
 ]
 # `services/` is a dedicated Xous multi-service workspace excluded from the
 # host-testable root workspace so that:

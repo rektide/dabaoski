@@ -13,6 +13,7 @@
 //!   and posts `PRESENCE_EVENT_OPCODE` back to the server `SID` when physical
 //!   user presence resolves.
 
+mod delegated;
 mod hardware;
 mod scroll_lock;
 mod signal;
@@ -32,13 +33,13 @@ pub(crate) const MONITOR_TICK_MS: usize = 20;
 const SERIAL_WINK_BURST_TICKS: u16 = 50;
 
 /// Active-check captouch tuning sample cadence (5 × 20 ms = 100 ms).
-#[cfg(feature = "signal-serial-tuning")]
+#[cfg(any(feature = "signal-serial-tuning", feature = "delegated-tuning"))]
 const ACTIVE_CAP_SAMPLE_TICKS: u8 = 5;
 
 /// Idle captouch tuning slice (50 ms) and sample cadence (5 × 50 ms = 250 ms).
-#[cfg(feature = "signal-serial-tuning")]
+#[cfg(any(feature = "signal-serial-tuning", feature = "delegated-tuning"))]
 const IDLE_TUNING_SLICE_MS: usize = 50;
-#[cfg(feature = "signal-serial-tuning")]
+#[cfg(any(feature = "signal-serial-tuning", feature = "delegated-tuning"))]
 const IDLE_TUNING_SLICES_PER_SAMPLE: u8 = 5;
 
 /// Runtime-configurable blink pattern owned by the hardware monitor thread
@@ -68,9 +69,9 @@ pub(crate) enum HwCmd {
     SetWink = 2,
     OnOutcome = 3,
     SetBlinkConfig = 4,
-    #[cfg(feature = "signal-serial-tuning")]
+    #[cfg(any(feature = "signal-serial-tuning", feature = "delegated-tuning"))]
     SetTuningStream = 5,
-    #[cfg(feature = "signal-serial-tuning")]
+    #[cfg(any(feature = "signal-serial-tuning", feature = "delegated-tuning"))]
     SampleCapNow = 6,
     #[cfg(feature = "signal-serial-rx")]
     TriggerWinkBurst = 7,
@@ -83,9 +84,9 @@ impl HwCmd {
             2 => Some(Self::SetWink),
             3 => Some(Self::OnOutcome),
             4 => Some(Self::SetBlinkConfig),
-            #[cfg(feature = "signal-serial-tuning")]
+            #[cfg(any(feature = "signal-serial-tuning", feature = "delegated-tuning"))]
             5 => Some(Self::SetTuningStream),
-            #[cfg(feature = "signal-serial-tuning")]
+            #[cfg(any(feature = "signal-serial-tuning", feature = "delegated-tuning"))]
             6 => Some(Self::SampleCapNow),
             #[cfg(feature = "signal-serial-rx")]
             7 => Some(Self::TriggerWinkBurst),
@@ -143,11 +144,11 @@ struct MonitorState {
     external_wink_active: bool,
     #[cfg(feature = "signal-serial-rx")]
     wink_burst_ticks: u16,
-    #[cfg(feature = "signal-serial-tuning")]
+    #[cfg(any(feature = "signal-serial-tuning", feature = "delegated-tuning"))]
     tuning_stream: bool,
-    #[cfg(feature = "signal-serial-tuning")]
+    #[cfg(any(feature = "signal-serial-tuning", feature = "delegated-tuning"))]
     active_sample_ticks: u8,
-    #[cfg(feature = "signal-serial-tuning")]
+    #[cfg(any(feature = "signal-serial-tuning", feature = "delegated-tuning"))]
     idle_slice_count: u8,
 }
 
@@ -159,11 +160,11 @@ impl MonitorState {
             external_wink_active: false,
             #[cfg(feature = "signal-serial-rx")]
             wink_burst_ticks: 0,
-            #[cfg(feature = "signal-serial-tuning")]
+            #[cfg(any(feature = "signal-serial-tuning", feature = "delegated-tuning"))]
             tuning_stream: false,
-            #[cfg(feature = "signal-serial-tuning")]
+            #[cfg(any(feature = "signal-serial-tuning", feature = "delegated-tuning"))]
             active_sample_ticks: 0,
-            #[cfg(feature = "signal-serial-tuning")]
+            #[cfg(any(feature = "signal-serial-tuning", feature = "delegated-tuning"))]
             idle_slice_count: 0,
         }
     }
@@ -194,11 +195,14 @@ fn apply_hw_cmd(
     hw: &mut hardware::ActiveHardware,
     scroll_lock: &mut scroll_lock::ScrollLockDriver,
     state: &mut MonitorState,
+    ctl_sink: &mut delegated::MonitorCtlSink,
     server_cid: CID,
     msg: &xous::MessageEnvelope,
 ) {
     #[cfg(not(feature = "signal-serial-tuning"))]
     let _ = server_cid;
+    #[cfg(not(feature = "delegated-tuning"))]
+    let _ = ctl_sink;
 
     let Some(s) = msg.body.scalar_message() else {
         return;
@@ -236,20 +240,26 @@ fn apply_hw_cmd(
             state.blink_config = cfg;
             scroll_lock.set_config(cfg.count, cfg.on_ms, cfg.off_ms);
         }
-        #[cfg(feature = "signal-serial-tuning")]
+        #[cfg(any(feature = "signal-serial-tuning", feature = "delegated-tuning"))]
         Some(HwCmd::SetTuningStream) => {
             state.tuning_stream = s.arg1 != 0;
             state.active_sample_ticks = 0;
             state.idle_slice_count = 0;
         }
-        #[cfg(feature = "signal-serial-tuning")]
+        #[cfg(any(feature = "signal-serial-tuning", feature = "delegated-tuning"))]
         Some(HwCmd::SampleCapNow) => {
             if let Some((pin, raw, baseline, threshold, touched)) =
                 hardware::read_captouch_sample(hw, false)
             {
+                #[cfg(feature = "signal-serial-tuning")]
                 signal::post_cap_sample(server_cid, true, pin, raw, baseline, threshold, touched);
+                #[cfg(feature = "delegated-tuning")]
+                ctl_sink.emit_cap_sample(true, pin, raw, baseline, threshold, touched);
             } else {
+                #[cfg(feature = "signal-serial-tuning")]
                 signal::post_cap_unavailable(server_cid);
+                #[cfg(feature = "delegated-tuning")]
+                ctl_sink.emit_cap_unavailable();
             }
         }
         #[cfg(feature = "signal-serial-rx")]
@@ -287,18 +297,28 @@ fn hardware_monitor_thread(ctx_ptr: usize) {
         xous::connect(server_sid).expect("failed to connect monitor thread to server SID");
     let tt = ticktimer::Ticktimer::new().expect("failed to connect to ticktimer");
     let mut monitor = MonitorState::new();
+    let mut ctl_sink = delegated::MonitorCtlSink::new();
 
     #[cfg(feature = "signal-serial-status")]
     hardware::report_init_status(&hw, server_cid);
+    #[cfg(feature = "delegated-io")]
+    hardware::report_delegated_init(&hw, &mut ctl_sink);
 
     loop {
         // Sleep completely idle while no check, wink, LED/Scroll-Lock animation,
         // or idle captouch tuning stream is active.
         if !monitor_needs_ticks(&hw, &scroll_lock, &monitor) {
-            #[cfg(feature = "signal-serial-tuning")]
+            #[cfg(any(feature = "signal-serial-tuning", feature = "delegated-tuning"))]
             if monitor.tuning_stream {
                 while let Ok(Some(msg)) = xous::try_receive_message(cmd_sid) {
-                    apply_hw_cmd(&mut hw, &mut scroll_lock, &mut monitor, server_cid, &msg);
+                    apply_hw_cmd(
+                        &mut hw,
+                        &mut scroll_lock,
+                        &mut monitor,
+                        &mut ctl_sink,
+                        server_cid,
+                        &msg,
+                    );
                 }
                 if monitor_needs_ticks(&hw, &scroll_lock, &monitor) || !monitor.tuning_stream {
                     continue;
@@ -310,16 +330,26 @@ fn hardware_monitor_thread(ctx_ptr: usize) {
                     if let Some((pin, raw, baseline, threshold, touched)) =
                         hardware::read_captouch_sample(&mut hw, false)
                     {
+                        #[cfg(feature = "signal-serial-tuning")]
                         signal::post_cap_sample(
                             server_cid, false, pin, raw, baseline, threshold, touched,
                         );
+                        #[cfg(feature = "delegated-tuning")]
+                        ctl_sink.emit_cap_sample(false, pin, raw, baseline, threshold, touched);
                     }
                 }
                 continue;
             }
 
             match xous::receive_message(cmd_sid) {
-                Ok(msg) => apply_hw_cmd(&mut hw, &mut scroll_lock, &mut monitor, server_cid, &msg),
+                Ok(msg) => apply_hw_cmd(
+                    &mut hw,
+                    &mut scroll_lock,
+                    &mut monitor,
+                    &mut ctl_sink,
+                    server_cid,
+                    &msg,
+                ),
                 Err(err) => {
                     log::warn!("baosk-presence-svc: monitor receive_message error: {err:?}");
                     continue;
@@ -331,7 +361,14 @@ fn hardware_monitor_thread(ctx_ptr: usize) {
         // forward resolved physical outcomes back to the main server SID.
         while monitor_needs_ticks(&hw, &scroll_lock, &monitor) {
             while let Ok(Some(msg)) = xous::try_receive_message(cmd_sid) {
-                apply_hw_cmd(&mut hw, &mut scroll_lock, &mut monitor, server_cid, &msg);
+                apply_hw_cmd(
+                    &mut hw,
+                    &mut scroll_lock,
+                    &mut monitor,
+                    &mut ctl_sink,
+                    server_cid,
+                    &msg,
+                );
             }
             if !monitor_needs_ticks(&hw, &scroll_lock, &monitor) {
                 break;
@@ -342,7 +379,14 @@ fn hardware_monitor_thread(ctx_ptr: usize) {
             // Re-drain control messages after sleeping so an EndCheck arriving
             // during the 20 ms slice disarms before sampling.
             while let Ok(Some(msg)) = xous::try_receive_message(cmd_sid) {
-                apply_hw_cmd(&mut hw, &mut scroll_lock, &mut monitor, server_cid, &msg);
+                apply_hw_cmd(
+                    &mut hw,
+                    &mut scroll_lock,
+                    &mut monitor,
+                    &mut ctl_sink,
+                    server_cid,
+                    &msg,
+                );
             }
             if !monitor_needs_ticks(&hw, &scroll_lock, &monitor) {
                 break;
@@ -364,7 +408,7 @@ fn hardware_monitor_thread(ctx_ptr: usize) {
                 PresenceOutcome::Pending
             };
 
-            #[cfg(feature = "signal-serial-tuning")]
+            #[cfg(any(feature = "signal-serial-tuning", feature = "delegated-tuning"))]
             if monitor.tuning_stream {
                 monitor.active_sample_ticks = monitor.active_sample_ticks.wrapping_add(1);
                 if monitor.active_sample_ticks >= ACTIVE_CAP_SAMPLE_TICKS {
@@ -372,9 +416,12 @@ fn hardware_monitor_thread(ctx_ptr: usize) {
                     if let Some((pin, raw, baseline, threshold, touched)) =
                         hardware::read_captouch_sample(&mut hw, true)
                     {
+                        #[cfg(feature = "signal-serial-tuning")]
                         signal::post_cap_sample(
                             server_cid, false, pin, raw, baseline, threshold, touched,
                         );
+                        #[cfg(feature = "delegated-tuning")]
+                        ctl_sink.emit_cap_sample(false, pin, raw, baseline, threshold, touched);
                     }
                 }
             }
@@ -459,6 +506,8 @@ fn main() {
     let hw_cmd_cid = spawn_hardware_monitor(sid);
     let mut serial = signal::SerialSignal::new(sid, hw_cmd_cid);
     serial.on_boot_ready();
+    let mut delegated_io = delegated::DelegatedIo::new(&xns, hw_cmd_cid);
+    delegated_io.on_boot_ready();
 
     let mut state = PresenceStateMachine::new(MonitorProxy::new(hw_cmd_cid));
     let mut listener_cid: Option<CID> = None;
@@ -483,8 +532,14 @@ fn main() {
                         if let Some(notify) = state.on_hardware_event(ev.outcome) {
                             check_resolved = true;
                             match notify.outcome {
-                                PresenceOutcome::Confirmed => serial.on_up_confirmed(),
-                                PresenceOutcome::Declined => serial.on_up_declined(),
+                                PresenceOutcome::Confirmed => {
+                                    serial.on_up_confirmed();
+                                    delegated_io.on_up_confirmed();
+                                }
+                                PresenceOutcome::Declined => {
+                                    serial.on_up_declined();
+                                    delegated_io.on_up_declined();
+                                }
                                 PresenceOutcome::Pending => {}
                             }
                             log::info!("baosk-presence-svc: hardware event -> {:?}", notify.outcome);
@@ -507,14 +562,21 @@ fn main() {
             Ok(PresenceOpcode::BeginCheck) => {
                 check_resolved = false;
                 serial.on_up_prompt();
+                delegated_io.on_up_prompt();
                 let immediate = state.begin_check();
                 log::info!("baosk-presence-svc: BeginCheck (waiting for physical UP)");
                 xous::return_scalar(msg.sender, 0).ok();
                 if let Some(ev) = immediate {
                     check_resolved = true;
                     match ev.outcome {
-                        PresenceOutcome::Confirmed => serial.on_up_confirmed(),
-                        PresenceOutcome::Declined => serial.on_up_declined(),
+                        PresenceOutcome::Confirmed => {
+                            serial.on_up_confirmed();
+                            delegated_io.on_up_confirmed();
+                        }
+                        PresenceOutcome::Declined => {
+                            serial.on_up_declined();
+                            delegated_io.on_up_declined();
+                        }
                         PresenceOutcome::Pending => {}
                     }
                     notify_listener(&mut listener_cid, ev);
@@ -527,6 +589,7 @@ fn main() {
             Ok(PresenceOpcode::EndCheck) => {
                 if state.is_check_active() && !check_resolved {
                     serial.on_up_cancelled();
+                    delegated_io.on_up_cancelled();
                 }
                 check_resolved = false;
                 state.end_check();
@@ -541,6 +604,7 @@ fn main() {
                     .unwrap_or(false);
                 state.set_wink(wink_active);
                 serial.on_wink(wink_active);
+                delegated_io.on_wink(wink_active);
                 log::info!("baosk-presence-svc: SetWink={wink_active}");
                 if msg.body.is_blocking() {
                     xous::return_scalar(msg.sender, 0).ok();

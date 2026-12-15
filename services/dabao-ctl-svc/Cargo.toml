@@ -1,0 +1,59 @@
+[package]
+name = "dabao-ctl-svc"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Reusable Baochip Dabao USB CDC-ACM telemetry, captouch tuning, blink configuration, and host control bus Xous service"
+
+[lib]
+name = "dabao_ctl_svc"
+path = "src/lib.rs"
+
+[[bin]]
+name = "dabao-ctl-svc"
+path = "src/main.rs"
+required-features = ["server"]
+
+[dependencies]
+dabao-platform-ipc.workspace = true
+xous.workspace = true
+xous-names.workspace = true
+
+# Server-only dependencies (excluded when peer services import client lib with default-features = false)
+baosk-signal = { workspace = true, optional = true }
+usb-bao1x = { workspace = true, optional = true }
+ticktimer = { workspace = true, optional = true }
+log-server = { workspace = true, optional = true }
+log = { workspace = true, optional = true }
+
+[features]
+default = ["server"]
+server = [
+    "dep:baosk-signal",
+    "baosk-signal/level-status",
+    "baosk-signal/wire-jsonl",
+    "dep:usb-bao1x",
+    "dep:ticktimer",
+    "dep:log-server",
+    "dep:log",
+]
+board-dabao = [
+    "server",
+    "usb-bao1x/bao1x",
+    "usb-bao1x/board-dabao",
+]
+
+# Compile-time telemetry verbosity ceilings
+level-status = ["baosk-signal?/level-status"]
+level-telemetry = ["level-status", "baosk-signal?/level-telemetry"]
+level-tuning = ["level-telemetry", "baosk-signal?/level-tuning"]
+
+# Compile-time wire codec selection (precedence: postcard > kv > jsonl)
+wire-jsonl = ["baosk-signal?/wire-jsonl"]
+wire-kv = ["baosk-signal?/wire-kv"]
+wire-postcard = ["baosk-signal?/wire-postcard"]
+
+# Opt-in inbound USB CDC-ACM host command RX thread
+serial-rx = ["server"]
+# Opt-in host-initiated software reboot via `_Suspend/resume manager_` (dev/HIL only!)
+serial-reboot = ["serial-rx"]
