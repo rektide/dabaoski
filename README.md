@@ -9,7 +9,7 @@ generated:
   at: "2026-12-14"
 sources:
   - resource: "opencode://ses_d8948c2a5ffeVlS3GwtH3Pcfy8"
-    title: "Brand conversation, campaign copy, studio art direction and renders, gallery and index"
+    title: "Brand conversation, campaign copy, studio renders, gallery, and the photo-referenced Dabao model"
   - resource: "opencode://ses_d892c432bffe4EgwrMJXt3W5hQ"
     title: "First wave: the Loom illustrations"
   - resource: "opencode://ses_d892c4324ffeVP0TGxBqpL43Ev"
@@ -36,7 +36,7 @@ Pick a thumbnail to see it in place. Use **← / →** to cycle through the curr
 The hearts build a shortlist in this browser. If storage is disabled, it lasts until you reload.
 Bookmark a particular selection from the address bar, e.g. [the pool](index.html#noir-deep-end).
 
-**21 clean 2:1 originals.** Nine rugs, six White Russians and six takes on the spare.
+**22 clean 2:1 originals.** Ten rugs, six White Russians and six takes on the spare.
 The rows below follow that order. Start with [Kilim](index.html#foil-kilim) for the product,
 [Vacancy](index.html#dusk-vacancy) for the atmosphere or [Hot swap](index.html#foil-hot-swap) for the punchline.
 
@@ -50,6 +50,7 @@ from a credential. You can play it straight with the hardware, or let the audien
 | Artwork | What to look for |
 | --- | --- |
 | [Deep pile](rug/studio-pile.webp) | The pickup shot. A gold-traced board half lost in the wool. Look for the bowling ball in the touch disc. |
+| [Dabao v3c](rug/dabao-pile.webp) | Same light, same rug, this time with the [SolidCraft model of the photographed development board](dabao/README.md). |
 | [Royal bus](rug/loom-royal-bus.svg) | Follow the vines back to the central chip. A whole circuit disguised as a carpet. |
 | [The deep end](rug/noir-deep-end.webp) | A motel pool, a submerged rug and no satisfactory explanation. |
 | [Night flight](rug/loom-night-flight.svg) | A turquoise flying carpet, a full moon and an empty mountain pass. |
@@ -110,6 +111,9 @@ from a credential. You can play it straight with the hardware, or let the audien
 > Try it once, then put it somewhere the first key isn't.
 
 ## Reuse
+
+For the **actual board layout**, start with [Dabao v3c](dabao/README.md). It has a native
+SolidCraft design, a GLB, a studio scene with switchable silkscreen and two transparent cutouts.
 
 Each file in [rug](rug/), [white-russian](white-russian/) and [spare](spare/) stands alone.
 The `studio-` images are original 3D renders. The [Twins scene](spare/studio-twins.blend)

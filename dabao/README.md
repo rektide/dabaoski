@@ -1,0 +1,76 @@
+---
+type: Design
+title: "Dabao v3c — a board for the camera"
+description: "Editable SolidCraft model of the green Dabao, placement and material references, clean renders and optional legend."
+resource: /dabao/README.md
+status: draft
+generated:
+  by: "model:openai/gpt-6.3-astra"
+  at: "2026-12-15"
+sources:
+  - resource: "opencode://ses_d8948c2a5ffeVlS3GwtH3Pcfy8"
+    title: "Located the reference photograph, rebuilt the presentation assembly in SolidCraft and lit the GLB"
+  - resource: "file:///home/rektide/src/le/dabao-sideways-front.jpg"
+    title: "Operator-supplied reference for orientation, population and finish"
+  - resource: "https://github.com/baochip/dabao/tree/501ca3e0aac3ca84ece96a9212e0b49d3a6cd8cd"
+    title: "Baochip Dabao v3c: STEP, PCB, placement and bill of materials"
+---
+
+# Dabao v3c — a board for the camera
+
+[SolidCraft design](dabao.sc) · [glTF binary](dabao.glb) · [Lighting scene](studio.blend)
+
+![Green Dabao with USB-C at left, two gold switches and two rows of castellated contacts](angle.webp)
+
+Use [the cutout above](angle.webp) or the [overhead cutout](overhead.webp) on any background.
+Both have transparent margins. [The rug shot](../rug/dabao-pile.webp) uses the same board
+and the textile from [Deep pile](../rug/studio-pile.webp). Compare them in the
+[microsite](../index.html#dabao-pile): the printed board here is the development hardware;
+the gold bowling-ball disc in the original is a design concept.
+
+## Working with the files
+
+- **SolidCraft:** open `dabao.sc` directly. The STEP assembly is embedded. The `Photo` view
+  puts USB-C at left with the component face toward you, matching `dabao-sideways-front.jpg`.
+  `Three quarter` and `Socket` show the relief. `landHeight` and `qfnHeight` are editable.
+- **GLB:** use `dabao.glb` to relight the solids or place them in a new scene. The root
+  handles the millimetres-to-metres conversion. Keep both the component and the lands
+  under it when moving the board.
+- **Blender 4.5:** `studio.blend` adds the lights, two cameras, and packed maps made from
+  the board's front copper, solder-mask openings and silkscreen with KiCad 10. The
+  silkscreen is **off**. Select `dabao_v3c_PCB`, open its first material in the Shader
+  Editor and change the orange **SILKSCREEN** value from `0` to `1` for the factory
+  legend. The maps describe the top face only. Package serial numbers are omitted.
+
+## Geometry and provenance
+
+Based on [Baochip's Dabao v3c design by bunnie](https://github.com/baochip/dabao/tree/501ca3e0aac3ca84ece96a9212e0b49d3a6cd8cd),
+under [CERN-OHL-W-2.0](LICENSE). Presentation adaptation, 2026-12-15:
+
+1. Rotate the [STEP](https://github.com/baochip/dabao/blob/501ca3e0aac3ca84ece96a9212e0b49d3a6cd8cd/dabao_v3c_step.zip)
+   by 90° and centre the PCB on XY. Remove one duplicated U1 solder ball, leaving 71.
+2. Match the green mask and dark chip to the supplied photo. Add gold lands on both
+   faces and colour the hole walls using the
+   [U3 footprint](https://github.com/baochip/dabao/blob/501ca3e0aac3ca84ece96a9212e0b49d3a6cd8cd/dabao_v3c.kicad_pcb).
+3. The STEP omits U5. Place a simplified 1.4 × 1.8 mm package and ten terminals from
+   the [BOM](https://github.com/baochip/dabao/blob/501ca3e0aac3ca84ece96a9212e0b49d3a6cd8cd/production/bom.csv),
+   footprint and [placement table](https://github.com/baochip/dabao/blob/501ca3e0aac3ca84ece96a9212e0b49d3a6cd8cd/production/positions.csv).
+   The 0.55 mm package height and 0.045 mm surface build-up are illustrative.
+
+Rebuild from this directory with Node and the SolidCraft CLI, using the unzipped STEP:
+
+```sh
+node build.ts /path/to/dabao_v3c.step | solidcraft-cli run - --param-check strict \
+  --save rebuilt.sc --out rebuilt.glb --chord 0.008
+solidcraft-cli eval rebuilt.sc
+solidcraft-cli snapshot rebuilt.sc --view Photo --width 2400 --height 1200 \
+  --no-grid --no-axes --transparent --out proof.png
+```
+
+[The generator](build.ts) checks the STEP digest before using its body names. On reopening
+the saved model, SolidCraft measured 184 closed solids with no failed features. The
+41 × 21 mm outline, four Ø2.2 mm mounting holes, and two rows of 16 Ø1.02 mm bores
+with matching half-bores on a 2.54 mm pitch agree with the board file. Both parameter
+extremes rebuilt (`landHeight` 0.035–0.055 mm, `qfnHeight` 0.4–0.8 mm). SolidCraft
+reports edge-to-surface tolerances on the upstream STEP import. For fabrication, use the
+upstream board files; the added package and finishes are for imagery.

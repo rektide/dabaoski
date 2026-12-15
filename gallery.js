@@ -1,6 +1,7 @@
 // Each entry is a clean, reusable file. The live text and its placement are independent.
 const pieces = [
   ["rug/studio-pile.webp", "Deep pile", "A green security key with gold traces on a red, indigo and jade wool rug."],
+  ["rug/dabao-pile.webp", "Dabao v3c", "The green Dabao board, its two switches and gold contact rows resting on the same wool rug."],
   ["rug/loom-royal-bus.svg", "Royal bus", "A chip medallion sends golden traces through flowers and paired birds on a madder-red carpet.", "spread", "#162538"],
   ["rug/noir-deep-end.webp", "The deep end", "Ripples of sunlight cross a submerged Persian rug at the bottom of a turquoise pool.", "spread", "#003e46"],
   ["rug/loom-night-flight.svg", "Night flight", "A turquoise paisley carpet sails past a full moon above violet mountain peaks.", "spread", "#232037"],
