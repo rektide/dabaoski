@@ -18,6 +18,8 @@ sources:
     title: "Earlier ten-post technical series, figures and teaching notes"
   - resource: /dabao/README.md
     title: "Dabao v3c drawing, presentation model and upstream geometry"
+  - resource: /personas/README.md
+    title: "Reader silhouettes and optical sizing for each medium"
 ---
 
 # Pinout
@@ -52,6 +54,12 @@ real passage on this page. Keep Donny's answer visible, and let Walter
 go deep without making readers expand every technical section. A reader
 arriving on page three should understand the marks. On a phone, keep the
 opening answer ahead of a long explanation of how to read.
+
+Compare the [League and Raster portraits](../../personas/index.html#large)
+and [size runs](../../personas/index.html#sizes). League keeps the shape of
+Walter's vest and the chip in his outstretched hand at sidebar size. Raster
+reads like the scoreboard at the alley. For another setting, choose the
+[cut that matches the display size](../../personas/README.md).
 
 ## What to carry forward
 

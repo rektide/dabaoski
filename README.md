@@ -12,7 +12,9 @@ updated:
   at: "2026-12-15"
 sources:
   - resource: "opencode://ses_d8433b7c8ffeujtVcuqENAYnJV"
-    title: "Linked the visual inventory, Pinout reader brief and Dabao contact drawing from the gallery"
+    title: "Linked the visual inventory, Pinout reader brief, portrait proofs and Dabao contact drawing from the gallery"
+  - resource: /personas/README.md
+    title: "League and Raster illustrations in two optical cuts"
   - resource: /design/materials0.gpt63a.md
     title: "Visual descriptions, crops and reuse notes for the gallery, models, marks and technical figures"
   - resource: "opencode://ses_d84563922ffe72efQG0IA721jM"
@@ -63,7 +65,8 @@ Bookmark a particular selection from the address bar, e.g. [the pool](index.html
 describes all 26 compositions, what gets lost in a narrow crop and where type
 can sit. See the [editorial shortlist](design/materials0.gpt63a.md#shortlist)
 for headers and mid-page breaks. For **Pinout**, start with
-[the three readers](design/pinout/README.md#the-key-in-the-margin) and
+[the three readers](design/pinout/README.md#the-key-in-the-margin),
+[their portrait proofs](personas/index.html#large) and
 [the contact drawing](dabao/README.md#presence-contacts).
 
 ## Two sides of Tailwind
