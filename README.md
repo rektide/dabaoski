@@ -9,7 +9,9 @@ generated:
   at: "2026-12-14"
 sources:
   - resource: "opencode://ses_d8948c2a5ffeVlS3GwtH3Pcfy8"
-    title: "Brand conversation, campaign copy, studio renders, gallery, and the photo-referenced Dabao model"
+    title: "Brand conversation, campaign copy, studio renders, gallery, photo-referenced Dabao model and Dark frames integration"
+  - resource: "opencode://ses_d84b8bcbdffe0FCa0yy572o0RO"
+    title: "Dark frames: board portraits based on the supplied still, cover and board photograph"
   - resource: "opencode://ses_d892c432bffe4EgwrMJXt3W5hQ"
     title: "First wave: the Loom illustrations"
   - resource: "opencode://ses_d892c4324ffeVP0TGxBqpL43Ev"
@@ -36,11 +38,11 @@ Pick a thumbnail to see it in place. Use **← / →** to cycle through the curr
 The hearts build a shortlist in this browser. If storage is disabled, it lasts until you reload.
 Bookmark a particular selection from the address bar, e.g. [the pool](index.html#noir-deep-end).
 
-**22 clean 2:1 originals.** Ten rugs, six White Russians and six takes on the spare.
+**26 clean 2:1 originals.** Ten rugs, six White Russians, six takes on the spare and four [Dark frames](#dark-frames) portraits.
 The rows below follow that order. Start with [Kilim](index.html#foil-kilim) for the product,
 [Vacancy](index.html#dusk-vacancy) for the atmosphere or [Hot swap](index.html#foil-hot-swap) for the punchline.
 
-[![Three rows of rug artwork, two of cocktails and two of bowling and backup keys](contact-sheet.webp)](index.html)
+[![Three rows of rugs, two of cocktails, two of bowling and backup keys, and one of Dabao portraits](contact-sheet.webp)](index.html)
 
 ## The rug
 
@@ -82,6 +84,19 @@ from a credential. You can play it straight with the hardware, or let the audien
 | [Perigee](spare/dusk-perigee.webp) | *Comet* leaves the lane. The two pins from *Long odds* are still in orbit. |
 | [Hot swap](spare/foil-hot-swap.webp) | The pins from *Seven–ten* pick up USB-C sockets and the arcade energy of *Comet*. |
 
+## Dark frames
+
+The board **is** the face. The [supplied still and cover](dark-frames/README.md#working-layers)
+informed the hair, the frames and the reflections. [Open the first portrait](index.html#last-exit)
+and use **→** to move through all four. The copy comes off with **Show copy**.
+
+| Artwork | What to look for |
+| --- | --- |
+| [Last exit](dark-frames/last-exit.webp) | The USB-C port peeks through the part. A sunset highway runs through both lenses. [Layered SVG](dark-frames/source/last-exit.svg) |
+| [Room service](dark-frames/room-service.webp) | The cover close-up, with the carpet reflected in the shades. [Try it with copy](index.html#room-service). |
+| [Tailwind](dark-frames/tailwind.webp) | A tangle of ink curls, a vermilion sun and a board in striped glasses. |
+| [House lights](dark-frames/house-lights.webp) | A tiny pin deck reflected in each lens under the red and blue lane lights. |
+
 ## Copy drawer
 
 **The opener**
@@ -115,7 +130,8 @@ from a credential. You can play it straight with the hardware, or let the audien
 For the **actual board layout**, start with [Dabao v3c](dabao/README.md). It has a native
 SolidCraft design, a GLB, a studio scene with switchable silkscreen and two transparent cutouts.
 
-Each file in [rug](rug/), [white-russian](white-russian/) and [spare](spare/) stands alone.
+The finished images in [rug](rug/), [white-russian](white-russian/), [spare](spare/) and
+[dark-frames](dark-frames/) stand alone.
 The `studio-` images are original 3D renders. The [Twins scene](spare/studio-twins.blend)
 includes the editable key model in jade and gold or cream and copper, the lights, paper backdrop
 and camera. Open it with Blender 4.5; select either named parent to move a whole key.

@@ -117,9 +117,16 @@ nav a:hover, footer a:hover, .actions a:hover, .actions button:hover, .filters b
   justify-items: center;
 }
 .stage[data-position="center"] .eyebrow { justify-content: center }
-.stage[data-position="right"] {
+.stage[data-position^="right"] {
   --shade: linear-gradient(270deg,#160e0cef 0%, #140a09bc 25%, transparent 60%);
   justify-items: end;
+}
+.stage[data-series="dark-frames"] { --shade: none; background: #0d0b0f }
+.stage[data-series="dark-frames"] #deck { text-wrap: balance }
+.stage[data-position="right-ink"] {
+  --gold: #7a2018;
+  background: #ffcc69;
+  color: #1d1122;
 }
 .copy { padding: 3.2vw 7.2vw 3.4vw }
 .eyebrow {
@@ -144,6 +151,8 @@ em { color: var(--gold); font-weight: 590 }
 .stage[data-position="center"] .copy h2 { font-size: 5vw }
 .stage[data-position="center"] #deck { font-size: clamp(.9rem, 1.23vw, 1.8rem) }
 @media (min-width: 721px) {
+  .stage[data-series="dark-frames"]:not(.clean) { aspect-ratio: 2 }
+  [data-series="dark-frames"][data-position^="right"] .copy { width: 37%; padding-inline: 1vw 3vw }
   .stage[data-position="spread"]:not(.clean) {
     grid-template-columns: 36% 64%;
     background: var(--mat, #182f29);
@@ -307,7 +316,8 @@ footer .wordmark { font-size: 1.55rem }
 }
 @media (max-width: 450px) {
   nav > a:first-child { display: none }
-  .filters { gap: .25rem .78rem; font-size: .825rem }
+  .filters { display: grid; grid-template-columns: repeat(3, auto); gap: .25rem 1.25rem; font-size: .875rem }
+  .filters button { justify-self: start }
   .filters svg { display: none }
 }
 @media (max-width: 370px) {

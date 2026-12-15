@@ -22,6 +22,10 @@ const pieces = [
   ["spare/studio-twins.webp", "Twins", "A green and gold key and a cream and copper one ride the curves of five paper stripes."],
   ["spare/dusk-perigee.webp", "Perigee", "Two pins orbit a bowling-ball planet with rings of coral, turquoise and gold."],
   ["spare/foil-hot-swap.webp", "Hot swap", "A bowling ball and two USB-C pins collide in an arcade-style starburst."],
+  ["dark-frames/last-exit.webp", "Last exit", "Copper hair parts around an upright Dabao wearing black shades. Each lens reflects the road into a sunset."],
+  ["dark-frames/room-service.webp", "Room service", "Silver hair frames the board and a pair of black sunglasses, with a red carpet reflected in both lenses.", "spread", "#0d0b0f"],
+  ["dark-frames/tailwind.webp", "Tailwind", "A windswept mane of ink and copper curls around a Dabao in striped shades against a vermilion sun.", "right-ink"],
+  ["dark-frames/house-lights.webp", "House lights", "Neon blue and pink light catches the hair around a Dabao face. The sunglasses reflect two bowling lanes.", "right"],
 ].map(([src, name, alt, position = "left", mat], index) => ({
   src, name, alt, position, mat, index,
   series: src.split("/")[0],
@@ -38,6 +42,10 @@ const copy = {
   spare: [
     "Register <br><em>a spare.</em>",
     "Add a second key to your account <br class='wide'>and keep it somewhere safe.",
+  ],
+  "dark-frames": [
+    "“I’m the <br><em>Dude.”</em>",
+    "Yeah, well, that’s just, like, <br class='wide'>your assertion, man.",
   ],
 };
 const pad = (value) => String(value).padStart(2, "0");
@@ -100,6 +108,7 @@ function present(piece) {
   $("#original").href = piece.src;
   $("#art").alt = piece.alt;
   $("#preview").dataset.position = piece.position;
+  $("#preview").dataset.series = piece.series;
   $("#preview").style.setProperty("--mat", piece.mat ?? "#182f29");
   [$("#headline").innerHTML, $("#deck").innerHTML] = copy[piece.series];
   $("#title").textContent = piece.name;
