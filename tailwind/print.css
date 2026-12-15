@@ -209,6 +209,9 @@ details p { max-width: 62ch }
   footer { justify-content: center; padding-block: 1.5rem }
   footer nav { justify-content: center; font-size: .93rem; gap: 0 1.1rem }
 }
+@media (max-width: 28rem) {
+  footer nav { display: grid; grid-template-columns: 1fr 1fr; justify-items: center; width: 100% }
+}
 @media (max-width: 24rem) {
   .bar .wordmark { font-size: 1.67rem }
   .flip { font-size: .8rem; padding-inline: .65rem }
