@@ -1,7 +1,7 @@
 ---
 type: Design
 title: "le Baoski — the contact sheet"
-description: "Review desk, gallery, Tailwind microsites, reader portraits, logo book, 3D turntable, Key change scene player and removable copy."
+description: "Pinout’s five technical articles, 40 architecture diagrams, drafting desk, gallery, Tailwind microsites, reader portraits, logo book and interactive hardware."
 resource: /README.md
 status: draft
 generated:
@@ -12,7 +12,9 @@ updated:
   at: "2026-12-15"
 sources:
   - resource: "opencode://ses_d8433b7c8ffeujtVcuqENAYnJV"
-    title: "Connected the gallery with the diagram book, drafting desk, recovered carpet, reader portraits and contact drawing"
+    title: "Connected Pinout, the diagram book and drafting desk to the gallery; recovered Dabao’s carpet and mapped the touch contacts"
+  - resource: /design/pinout/features0.gpt63a.md
+    title: "Evidence and alternatives behind the five articles"
   - resource: /diagrams/README.md
     title: "Diagram choices, comparisons, palettes and per-article SVG embedding"
   - resource: /drafting/README.md
@@ -79,6 +81,23 @@ for headers and mid-page breaks. For **Pinout**, start with
 [the three readers](design/pinout/README.md#the-key-in-the-margin),
 [their portrait proofs](personas/index.html#large) and
 [the contact drawing](dabao/README.md#presence-contacts).
+
+## Pinout · OpenSK meets Xous
+
+Open [Pinout](pinout/index.html) on disk or [on localhost](http://127.0.0.1:8000/pinout/).
+The Dude follows the main story. Pick Walter Sobchak in the reader key
+for the embedded details, or Donny for a one-breath answer.
+
+1. [What survived the reboot?](pinout/index.html) — what Linux can learn from a USB ping, `GetInfo` and a signature after restart.
+2. [Where do I touch?](pinout/presence.html) — on that green board on the carpet, neither gold switch is the answer.
+3. [One site, three accounts, one match](pinout/sign-in.html) — the request changes; the credentials stay put.
+4. [Who’s listening while the key waits?](pinout/waiting.html) — the Xous processes, the callback and a cancellation.
+5. [What left the chip?](pinout/wrapped.html) — follow a 241-byte credential ID back to its 60-byte signing handle.
+
+See the [feature inventory](design/pinout/features0.gpt63a.md#find-a-thread)
+for evidence, implementation variants and local code references. The
+[editorial brief](design/pinout/README.md) connects the two earlier collections
+of campaign drafts to the new articles.
 
 ## Inside a security key
 

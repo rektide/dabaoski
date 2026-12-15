@@ -113,7 +113,9 @@ function present(piece) {
   $("#preview").dataset.series = piece.series;
   $("#preview").style.setProperty("--mat", piece.mat ?? "#182f29");
   [$("#headline").innerHTML, $("#deck").innerHTML] = copy[piece.series];
-  $(".takes").hidden = piece.slug !== "tailwind";
+  for (const links of document.querySelectorAll(".takes")) {
+    links.hidden = links.dataset.print !== piece.slug;
+  }
   $("#title").textContent = piece.name;
   $("#number").textContent = `${pad(piece.index + 1)} / ${pad(pieces.length)}`;
   document.title = `${piece.name} · le Baoski`;
