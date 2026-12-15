@@ -1,0 +1,137 @@
+.bar {
+  color: var(--paper);
+  background: var(--ink) url("grain.svg");
+}
+.flip { color: var(--gold) }
+.flip:hover { background: var(--gold); color: var(--ink) }
+.bar nav { margin-left: auto }
+.broadside {
+  isolation: isolate;
+  position: relative;
+  display: grid;
+  grid-template-columns: 55fr 45fr;
+  align-items: center;
+  min-height: 49.5vw;
+  background: var(--gold);
+}
+.wind {
+  position: absolute;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 57% center;
+}
+.pitch { grid-column: 2; padding: 3.2rem var(--gutter) 3.2rem 1vw }
+h1 {
+  position: relative;
+  width: fit-content;
+  font-size: clamp(3.85rem, .75rem + 7.25vw, 9.6rem);
+  letter-spacing: -.052em;
+  word-spacing: .07em;
+  line-height: .93;
+  font-weight: 875;
+  transform: rotate(-4deg);
+  margin-left: -.05em;
+  margin-bottom: .55em;
+  text-shadow: .014em .022em 0 #ffdd82;
+}
+h1 em { display: block; color: var(--red) }
+h1::before {
+  content: "";
+  position: absolute;
+  inset: -.24em -.16em auto auto;
+  width: .6em;
+  height: .6em;
+  background: url("flashes.svg") center / contain no-repeat;
+}
+h1::after {
+  content: "";
+  position: absolute;
+  width: 77%;
+  height: .17em;
+  right: .07em;
+  bottom: -.24em;
+  background: var(--red);
+  clip-path: polygon(0 46%, 5% 30%, 32% 3%, 65% 0, 95% 28%, 100% 57%, 95% 64%, 75% 45%, 84% 65%, 97% 96%, 63% 58%, 35% 49%, 2% 63%, 12% 48%);
+}
+.pitch p {
+  max-width: 31ch;
+  line-height: 1.35;
+  font-weight: 560;
+  letter-spacing: -.024em;
+  font-size: clamp(1.24rem, .7rem + 1.08vw, 2rem);
+}
+.pitch strong { font-weight: 870 }
+.actions { margin-top: clamp(1.6rem, 2.25vw, 2.8rem) }
+.overview {
+  display: grid;
+  grid-template-columns: 1.06fr 1fr;
+  align-items: center;
+  gap: 6vw;
+  padding-block: clamp(3.3rem, 7vw, 7rem);
+}
+.steps { padding: 0; counter-reset: steps; list-style: none }
+.steps li {
+  counter-increment: steps;
+  position: relative;
+  padding: 1.5rem 0 1.5rem 3.75rem;
+  border-top: 1px solid #21182670;
+}
+.steps li:last-child { padding-bottom: 0 }
+.steps li::before {
+  content: counter(steps, decimal-leading-zero);
+  position: absolute;
+  left: 0;
+  top: 1.4rem;
+  font: italic 760 1.8rem/1 var(--display);
+  color: var(--red);
+  letter-spacing: -.075em;
+}
+.hardware { margin-inline: auto; max-width: 34rem }
+.sun { position: relative; isolation: isolate }
+.sun::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 67%;
+  margin: auto;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  outline: 2px solid var(--red);
+  outline-offset: .45rem;
+  z-index: -1;
+  background: url("grain.svg"), linear-gradient(#da4320 45%, transparent), repeating-linear-gradient(#ed962a 0 7px, transparent 7px 10px);
+}
+.sun img { filter: drop-shadow(0 11px 0 #21182632) }
+figcaption { justify-content: center; letter-spacing: .1em; margin-top: 1.65rem; text-align: center }
+.hardware h3 { font-size: clamp(2rem, 1rem + 2vw, 3.3rem); margin-top: 2.25rem }
+.hardware .text-link { margin-top: .5rem; color: var(--red) }
+.notes { padding-block: clamp(3rem, 5vw, 6rem); border-top: 4px double }
+@media (max-width: 64rem) {
+  .pitch { padding-block: 2rem }
+  .actions { gap: .65rem 1.2rem }
+  .button { padding: .6rem 1.1rem; gap: .55rem }
+  .overview { gap: 4vw }
+}
+@media (max-width: 50rem) {
+  .broadside { display: block; background: var(--gold) url("../dark-frames/tailwind.webp") right bottom / auto max(75%, 116vw) }
+  .wind {
+    position: static;
+    height: clamp(62vw, 26rem, 86vw);
+    object-position: 13% 33%;
+    mask-image: linear-gradient(black 94%, transparent);
+  }
+  .pitch { padding: .6rem var(--gutter) 2.25rem; max-width: 34rem; margin-inline: auto; text-align: center }
+  h1 { font-size: clamp(3.5rem, .8rem + 15.3vw, 6rem); margin: 0 auto .56em }
+  .pitch p { margin-inline: auto; font-size: clamp(1.14rem, .84rem + 1.3vw, 1.45rem) }
+  .actions { justify-content: center; margin-top: 1.4rem }
+  .overview { display: block }
+  .hardware { margin-top: 3rem }
+  .weave { height: 21px; background-size: auto 100% }
+}
+@media (max-width: 23rem) {
+  .actions { gap: .6rem }
+  .actions a { font-size: .92rem }
+  .button { padding-inline: .8rem }
+}
