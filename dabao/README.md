@@ -9,7 +9,7 @@ generated:
   at: "2026-12-15"
 sources:
   - resource: "opencode://ses_d8948c2a5ffeVlS3GwtH3Pcfy8"
-    title: "Rebuilt and lit the presentation assembly; matched the switch shoulders to the photo after review"
+    title: "Rebuilt and lit the board, revised the switch shoulders and restored the two-part Baochip silkscreen"
   - resource: "file:///home/rektide/src/le/dabao-sideways-front.jpg"
     title: "Operator-supplied reference for orientation, population and finish"
   - resource: "https://github.com/baochip/dabao/tree/501ca3e0aac3ca84ece96a9212e0b49d3a6cd8cd"
@@ -27,6 +27,29 @@ Both have transparent margins. [The rug shot](../rug/dabao-pile.webp) uses the s
 and the textile from [Deep pile](../rug/studio-pile.webp). Compare them in the
 [microsite](../index.html#dabao-pile): the printed board here is the development hardware;
 the gold bowling-ball disc in the original is a design concept.
+
+## Baochip silkscreen
+
+[Branded SolidCraft model](branded.sc) · [Branded GLB](branded.glb) · [Layered cutout](branded.svg) · [Upright artwork](baochip.svg)
+
+![Revised board with the white Baochip emblem and wordmark beside RESET](branded.svg)
+
+This version builds on the [revised switches](#switch-comparison). The white **ba / chip-symbol + o**
+emblem and lowercase **baochip** below it come from the
+[front LOGO footprint](https://github.com/baochip/dabao/blob/501ca3e0aac3ca84ece96a9212e0b49d3a6cd8cd/dabao_v3c.kicad_pcb#L11189).
+The `Baochip detail` view turns the board upright to read it. The artwork spans
+4.848 × 5.661 mm; the 0.015 mm ink thickness is illustrative.
+
+Hide **Baochip silkscreen** in SolidCraft or its corresponding GLB node to remove
+all 12 ink shapes together. In the layered SVG, `silkscreen` contains separate
+`emblem` and `wordmark` groups above the clean [switches cutout](switches.webp).
+To regenerate with [silkscreen.ts](silkscreen.ts):
+
+```sh
+node silkscreen.ts | solidcraft-cli run - --in switches.sc --param-check strict \
+  --save branded.sc --out branded.glb --chord 0.008
+node silkscreen.ts --preview > branded.svg
+```
 
 ## Switch comparison
 
