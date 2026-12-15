@@ -231,6 +231,28 @@ em { color: var(--gold); font-weight: 590 }
 .filters button { border-bottom: 2px solid transparent }
 .filters button[aria-pressed=true] { color: var(--rust); border-color: currentColor }
 .filters svg { width: 17px }
+.feature {
+  display: flex;
+  align-items: center;
+  gap: clamp(.85rem, 2.5vw, 3rem);
+  background: #302118;
+  color: var(--paper);
+  margin-bottom: 2vw;
+  padding-right: 1rem;
+}
+.sheet-head:has([data-filter="all"][aria-pressed=false]) + .feature { display: none }
+.feature img { width: 25%; height: auto }
+.feature .eyebrow { color: var(--gold); font-size: clamp(.62rem, .85vw, 1rem); margin-bottom: .5em }
+.feature h3 { font: 620 clamp(1.45rem, 2.7vw, 3rem)/1 Fraunces, Georgia, serif; letter-spacing: -.04em; margin: 0 }
+.feature h3 svg { width: .9em; height: .9em; vertical-align: middle }
+.feature:hover h3 { color: var(--gold) }
+.feature p { margin-block-start: .5em }
+@media (max-width: 850px) {
+  .feature { margin-bottom: 1.3rem }
+  .feature img { width: 40% }
+  .feature p { display: none }
+  .feature .eyebrow { letter-spacing: .08em }
+}
 #empty { padding: 2rem 0 5rem }
 #empty button { text-decoration: underline; color: var(--rust); font-weight: 600 }
 #prints {

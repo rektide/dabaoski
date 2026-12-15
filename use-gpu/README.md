@@ -8,9 +8,11 @@ generated:
   by: "model:openai/gpt-6.3-astra"
   at: "2026-12-15"
 updated:
-  by: "model:openai/gpt-6.2-sol#high"
+  by: "model:openai/gpt-6.3-astra#high"
   at: "2026-12-15"
 sources:
+  - resource: "opencode://ses_d845e67caffe5lTrY0ggqEgYiE"
+    title: "Linked Full cycle from the turntable and checked the scene renderer and return routes"
   - resource: "opencode://ses_d84b8bcc2ffeejmZIGoum1xn6z"
     title: "Inspected the GLB and upstream renderer, built the interactive shot and tested it in Chromium"
   - resource: "opencode://ses_d8948c2a5ffeVlS3GwtH3Pcfy8"
@@ -31,7 +33,7 @@ sources:
 
 # Dabao on the turntable
 
-[Open the viewer](index.html) · [Key change](scenes/index.html) · [Download the model](../dabao/branded.glb) · [Board notes and hardware license](../dabao/README.md#geometry-and-provenance)
+[Open the viewer](index.html) · [Key change](scenes/index.html#cycle) · [Download the model](../dabao/branded.glb) · [Board notes and hardware license](../dabao/README.md#geometry-and-provenance)
 
 ![Browser capture of the green Dabao angled toward its USB-C end](turntable.webp)
 
@@ -54,15 +56,18 @@ scroll or use the zoom buttons or +/− keys. **USB-C** looks into the socket.
 
 ## Key change scenes
 
-Choose **Key change** in the turntable header to dissolve a brass prop into
-the upright Dabao. The player’s **Turntable** and **Gallery** links bring you
-back. Start directly in [The room](http://127.0.0.1:8000/use-gpu/scenes/#room),
+Choose **Key change** in the turntable header for
+[Full cycle](http://127.0.0.1:8000/use-gpu/scenes/#cycle): skeleton key →
+Dabao → long-shackle padlock → Dabao → key. The player loads each model
+ahead of its fade and skips the 3D carpet in the sunset room. **Turntable**
+and **Gallery** bring you back. For just one prop and the board, try
+[The room](http://127.0.0.1:8000/use-gpu/scenes/#room),
 [Wall to wall](http://127.0.0.1:8000/use-gpu/scenes/#floor),
 [Magic carpet](http://127.0.0.1:8000/use-gpu/scenes/#mini), or with the
 [padlock on the miniature rug](http://127.0.0.1:8000/use-gpu/scenes/?prop=lock#mini).
 
 The [scene notes](scenes/README.md) cover the controls and include captures.
-The [local player](scenes/index.html) keeps the dissolve when opened from
+The [local player](scenes/index.html#cycle) keeps the dissolve when opened from
 disk, using cutouts. Source assets: [Dabao](../dabao/README.md),
 [skeleton key and padlock](../hardware/README.md), and
 [carpet and room](../carpet/README.md).

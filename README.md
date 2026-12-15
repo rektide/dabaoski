@@ -8,9 +8,11 @@ generated:
   by: "model:openai/gpt-6.3-astra"
   at: "2026-12-14"
 updated:
-  by: "model:openai/gpt-6.2-sol#high"
+  by: "model:openai/gpt-6.3-astra#high"
   at: "2026-12-15"
 sources:
+  - resource: "opencode://ses_d845e67caffe5lTrY0ggqEgYiE"
+    title: "Featured the sunset loop on the contact sheet and verified its hosted and offline player links"
   - resource: "opencode://ses_d8948c2a5ffeVlS3GwtH3Pcfy8"
     title: "Brand copy, studio renders, photo-referenced model, Dark frames gallery and 3D viewer integration"
   - resource: "opencode://ses_d84b8bcc2ffeejmZIGoum1xn6z"
@@ -48,7 +50,7 @@ The hearts build a shortlist in this browser. If storage is disabled, it lasts u
 Bookmark a particular selection from the address bar, e.g. [the pool](index.html#noir-deep-end).
 
 For the [interactive 3D board](use-gpu/index.html) and
-[Key change scene player](use-gpu/scenes/index.html), serve this folder over HTTP:
+[Key change scene player](use-gpu/scenes/index.html#cycle), serve this folder over HTTP:
 
 ```sh
 python3 -m http.server 8000 --bind 127.0.0.1
@@ -67,18 +69,24 @@ The rows below follow that order. Start with [Kilim](index.html#foil-kilim) for 
 
 ## Key change
 
-A skeleton key or padlock dissolves into the Dabao. **Play** loops the
-transition; drag the slider to hold a particular mix.
+[**Full cycle**](http://127.0.0.1:8000/use-gpu/scenes/#cycle) opens the back
+room at sunset. The brass key dissolves into the Dabao, the silver padlock,
+the Dabao again and back to the key. Tap any of the five labels to pause
+there, drag the slider to hold a mix, or **Play** the whole loop.
+
+[![Full cycle: skeleton key, Dabao and long-shackle padlock](use-gpu/scenes/cycle.webp)](use-gpu/scenes/index.html#cycle)
+
+The other sets let you choose one prop to pair with the board:
 
 - [The room](http://127.0.0.1:8000/use-gpu/scenes/#room) — a furnished sunset room.
 - [Wall to wall](http://127.0.0.1:8000/use-gpu/scenes/#floor) — a giant 3D rug beneath the key.
 - [Magic carpet](http://127.0.0.1:8000/use-gpu/scenes/#mini) — a miniature rug that fits under the key.
-- [Padlock on the mini rug](http://127.0.0.1:8000/use-gpu/scenes/?prop=lock#mini) — the same set with the other brass prop.
+- [Padlock on the mini rug](http://127.0.0.1:8000/use-gpu/scenes/?prop=lock#mini) — inspect the longer polished shackle.
 
-[Open the local player](use-gpu/scenes/index.html) from disk to use the cutout
+[Open the local player](use-gpu/scenes/index.html#cycle) from disk to use the cutout
 version. It still plays the dissolve; 3D turning requires the served page and
 a supported renderer. See the [scene notes and captures](use-gpu/scenes/README.md).
-The [brass prop sources](hardware/README.md) cover the
+The [prop sources](hardware/README.md) cover the
 [skeleton key](hardware/skeleton-key.glb) and [padlock](hardware/padlock.glb);
 the [carpet sources](carpet/README.md) cover the [rug model](carpet/carpet.glb)
 and [room plate](carpet/backdrop.webp).
