@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img">
+  <title>le Baoski — Exchange, using a key</title>
+  <path fill="#006451" fill-rule="evenodd" d="M11 100V44q0-31 31-31h69L78 46H51v14ZM31 31a9 9 0 1 0 18 0 9 9 0 0 0-18 0Z"/>
+  <path fill="#006451" fill-rule="evenodd" d="M117 28v56q0 31-31 31H17l33-33h27V68ZM97 97a9 9 0 1 0-18 0 9 9 0 0 0 18 0Z"/>
+  <circle fill="#006451" cx="64" cy="64" r="9.5"/>
+</svg>

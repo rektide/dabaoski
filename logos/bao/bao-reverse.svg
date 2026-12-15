@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img">
+  <title>le Baoski — Bao to go, reverse</title>
+  <g fill="#ffffff">
+    <path fill-rule="evenodd" d="M21 100C-4 87 2 55 31 39c15-9 15-21 29-15 6-7 17-3 22 3 12 12 39 16 41 43 2 22-16 33-27 34ZM27 94C5 86 8 63 34 47q-4 7-4 16c6-15 17-16 24-32q1 11-4 24 14-11 16-26 9 12 10 25 5-7 2-18 12 10 19 27 1-7-1-14c25 17 22 38 2 45Z"/>
+    <ellipse cx="44" cy="71" rx="5" ry="7"/>
+    <ellipse cx="84" cy="71" rx="5" ry="7"/>
+    <path d="M54 75q11 6 20 0c-2 12-17 12-20 0ZM37 28C33 19 19 22 24 6c3 9 21 9 13 22ZM93 26c8-8 19-4 17-20-6 10-20 5-17 20Z"/>
+    <path fill-rule="evenodd" d="M7 91q57 12 114 0l-12 21q-45 11-90 0Zm15 12q42 8 84 0l-3 5q-39 8-78 0Z"/>
+  </g>
+</svg>

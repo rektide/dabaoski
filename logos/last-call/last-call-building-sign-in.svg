@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img">
+  <title>le Baoski — Last call, building sign in</title>
+  <g transform="rotate(9 64 72)" fill="#22539b">
+    <path d="M10 36h9l10 66h71l9-66h9l-10 77q-1 6-7 6H27q-6 0-7-6ZM27 51C50 39 79 65 100 50l-6 44H35l-4-26C52 47 68 87 90 65 69 74 52 48 28 61ZM58 28 83 12l15 24-5 9-13-22-17 11Z"/>
+    <circle cx="40" cy="27" r="14"/>
+    <path d="M38 25C34 15 38 5 48 1l4 6C44 10 41 14 38 25Z"/>
+  </g>
+</svg>

@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 128" role="img">
+  <title>le-baoski — Bus lockup</title>
+  <g id="symbol"><g transform="rotate(9 64 72)">
+    <path fill="#211927" d="M10 36h9l10 66h71l9-66h9l-10 77q-1 6-7 6H27q-6 0-7-6Z"/>
+    <path fill="#b5311e" d="M28 55q20-6 36 0 20 6 35 2l-5 37H35Z"/>
+    <path fill="#ffbc45" d="M27 49C52 35 68 62 100 51l-2 13C74 87 51 42 30 70Z"/>
+    <path fill="#6ccac1" d="m65 31 15-10 13 21q-4 6-17 5Z"/>
+    <path fill="#211927" d="M58 28 83 12l15 24-5 9-13-22-17 11Z"/>
+    <circle cx="40" cy="29" r="14" fill="#eb4725"/>
+    <path fill="#211927" d="M39 25C35 15 38 5 48 1l4 6C44 10 41 14 39 25Z"/>
+    <path fill="#fff4d4" d="M42 87q4-17 20-11c9 4 13 3 19 1-10 11-28-4-39 10Z"/>
+  </g></g>
+  <g id="lettering" transform="translate(146 22) scale(.875)"><g fill="#211927" fill-rule="evenodd">
+    <path id="l" d="M5 6h20v63h16v19H17L5 76Z"/>
+    <path id="e" d="M48 37 60 25h38l12 12v26H68v9h42v16H60L48 76Zm20 4v9h22v-9Z"/>
+    <path id="dash" d="M122 47h36v18h-36Z"/>
+    <path id="b" d="M170 6h20v19h31l12 12v39l-12 12h-51Zm20 37v27h23V43Z"/>
+    <path id="a" d="M244 25h50l12 12v51h-51l-12-12V59l11-11h32v-7h-42Zm19 37v10h23V62Z"/>
+    <path id="o" d="m317 37 12-12h39l12 12v39l-12 12h-39l-12-12Zm20 6v27h23V43Z"/>
+    <path id="s" d="m391 37 12-12h48v16h-40v7h30l11 11v17l-12 12h-49V72h41v-8h-30l-11-11Z"/>
+    <path id="k" d="M463 6h20v42h7l12-23h22l-17 30 17 33h-23l-11-23h-7v23h-20Z"/>
+    <path id="i" d="M532 5h19v14h-19Zm0 20h19v63h-19Z"/>
+  </g></g>
+</svg>
