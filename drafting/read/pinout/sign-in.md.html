@@ -80,11 +80,18 @@
 <li>No list, this time with PIN authorization: <strong>one assertion and a count of three</strong>.</li>
 </ol>
 <p>Level 3 comes back first because it was created last. <a href="https://github.com/djmdjm/OpenSK/blob/46a7593d853eb9c31f2380a177610bac229c27b6/libraries/opensk/src/ctap/mod.rs#L1391-L1474">OpenSK saves the other matches</a> for <code>GetNextAssertion</code>. The test checks the first ID and count. How a browser presents those choices is up to the browser.</p>
+<figure>
+<img src="../../../diagrams/E2.svg" alt="Follow the band’s level 2 credential through the credProtect rule. There are two ways through: verify the user, or supply the band’s ID." />
+<figcaption aria-hidden="true">Follow the band’s level 2 credential through the <code>credProtect</code> rule. There are two ways through: verify the user, or supply the band’s ID.</figcaption>
+</figure>
 <p>Even an eligible credential can be discreet. Without UV, <a href="https://github.com/djmdjm/OpenSK/blob/46a7593d853eb9c31f2380a177610bac229c27b6/libraries/opensk/src/ctap/mod.rs#L1252-L1272">the response code</a> strips the username, display name and icon. The site can still recognize its opaque user ID.</p>
 <p>There’s a way to make this puzzle disappear. In <code>crates/baosk-env/src/customization.rs</code>, <code>cred-protect-strict</code> sets a level 3 floor for <strong>new</strong> credentials. That’s distinct from <code>enforce-always-uv</code>, which makes verification a policy of the authenticator. Neither setting is needed just to have a PIN.</p>
 <h2 id="what-the-site-checks">What the site checks <a href="#what-the-site-checks" class="heading-link" aria-label="Link to What the site checks">#</a></h2>
 <p>Your browser can see the address bar. The key gets a relying party ID, usually a domain, and a hash of the browser’s client data. The signature covers exactly this concatenation:</p>
-<pre tabindex="0" class="text"><code>authenticatorData || SHA-256(clientDataJSON)</code></pre>
+<figure>
+<img src="../../../diagrams/D4.svg" alt="authenticatorData || SHA-256(clientDataJSON) — the key contributes the first part. The client sends the digest for the second." />
+<figcaption aria-hidden="true"><code>authenticatorData || SHA-256(clientDataJSON)</code> — the key contributes the first part. The client sends the digest for the second.</figcaption>
+</figure>
 <p>The first part starts with the relying party ID hash, flags and counter. The second commits to the original bytes containing the challenge, origin and operation type. The <a href="https://www.w3.org/TR/webauthn-3/#sctn-verifying-assertion">site’s verification procedure</a> checks those values, the required flags, the credential’s relationship to the account and the signature under the saved public key.</p>
 <p>The counter isn’t a count of visits to the calendar. This profile uses a <a href="https://github.com/djmdjm/OpenSK/blob/46a7593d853eb9c31f2380a177610bac229c27b6/libraries/opensk/src/ctap/mod.rs#L686-L692">global counter with a random step of one to eight</a>. Another site’s request can move it too.</p>
 <h2 id="can-i-unplug-it-now">Can I unplug it now? <a href="#can-i-unplug-it-now" class="heading-link" aria-label="Link to Can I unplug it now?">#</a></h2>

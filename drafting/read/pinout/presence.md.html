@@ -32,6 +32,10 @@
 streak         1     2     0     1     2     3
                                              ↑ confirmed</code></pre>
 <p>This is a worked example. The dip to 104 wipes out the first two good readings. Three in a row earn <strong>one</strong> confirmation. Keeping your finger there won’t earn another. If the first reading when the check opens is already high, the filter waits for a release before it even starts counting.</p>
+<figure>
+<img src="../../../diagrams/B4.svg" alt="Now start with a finger already on PB12. Three high samples count for nothing until you lift it. The next three count. This is a filter example, not a timing measurement." />
+<figcaption aria-hidden="true">Now start with a finger already on PB12. Three high samples count for nothing until you lift it. The next three count. This is a filter example, not a timing measurement.</figcaption>
+</figure>
 <p>The monitor aims to sample every 20 ms while active. That’s a sampling interval, not a promise of a 60 ms response. The host test <code>debounce_rejects_glitches_and_requires_release_if_preheld</code> in <code>crates/baosk-presence/src/logic.rs</code> feeds the filter both a glitch and a held input.</p>
 <blockquote>
 <p><strong>Walter.</strong> In <code>services/baosk-presence-svc/src/hardware.rs</code>, <code>BarePresenceHardware::new</code> gives calibration 200 ms. If it gets no usable baseline, it averages the nonzero readings out of 16 samples. The filter requires a positive baseline and uses saturating subtraction: a dip below baseline counts as zero, not a huge positive delta. <code>captouch-sensitive</code> lowers the threshold from five to two counts. A failed sensor initialization leaves the check pending.</p>

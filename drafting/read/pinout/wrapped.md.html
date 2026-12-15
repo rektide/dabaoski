@@ -25,11 +25,10 @@
 <p><strong>Discoverable.</strong> The ID is 32 random bytes. The board stores a record with the ID, site, user handle, wrapped signing key and other properties. It has enough information to <a href="sign-in.md.html">find a match by site</a> even when the computer supplies no ID.</p>
 <p><strong>Non-discoverable.</strong> OpenSK packs the record into the ID itself. In the version we’re following, that’s <strong>241 bytes</strong>. The site has to give it back intact. Neither length is a rule for websites to rely on.</p>
 <p>Here’s the second case with an ES256 credential. Start at the center:</p>
-<pre tabindex="0" class="text"><code>Vault handle                           60 bytes
-  nonce 12 + encrypted scalar 32 + tag 16
-
-OpenSK credential ID                  241 bytes
-  version 1 + IV 16 + ciphertext 192 + HMAC 32</code></pre>
+<figure>
+<img src="../../../diagrams/F1.svg" alt="Read from the bottom up. The 60-byte vault handle is one field inside the encrypted record. The outer envelope ends with a 32-byte HMAC." />
+<figcaption aria-hidden="true">Read from the bottom up. The 60-byte vault handle is one field inside the encrypted record. The outer envelope ends with a 32-byte HMAC.</figcaption>
+</figure>
 <p>The vault uses ChaCha20-Poly1305 to wrap the private number, binding the algorithm to the handle. With ES384 the number grows to 48 bytes and the handle to 76. The outer ID stays the same size. Its 192-byte center holds a padded, encrypted CBOR record containing the key representation, site ID hash and any applicable protection rule or small blob.</p>
 <p>Even four 64-byte HID reports won’t carry that ID alone. After the headers there’s room for <code>57 + 59 + 59 + 59 = 234</code> bytes. The request crosses into a fifth report before we’ve even budgeted for the challenge hash.</p>
 <h2 id="back-through-xous">Back through Xous <a href="#back-through-xous" class="heading-link" aria-label="Link to Back through Xous">#</a></h2>
@@ -46,6 +45,11 @@ OpenSK credential ID                  241 bytes
 <h2 id="what-the-board-remembers">What the board remembers <a href="#what-the-board-remembers" class="heading-link" aria-label="Link to What the board remembers">#</a></h2>
 <p>Even the credential stored at the website depends on local state. The store and vault derive different wrapping keys through the Xous keystore, under <code>baosk-store-v1</code> and <code>baosk-crypto-v1</code>. The store encrypts each value with ChaCha20-Poly1305 and authenticates its logical index. This protects values on an open application partition. It doesn’t make an old, authentic value distinguishable from the latest one.</p>
 <p>In <code>crates/baosk-store/src/layout.rs</code>, application slots 0–122 belong to BIO. After five spare slots, le Baoski gets 128–1535: <strong>1,408 × 32 bytes = 44 KiB</strong> of on-chip resistive memory. The <code>wasefire-store</code> library sees 22 virtual pages of 2 KiB each. Its log and compaction reserve leave 10,411 four-byte words for entries.</p>
+<figure>
+<img src="../../../diagrams/G1.svg" alt="Count from the start of the application range. Slot 128 is the first storage slot; 1536 marks the end, just beyond the last slot." />
+<figcaption aria-hidden="true">Count from the start of the application range. Slot 128 is the first storage slot; 1536 marks the end, just beyond the last slot.</figcaption>
+</figure>
+<p><a href="../../../diagrams/index.html#G2">Zoom in on one of the 22 storage pages</a> to see how its slots line up with the application’s numbering.</p>
 <h3 id="how-many-passkeys-is-that">How many passkeys is that? <a href="#how-many-passkeys-is-that" class="heading-link" aria-label="Link to How many passkeys is that?">#</a></h3>
 <p>The ordinary Dabao policy allows <strong>32 discoverable credentials</strong>. Builds can raise the ceiling to 64 or 128. A different number, <strong>215</strong>, comes from <code>crates/baosk-store/tests/capacity_and_recovery.rs</code>. That host test goes straight to simulated storage and fills it with synthetic 158-byte ES384 records:</p>
 <pre tabindex="0" class="text"><code>158 bytes + 28 bytes of wrapping = 186 bytes
@@ -56,6 +60,10 @@ OpenSK credential ID                  241 bytes
 <p>On the full Dabao profile the vault uses RISC-V <code>Zkn</code> instructions for AES. Baochip-1x’s ComboHash engine supplies SHA-256 and SHA-384 for ECDSA, both for hashing the message and for deriving the deterministic signing nonce. The store and vault get randomness from the Xous TRNG service two words at a time. <code>CheckedEntropy</code> rejects constant zero, all-ones and immediately repeated 32-byte blocks.</p>
 <p>The project recorded ComboHash startup checks on hardware. In <code>services/baosk-xous-sha2/src/device.rs</code>, three checks compare <code>abc</code> with known SHA-256, SHA-384 and SHA-512 digests. Three more split a 600-byte message and compare against the same engine processing it in one go. Those last three tell you about preserving state across calls.</p>
 <p>There’s an experimental post-quantum signer in <code>crates/baosk-crypto/src/vault.rs</code> too. ML-DSA-44 and ML-DSA-65 each fit a 32-byte seed into a familiar 60-byte handle. Their <strong>signatures</strong> alone take 2,420 and 3,309 bytes. Both exceed this CTAP profile’s 2,048-byte message budget. A working vault operation is still a long way from a post-quantum passkey.</p>
+<figure>
+<img src="../../../diagrams/H3.svg" alt="The two experimental ML-DSA signers use equal-size handles. Even before framing, either signature is larger than the whole 2,048-byte message budget." />
+<figcaption aria-hidden="true">The two experimental ML-DSA signers use equal-size handles. Even before framing, either signature is larger than the whole 2,048-byte message budget.</figcaption>
+</figure>
 <h2 id="the-id-alone">The ID alone <a href="#the-id-alone" class="heading-link" aria-label="Link to The ID alone">#</a></h2>
 <p>In the host test <code>end_to_end_ctap21_es256_and_es384_over_isolated_vault_crypto</code>, the old ES256 ID works after a simulated restart with the saved store and original vault wrapping key. Keep the store, change the vault key and the request fails. The host still has all 241 bytes.</p>
 <p>A reboot and a CTAP Reset are different operations. <a href="https://github.com/djmdjm/OpenSK/blob/46a7593d853eb9c31f2380a177610bac229c27b6/libraries/opensk/src/ctap/mod.rs#L1572-L1583">Reset requires permission and presence</a>. OpenSK grants that permission for at most ten seconds after a qualifying start. Reset clears resident credentials and the master record that opens the site’s envelope, while preserving attestation material.</p>

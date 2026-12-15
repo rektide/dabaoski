@@ -59,6 +59,10 @@ fido2-token -I /dev/hidrawX</code></pre>
 <p>The first line comes from <code>INIT</code>. The next three come from <code>authenticatorGetInfo</code>, a command in the Client to Authenticator Protocol, or CTAP. OpenSK is the Rust library that speaks the key’s side of that protocol. You can get through the first line without it.</p>
 <h2 id="a-convincing-echo">A convincing echo <a href="#a-convincing-echo" class="heading-link" aria-label="Link to A convincing echo">#</a></h2>
 <p>The default feature of <code>baosk-ctap-svc</code> is <code>ctap-bringup</code>. Its little responder allocates a channel and echoes up to 57 bytes of <code>PING</code> data. It even sets the <strong>CBOR</strong> and <strong>wink</strong> bits in its <code>INIT</code> answer (<code>0x05</code>). Look at the two arms of <code>BringupResponder::process_packet</code> in <code>crates/baosk-usb/src/bringup.rs</code>. Neither advertised operation has a handler.</p>
+<figure>
+<img src="../../../diagrams/A3.svg" alt="Both workers can echo a short ping. Only the right-hand path hands a request to OpenSK." />
+<figcaption aria-hidden="true">Both workers can echo a short ping. Only the right-hand path hands a request to OpenSK.</figcaption>
+</figure>
 <p>Here’s the start of a <code>GetInfo</code> request, drawn without the padding of the 64-byte report:</p>
 <pre tabindex="0" class="text"><code>cc cc cc cc    90       00 01     04
 channel        CBOR     length    GetInfo</code></pre>
@@ -98,6 +102,10 @@ channel        CBOR     length    GetInfo</code></pre>
 <h2 id="leave-out-the-id">Leave out the ID <a href="#leave-out-the-id" class="heading-link" aria-label="Link to Leave out the ID">#</a></h2>
 <p>There’s a lovely loose end in the experiment. It asked for discoverable credentials, then told the board exactly which ones to find. What happens if the computer supplies only the site and a request to sign?</p>
 <p>The companion <strong>host test</strong> in <code>crates/baosk-env/tests/rram_persistence.rs</code> does just that. It drops the running authenticator, starts another with the same simulated storage and wrapping key, and gets the ES384 credential back without an ID list. It checks the ID, counter and shape of the signature. The cryptographic verification of a fresh answer came from the <strong>board</strong> experiment.</p>
+<figure>
+<img src="../../../diagrams/J2.svg" alt="Read across the two restarts. Only the host test left out the ID list. Only the board run verified the new signatures." />
+<figcaption aria-hidden="true">Read across the two restarts. Only the host test left out the ID list. Only the board run verified the new signatures.</figcaption>
+</figure>
 <p>So the board remembered enough to sign again. Whether it will volunteer an account name is a <a href="sign-in.md.html">different question, with three surprisingly different answers</a>.</p>
     </article>
   </main>

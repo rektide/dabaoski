@@ -54,6 +54,10 @@
 </tbody>
 </table></div>
 <p>OpenSK has run on Xous before. The <a href="https://github.com/betrusted-io/xous-core/blob/ce9a96e16c18aaff69a3a17635c177c3e4026df6/apps/vault/src/main.rs#L43-L46">Vault app records the January 2023 merge</a>. On Dabao, le Baoski takes a pinned Rust library and supplies its <a href="https://github.com/djmdjm/OpenSK/blob/46a7593d853eb9c31f2380a177610bac229c27b6/libraries/opensk/src/env/mod.rs#L62-L97">environment</a>. Look just above <code>Ctap::new(env)</code> in <code>services/baosk-ctap-svc/src/main.rs</code>. Where a desktop test can put a simulated clock and a queue of packets, this program puts Xous’s timer and a live USB connection.</p>
+<figure>
+<img src="../../../diagrams/A2.svg" alt="Three exchanges with CTAP, not a timeline. Store returns a value and Crypto returns a signature. The event from Presence travels separately from the reply that starts the check." />
+<figcaption aria-hidden="true">Three exchanges with CTAP, not a timeline. Store returns a value and Crypto returns a signature. The event from Presence travels separately from the reply that starts the check.</figcaption>
+</figure>
 <h2 id="the-first-reply-beats-your-finger">The first reply beats your finger <a href="#the-first-reply-beats-your-finger" class="heading-link" aria-label="Link to The first reply beats your finger">#</a></h2>
 <p>At startup, CTAP looks up <code>_baosk user presence_</code> through the Xous name service. It also creates a server of its own, a local destination where it can receive messages. Then it gives Presence that return address. The 128-bit server ID fits exactly in the four argument words of a scalar message on this 32-bit machine.</p>
 <p>The named service allows one connection. <a href="https://github.com/betrusted-io/xous-core/blob/ce9a96e16c18aaff69a3a17635c177c3e4026df6/services/xous-names/src/main.rs#L172-L197">The name server counts places</a>; it doesn’t establish who took the place. Which programs boot together still matters.</p>
@@ -67,6 +71,10 @@ CTAP ← Presence    reply         0</code></pre>
 <p>The monitor itself uses the opposite arrangement. Between samples it asks <a href="https://github.com/betrusted-io/xous-core/blob/ce9a96e16c18aaff69a3a17635c177c3e4026df6/services/xous-ticktimer/src/main.rs#L141-L184">the Xous timer service</a> to sleep for 20 ms. The timer keeps the return address and replies <strong>when the wait is over</strong>. Same blocking call, different promise.</p>
 <h2 id="two-ways-to-wake-one-worker">Two ways to wake one worker <a href="#two-ways-to-wake-one-worker" class="heading-link" aria-label="Link to Two ways to wake one worker">#</a></h2>
 <p>Inside the CTAP process a reader thread blocks on USB. A listener waits for those <code>PREV</code> messages. Both feed one inbox, which a third thread running OpenSK consumes. The physical sensor still gets sampled. When <code>EventPresenceProvider</code> polls, though, it reads local state instead of sending a fresh question across the process boundary every 20 ms.</p>
+<figure>
+<img src="../../../diagrams/A4.svg" alt="Inside CTAP, two threads can wake the worker. The queue holds messages from both. The order shown is illustrative." />
+<figcaption aria-hidden="true">Inside CTAP, two threads can wake the worker. The queue holds messages from both. The order shown is illustrative.</figcaption>
+</figure>
 <p>There’s a hardware story behind the extra reader. On Dabao X6PKYD, three idle USB receives with a requested 250 ms timeout returned in <strong>0–1 ms</strong> (<code>docs/BUILD_AND_FLASH.md</code> §7.6). The full service uses the blocking <code>u2f_wait_incoming()</code> instead and puts the timed wait on the local inbox.</p>
 <blockquote>
 <p><strong>Walter.</strong> A perfectly good touch can wake <code>MuxConsumer::recv_usb</code> with <code>RecvOutcome::Timeout</code>. It has a presence result and no USB report to return. Look at <code>BaoskEnv::wait_with_timeout</code> in <code>crates/baosk-env/src/lib.rs</code>: it checks presence again after the receive. The pair it can hand OpenSK is <strong>presence succeeded, no packet</strong>. The human’s deadline hasn’t expired.</p>
@@ -75,6 +83,10 @@ CTAP ← Presence    reply         0</code></pre>
 <p><a href="https://github.com/djmdjm/OpenSK/blob/46a7593d853eb9c31f2380a177610bac229c27b6/libraries/opensk/src/ctap/mod.rs#L390-L456">OpenSK’s wait loop</a> asks for 100 ms at a time, with a 30-second overall timer. While presence is pending it can send <code>UPNEEDED</code> keepalives. A request on another channel gets a busy response. The optional <code>signal-hid-keepalive</code> observer logs traffic; the ordinary worker already sends the keepalives.</p>
 <h3 id="if-you-click-cancel">If you click Cancel <a href="#if-you-click-cancel" class="heading-link" aria-label="Link to If you click Cancel">#</a></h3>
 <p>When the client sends <code>CTAPHID_CANCEL</code> on the waiting channel, the worker can receive it in that 64-byte buffer. The cancel command gets <strong>no reply of its own</strong>. Instead the outstanding <code>MakeCredential</code> ends with <code>CTAP2_ERR_KEEPALIVE_CANCEL</code>, or <code>0x2D</code>. OpenSK calls <code>check_complete</code> to end the presence check.</p>
+<figure>
+<img src="../../../diagrams/E3.svg" alt="Follow the bracket back to the request that owns the error. The host test simulates both commands on one channel." />
+<figcaption aria-hidden="true">Follow the bracket back to the request that owns the error. The host test simulates both commands on one channel.</figcaption>
+</figure>
 <p>There’s a focused test for this in the le Baoski host workspace:</p>
 <pre tabindex="0" class="sh"><code>cargo test --locked -p baosk-env --lib \
   user_presence_can_be_canceled_via_ctaphid_cancel</code></pre>
