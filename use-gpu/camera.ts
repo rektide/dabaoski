@@ -8,8 +8,15 @@ const details = {
   brand: { target: [.0116, .00152, 0], bearing: -upright, pitch: upright, zoom: 3.5 },
 }
 
-type View = typeof wide
+export type View = typeof wide
 export const overview = (aspect: number) => aspect < .79 ? tall : wide
+
+// The two 3D renderers use identical orbit angles, in radians, and metres.
+export function projection(view: View, aspect: number) {
+  const radius = .094
+  const span = Math.max(.034, .053 / aspect) / view.zoom
+  return { ...view, radius, fov: 2 * Math.atan(span / (2 * radius)), near: .03, far: .16 }
+}
 
 export function bindCamera(canvas: HTMLCanvasElement, home: View, view: View, change: (view: View) => void) {
   const controller = new AbortController()

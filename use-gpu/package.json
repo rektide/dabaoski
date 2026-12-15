@@ -12,10 +12,12 @@
     "@use-gpu/live": "0.21.0",
     "@use-gpu/webgpu": "0.21.0",
     "@use-gpu/wgsl": "0.21.0",
-    "@use-gpu/workbench": "0.21.0"
+    "@use-gpu/workbench": "0.21.0",
+    "three": "^0.187.0"
   },
   "devDependencies": {
     "@types/node": "26.6.12",
+    "@types/three": "^0.187.0",
     "@typescript/native-preview": "7.0.0-dev.20260707.2",
     "@webgpu/types": "0.1.74",
     "esbuild": "0.28.2"

@@ -16,14 +16,20 @@
   </header>
   <main>
     <div id="stage">
-      <img id="still" src="../dabao/branded.svg" width="2400" height="1200" fetchpriority="high"
-        alt="Green Dabao with USB-C at left, two gold switches and the white Baochip mark beside RESET">
+      <img id="still" src="stills/board.webp" width="888" height="524" fetchpriority="high"
+        alt="Green Dabao angled toward its USB-C end, with two gold switches and the white Baochip logo">
       <canvas inert role="group" tabindex="0" aria-label="Dabao board, interactive 3D view"
         aria-describedby="help"></canvas>
     </div>
     <div id="tools">
-      <p id="status" role="status">Overhead view · WebGPU required for 3D</p>
-      <p id="help" hidden>Drag or use arrow keys to orbit. Scroll or use + / − to zoom.</p>
+      <p id="status" role="status">Dabao · still view</p>
+      <p id="help" hidden><strong id="engine"></strong> · Drag or use arrow keys to orbit. Scroll or use + / − to zoom.</p>
+      <div id="photos" role="group" aria-label="Still views" hidden>
+        <button aria-pressed="true" data-src="stills/board.webp" data-alt="Green Dabao angled toward its USB-C end, with two gold switches and the white Baochip logo">Angle</button>
+        <button aria-pressed="false" data-src="stills/socket.webp" data-alt="Close-up of the USB-C connector">USB-C</button>
+        <button aria-pressed="false" data-src="stills/ink.webp" data-alt="Close-up of the white Baochip emblem and wordmark">Logo</button>
+        <button aria-pressed="false" data-src="../dabao/branded.svg" data-alt="Green Dabao seen from overhead">Overhead</button>
+      </div>
       <div id="controls" hidden>
         <div role="group" aria-label="Camera positions">
           <button id="home">Reset view</button>
@@ -38,17 +44,6 @@
       </div>
     </div>
   </main>
-  <script type="module">
-    const note = document.querySelector("#status")
-    if (location.protocol === "file:") {
-      note.textContent = "For 3D, serve the lebaosite folder on localhost and open /use-gpu/."
-    } else if (navigator.gpu) {
-      note.textContent = "Loading 3D view…"
-      import("./viewer.js").catch(error => {
-        note.textContent = "Overhead view · 3D unavailable"
-        console.error(error)
-      })
-    }
-  </script>
+  <script src="boot.js"></script>
 </body>
 </html>

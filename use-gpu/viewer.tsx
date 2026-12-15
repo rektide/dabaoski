@@ -1,4 +1,4 @@
-import React, { render, useResource, useState, yeet, type LiveElement } from '@use-gpu/live'
+import React, { render, unmount, useResource, useState, yeet, type LiveElement } from '@use-gpu/live'
 import { QueueReconciler, Suspense } from '@use-gpu/frame'
 import { GLTFData, GLTFModel, type GLTF } from '@use-gpu/gltf'
 import { AutoCanvas, WebGPU } from '@use-gpu/webgpu'
@@ -7,36 +7,11 @@ import {
   DirectionalLight, Environment, OrbitCamera, Pass, RawFullScreen, RenderTarget,
   useDeviceContext, useRenderContext,
 } from '@use-gpu/workbench'
-import { bindCamera, overview } from './camera.ts'
+import { bindCamera, overview, projection } from './camera.ts'
 
-const canvas = document.querySelector('canvas')!
 const ink = document.querySelector<HTMLInputElement>('#ink')!
-const status = document.getElementById('status')!
-const still = document.getElementById('still')!
-const help = document.getElementById('help')!
-const controls = document.getElementById('controls')!
 
-let failed = false
-const timeout = setTimeout(() => fallback(new Error('Timed out waiting for first frame')), 30000)
-
-function fallback(reason: unknown) {
-  if (!failed) console.warn('Using the Dabao cutout:', reason)
-  failed = true
-  clearTimeout(timeout)
-  canvas.inert = help.hidden = controls.hidden = true
-  status.hidden = still.hidden = false
-  status.textContent = 'Overhead view · 3D unavailable'
-  return null
-}
-
-function ready() {
-  if (failed || !canvas.inert) return
-  clearTimeout(timeout)
-  canvas.inert = help.hidden = controls.hidden = false
-  status.hidden = still.hidden = true
-}
-
-function Camera({ children }: { children?: LiveElement }) {
+function Camera({ canvas, children }: { canvas: HTMLCanvasElement, children?: LiveElement }) {
   const { width, height } = useRenderContext()
   const home = overview(width / height)
   const [camera, update] = useState({ home, view: home })
@@ -45,11 +20,9 @@ function Camera({ children }: { children?: LiveElement }) {
 
   // Frame the whole angled board at the focal plane. Zoom narrows the lens
   // rather than driving the camera through the components.
-  const radius = .094
-  const span = Math.max(.034, .053 * height / width) / view.zoom
-  const fov = 2 * Math.atan(span / (2 * radius))
+  const { radius, fov, near, far } = projection(view, width / height)
   return (
-    <OrbitCamera radius={radius} near={.03} far={.16} fov={fov}
+    <OrbitCamera radius={radius} near={near} far={far} fov={fov}
       pitch={view.pitch} bearing={view.bearing} target={view.target}>
       {children}
     </OrbitCamera>
@@ -72,9 +45,11 @@ function Board({ gltf }: { gltf: GLTF }) {
   return <GLTFModel gltf={{ ...gltf, nodes }} />
 }
 
-function Studio({ gltf }: { gltf: GLTF }) {
+type Events = { ready: () => void, failed: (reason: unknown) => void }
+
+function Studio({ canvas, gltf, ready, failed }: { canvas: HTMLCanvasElement, gltf: GLTF } & Events) {
   const device = useDeviceContext()
-  useResource(() => { device.lost.then(fallback) }, [device])
+  useResource(() => { device.lost.then(failed) }, [device])
   return (
     <Suspense>
       <RenderTarget colorSpace="linear" format="rgba16float" samples={4}
@@ -83,7 +58,7 @@ function Studio({ gltf }: { gltf: GLTF }) {
             <RawFullScreen texture={texture} filter={tonemapACES} />
           </Pass>
         )}>
-        <Camera>
+        <Camera canvas={canvas}>
           <Pass lights shadows>
             <DirectionalLight position={[-.026, .052, -.021]} color={[1, .95, .87]} intensity={2.35}
               shadowMap={{ size: [1024, 1024], span: [.05, .05], depth: [0, .1], bias: [0, .001, .00004], blur: 2 }} />
@@ -99,17 +74,13 @@ function Studio({ gltf }: { gltf: GLTF }) {
   )
 }
 
-async function start() {
-  const response = await fetch('../dabao/branded.glb')
-  if (!response.ok) throw new Error(`Dabao model: HTTP ${response.status}`)
-  const data = await response.arrayBuffer()
-  render(
-    <WebGPU fallback={fallback} onError={fallback}>
+export function start(canvas: HTMLCanvasElement, data: ArrayBuffer, { ready, failed }: Events) {
+  const root = render(
+    <WebGPU fallback={error => { failed(error); return null }} onError={failed}>
       <AutoCanvas canvas={canvas} events={false} picking={false} backgroundColor={[0, 0, 0, 0]}>
-        <GLTFData data={data} render={gltf => <Studio gltf={gltf} />} />
+        <GLTFData data={data} render={gltf => <Studio canvas={canvas} gltf={gltf} ready={ready} failed={failed} />} />
       </AutoCanvas>
     </WebGPU>,
   )
+  return () => unmount(root)
 }
-
-start().catch(fallback)

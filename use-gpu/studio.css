@@ -80,7 +80,10 @@ canvas[inert] { visibility: hidden }
 }
 #tools p { color: #66462d; max-width: 39ch; text-wrap: balance }
 #controls { gap: .8rem; flex-wrap: wrap; justify-content: center }
-#controls[hidden] { display: none }
+#controls[hidden], #photos[hidden] { display: none }
+#engine { color: var(--rust) }
+#photos { flex-wrap: wrap; justify-content: center }
+#photos button[aria-pressed="true"] { color: white; background: var(--rust) }
 #controls > * {
   border: 1px solid var(--rule);
   border-radius: 2rem;
