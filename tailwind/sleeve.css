@@ -1,0 +1,196 @@
+.bar { padding-inline: 0; border-bottom: 3px solid }
+.flip { border-width: 2px }
+.flip:hover { color: var(--paper); background: var(--ink) }
+.release {
+  display: grid;
+  grid-template-columns: 42fr 58fr;
+  align-items: center;
+  padding-block: clamp(3.7rem, 5.3vw, 6rem);
+}
+h1 {
+  font-size: clamp(4rem, .8rem + 8.15vw, 7.8rem);
+  line-height: .84;
+  font-weight: 900;
+  letter-spacing: -.062em;
+  word-spacing: .05em;
+  margin-left: -.05em;
+}
+h1 em { display: block; color: var(--red); padding-right: .05em }
+h1 span { display: flex; align-items: baseline; gap: .22em }
+h1 span::after {
+  content: "";
+  display: block;
+  width: 1.35em;
+  height: .39em;
+  background: var(--stripes);
+  transform: skew(-24deg);
+}
+.blurb { align-self: start; max-width: 27rem; margin-top: 1.85rem; padding-right: 1.2rem }
+.blurb p { font-size: clamp(1.12rem, .67rem + .84vw, 1.42rem); line-height: 1.4; letter-spacing: -.018em }
+.button {
+  margin-top: 1.6rem;
+  border-radius: .2rem;
+  background: var(--red);
+  box-shadow: 4px 4px var(--ink);
+}
+.button:hover { box-shadow: 1px 1px var(--ink); transform: translate(3px, 3px) }
+
+/* The sleeve and disc scale as one printed object. */
+.album {
+  grid-area: 1 / 2 / 3;
+  position: relative;
+  isolation: isolate;
+  margin-left: 5%;
+  transform: rotate(-6deg);
+}
+.album figure {
+  width: 76%;
+  aspect-ratio: 1;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) 13%;
+  border: 2px solid var(--ink);
+  background: var(--ink);
+  box-shadow: inset 2px 0 #fff3d674, 2px 3px 1px #211826, 7px 10px 14px #25111752;
+}
+.album img {
+  object-fit: cover;
+  width: 100%;
+  height: 100%;
+  object-position: 4% center;
+  box-shadow: inset 0 0 0 2px #211826;
+}
+figcaption {
+  font-size: clamp(.64rem, .38rem + .7vw, 1.08rem);
+  padding-inline: 5%;
+  color: var(--paper);
+  justify-content: space-between;
+  background: url("grain.svg");
+  border-top: 3px solid var(--gold);
+}
+figcaption b { color: var(--gold) }
+figcaption span:last-child { color: var(--gold); letter-spacing: .08em; border: 1px solid; padding: .1em .55em }
+.vinyl {
+  position: absolute;
+  width: 73%;
+  aspect-ratio: 1;
+  right: 0;
+  top: 2%;
+  z-index: -1;
+  border-radius: 50%;
+  border: .38rem solid #19141c;
+  background:
+    radial-gradient(circle, transparent 0 29%, #18141e 29.2% 35%, transparent 35.3% 49%, #18141e 49.2% 50%, transparent 50.2% 60%, #18141e 60.2% 61%, transparent 61.2%),
+    conic-gradient(from 60deg, transparent, #fff8e13f 8%, transparent 16% 50%, #fff8e13f 58%, transparent 66%),
+    repeating-radial-gradient(circle, #0f0d15 0 1px, #332f3b 1.4px 2px, #201c27 2.5px 3px);
+  box-shadow: inset 0 0 0 2px #514a54, 5px 8px 12px #21182644;
+}
+.vinyl::before {
+  content: "";
+  position: absolute;
+  inset: 29%;
+  border-radius: 50%;
+  background: var(--gold) url("grain.svg");
+  border: 2px solid var(--red);
+  box-shadow: inset 0 0 0 2px var(--gold), inset 0 0 0 4px var(--red);
+}
+:root {
+  --stripes: linear-gradient(#b73517 0 28%, transparent 28% 36%, #e4621b 36% 64%, transparent 64% 72%, #f7ad27 72%);
+}
+.stripes { height: 1.5rem; background: var(--stripes) }
+.session {
+  display: grid;
+  grid-template-columns: 1fr .95fr;
+  gap: 7%;
+  align-items: center;
+  padding-block: clamp(3.2rem, 6vw, 7rem);
+}
+.story .lead { margin-bottom: 1rem }
+.play {
+  padding: 0;
+  border: 0;
+  margin: 0;
+  min-width: 0;
+}
+legend { font: 750 clamp(1.65rem, 1.1rem + 1.15vw, 2.3rem)/1.15 var(--display); letter-spacing: -.038em; padding: 0 }
+.caption { font-size: 1rem; margin-top: .3rem }
+.switches {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin-top: 1.2rem;
+}
+.switches input {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+}
+label {
+  display: flex;
+  gap: .45em;
+  justify-content: center;
+  align-items: center;
+  padding: .85rem .25rem;
+  font-weight: 800;
+  border: 2px solid var(--ink);
+  cursor: pointer;
+}
+label + input + label { border-inline-start: none }
+label:hover { background: var(--gold) }
+label::before { content: ""; width: .68em; height: .68em; border: 2px solid; border-radius: 50% }
+input:focus-visible + label { outline: 3px solid var(--red); outline-offset: 3px; z-index: 1 }
+input:checked + label { color: var(--paper); background: var(--ink) }
+input:checked + label::before { background: var(--gold); box-shadow: inset 0 0 0 2px var(--ink) }
+.receipt {
+  background: #fff9e9 url("grain.svg");
+  grid-column: 1/-1;
+  border: 2px solid var(--ink);
+  border-top: 0;
+  padding: 1rem clamp(1rem, 2vw, 2rem) 1.4rem;
+  box-shadow: 0 .36rem var(--gold), 0 .5rem var(--ink);
+}
+.line {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: .25rem .75rem;
+  padding: .8rem 0;
+  border-bottom: 1px dashed;
+  font-weight: 750;
+}
+.line strong { font: italic 770 clamp(1.25rem, .95rem + .8vw, 1.8rem)/1.1 var(--display); letter-spacing: -.03em; color: var(--red) }
+.receipt p { padding-top: .9rem; min-height: 7.1em }
+#wait:not(:checked) ~ .receipt .waiting,
+#touch:not(:checked) ~ .receipt .touched,
+#cancel:not(:checked) ~ .receipt .canceled { display: none }
+.liner { border-top: 3px solid; padding-block: clamp(2.8rem, 4.6vw, 6rem) }
+.liner-title { display: flex; gap: 2rem; justify-content: space-between; align-items: center; margin-bottom: 2rem }
+.liner-title p { max-width: 50% }
+.command { display: block; margin-block: .8rem; overflow-wrap: anywhere; font-size: 1rem }
+@media (max-width: 55rem) {
+  .bar nav { gap: 1rem }
+  .album { margin-left: 7% }
+  h1 { font-size: clamp(3.85rem, .5rem + 8.25vw, 5.5rem) }
+  .session { gap: 4% }
+}
+@media (max-width: 50rem) {
+  .release { grid-template-columns: 100%; padding-block: 2.3rem 2.9rem; text-align: center; max-width: 33rem }
+  h1 { font-size: clamp(3rem, .3rem + 14vw, 5.5rem); line-height: .96; text-wrap: wrap }
+  h1 em { display: inline; padding-right: 0 }
+  h1 span { display: inline }
+  h1 span::after { display: none }
+  .album { grid-area: auto; margin: 2.4rem 4% .7rem; text-align: initial }
+  .vinyl { border-width: .2rem }
+  .blurb { margin-inline: auto; padding: 0 }
+  .session, .liner-title { display: block }
+  .play { margin: 2rem auto .5rem; max-width: 33rem }
+  .liner-title p { margin-top: 1.2rem; max-width: none }
+}
+@media (max-width: 23rem) {
+  label { font-size: .9rem }
+  .line { font-size: .9rem }
+}
+@media (forced-colors: active) {
+  input:checked + label { outline: 3px double; outline-offset: -5px }
+  input:checked + label::before { border-radius: 0; transform: rotate(45deg) }
+}

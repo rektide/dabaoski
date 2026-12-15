@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fff3d6">
+  <title>Inside the key — le Baoski · Side B</title>
+  <meta name="description" content="OpenSK meets Xous. Try three endings to a security key registration and see who’s listening while the key waits.">
+  <link rel="icon" href="../mark.svg">
+  <link rel="stylesheet" href="print.css">
+  <link rel="stylesheet" href="sleeve.css">
+</head>
+<body id="top">
+  <header class="bar measure">
+    <a class="skip" href="#pitch">Skip to the story</a>
+    <a class="wordmark" href="#top"><img src="../mark.svg" alt="" width="78" height="50">le Baoski</a>
+    <nav aria-label="Side B">
+      <a href="#pause">The pause</a>
+      <a href="#liner">Liner notes</a>
+      <a href="../use-gpu/index.html">Dabao in 3D ↗</a>
+    </nav>
+    <a class="flip" href="index.html"><span class="disc" aria-hidden="true"></span>Flip to Side A</a>
+  </header>
+  <main>
+    <section class="release measure">
+      <h1 id="pitch" tabindex="-1">You're <em>the dude,</em> <span>man</span></h1>
+      <div class="album">
+        <div class="vinyl" aria-hidden="true"></div>
+        <figure>
+          <img src="../dark-frames/tailwind.webp" width="2400" height="1200" fetchpriority="high"
+            alt="Tailwind record sleeve: the windblown Dabao in dark glasses, a black vinyl record peeking out behind it.">
+          <figcaption><span>OpenSK <b>+</b> Xous</span><span>Side B</span></figcaption>
+        </figure>
+      </div>
+      <div class="blurb">
+        <p>Meet <strong>le Baoski</strong>, an experimental FIDO2 security key for the Dabao board. Four little programs share one chip. While one waits for your touch, another keeps listening.</p>
+        <a class="button" href="#pause">Try three endings <span aria-hidden="true">↓</span></a>
+      </div>
+    </section>
+    <div class="stripes" aria-hidden="true"></div>
+    <section id="pause" class="session measure" aria-labelledby="pause-heading">
+      <div class="story">
+        <div class="kicker">Side B &nbsp; / &nbsp; The pause</div>
+        <h2 id="pause-heading">Your finger’s <em>still in the air.</em></h2>
+        <p class="lead">You’re adding a key to your account. The computer asks you to touch it. Inside the key, a reply has already arrived.</p>
+        <p>OpenSK handles the conversation with the computer. It asks a second program, <strong>Presence</strong>, to watch for a press. Xous, the operating system, carries messages between them.</p>
+        <p>Presence replies with a zero. That’s a receipt for <strong>starting</strong> the check. A touch would arrive as a separate message. What if you change your mind first?</p>
+      </div>
+      <fieldset class="play">
+        <legend>Choose an ending</legend>
+        <p class="caption">Illustrated registration · No device needed</p>
+        <div class="switches">
+          <input id="wait" type="radio" name="ending" checked>
+          <label for="wait">Wait</label>
+          <input id="touch" type="radio" name="ending">
+          <label for="touch">Touch</label>
+          <input id="cancel" type="radio" name="ending">
+          <label for="cancel">Cancel</label>
+          <div class="receipt">
+            <div class="line"><span>Start check</span><strong>0 · Received</strong></div>
+            <div aria-live="polite" aria-atomic="true">
+              <div class="waiting">
+                <div class="line"><span>Next event</span><strong>Still waiting</strong></div>
+                <p>Nothing else has arrived. The zero stays put, no matter how long you hover. Registration is still open.</p>
+              </div>
+              <div class="touched">
+                <div class="line"><span>Next event</span><strong>Confirmed</strong></div>
+                <p>Presence reports a press. OpenSK can continue the registration. That first zero hasn’t changed.</p>
+              </div>
+              <div class="canceled">
+                <div class="line"><span>Next event</span><strong>USB cancel</strong></div>
+                <p>The computer cancels. The original registration gets error <strong>0x2D</strong>. The cancel command gets no reply of its own.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </fieldset>
+    </section>
+    <section id="liner" class="measure liner" aria-labelledby="liner-heading">
+      <div class="liner-title">
+        <h2 id="liner-heading">Liner <em>notes</em></h2>
+        <p>In the full design, a reader for USB packets and a listener for touch events feed the same inbox. Either can wake OpenSK. The scene above illustrates the code; the timing on a physical board is a separate question.</p>
+      </div>
+      <details class="using">
+        <summary><span>Using a key</span>What did I just agree to?</summary>
+        <div>
+          <p>Here you chose to add a key. If registration finishes, the site can use that key’s public half to check your future sign-ins. A touch alone only tells the key that someone responded.</p>
+          <p>On a later visit you might use the same gesture to sign in. Read the prompt before touching the key. <a href="index.html#sign-in">Follow the return visit on Side A.</a></p>
+        </div>
+      </details>
+      <details class="signin">
+        <summary><span>Building sign-in</span>Who talks to whom?</summary>
+        <div>
+          <p>Your site asks the browser to create a credential using <strong>WebAuthn</strong>. The browser checks which site is asking. The computer speaks <strong>CTAP</strong> to the USB key, where OpenSK handles the request to make the credential.</p>
+          <p>The <code>0x2D</code> in this illustration belongs to that device conversation. It isn’t a code your web page should expect to see. Only associate a credential with the account once your server has verified the registration response.</p>
+        </div>
+      </details>
+      <details class="building">
+        <summary><span>Building a key</span>Who else is on the record?</summary>
+        <div>
+          <p>Two more Xous processes round out the band. <strong>Storage</strong> keeps records across restarts by design. <strong>Crypto</strong> takes a wrapped key handle and a message and returns a signature. OpenSK decides when to ask for one.</p>
+          <p>That’s the full build. The default bring-up responder just handles <code>INIT</code> and <code>PING</code>. A successful ping tells you the transport works, not that a registration succeeded.</p>
+          <a class="text-link" href="../use-gpu/index.html">Inspect the board <span aria-hidden="true">↗</span></a>
+        </div>
+      </details>
+      <details class="checking">
+        <summary><span>Checking claims</span>Where did that error come from?</summary>
+        <div>
+          <p>A passing <strong>host test</strong> queued a registration, then a cancellation on the same channel. A simulated person never touched the key. The test checked that the presence check began and ended, and found <code>0x2D</code> in the registration reply.</p>
+          <p>To repeat it in a le-baoski checkout:</p>
+          <code class="command">cargo test --locked -p baosk-env --lib user_presence_can_be_canceled_via_ctaphid_cancel</code>
+          <p>The test uses simulated USB and presence. It doesn’t run the Xous inbox or measure two events arriving close together on Dabao.</p>
+        </div>
+      </details>
+      <a class="next" href="index.html"><span class="disc" aria-hidden="true"></span>Side A <em>Follow a sign-in, from browser to board.</em><span aria-hidden="true">→</span></a>
+    </section>
+  </main>
+  <footer>
+    <a class="wordmark" href="#top"><img src="../mark.svg" alt="" width="78" height="50">le Baoski</a>
+    <nav aria-label="Studio">
+      <a href="../index.html#tailwind">Artwork</a>
+      <a href="../use-gpu/scenes/index.html#room">Key change</a>
+      <a href="#top">Back to top ↑</a>
+    </nav>
+  </footer>
+</body>
+</html>
