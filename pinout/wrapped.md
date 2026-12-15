@@ -5,8 +5,10 @@ description: "Inside a 241-byte credential ID: an encrypted signing key, a trip 
 resource: /pinout/wrapped.md
 status: draft
 generated: { by: "model:openai/gpt-6.3-astra", at: "2026-12-15" }
-updated: { by: "model:openai/gpt-6.3-astra", at: "2026-12-15" }
+updated: { by: "model:openai/gpt-6.2-sol#high", at: "2026-12-15" }
 sources:
+  - { resource: "opencode://ses_d842897e6ffeWI65qNXu4gvfum", title: "Linked the returning credential’s signing call to Switchyard’s drawing of the Xous page loan" }
+  - { resource: /xous-diagrams/README.md, title: "Pinned fixed-layout signing exchange, page mappings and the later codec boundary" }
   - { resource: "opencode://ses_d842ba293ffeIV8KhXpw81jMFT", title: "Replaced the packing slip with the nested drawing, linked the storage page lens and contrasted signature sizes" }
   - { resource: /diagrams/F1.svg, title: "The two envelopes in the ES256 example" }
   - { resource: /diagrams/G1.svg, title: "Application-relative storage allocation" }
@@ -65,6 +67,8 @@ OpenSK checks the HMAC, opens the AES-256-CBC envelope and compares the enclosed
 Look at `DelegatedEcdsaSecretKey` in `crates/baosk-crypto/src/opensk_impl.rs`. The handle goes to the vault **twice**. On import the vault checks it and returns public coordinates. To sign, CTAP sends the handle again with the message. Back comes a DER-encoded signature.
 
 The split is precise. CTAP handles protocol secrets and does hashing and message authentication locally. The vault handles the raw signing number. Its signing call takes a handle and a message, with no separate proof that someone touched PB12 or saw a particular site. OpenSK still has to decide when to ask.
+
+In Switchyard’s `GetAssertion` reconstruction, follow [CTAP’s signing send](../xous-diagrams/index.html#sign) into [the 4 KiB mutable page loan](../xous-diagrams/index.html#lend). The page-table view shows the same frame moving between the two mappings. The byte view separates the fixed-layout request and reply from the extent of the mapped page.
 
 > **Walter.** Suppose the vault rewrapped the very same number with a fresh nonce every time CTAP called `export()`. Signatures would still verify. But OpenSK [hashes the exported representation](https://github.com/djmdjm/OpenSK/blob/46a7593d853eb9c31f2380a177610bac229c27b6/libraries/opensk/src/ctap/mod.rs#L1187-L1200) when deriving `credRandom` for `hmac-secret`. The same input could stop unlocking the same data. That’s why [the trait requires a stable export](https://github.com/djmdjm/OpenSK/blob/46a7593d853eb9c31f2380a177610bac229c27b6/libraries/opensk/src/api/crypto/ec_signing.rs#L56-L72). The vault randomizes the wrap once; the adapter returns those same bytes again.
 

@@ -1,16 +1,20 @@
 ---
 type: Design
 title: "le Baoski — the contact sheet"
-description: "Pinout’s five technical articles, 40 architecture diagrams, drafting desk, gallery, Tailwind microsites, reader portraits, logo book and interactive hardware."
+description: "Pinout’s five technical articles, the Switchyard execution study, 40 architecture plates, the drafting desk, gallery and interactive hardware."
 resource: /README.md
 status: draft
 generated:
   by: "model:openai/gpt-6.3-astra"
   at: "2026-12-14"
 updated:
-  by: "model:openai/gpt-6.3-astra#high"
+  by: "model:openai/gpt-6.2-sol#high"
   at: "2026-12-15"
 sources:
+  - resource: "opencode://ses_d842897e6ffeWI65qNXu4gvfum"
+    title: "Connected the finished Switchyard study to the gallery, diagram book, Pinout articles and drafting desk"
+  - resource: /xous-diagrams/README.md
+    title: "Switchyard routes, source revision boundaries and the five reconstructed schedules"
   - resource: "opencode://ses_d8433b7c8ffeujtVcuqENAYnJV"
     title: "Connected Pinout, the diagram book and drafting desk to the gallery; recovered Dabao’s carpet, mapped the touch contacts and checked the review routes"
   - resource: /pinout/README.md
@@ -64,7 +68,7 @@ sources:
 **Two Lebowskis. One name. One very sorry rug.**
 
 **[Drafting desk](drafting/index.html)** · Start here to review all the work,
-from the [illustrated studies](drafting/index.html#proofs) to
+from the [technical diagrams](drafting/index.html#technical-diagrams) to
 [articles and discussion](drafting/index.html#notes). The [desk guide](drafting/README.md)
 covers refreshing the reading copies and the local campaign shelf.
 
@@ -113,6 +117,14 @@ node drafting/build.ts
 ```
 
 ## Inside a security key
+
+[**Switchyard · One assertion on Xous**](xous-diagrams/index.html#receive)
+follows a `GetAssertion` through 49 numbered events across five schedules.
+Compare [both inputs before the poll](xous-diagrams/index.html#early) with
+[both inside receive](xous-diagrams/index.html#race): the input order is
+the same, but moving the worker’s first poll changes the outcome. The
+[Switchyard guide](xous-diagrams/README.md#scope-and-evidence) explains the
+pinned sources and the limits of the reconstruction.
 
 The [diagram book](diagrams/index.html) has **40 SVGs** in ten chapters.
 Compare [the four processes and their messages](diagrams/index.html#pair=A1,A2&ink=wool),

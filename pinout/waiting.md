@@ -5,8 +5,10 @@ description: "Follow a registration into four Xous processes and see why a touch
 resource: /pinout/waiting.md
 status: draft
 generated: { by: "model:openai/gpt-6.3-astra", at: "2026-12-15" }
-updated: { by: "model:openai/gpt-6.3-astra", at: "2026-12-15" }
+updated: { by: "model:openai/gpt-6.2-sol#high", at: "2026-12-15" }
 sources:
+  - { resource: "opencode://ses_d842897e6ffeWI65qNXu4gvfum", title: "Linked the registration fixture to Switchyard and distinguished the evidence for each operation" }
+  - { resource: /xous-diagrams/README.md, title: "Reconstructed GetAssertion schedules with the first worker poll before or inside receive" }
   - { resource: "opencode://ses_d842ba293ffeIV8KhXpw81jMFT", title: "Set the three return paths, worker inbox and cancellation exchange beside their explanations" }
   - { resource: /diagrams/A2.svg, title: "What the peer processes give CTAP" }
   - { resource: /diagrams/A4.svg, title: "Two producers and one OpenSK worker" }
@@ -104,6 +106,8 @@ cargo test --locked -p baosk-env --lib \
 ```
 
 The test queues registration and cancellation on the same channel and supplies a person who will never confirm. It checks that the wait began and ended, then finds `0x2D` at offset seven in the first reply. It exercises OpenSK and the adapter with simulated USB. It doesn’t settle which event wins if a real touch and a cancel arrive together.
+
+For the sign-in case, compare [both inputs before the worker’s first poll](../xous-diagrams/index.html#early) and [both inside receive](../xous-diagrams/index.html#race). Switchyard reconstructs `GetAssertion` from source. Touch and Cancel keep their order, but moving the first poll changes whether OpenSK gets a USB packet to inspect before it accepts the touch. The test here exercises `MakeCredential` with no touch.
 
 ### If the touch gets through
 

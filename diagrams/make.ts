@@ -68,6 +68,7 @@ const index = `<!doctype html>
 <div class="mast"><a href="../index.html">le Baoski</a><span>Architecture &nbsp; / &nbsp; ${plates.length} plates</span></div>
 <h1>Inside a security key</h1>
 <p>Follow one sign-in through OpenSK, Xous and the Dabao board. <span class="js">Pick plates to compare, then share the shortlist URL.</span> Each code links to a single drawing.</p>
+<p>To follow one operation at thread level, open <a href="../xous-diagrams/index.html#receive">Switchyard’s source reconstruction of one GetAssertion</a> and compare its five schedules.</p>
 <nav aria-label="Chapters">${chapters.map(([id,name])=>`<a href="#${id}"><b>${id}</b> ${name}</a>`).join("\n")}</nav>
 </div>
 </header>

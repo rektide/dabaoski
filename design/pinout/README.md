@@ -5,7 +5,12 @@ description: "How the five campaign stories, the earlier technical drafts and th
 resource: /design/pinout/README.md
 status: draft
 generated: { by: "model:openai/gpt-6.3-astra", at: "2026-12-15" }
+updated: { by: "model:openai/gpt-6.2-sol#high", at: "2026-12-15" }
 sources:
+  - resource: "opencode://ses_d842897e6ffeWI65qNXu4gvfum"
+    title: "Connected the critique of short plates to Switchyard’s completed execution study"
+  - resource: /xous-diagrams/README.md
+    title: "Xous wiring, reverse callback, execution schedules and evidence limits"
   - resource: "opencode://ses_d8433b7c8ffeujtVcuqENAYnJV"
     title: "Pinout direction, readers, campaign archives, physical contacts and the human critique of the first diagram book"
   - resource: /tailwind/README.md
@@ -112,8 +117,15 @@ individual facts, but the collection does too little to explain a running
 system. Look at [the services](../../diagrams/index.html#A1) and
 [the callback](../../diagrams/index.html#B2). To follow one request the
 reader still has to work out which thread owns that inbox, whether it can
-run, what the sender is waiting for and where control goes next. The next
-diagram study, **Switchyard**, starts with those questions on Xous.
+run, what the sender is waiting for and where control goes next.
+[Switchyard](../../xous-diagrams/index.html#wiring) starts with those questions
+on Xous. The [reverse callback](../../xous-diagrams/index.html#reverse) shows
+which thread receives the presence message. Compare
+[both inputs before the poll](../../xous-diagrams/index.html#early) with
+[both inside receive](../../xous-diagrams/index.html#race): the input order
+holds fixed while the first poll moves. This follows `GetAssertion` in
+[pinned source](../../xous-diagrams/README.md#scope-and-evidence); the
+registration test in Pinout establishes a different result.
 
 Use the [five printed articles](../../pinout/README.md) as the first comparison.
 The [drafting desk](../../drafting/index.html#editions) puts their manuscripts
