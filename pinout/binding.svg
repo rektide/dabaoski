@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="144" viewBox="0 0 64 144">
+  <!-- A vertical repeat after Royal Bus: the corner-making yarn is a
+       copper trace. The square between the two flowers has eight pins. -->
+  <defs>
+    <g id="bud">
+      <path fill="#ffcb6c" d="M0-9 9 0 0 9-9 0Z"/>
+      <path fill="#9b3032" d="M0-5 5 0 0 5-5 0Z"/>
+    </g>
+    <g id="run">
+      <path fill="none" stroke="#ffcb6c" stroke-width="3" d="M18 0v31l14 14v16M46 0v14L32 28v4"/>
+      <path fill="none" stroke="#54aca4" stroke-width="3" d="M46 30v12l-6 6v13M16 46l8 8v7"/>
+      <path fill="#ba3935" d="M11 12h4l3-4 3 4h4v4l4 3-4 3v4h-4l-3 4-3-4h-4v-4l-4-3 4-3Z"/>
+      <use href="#bud" x="18" y="19"/>
+      <path fill="#ffe1aa" d="m46 22 6 6-6 6-6-6zm-30 18 6 6-6 6-6-6zM22 58h4v8h-4zm8 0h4v8h-4zm8 0h4v8h-4z"/>
+    </g>
+  </defs>
+  <path fill="#16152c" d="M0 0h64v144H0z"/>
+  <path fill="none" stroke="#b5372b" stroke-width="4" d="M4 0v144M60 0v144"/>
+  <path fill="none" stroke="#ffcb6c" stroke-width="1.5" stroke-dasharray="3 3" d="M4 0v144M60 0v144"/>
+  <use href="#run"/>
+  <use href="#run" transform="translate(0 144) scale(1 -1)"/>
+  <path fill="#ffe1aa" d="M10 70h44v4H10z"/>
+  <path fill="#196069" stroke="#54aca4" stroke-width="3" d="M19 63h26v18H19z"/>
+  <use href="#bud" x="32" y="72"/>
+</svg>

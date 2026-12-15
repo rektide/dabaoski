@@ -7,19 +7,22 @@
   <meta name="description" content="$description-meta$">
   <link rel="icon" href="../logos/day-trip/day-trip-micro.svg">
   <link rel="stylesheet" href="print.css">
+$if(theme)$
+  <link rel="stylesheet" href="$theme$.css">
+$endif$
 </head>
 <body id="top">
   <header class="mast">
     <a class="skip" href="#$start$">Skip to the article</a>
     <div class="measure">
       <a class="brand" href="index.html">
-        <img src="../logos/day-trip/day-trip-cruise.svg" alt="le Baoski" width="640" height="128">
+        <img src="../logos/day-trip/day-trip-cruise$if(theme)$-reverse$endif$.svg" alt="le Baoski" width="640" height="128">
       </a>
       <div class="edition">
         <span>Pinout</span>
         <a href="#articles">Articles <span aria-hidden="true">↓</span></a>
       </div>
-      <img class="plate" src="../$plate$" width="640" height="320" alt="">
+      <img class="plate" src="../$plate$" width="640" height="320" alt="$alt$">
     </div>
   </header>
   <main>

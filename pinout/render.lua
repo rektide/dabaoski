@@ -8,7 +8,8 @@ assert(not arg[1] or check, "usage: pandoc lua pinout/render.lua [--check]")
 
 local cuts = {
   index = { plate = "rug/loom-royal-bus.svg" },
-  presence = { plate = "rug/dabao-pile.webp" },
+  presence = { plate = "rug/dabao-pile.webp", theme = "pile",
+    alt = "Dabao v3c on a wool carpet · studio render of the development board" },
   -- Add `at = "section-id", print = "rug/noir-interchange.webp"` to
   -- place a second print at a change of subject, just before that H2.
 }
@@ -111,7 +112,8 @@ local function render(page, site, template)
     title = doc.meta.title, description = doc.meta.description,
     heading = pandoc.MetaBlocks { heading }, start = heading.identifier,
     opening = pandoc.MetaBlocks(opening), sections = sections, articles = articles,
-    number = page.number, plate = cut.plate or "rug/dusk-switchback.webp"
+    number = page.number, plate = cut.plate or "rug/dusk-switchback.webp",
+    theme = cut.theme, alt = cut.alt
   })
   return pandoc.write(result, "html5", {
     template = template, wrap_text = "none", highlight_style = "none"

@@ -1,0 +1,81 @@
+/* The contact plate's sheet: from the whole board on wool to a precisely
+   registered drawing. Keep that first board between x=50–95%, y=18–88%. */
+@media screen {
+  :root {
+    --ink: #162538;
+    --teal: #075955;
+    --red: #9b3022;
+    --gold: #ffcb6c;
+    --binding: clamp(.38rem, 3.25vw - .5rem, 3.6rem);
+  }
+  main {
+    background:
+      url("binding.svg") left top / var(--binding) auto repeat-y,
+      url("binding.svg") right top / var(--binding) auto repeat-y;
+  }
+  .mast {
+    color: var(--paper);
+    background:
+      linear-gradient(90deg, #100e1de6, #100e1dbd 62%, #100e1d66),
+      url("../rug/pile.webp") center 38% / cover;
+  }
+  .edition > span { color: var(--gold) }
+  .skip { color: var(--ink) }
+  figure {
+    --lb-paper: #fff3d6;
+    --lb-signal: #98292e;
+    --lb-return: #15545e;
+    --lb-wash: #ffcb6c;
+    --lb-shade: #a4dbca;
+  }
+}
+@media screen and (width > 57rem) {
+  .plate {
+    aspect-ratio: 1.16;
+    object-fit: cover;
+    object-position: 95% center;
+    transform: rotate(1.2deg);
+  }
+  .margin { margin-block-start: calc(var(--rail) / 1.16 - 5.6rem) }
+  .story > figure { margin-inline: 0 }
+}
+@media screen and (width <= 57rem) {
+  .mast .measure {
+    isolation: isolate;
+    min-block-size: min(44vw, 14rem);
+    inline-size: 100%;
+    max-inline-size: 32rem;
+    padding-inline-start: var(--gutter);
+    grid-template-columns: 45% 1fr;
+  }
+  .mast .measure::before, .plate {
+    position: absolute;
+    grid-area: auto;
+    inset: 0;
+    z-index: -1;
+  }
+  .mast .measure::before {
+    content: "";
+    background: linear-gradient(90deg, #100e1ddb, #100e1dc9 45%, transparent 54%);
+  }
+  .plate {
+    z-index: -2;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+    transform: none;
+    box-shadow: none;
+    border: 0;
+    outline: 0;
+  }
+  .edition { grid-column: 1 }
+}
+@media screen and (32rem < width <= 57rem) {
+  .plate { mask-image: linear-gradient(90deg, transparent, black 14% 94%, transparent) }
+}
+@media screen and (width < 23rem) {
+  .edition a span { display: none }
+}
+@media print {
+  .brand { filter: brightness(0) }
+}

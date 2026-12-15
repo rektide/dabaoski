@@ -56,8 +56,8 @@ a:hover { text-decoration-style: double }
 .mast::after, footer::before {
   content: "";
   display: block;
-  block-size: 1rem;
-  background: var(--ink) url("../tailwind/weave.svg") repeat-x center / auto 100%;
+  block-size: 26px;
+  background: var(--ink) url("../rug/selvedge.webp") center / auto 100% repeat-x;
 }
 .mast .measure {
   position: relative;
@@ -100,7 +100,7 @@ article {
 .opening, .story { grid-column: 1 }
 .margin {
   grid-area: 1 / 2 / 3 / 3;
-  margin-block-start: calc(var(--rail) / 2 - 5rem);
+  margin-block-start: calc(var(--rail) / 2 - 5.6rem);
   align-self: start;
   font-size: .94rem;
   line-height: 1.35;
@@ -220,6 +220,7 @@ figcaption { border-block-end: 1px solid var(--rule) }
 .interlude + h2 { margin-block-start: 0; padding-block-start: 0; border: 0 }
 
 footer { background: var(--ink) url("../tailwind/grain.svg"); color: var(--paper) }
+footer::before { block-size: 35px }
 footer nav { padding-block: 2rem; display: grid; grid-template-columns: auto 1fr auto; gap: 2rem; align-items: start }
 footer h2 { font-style: italic }
 footer ol { padding: 0; list-style: none }
