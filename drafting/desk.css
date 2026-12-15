@@ -67,6 +67,16 @@ a {
 	margin-block-start: 0.35rem;
 }
 
+.art-previews {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+	gap: 1rem;
+}
+
+.art-previews figure {
+	margin: 0;
+}
+
 details {
 	border-block-end: 1px solid var(--rule);
 }

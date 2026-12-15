@@ -319,18 +319,44 @@ const captures: [string, string][] = [...files].sort().filter((path) => /^use-gp
 const editorialBrief = views.get("design/pinout/README.md");
 const pinoutGuide = views.get("pinout/README.md");
 const switchyardGuide = views.get("xous-diagrams/README.md");
+const afterglowOutline = views.get("design/afterglow/content0.gpt63a.md");
+const afterglowNotes = views.get("afterglow/art/README.md");
+const afterglowArt = [
+	{
+		title: "Nightcap",
+		path: "afterglow/art/backdrop.webp",
+		alt: "A White Russian with ice on the record console beside the lamp, above the red carpet",
+		width: 2240,
+		height: 1120,
+		comparison: "carpet/backdrop.webp",
+		comparisonLabel: "Compare the empty room",
+	},
+	{
+		title: "Oxblood Tailwind",
+		path: "afterglow/art/tailwind-red.webp",
+		alt: "Dabao wearing striped sunglasses, with flowing dark hair against a gold sun on oxblood paper",
+		width: 2400,
+		height: 1200,
+		comparison: "dark-frames/tailwind.webp",
+		comparisonLabel: "Compare the gold Tailwind print",
+	},
+].filter(({ path }) => files.has(path));
 const indexBody = `    <h1>Drafting desk</h1>
     <p>Review le Baoski’s pages, artwork, diagrams and working drafts in one place.</p>
     <nav class="jump" aria-label="On this page">
       <a href="#editions">Editions</a>
-      <a href="#technical-diagrams">Technical diagrams</a>
+      <a href="#technical-diagrams">Technical diagrams</a>${afterglowOutline ? '\n      <a href="#afterglow">Afterglow outline</a>' : ""}
       <a href="#artwork">Artwork</a>
       <a href="#proofs">Proofs</a>
       <a href="#views">Models and scenes</a>
       <a href="#notes">Manuscripts and notes</a>
       <a id="campaign-link" href="${href(index, views.get(guide)!)}#local-campaign-shelf">How to open the local campaign shelf</a>
     </nav>
-    <section id="editions">
+${afterglowOutline ? `    <section id="afterglow">
+      <h2>Afterglow</h2>
+      <p><strong>${link("Read the Afterglow content outline", afterglowOutline)}</strong> · The proposed introduction’s routes through Switchyard, Pinout and their evidence.${afterglowArt.length ? ' <a href="#afterglow-art">See the art proofs.</a>' : ""}</p>
+    </section>
+` : ""}    <section id="editions">
       <h2>Read the editions</h2>
       ${linkList(editions)}
       ${pinoutList.length ? `<details>
@@ -367,6 +393,15 @@ ${pinoutList.join("\n")}
       ${files.has("rug/pile.webp") && files.has("rug/selvedge.webp") ? `<p>From the carpet under Dabao: ${link("bare wool", "rug/pile.webp")} · ${link("continuous border", "rug/selvedge.webp")} · ${link("weave and recovery notes", `${views.get("carpet/README.md")}#the-carpet-under-dabao`)}</p>` : ""}
       <p>${link("Open the gallery", "index.html#artwork")} · ${link("See the complete contact sheet", "contact-sheet.webp")}</p>
 ${printFamilies}
+      ${afterglowArt.length ? `<h3 id="afterglow-art">Afterglow art proofs</h3>
+      <div class="art-previews">
+${afterglowArt.map(({ title, path, alt, width, height, comparison, comparisonLabel }) =>
+		`        <figure>
+          <a href="${href(index, path)}"><img src="${href(index, path)}" width="${width}" height="${height}" loading="lazy" alt="${escapeHtml(alt)}"></a>
+          <figcaption><strong>${title}</strong>${files.has(comparison) ? ` · ${link(comparisonLabel, comparison)}` : ""}</figcaption>
+        </figure>`).join("\n")}
+      </div>
+      ${afterglowNotes ? `<p>${link("Nightcap and Oxblood · art notes", afterglowNotes)}</p>` : ""}` : ""}
     </section>
     <section id="proofs">
       <h2>Persona and logo proofs</h2>
