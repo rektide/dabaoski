@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img">
+  <title>Donny · yellow bowling shirt and ball</title>
+  <defs>
+    <path id="edge" d="M8 18L13 15Q7 10 10 5Q12 1 17 2Q25 1 23 11L24 10Q24 13 21 15L26 18Q29 19 30 27L27 28V29Q18 31 7 30Q1 29 2 23Q3 18 8 18Z"/>
+  </defs>
+  <g stroke="#291e27" stroke-linejoin="round">
+    <use href="#edge" fill="#fff9e6" stroke="#fff9e6" stroke-width="3.7"/>
+    <use href="#edge" fill="#ffda29" stroke-width="1.5"/>
+    <path fill="#281d27" d="M13 15Q7 10 10 5Q12 1 17 2Q25 1 23 11L24 10Q24 13 21 15Z"/>
+    <path fill="#935133" stroke="none" d="M10.5 9Q10 3 17 3L14 5L15 4.7Z"/>
+    <path fill="#ffc286" stroke-width="1.2" d="M19 5Q22 6 22 10Q23 14 18 16.5Q13 15 12 10Q17 8 19 5Z"/>
+    <path fill="#fff8d5" stroke-width="1.2" d="M12 15L9 18L13 19L12 20L17 22L22 20L21 19L25 18L21 15L17 21Z"/>
+    <path fill="#fff388" d="M20 23H25V25L22 26L20 25ZM17 22V30"/>
+    <circle cx="8" cy="24" r="6.1" fill="#a52d4c" stroke-width="1.5"/>
+    <path stroke="#ed745b" stroke-width="1.4" fill="none" d="M4 24Q4 21 7 20"/>
+    <g fill="#291e27" stroke="none">
+      <circle cx="8" cy="21" r="1.1"/>
+      <circle cx="11" cy="22" r="1.1"/>
+      <circle cx="8.5" cy="24" r="1.1"/>
+    </g>
+    <path fill="#ffbf81" stroke-width="1.2" d="M4 26L8 28Q13 26 11 29Q5 32 4 26Z"/>
+  </g>
+</svg>

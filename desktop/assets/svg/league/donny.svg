@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" role="img">
+  <title>Donny in a yellow bowling shirt, cradling a marbled ball</title>
+  <defs>
+    <path id="edge" d="M29 82Q33 76 54 69L58 63Q49 61 43 50L47 51Q39 42 44 25Q48 7 72 8Q93 1 102 21Q107 32 104 40L108 37Q108 46 101 52Q100 62 91 68L97 72Q121 77 126 90L135 115L122 121L122 130Q88 140 46 134L26 137Q17 138 15 127Q6 120 7 105Q8 88 29 82Z"/>
+  </defs>
+  <g stroke-linejoin="round" stroke-linecap="round">
+    <use href="#edge" fill="#fff9e6" stroke="#fff9e6" stroke-width="11"/>
+    <use href="#edge" fill="#ffdc39" stroke="#291e27" stroke-width="5"/>
+    <!-- A soft camp collar and the two little envelope flaps. -->
+    <path fill="#ef9721" d="M31 84L56 73L74 94L49 82L53 89L69 101L65 132L46 132ZM88 72L106 82L91 87L96 90L77 101ZM112 91L120 119L120 128L110 130Z"/>
+    <path fill="#ffed75" d="M99 77Q120 81 124 93Q114 86 99 85ZM79 102L89 93L84 115L81 133H76Z"/>
+    <path fill="#ffc085" stroke="#291e27" stroke-width="3" d="M55 75L61 53L89 57L92 77L74 92Z"/>
+    <path fill="#cd7047" d="M59 69L62 56L87 63L89 74L83 80Z"/>
+    <path fill="#fffcf3" stroke="#291e27" stroke-width="2.7" d="M53 72Q73 84 94 74L74 96Z"/>
+    <path fill="#ffef80" stroke="#291e27" stroke-width="2.8" d="M56 63L44 80L57 81L53 85L74 96ZM91 65L102 82L92 81L95 85L74 96Z"/>
+    <path fill="none" stroke="#ab5b26" stroke-width="2" d="M74 96L72 133M114 98L119 121L131 115M110 103L110 120L90 124L87 105M50 102L52 119L65 122L65 103"/>
+    <path fill="#fff18f" stroke="#884420" stroke-width="2" d="M86 104L110 102V108L99 114L87 111ZM43 100L65 102V110L54 113L44 108Z"/>
+    <path fill="#5b2a28" d="M80 106a2 2 0 1 0 0 .1M79 122a2 2 0 1 0 0 .1"/>
+    <path fill="none" stroke="#7e2933" stroke-width="2.2" d="M94 97Q96 88 98 91Q99 100 101 94Q99 89 104 94L108 92M94 100L108 97"/>
+    <!-- A narrow jaw in a sweep of parted hair; no drawn features. -->
+    <g transform="rotate(6 75 40)">
+      <path fill="#ffc78b" stroke="#291e27" stroke-width="3.6" d="M52 28L87 15L101 26L100 48Q100 59 88 69Q83 73 76 70Q62 64 58 54Q49 53 48 43Z"/>
+      <path fill="#e38a52" d="M57 34L84 18L94 23Q82 22 68 37L68 47L63 43Q64 60 80 69Q65 65 60 53L56 51Z"/>
+      <path fill="#48302b" stroke="#291e27" stroke-width="4" d="M61 62Q48 59 43 49L49 50Q40 39 44 25Q49 6 75 9Q96 2 102 24Q103 35 103 36L107 32Q110 44 100 49L96 36Q92 24 82 19Q79 25 68 31Q58 37 62 45Q56 39 54 44Q53 49 59 51Z"/>
+      <path fill="#965332" d="M48 36Q45 16 69 13Q55 18 48 36M52 37Q56 18 77 14Q60 23 52 37M86 13Q97 12 99 31Q95 19 86 13M56 55Q49 48 47 41L51 46Z"/>
+      <path fill="none" stroke="#291e27" stroke-width="2" d="M77 11L82 19"/>
+    </g>
+    <!-- Swirled resin and three finger holes. -->
+    <circle cx="34" cy="109" r="26" fill="#942849" stroke="#291e27" stroke-width="4.5"/>
+    <path fill="#571f39" d="M12 118Q35 132 54 104L48 116L57 109Q55 127 38 132Z"/>
+    <path fill="#d94e51" d="M12 112Q12 85 38 86Q24 88 19 103L29 96Q15 110 26 118Z"/>
+    <path fill="#291e27" d="M36 96a3.5 3.5 0 1 0 0 .1M46 99a3.5 3.5 0 1 0 0 .1M37 107a4 4 0 1 0 0 .1"/>
+    <path fill="none" stroke="#ffdfa7" stroke-width="3" d="M16 103Q17 98 21 95"/>
+    <path fill="#ffbd7f" stroke="#291e27" stroke-width="3.5" d="M16 122Q15 113 20 114L32 122Q44 120 43 126Q49 132 37 135L26 137Q17 138 15 127Z"/>
+    <path fill="none" stroke="#a54830" stroke-width="2" d="M28 128L41 126M30 133L40 131"/>
+  </g>
+</svg>

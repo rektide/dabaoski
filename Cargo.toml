@@ -24,6 +24,7 @@ members = [
 #     --target riscv32imac-unknown-xous-elf --features bao1x,board-dabao
 exclude = [
     "services",
+    "desktop",
 ]
 
 [workspace.package]

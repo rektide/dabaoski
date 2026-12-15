@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img">
+  <title>The Dude · long hair, dark glasses, gray robe and a white drink</title>
+  <defs>
+    <path id="edge" d="M5 18Q3 15 5 12Q6 11 6 8Q6 2 13 2Q21 1 22 8Q22 11 25 13L24 17L30 18L29 28Q18 32 2 28Q2 21 5 18Z"/>
+  </defs>
+  <g stroke="#291e27" stroke-linejoin="round">
+    <use href="#edge" fill="#fff9e6" stroke="#fff9e6" stroke-width="3.6"/>
+    <use href="#edge" fill="#a5a3a4" stroke-width="1.5"/>
+    <path fill="#fffefa" stroke-width="1.2" d="M10 16L20 16L16 30L10 29Z"/>
+    <path fill="#d3d1ca" stroke-width="1.2" d="M6 18L10 16L11 29L7 29ZM19 16L23 18L18 29L14 30Z"/>
+    <path fill="#854629" stroke-width="1.4" d="M11 17Q9 21 5 18L6 17Q2 16 5 12Q6 11 6 8Q6 2 13 2Q21 1 22 8Q22 11 25 13Q27 16 23 17L24 19Q21 20 18 17Z"/>
+    <path fill="#ffbf81" stroke-width="1.1" d="M9 9L13 5Q18 4 20 9L19 14L16 18L11 16Z"/>
+    <path fill="#59322a" d="M10 13L12 14L15 12L18 13L20 11Q21 18 16 19Q11 19 10 13Z"/>
+    <path fill="#1c1925" stroke-width="1.2" d="M8 9L20 7Q21 11 18 11Q16 12 15 9L14 9Q14 13 11 12Q9 12 8 9Z"/>
+    <path fill="#8a4326" stroke-width="1.3" d="M20 17L30 18L28 27L21 26Z"/>
+    <path fill="#fffbe3" stroke="none" d="M21 18L29 19L28 22L26 21L24 23L21.5 22Z"/>
+    <path fill="#ffbf81" stroke-width="1.2" d="M20 26L26 25L29 22Q32 29 21 29Z"/>
+  </g>
+</svg>

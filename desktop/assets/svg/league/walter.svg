@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 144 144" role="img">
+  <title>Walter in amber aviators and an olive vest, holding up a giant Baochip-1x</title>
+  <defs>
+    <path id="edge" d="M36 66L53 58L52 48Q46 44 49 35L51 24Q48 14 62 10Q78 5 94 10Q105 12 105 32Q116 32 107 48L102 50L100 57Q131 64 135 92L138 116L126 119L126 130Q98 139 49 135L26 134Q11 130 12 111L10 87Z"/>
+    <path id="legs" d="M12 5V-3M21 5V-3M30 5V-3M39 5V-3M48 5V-3M12 55V63M21 55V63M30 55V63M39 55V63M48 55V63M5 12H-3M5 21H-3M5 30H-3M5 39H-3M5 48H-3M55 12H63M55 21H63M55 30H63M55 39H63M55 48H63"/>
+  </defs>
+  <g stroke-linejoin="round" stroke-linecap="round" stroke="#291e27">
+    <use href="#edge" stroke="#fff9e6" stroke-width="11" fill="#fff9e6"/>
+    <use href="#edge" stroke-width="5" fill="#71303a"/>
+    <path fill="#4c2132" stroke="none" d="M95 67L124 86L130 104L125 99L127 116L117 119L114 99L99 131L58 134L64 95Z"/>
+    <path fill="#ffbc79" stroke-width="3" d="M54 66L59 43L100 43L99 66L78 92Z"/>
+    <path fill="#cb6846" stroke="none" d="M56 62L68 56L98 55L98 65L80 81Z"/>
+    <!-- A sleeveless fishing vest over a much wider polo. -->
+    <path fill="#92946e" stroke-width="4" d="M53 57L33 66Q25 83 30 131L60 135L65 92ZM99 57L117 65Q109 88 124 104L126 130Q111 135 89 135Q94 107 94 89Z"/>
+    <path fill="#c1c196" stroke="none" d="M102 63L113 66Q104 86 116 101L100 100L96 129L94 129L98 88ZM41 70L48 63L57 102Z"/>
+    <path fill="#5f6452" stroke="none" d="M115 96L121 104L124 128L116 131L117 111Z"/>
+    <path fill="#923e3c" stroke-width="3.2" d="M53 52L46 60L62 88L67 80L78 92ZM100 53L107 62L91 88L87 81L78 92Z"/>
+    <path fill="none" stroke-width="2.4" d="M78 92L80 134M124 111L135 108M96 103L118 101L119 122L96 125Z"/>
+    <path fill="#c1c196" stroke-width="2.5" d="M96 103L118 101L119 108L108 114L96 111Z"/>
+    <circle fill="#291e27" cx="108" cy="108" r="1.7"/>
+    <path fill="#ffcf8c" stroke="none" d="M86 103a2.2 2.2 0 1 0 0 .1M86 120a2.2 2.2 0 1 0 0 .1"/>
+    <!-- Brush cut, amber drops and a block of beard. -->
+    <path fill="#ffbd79" stroke-width="4" d="M52 22L99 17L104 35Q112 30 110 40Q109 48 103 49Q100 69 84 70H69Q53 68 51 52L49 40Z"/>
+    <path fill="#d6784a" stroke="none" d="M92 20L101 25L101 46L96 51L89 67H79L89 52Z"/>
+    <path fill="#805036" stroke-width="3.8" d="M52 32Q47 15 61 10Q78 5 94 10Q108 14 103 35L98 40L94 24Q83 15 58 22Z"/>
+    <path fill="#ca8850" stroke="none" d="M55 19Q60 9 85 11L75 15L81 11L65 16L68 12Z"/>
+    <path fill="#60392a" stroke="none" d="M54 48Q58 57 65 58L71 52L81 52L87 58L96 54Q91 71 82 71L67 69Q56 67 54 48Z"/>
+    <path fill="#fba51e" stroke-width="3.3" d="M47 31Q53 27 68 31Q73 34 67 43Q60 51 51 46Q46 43 47 31ZM77 31Q90 28 97 32Q101 44 90 48Q81 49 75 39Q73 34 77 31Z"/>
+    <path fill="none" stroke-width="3" d="M70 35H75M97 33L104 34M63 28H85"/>
+    <path fill="#ffe77a" stroke="none" d="M50 33L59 32L51 41ZM78 34L91 32L81 42Z"/>
+    <!-- Exaggerated gull-wing leads are an icon convention. -->
+    <g transform="translate(11 55) rotate(-9 30 30)">
+      <use href="#legs" stroke="#fff9e6" stroke-width="10"/>
+      <use href="#legs" stroke-width="8"/>
+      <use href="#legs" stroke="#ffbd48" stroke-width="3.5"/>
+      <rect x="4" y="4" width="52" height="52" rx="5" fill="#174d4d" stroke-width="4"/>
+      <path fill="#112d39" stroke="none" d="M6 50L54 15V50Q54 54 50 54H10Q6 54 6 50Z"/>
+      <path fill="none" stroke="#72dbb2" stroke-width="2" d="M10 16V10H46M50 44V50H15"/>
+      <circle cx="15" cy="15" r="2.5" fill="#ffca53" stroke="none"/>
+      <path fill="none" stroke="#fff9e6" stroke-width="3.1" d="M15 31V21H20Q25 23 20 26H15H20Q26 29 20 31ZM26 31L30 21L34 31M28 28H33M41 21Q37 21 37 26Q37 31 41 31Q45 31 45 26Q45 21 41 21Z"/>
+      <path fill="none" stroke="#ffca53" stroke-width="3" d="M23 38L26 36V44M23 44H29M33 38L39 44M39 38L33 44"/>
+    </g>
+    <path fill="#ffbb78" stroke-width="3.8" d="M13 110Q16 102 22 108L30 115L46 112Q52 112 51 117Q58 119 54 125Q53 130 44 132L28 134Q10 132 13 110Z"/>
+    <path fill="none" stroke="#a54830" stroke-width="2" d="M33 121L50 117M34 127L52 123"/>
+  </g>
+</svg>

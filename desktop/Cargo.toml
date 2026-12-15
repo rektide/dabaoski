@@ -1,0 +1,80 @@
+[workspace]
+resolver = "3"
+members = [
+    "assets",
+    "wink",
+    "client",
+    "microapps",
+    "omni",
+    "workbench",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0 OR MIT"
+
+[workspace.dependencies]
+# Core le-baoski crates from the root repository
+baosk-crypto = { path = "../crates/baosk-crypto" }
+baosk-ctap22 = { path = "../crates/baosk-ctap22", features = ["hmac-secret-mc", "pin-complexity", "pin-min-classes-2", "pin-forbid-trivial", "third-party-payment"] }
+baosk-env = { path = "../crates/baosk-env", features = ["software-crypto-ed25519", "large-blobs-4k", "ctap22-hmac-secret-mc", "ctap22-pin-complexity", "ctap22-third-party-payment", "vendor-telemetry", "vendor-provisioning", "vendor-raw-sign"] }
+baosk-monitor = { path = "../crates/baosk-monitor" }
+baosk-presence = { path = "../crates/baosk-presence" }
+baosk-signal = { path = "../crates/baosk-signal", features = ["std", "level-tuning", "wire-postcard", "wire-jsonl", "wire-kv"] }
+baosk-store = { path = "../crates/baosk-store" }
+baosk-usb = { path = "../crates/baosk-usb" }
+baosk-vendor = { path = "../crates/baosk-vendor", features = ["telemetry", "provisioning", "raw-sign"] }
+
+# Upstream OpenSK library matching the root Cargo.toml revision
+opensk = { git = "https://github.com/google/OpenSK", rev = "7d8894978439727363d0aa0399b06e8b26f4dfaa", default-features = false, features = ["es384", "config_command", "software_crypto", "ed25519", "ed25519-compact", "software_crypto_ed25519"] }
+sk-cbor = { git = "https://github.com/google/OpenSK", rev = "7d8894978439727363d0aa0399b06e8b26f4dfaa" }
+
+# Local Anomaly Rune checkout (~/a/anomalyco/rune -> ~/archive/anomalyco/rune)
+rune = { path = "../../../a/anomalyco/rune/crates/rune", default-features = false, features = [
+    "cpu-boot",
+    "embedded-sans",
+    "json",
+    "png",
+    "svg",
+    "svg-raster",
+    "tooling",
+    "x11",
+] }
+
+# Desktop & protocol support crates
+clap = { version = "4.6", features = ["derive"] }
+figment2 = { version = "0.11", features = ["toml", "env"] }
+libc = "0.2.191"
+p256 = { version = "0.14.0", default-features = false, features = ["ecdsa", "ecdh"] }
+p384 = { version = "0.14.0", default-features = false, features = ["ecdsa"] }
+serde = { version = "1", features = ["derive"] }
+sha2 = "0.11"
+tempfile = "3"
+toml_edit = { version = "0.25", default-features = false, features = ["serde", "display"] }
+
+# Desktop workspace siblings
+baosk-assets = { path = "assets" }
+
+[patch.crates-io]
+wgpu = { path = "../../../a/anomalyco/rune/vendor/wgpu" }
+wgpu-hal = { path = "../../../a/anomalyco/rune/vendor/wgpu-hal" }
+naga = { path = "../../../a/anomalyco/rune/vendor/naga" }
+
+# Match Rune's dev/test memory-friendly debuginfo profile.
+[profile.dev]
+debug = "line-tables-only"
+codegen-units = 32
+
+[profile.dev.package."*"]
+debug = false
+codegen-units = 16
+
+[profile.test]
+opt-level = 2
+debug = 0
+strip = "debuginfo"
+codegen-units = 16
+
+[profile.test.package.rune]
+opt-level = 0

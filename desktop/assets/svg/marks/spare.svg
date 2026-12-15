@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img">
+  <title>le Baoski — Spare</title>
+  <g transform="rotate(25 64 64)">
+    <path fill="#211927" d="M48 21a16 16 0 0 1 32 0c0 8-5 13-5 25 0 13 15 21 15 41 0 11-5 19-10 26H48c-5-7-10-15-10-26 0-20 15-28 15-41 0-12-5-17-5-25Z"/>
+    <path fill="#eb4624" d="M49 32h30l-3 8H52Zm3 13h24l2 8H50Z"/>
+    <path fill="#ffc14c" d="M48 110h32v10q0 4-4 4H52q-4 0-4-4Z"/>
+    <rect fill="#211927" x="53" y="114" width="22" height="6" rx="3"/>
+    <path fill="#fff1cf" d="M49 96q-11-17 10-33-10 14-10 33ZM54 23q0-10 10-12-7 5-10 12Z"/>
+  </g>
+  <path fill="#eb4624" d="M43 36 12 21l7-10Zm-5 14L9 53l1-10ZM92 68l20-20 6 11Zm0 12 32 6-5 10Z"/>
+</svg>

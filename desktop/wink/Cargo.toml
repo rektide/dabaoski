@@ -1,0 +1,22 @@
+[package]
+name = "baosk-wink"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Minimal backgrounded invisible Rune overlay tool that pops up The Dude (dude.svg + pixel raster) when a Postcard+COBS wink arrives"
+
+[lib]
+name = "baosk_wink"
+path = "src/lib.rs"
+
+[[bin]]
+name = "baosk-wink"
+path = "src/main.rs"
+
+[dependencies]
+baosk-assets.workspace = true
+baosk-monitor.workspace = true
+baosk-signal.workspace = true
+clap.workspace = true
+libc.workspace = true
+rune.workspace = true

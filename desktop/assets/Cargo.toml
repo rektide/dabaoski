@@ -1,0 +1,9 @@
+[package]
+name = "baosk-assets"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Embedded lebaosite Dude, Walter, and Donny vector & pixel-raster SVG portraits, marks, palette tokens, and pre-warmed Rune image loaders for le-baoski desktop tools"
+
+[dependencies]
+rune.workspace = true
