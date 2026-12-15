@@ -204,7 +204,7 @@ ${guide}
 </main>
 <div class="sr" role="status" aria-atomic="true"></div>
 <script>${script}</script></body></html>
-`
+`.replace(/^[ \t]+$/gm, "")
 if (process.argv.includes("--check")) {
   if (await readFile(local("index.html"), "utf8") !== html) throw Error("Stale Switchyard output")
 } else {
