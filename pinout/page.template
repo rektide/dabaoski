@@ -11,7 +11,7 @@ $if(theme)$
   <link rel="stylesheet" href="$theme$.css">
 $endif$
 </head>
-<body id="top">
+<body id="top" class="$slug$">
   <header class="mast">
     <a class="skip" href="#$start$">Skip to the article</a>
     <div class="measure">
@@ -22,6 +22,11 @@ $endif$
         <span>Pinout</span>
         <a href="#articles">Articles <span aria-hidden="true">↓</span></a>
       </div>
+      <nav class="series" aria-label="Pinout topics">
+$for(articles)$
+        <a href="$articles.href$"$if(articles.current)$ aria-current="page"$endif$><span>$articles.number$</span> $articles.topic$</a>
+$endfor$
+      </nav>
       <img class="plate" src="../$plate$" width="640" height="320" alt="$alt$">
     </div>
   </header>
@@ -29,7 +34,10 @@ $endif$
     <article class="measure">
       <div class="opening">
         <header>
-          <p class="folio">Baochip-1x <span>/</span> Field notes <span>№ $number$</span></p>
+          <div class="folio">
+            Baochip-1x <span>Field notes</span> <span>№ $number$ / $total$</span>
+            <a href="$following.href$">Next: $following.topic$ <span aria-hidden="true">→</span></a>
+          </div>
           $heading$
         </header>
         $opening$
@@ -63,6 +71,11 @@ $endif$
       </aside>
       <div class="story">
         $body$
+        <a class="next" href="$following.href$">
+          <span>Next · $following.number$</span>
+          <em>$following.title$</em>
+          <span aria-hidden="true">→</span>
+        </a>
       </div>
     </article>
   </main>
@@ -74,7 +87,10 @@ $for(articles)$
         <li><a href="$articles.href$"$if(articles.current)$ aria-current="page"$endif$><span>$articles.number$</span>$articles.title$</a></li>
 $endfor$
       </ol>
-      <a href="#top">Back to top <span aria-hidden="true">↑</span></a>
+      <div>
+        <a href="#top">Back to top <span aria-hidden="true">↑</span></a>
+        <a href="../index.html#artwork">Art gallery <span aria-hidden="true">↗</span></a>
+      </div>
     </nav>
   </footer>
 </body>

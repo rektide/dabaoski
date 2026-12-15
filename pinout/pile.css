@@ -19,7 +19,8 @@
       linear-gradient(90deg, #100e1de6, #100e1dbd 62%, #100e1d66),
       url("../rug/pile.webp") center 38% / cover;
   }
-  .edition > span { color: var(--gold) }
+  .edition > span, .series span { color: var(--gold) }
+  .series { border-color: #ffefce70 }
   .skip { color: var(--ink) }
   figure {
     --lb-paper: #fff3d6;
@@ -36,13 +37,13 @@
     object-position: 95% center;
     transform: rotate(1.2deg);
   }
-  .margin { margin-block-start: calc(var(--rail) / 1.16 - 5.6rem) }
+  .margin { margin-block-start: calc(var(--rail) / 1.16 - 7.75rem) }
   .story > figure { margin-inline: 0 }
 }
 @media screen and (width <= 57rem) {
   .mast .measure {
     isolation: isolate;
-    min-block-size: min(44vw, 14rem);
+    min-block-size: min(41vw, 14rem);
     inline-size: 100%;
     max-inline-size: 32rem;
     padding-inline-start: var(--gutter);

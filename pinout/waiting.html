@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Who’s listening while the key waits? — le Baoski · Pinout</title>
+  <meta name="description" content="Follow a registration into four Xous processes and see why a touch can wake the worker with a timeout, and Cancel gets no reply of its own.">
+  <link rel="icon" href="../logos/day-trip/day-trip-micro.svg">
+  <link rel="stylesheet" href="print.css">
+</head>
+<body id="top" class="waiting">
+  <header class="mast">
+    <a class="skip" href="#whos-listening-while-the-key-waits">Skip to the article</a>
+    <div class="measure">
+      <a class="brand" href="index.html">
+        <img src="../logos/day-trip/day-trip-cruise.svg" alt="le Baoski" width="640" height="128">
+      </a>
+      <div class="edition">
+        <span>Pinout</span>
+        <a href="#articles">Articles <span aria-hidden="true">↓</span></a>
+      </div>
+      <nav class="series" aria-label="Pinout topics">
+        <a href="index.html"><span>01</span> Reboot</a>
+        <a href="presence.html"><span>02</span> Touch</a>
+        <a href="sign-in.html"><span>03</span> Accounts</a>
+        <a href="waiting.html" aria-current="page"><span>04</span> Waiting</a>
+        <a href="wrapped.html"><span>05</span> Storage</a>
+      </nav>
+      <img class="plate" src="../dark-frames/tailwind.webp" width="640" height="320" alt="">
+    </div>
+  </header>
+  <main>
+    <article class="measure">
+      <div class="opening">
+        <header>
+          <div class="folio">
+            Baochip-1x <span>Field notes</span> <span>№ 04 / 05</span>
+            <a href="wrapped.html">Next: Storage <span aria-hidden="true">→</span></a>
+          </div>
+          <h1 id="whos-listening-while-the-key-waits" tabindex="-1">Who’s listening while <em>the key waits?</em></h1>
+        </header>
+        <div id="dude" class="lead">
+        <p>You’re halfway through adding a security key. The computer asks you to touch it. You reach past the Dabao and click <strong>Cancel</strong> instead. How does a program blocked waiting for your finger hear about your mouse?</p>
+        </div>
+        <div id="donny" class="reader-note donny">
+        <p><strong>Donny.</strong> The key can still hear the computer while it waits. If the client cancels the pending registration, you don’t have to touch the board to finish cancelling.</p>
+        </div>
+      </div>
+      <aside class="margin">
+        <nav class="readers" aria-labelledby="reader-key">
+          <h2 id="reader-key">Reader key</h2>
+          <a href="#dude">
+            <img src="../personas/league/dude.svg" width="64" height="64" alt="">
+            <span><b>The Dude</b><span class="long">Main story · </span>Linux, 2FA &amp; chips</span>
+          </a>
+          <a href="#walter">
+            <img src="../personas/league/walter.svg" width="64" height="64" alt="">
+            <span><b>Walter Sobchak</b>Xous &amp; Baochip-1x<span class="long"> · embedded</span> security</span>
+          </a>
+          <a href="#donny">
+            <img src="../personas/league/donny.svg" width="64" height="64" alt="">
+            <span><b>Donny</b>Practical answer<span class="long"> in a couple of lines</span></span>
+          </a>
+        </nav>
+        <nav class="sections" aria-label="On this page">
+          <h2>On this page</h2>
+          <ol>
+            <li><a href="#four-programs-on-one-chip">Four programs on one chip</a></li>
+            <li><a href="#the-first-reply-beats-your-finger">The first reply beats your finger</a></li>
+            <li><a href="#two-ways-to-wake-one-worker">Two ways to wake one worker</a></li>
+            <li><a href="#what-four-processes-cost">What four processes cost</a></li>
+          </ol>
+        </nav>
+      </aside>
+      <div class="story">
+        <p>OpenSK gives away the answer in its <a href="https://github.com/djmdjm/OpenSK/blob/46a7593d853eb9c31f2380a177610bac229c27b6/libraries/opensk/src/api/user_presence.rs#L29-L46">Rust interface for user presence</a>. Along with a time limit, the function that waits for a touch takes a <strong>64-byte USB packet buffer</strong>.</p>
+        <h2 id="four-programs-on-one-chip">Four programs on one chip</h2>
+        <p>Here’s the path through le Baoski’s full firmware, as laid out in the source. Xous gives the four application processes separate memory maps on the Baochip-1x. To get work done across those lines they send messages. The USB driver itself belongs to the operating system.</p>
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Process, Its part in adding a discoverable credential">
+        <table>
+        <colgroup>
+        <col style="width: 50%" />
+        <col style="width: 50%" />
+        </colgroup>
+        <thead>
+        <tr class="header">
+        <th scope="col">Process</th>
+        <th scope="col">Its part in adding a discoverable credential</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr class="odd">
+        <td><code>baosk-ctap-svc</code></td>
+        <td>Runs OpenSK, interprets <code>MakeCredential</code> and decides which checks apply.</td>
+        </tr>
+        <tr class="even">
+        <td><code>baosk-presence-svc</code></td>
+        <td>Watches the selected input and reports an action.</td>
+        </tr>
+        <tr class="odd">
+        <td><code>baosk-crypto-svc</code></td>
+        <td>Generates the signing key, returns a handle and public key, and signs on request.</td>
+        </tr>
+        <tr class="even">
+        <td><code>baosk-store-svc</code></td>
+        <td>Persists the credential record in encrypted storage.</td>
+        </tr>
+        </tbody>
+        </table>
+        </div>
+        <p>OpenSK has run on Xous before. The <a href="https://github.com/betrusted-io/xous-core/blob/ce9a96e16c18aaff69a3a17635c177c3e4026df6/apps/vault/src/main.rs#L43-L46">Vault app records the January 2023 merge</a>. On Dabao, le Baoski takes a pinned Rust library and supplies its <a href="https://github.com/djmdjm/OpenSK/blob/46a7593d853eb9c31f2380a177610bac229c27b6/libraries/opensk/src/env/mod.rs#L62-L97">environment</a>. Look just above <code>Ctap::new(env)</code> in <code>services/baosk-ctap-svc/src/main.rs</code>. Where a desktop test can put a simulated clock and a queue of packets, this program puts Xous’s timer and a live USB connection.</p>
+        <h2 id="the-first-reply-beats-your-finger">The first reply beats your finger</h2>
+        <p>At startup, CTAP looks up <code>_baosk user presence_</code> through the Xous name service. It also creates a server of its own, a local destination where it can receive messages. Then it gives Presence that return address. The 128-bit server ID fits exactly in the four argument words of a scalar message on this 32-bit machine.</p>
+        <p>The named service allows one connection. <a href="https://github.com/betrusted-io/xous-core/blob/ce9a96e16c18aaff69a3a17635c177c3e4026df6/services/xous-names/src/main.rs#L172-L197">The name server counts places</a>; it doesn’t establish who took the place. Which programs boot together still matters.</p>
+        <p>Now pause the registration just as OpenSK calls <code>check_init</code>. This is the successful exchange while your hand is still in the air:</p>
+        <pre class="text" tabindex="0"><code>CTAP → Presence    BeginCheck    0  0  0  0
+CTAP ← Presence    reply         0</code></pre>
+        <p><code>BeginCheck</code> itself is operation zero, so the request payload is five zeroes. The part that tells Xous <strong>where</strong> to send them is the connection. The sending thread blocks until Presence answers. Presence opens the check, asks its monitor thread to arm the input and returns zero. The client discards that receipt. It says nothing about a finger, or even whether the monitor has finished arming.</p>
+        <p>If you touch <a href="presence.html">the right contact</a>, the monitor filters the readings and reports to its own server. Presence then sends a <strong>new message</strong> to the address CTAP supplied at startup:</p>
+        <pre class="text" tabindex="0"><code>CTAP ← Presence    PREV          1  0  0  0</code></pre>
+        <p>In <code>crates/baosk-presence/src/api.rs</code>, <code>PREV</code> is <code>0x50524556</code> and the first argument means confirmed. This send is nonblocking. If the listener’s queue is full, <code>notify_listener</code> logs the drop. The sensor can see an action without the worker ever learning about it.</p>
+        <p>The monitor itself uses the opposite arrangement. Between samples it asks <a href="https://github.com/betrusted-io/xous-core/blob/ce9a96e16c18aaff69a3a17635c177c3e4026df6/services/xous-ticktimer/src/main.rs#L141-L184">the Xous timer service</a> to sleep for 20 ms. The timer keeps the return address and replies <strong>when the wait is over</strong>. Same blocking call, different promise.</p>
+        <img src="../rug/dusk-switchback.webp" class="interlude" alt="" loading="lazy" />
+        <h2 id="two-ways-to-wake-one-worker">Two ways to wake one worker</h2>
+        <p>Inside the CTAP process a reader thread blocks on USB. A listener waits for those <code>PREV</code> messages. Both feed one inbox, which a third thread running OpenSK consumes. The physical sensor still gets sampled. When <code>EventPresenceProvider</code> polls, though, it reads local state instead of sending a fresh question across the process boundary every 20 ms.</p>
+        <p>There’s a hardware story behind the extra reader. On Dabao X6PKYD, three idle USB receives with a requested 250 ms timeout returned in <strong>0–1 ms</strong> (<code>docs/BUILD_AND_FLASH.md</code> §7.6). The full service uses the blocking <code>u2f_wait_incoming()</code> instead and puts the timed wait on the local inbox.</p>
+        <div id="walter" class="reader-note walter">
+        <p><strong>Walter.</strong> A perfectly good touch can wake <code>MuxConsumer::recv_usb</code> with <code>RecvOutcome::Timeout</code>. It has a presence result and no USB report to return. Look at <code>BaoskEnv::wait_with_timeout</code> in <code>crates/baosk-env/src/lib.rs</code>: it checks presence again after the receive. The pair it can hand OpenSK is <strong>presence succeeded, no packet</strong>. The human’s deadline hasn’t expired.</p>
+        </div>
+        <h3 id="if-nobody-acts">If nobody acts</h3>
+        <p><a href="https://github.com/djmdjm/OpenSK/blob/46a7593d853eb9c31f2380a177610bac229c27b6/libraries/opensk/src/ctap/mod.rs#L390-L456">OpenSK’s wait loop</a> asks for 100 ms at a time, with a 30-second overall timer. While presence is pending it can send <code>UPNEEDED</code> keepalives. A request on another channel gets a busy response. The optional <code>signal-hid-keepalive</code> observer logs traffic; the ordinary worker already sends the keepalives.</p>
+        <h3 id="if-you-click-cancel">If you click Cancel</h3>
+        <p>When the client sends <code>CTAPHID_CANCEL</code> on the waiting channel, the worker can receive it in that 64-byte buffer. The cancel command gets <strong>no reply of its own</strong>. Instead the outstanding <code>MakeCredential</code> ends with <code>CTAP2_ERR_KEEPALIVE_CANCEL</code>, or <code>0x2D</code>. OpenSK calls <code>check_complete</code> to end the presence check.</p>
+        <p>There’s a focused test for this in the le Baoski host workspace:</p>
+        <pre class="sh" tabindex="0"><code>cargo test --locked -p baosk-env --lib \
+  user_presence_can_be_canceled_via_ctaphid_cancel</code></pre>
+        <p>The test queues registration and cancellation on the same channel and supplies a person who will never confirm. It checks that the wait began and ended, then finds <code>0x2D</code> at offset seven in the first reply. It exercises OpenSK and the adapter with simulated USB. It doesn’t settle which event wins if a real touch and a cancel arrive together.</p>
+        <h3 id="if-the-touch-gets-through">If the touch gets through</h3>
+        <p>On the ordinary successful registration path, the worker can now ask the vault to make a key and the store to save a record. For the default self-attestation, the new credential key signs the registration data. The optional batch path uses separately provisioned signing material and a certificate. Neither tells the site whose finger landed on the pad.</p>
+        <p>You can see the difference in <code>crates/baosk-env/tests/vendor_commands.rs</code>. The host test for self-attestation checks that the certificate array <code>x5c</code> is absent. The batch test checks the returned certificate bytes and verifies the signature with the test public key. Whether a site trusts that certificate is another question.</p>
+        <h2 id="what-four-processes-cost">What four processes cost</h2>
+        <p>The four programs have to fit together in <a href="https://github.com/betrusted-io/xous-core/blob/ce9a96e16c18aaff69a3a17635c177c3e4026df6/libs/bao1x-api/src/offsets/dabao.rs#L20-L27">Dabao’s detached application partition</a>. In one later RV32 build, the store took 128 KiB, presence 116, crypto 180 and CTAP 296, each rounded to a 4 KiB page boundary. That’s 720 KiB. With the argument page and signatures, the total came to <strong>746,000 of 893,696 bytes</strong>.</p>
+        <p>That’s the build study in <code>docs/XOUS_PACKAGING_ANALYSIS.md</code> §1.2, with PB12, abort-on-panic and an in-progress change to message encoding. It’s a size measurement, separate from <a href="index.html">the earlier board run</a>. And the roughly 144 KiB left over is space for programs. The <a href="wrapped.html">credentials have a different budget</a>.</p>
+        <a class="next" href="wrapped.html">
+          <span>Next · 05</span>
+          <em>What left the chip?</em>
+          <span aria-hidden="true">→</span>
+        </a>
+      </div>
+    </article>
+  </main>
+  <footer>
+    <nav class="measure" aria-labelledby="articles">
+      <h2 id="articles">Articles</h2>
+      <ol>
+        <li><a href="index.html"><span>01</span>What survived the reboot?</a></li>
+        <li><a href="presence.html"><span>02</span>Where do I touch?</a></li>
+        <li><a href="sign-in.html"><span>03</span>One site, three accounts, one match</a></li>
+        <li><a href="waiting.html" aria-current="page"><span>04</span>Who’s listening while the key waits?</a></li>
+        <li><a href="wrapped.html"><span>05</span>What left the chip?</a></li>
+      </ol>
+      <div>
+        <a href="#top">Back to top <span aria-hidden="true">↑</span></a>
+        <a href="../index.html#artwork">Art gallery <span aria-hidden="true">↗</span></a>
+      </div>
+    </nav>
+  </footer>
+</body>
+</html>
+

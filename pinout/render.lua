@@ -6,12 +6,19 @@ local stringify = pandoc.utils.stringify
 local check = arg[1] == "--check"
 assert(not arg[1] or check, "usage: pandoc lua pinout/render.lua [--check]")
 
-local cuts = {
-  index = { plate = "rug/loom-royal-bus.svg" },
-  presence = { plate = "rug/dabao-pile.webp", theme = "pile",
-    alt = "Dabao v3c on a wool carpet · studio render of the development board" },
-  -- Add `at = "section-id", print = "rug/noir-interchange.webp"` to
-  -- place a second print at a change of subject, just before that H2.
+-- Reading order, running titles, headline accents (last N words), upper
+-- prints and optional wordless cuts before a particular section.
+local edition = {
+  { slug = "index", topic = "Reboot", accent = 2, plate = "rug/loom-royal-bus.svg",
+    at = "keep-the-public-keys", print = "white-russian/foil-cold-boot.webp" },
+  { slug = "presence", topic = "Touch", accent = 1, plate = "rug/dabao-pile.webp",
+    theme = "pile", alt = "Dabao v3c on a wool carpet · studio render of the development board" },
+  { slug = "sign-in", topic = "Accounts", accent = 2, plate = "white-russian/dusk-bside.webp",
+    at = "can-i-unplug-it-now", print = "spare/studio-seven-ten.webp" },
+  { slug = "waiting", topic = "Waiting", accent = 3, plate = "dark-frames/tailwind.webp",
+    at = "two-ways-to-wake-one-worker", print = "rug/dusk-switchback.webp" },
+  { slug = "wrapped", topic = "Storage", accent = 2, plate = "rug/foil-kilim.webp",
+    at = "back-through-xous", print = "rug/noir-interchange.webp" },
 }
 
 local function read(file)
@@ -55,7 +62,7 @@ local function classify(quote)
   end
 end
 
-local function render(page, site, template)
+local function render(page, position, template)
   local doc = page.doc:walk {
     Link = export_link,
     Table = data_table,
@@ -71,7 +78,11 @@ local function render(page, site, template)
   local heading = doc.blocks:remove(1)
   assert(heading and heading.t == "Header" and heading.level == 1, page.slug .. ": expected # title")
   heading.attributes.tabindex = "-1"
-  local cut = cuts[page.slug] or {}
+  if page.accent then
+    local tail = pandoc.Inlines{}
+    for _ = 1, 2 * page.accent - 1 do tail:insert(1, heading.content:remove()) end
+    heading.content:insert(pandoc.Emph(tail))
+  end
   local sections, body, opening = {}, pandoc.Blocks{}, pandoc.Blocks{}
   local notes = { donny = 0, walter = 0 }
   local story, printed = false, false
@@ -86,10 +97,11 @@ local function render(page, site, template)
       if block.level == 2 then
         local id = block.identifier
         sections[#sections + 1] = { id = id, name = stringify(block.content) }
-        if cut.at == id then
-          local art = pandoc.Image({}, "../" .. cut.print)
+        if page.at == id then
+          local art = pandoc.Image({}, "../" .. page.print)
           art.classes:insert("interlude")
           art.attributes.alt = ""
+          art.attributes.loading = "lazy"
           body:insert(pandoc.Plain { art })
           printed = true
         end
@@ -102,18 +114,19 @@ local function render(page, site, template)
   end
   assert(story and notes.donny == 1 and notes.walter > 0,
     page.slug .. ": expected story text, one **Donny.** quote and at least one **Walter.** quote")
-  assert(not cut.at or printed, page.slug .. ": missing section " .. tostring(cut.at))
+  assert(not page.at or printed, page.slug .. ": missing section " .. tostring(page.at))
   local articles = {}
-  for i, item in ipairs(site) do
-    articles[i] = { number = item.number, title = item.doc.meta.title,
+  for i, item in ipairs(edition) do
+    articles[i] = { number = item.number, title = item.doc.meta.title, topic = item.topic,
       href = item.slug .. ".html", current = item == page }
   end
   local result = pandoc.Pandoc(body, {
     title = doc.meta.title, description = doc.meta.description,
     heading = pandoc.MetaBlocks { heading }, start = heading.identifier,
     opening = pandoc.MetaBlocks(opening), sections = sections, articles = articles,
-    number = page.number, plate = cut.plate or "rug/dusk-switchback.webp",
-    theme = cut.theme, alt = cut.alt
+    number = page.number, total = string.format("%02d", #articles),
+    following = articles[position + 1] or articles[1],
+    slug = page.slug, plate = page.plate, theme = page.theme, alt = page.alt
   })
   return pandoc.write(result, "html5", {
     template = template, wrap_text = "none", highlight_style = "none"
@@ -122,23 +135,14 @@ end
 
 pandoc.system.with_working_directory(path.directory(arg[0]), function()
   local template = pandoc.template.compile(read("page.template"))
-  local site = {}
-  for _, file in ipairs(pandoc.system.list_directory(".")) do
-    local slug = file:match("^([a-z][a-z0-9%-]*)%.md$")
-    if slug then
-      local doc = pandoc.read(read(file), "markdown+gfm_auto_identifiers-raw_html")
-      assert(doc.meta.title and doc.meta.description, file .. ": expected title and description")
-      site[#site + 1] = { slug = slug, doc = doc }
-    end
+  for i, page in ipairs(edition) do
+    local file = page.slug .. ".md"
+    page.doc = pandoc.read(read(file), "markdown+gfm_auto_identifiers-raw_html")
+    assert(page.doc.meta.title and page.doc.meta.description, file .. ": expected title and description")
+    page.number = string.format("%02d", i)
   end
-  table.sort(site, function(a, b)
-    if a.slug == "index" or b.slug == "index" then return b.slug ~= "index" end
-    return a.slug < b.slug
-  end)
-  assert(site[1] and site[1].slug == "index", "expected index.md")
-  for i, page in ipairs(site) do page.number = string.format("%02d", i) end
-  for _, page in ipairs(site) do page.html = render(page, site, template) end
-  for _, page in ipairs(site) do
+  for i, page in ipairs(edition) do page.html = render(page, i, template) end
+  for _, page in ipairs(edition) do
     local file = page.slug .. ".html"
     if check then
       assert(read(file) == page.html, "stale: " .. file)

@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>What survived the reboot? — le Baoski · Pinout</title>
+  <meta name="description" content="A Linux query that tells a USB echo from OpenSK, and two signatures a Dabao made after restarting.">
+  <link rel="icon" href="../logos/day-trip/day-trip-micro.svg">
+  <link rel="stylesheet" href="print.css">
+</head>
+<body id="top" class="index">
+  <header class="mast">
+    <a class="skip" href="#what-survived-the-reboot">Skip to the article</a>
+    <div class="measure">
+      <a class="brand" href="index.html">
+        <img src="../logos/day-trip/day-trip-cruise.svg" alt="le Baoski" width="640" height="128">
+      </a>
+      <div class="edition">
+        <span>Pinout</span>
+        <a href="#articles">Articles <span aria-hidden="true">↓</span></a>
+      </div>
+      <nav class="series" aria-label="Pinout topics">
+        <a href="index.html" aria-current="page"><span>01</span> Reboot</a>
+        <a href="presence.html"><span>02</span> Touch</a>
+        <a href="sign-in.html"><span>03</span> Accounts</a>
+        <a href="waiting.html"><span>04</span> Waiting</a>
+        <a href="wrapped.html"><span>05</span> Storage</a>
+      </nav>
+      <img class="plate" src="../rug/loom-royal-bus.svg" width="640" height="320" alt="">
+    </div>
+  </header>
+  <main>
+    <article class="measure">
+      <div class="opening">
+        <header>
+          <div class="folio">
+            Baochip-1x <span>Field notes</span> <span>№ 01 / 05</span>
+            <a href="presence.html">Next: Touch <span aria-hidden="true">→</span></a>
+          </div>
+          <h1 id="what-survived-the-reboot" tabindex="-1">What survived <em>the reboot?</em></h1>
+        </header>
+        <div id="dude" class="lead">
+        <p>On a Dabao, le Baoski’s experimental FIDO2 firmware can answer a USB ping without even running OpenSK. With OpenSK running on Xous, the Baochip-1x did something better: after a reboot, the board signed two fresh requests. Both signatures checked out against public keys saved <strong>before</strong> the reboot.</p>
+        </div>
+        <div id="donny" class="reader-note donny">
+        <p><strong>Donny.</strong> A ping tells you the board can hear you. Ask for <code>GetInfo</code> to see which security key requests it says it understands.</p>
+        </div>
+      </div>
+      <aside class="margin">
+        <nav class="readers" aria-labelledby="reader-key">
+          <h2 id="reader-key">Reader key</h2>
+          <a href="#dude">
+            <img src="../personas/league/dude.svg" width="64" height="64" alt="">
+            <span><b>The Dude</b><span class="long">Main story · </span>Linux, 2FA &amp; chips</span>
+          </a>
+          <a href="#walter">
+            <img src="../personas/league/walter.svg" width="64" height="64" alt="">
+            <span><b>Walter Sobchak</b>Xous &amp; Baochip-1x<span class="long"> · embedded</span> security</span>
+          </a>
+          <a href="#donny">
+            <img src="../personas/league/donny.svg" width="64" height="64" alt="">
+            <span><b>Donny</b>Practical answer<span class="long"> in a couple of lines</span></span>
+          </a>
+        </nav>
+        <nav class="sections" aria-label="On this page">
+          <h2>On this page</h2>
+          <ol>
+            <li><a href="#ask-linux-what-answered">Ask Linux what answered</a></li>
+            <li><a href="#a-convincing-echo">A convincing echo</a></li>
+            <li><a href="#keep-the-public-keys">Keep the public keys</a></li>
+            <li><a href="#leave-out-the-id">Leave out the ID</a></li>
+          </ol>
+        </nav>
+      </aside>
+      <div class="story">
+        <h2 id="ask-linux-what-answered">Ask Linux what answered</h2>
+        <p>On Linux you can learn quite a bit about an already configured board without making a credential. List the keys with <a href="https://manpages.debian.org/trixie/fido2-tools/fido2-token.1.en.html">libfido2’s command-line tools</a>, then replace <code>/dev/hidrawX</code> with the Dabao path from the list.</p>
+        <pre class="sh" tabindex="0"><code>fido2-token -L
+fido2-token -I /dev/hidrawX</code></pre>
+        <p>One USB plug gives Linux several interfaces. In the recorded run the device was <code>1d50:6197</code>. The interesting interface is FIDO HID, usage page <code>0xF1D0</code>. The keyboard interface can have a <code>hidraw</code> node too. The serial port is <a href="presence.html">useful for something else</a>.</p>
+        <p>Here’s how to read the project’s results on board <strong>X6PKYD</strong>:</p>
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Part of the exchange, Reported value">
+        <table>
+        <colgroup>
+        <col style="width: 50%" />
+        <col style="width: 50%" />
+        </colgroup>
+        <thead>
+        <tr class="header">
+        <th scope="col">Part of the exchange</th>
+        <th scope="col">Reported value</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr class="odd">
+        <td>HID channel setup</td>
+        <td>Protocol <code>0x02</code>, capabilities <code>0x0d</code>: wink, CBOR, no legacy MSG</td>
+        </tr>
+        <tr class="even">
+        <td>Authenticator versions</td>
+        <td><code>FIDO_2_0</code>, <code>FIDO_2_1</code></td>
+        </tr>
+        <tr class="odd">
+        <td>Public-key algorithms</td>
+        <td>ES256 and ES384</td>
+        </tr>
+        <tr class="even">
+        <td>Extensions</td>
+        <td><code>hmac-secret</code>, <code>credProtect</code>, <code>minPinLength</code>, <code>credBlob</code></td>
+        </tr>
+        </tbody>
+        </table>
+        </div>
+        <p>The first line comes from <code>INIT</code>. The next three come from <code>authenticatorGetInfo</code>, a command in the Client to Authenticator Protocol, or CTAP. OpenSK is the Rust library that speaks the key’s side of that protocol. You can get through the first line without it.</p>
+        <h2 id="a-convincing-echo">A convincing echo</h2>
+        <p>The default feature of <code>baosk-ctap-svc</code> is <code>ctap-bringup</code>. Its little responder allocates a channel and echoes up to 57 bytes of <code>PING</code> data. It even sets the <strong>CBOR</strong> and <strong>wink</strong> bits in its <code>INIT</code> answer (<code>0x05</code>). Look at the two arms of <code>BringupResponder::process_packet</code> in <code>crates/baosk-usb/src/bringup.rs</code>. Neither advertised operation has a handler.</p>
+        <p>Here’s the start of a <code>GetInfo</code> request, drawn without the padding of the 64-byte report:</p>
+        <pre class="text" tabindex="0"><code>cc cc cc cc    90       00 01     04
+channel        CBOR     length    GetInfo</code></pre>
+        <p>The four <code>cc</code> bytes stand for the assigned channel. The payload is one byte. A successful reply starts its payload with <code>00</code>, then a map of capabilities encoded in CBOR. That’s the answer the echo program can’t give.</p>
+        <div id="walter" class="reader-note walter">
+        <p><strong>Walter.</strong> Even seeing all four le Baoski processes start isn’t decisive. In <code>services/baosk-ctap-svc/src/main.rs</code>, the service connects to storage, presence and crypto <strong>before</strong> the choice of responder. With <code>ctap-bringup</code> disabled, <code>run_opensk_service</code> hands a <code>BaoskEnv</code> to <code>Ctap::new</code>. Now the <a href="https://github.com/djmdjm/OpenSK/blob/46a7593d853eb9c31f2380a177610bac229c27b6/libraries/opensk/src/ctap/mod.rs#L1476-L1569">OpenSK command engine</a> gets a vote.</p>
+        <p>So does the adapter. In <code>crates/baosk-env/src/lib.rs</code>, <code>poll_hid_once</code> recognizes those eight bytes. It can reassemble OpenSK’s reply, adjust the large-blob fields to match the store’s budget and split it into reports again. Reading the library’s list of extensions alone can give you a different answer from Linux.</p>
+        </div>
+        <h3 id="would-ssh-use-both-curves">Would SSH use both curves?</h3>
+        <p>No. <a href="https://man.openbsd.org/ssh-keygen.1">OpenSSH’s <code>ecdsa-sk</code></a> uses P-256. There’s no <code>es384-sk</code> counterpart. Its other choice, <code>ed25519-sk</code>, needs the optional Ed25519 build. The host test <code>end_to_end_openssh_ed25519_sk_and_ecdsa_sk_over_vault_crypto</code> in that same Rust file checks signatures for the <code>ssh:</code> application with a software vault. It stops short of an SSH session with a Dabao.</p>
+        <img src="../white-russian/foil-cold-boot.webp" class="interlude" alt="" loading="lazy" />
+        <h2 id="keep-the-public-keys">Keep the public keys</h2>
+        <p>The next question takes two boots to answer. On December 9, 2026, the project recorded this experiment on X6PKYD in developer mode, with four application processes and Xous revision <code>ce9a96e16</code>.</p>
+        <p>For a test site, <code>le-baoski.example.test</code>, the host requested two discoverable credentials. One used P-256 with SHA-256, the other P-384 with SHA-384. It checked an assertion from each and saved the IDs, public keys and signature counters. Then the chip rebooted.</p>
+        <p>On the second boot the host supplied each old ID with a <strong>new client-data hash</strong>. A recording of yesterday’s answer wouldn’t verify. The original public keys verified both new signatures, and neither counter went backwards.</p>
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Algorithm, Create, Answer a signature request">
+        <table>
+        <thead>
+        <tr class="header">
+        <th scope="col">Algorithm</th>
+        <th style="text-align: right;" scope="col">Create</th>
+        <th style="text-align: right;" scope="col">Answer a signature request</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr class="odd">
+        <td>ES256 (<code>-7</code>)</td>
+        <td style="text-align: right;">241 ms</td>
+        <td style="text-align: right;">238–245 ms</td>
+        </tr>
+        <tr class="even">
+        <td>ES384 (<code>-35</code>)</td>
+        <td style="text-align: right;">475 ms</td>
+        <td style="text-align: right;">465–466 ms</td>
+        </tr>
+        </tbody>
+        </table>
+        </div>
+        <p>These are USB round-trip samples from <code>docs/BUILD_AND_FLASH.md</code> §7.5. In <code>scripts/ctap_verify.py</code>, <code>test_ctap2</code> stops the timer <strong>before</strong> the host verifies the signature. The run predates the <a href="presence.html">PB12 touch input</a>. Those numbers tell us neither how quickly it notices a finger nor how long a browser login takes.</p>
+        <h2 id="leave-out-the-id">Leave out the ID</h2>
+        <p>There’s a lovely loose end in the experiment. It asked for discoverable credentials, then told the board exactly which ones to find. What happens if the computer supplies only the site and a request to sign?</p>
+        <p>The companion <strong>host test</strong> in <code>crates/baosk-env/tests/rram_persistence.rs</code> does just that. It drops the running authenticator, starts another with the same simulated storage and wrapping key, and gets the ES384 credential back without an ID list. It checks the ID, counter and shape of the signature. The cryptographic verification of a fresh answer came from the <strong>board</strong> experiment.</p>
+        <p>So the board remembered enough to sign again. Whether it will volunteer an account name is a <a href="sign-in.html">different question, with three surprisingly different answers</a>.</p>
+        <a class="next" href="presence.html">
+          <span>Next · 02</span>
+          <em>Where do I touch?</em>
+          <span aria-hidden="true">→</span>
+        </a>
+      </div>
+    </article>
+  </main>
+  <footer>
+    <nav class="measure" aria-labelledby="articles">
+      <h2 id="articles">Articles</h2>
+      <ol>
+        <li><a href="index.html" aria-current="page"><span>01</span>What survived the reboot?</a></li>
+        <li><a href="presence.html"><span>02</span>Where do I touch?</a></li>
+        <li><a href="sign-in.html"><span>03</span>One site, three accounts, one match</a></li>
+        <li><a href="waiting.html"><span>04</span>Who’s listening while the key waits?</a></li>
+        <li><a href="wrapped.html"><span>05</span>What left the chip?</a></li>
+      </ol>
+      <div>
+        <a href="#top">Back to top <span aria-hidden="true">↑</span></a>
+        <a href="../index.html#artwork">Art gallery <span aria-hidden="true">↗</span></a>
+      </div>
+    </nav>
+  </footer>
+</body>
+</html>
+
