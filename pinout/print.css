@@ -1,0 +1,287 @@
+@font-face {
+  font-family: Fraunces;
+  src: url("../type/fraunces/files/fraunces-latin-full-normal.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: Fraunces;
+  src: url("../type/fraunces/files/fraunces-latin-full-italic.woff2") format("woff2");
+  font-style: italic;
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "DM Sans";
+  src: url("../type/dm-sans/files/dm-sans-latin-wght-normal.woff2") format("woff2");
+  font-weight: 100 1000;
+  font-display: swap;
+}
+
+:root {
+  --ink: #281d25;
+  --paper: #fcf5e5;
+  --gold: #ffc458;
+  --red: #a3321e;
+  --teal: #075e56;
+  --rule: #baaa91;
+  --display: Fraunces, Georgia, serif;
+  --gutter: clamp(1.1rem, 5vw, 5rem);
+  --gap: clamp(3rem, 6vw, 6rem);
+  --rail: clamp(17rem, 26vw, 21rem);
+  --line: 43rem;
+  color: var(--ink);
+  background: var(--paper) url("../tailwind/grain.svg");
+  font: 470 100%/1.55 "DM Sans", system-ui, sans-serif;
+  font-size-adjust: from-font;
+  overflow-wrap: anywhere;
+  scroll-padding-block: 1.25rem;
+}
+* { box-sizing: border-box }
+body, figure, blockquote, pre, ol, ul, p, h1, h2, h3 { margin: 0 }
+img { display: block; max-inline-size: 100%; block-size: auto }
+a { color: inherit; text-underline-offset: .18em; text-decoration-thickness: .08em }
+a:hover { text-decoration-style: double }
+:focus-visible { outline: 3px solid currentColor; outline-offset: 4px }
+::selection { color: white; background: #6d2046 }
+.skip { position: absolute; z-index: 1; inset: .6rem auto auto 1rem; background: var(--paper); padding: .5rem }
+.skip:not(:focus) { clip-path: inset(50%); inline-size: 1px; block-size: 1px; overflow: hidden }
+.measure {
+  inline-size: min(100% - 2 * var(--gutter), var(--line) + var(--gap) + var(--rail));
+  margin-inline: auto;
+}
+
+/* A single print crosses the selvage into the right margin. */
+.mast { background: var(--gold) url("../tailwind/grain.svg") }
+.mast::after, footer::before {
+  content: "";
+  display: block;
+  block-size: 1rem;
+  background: var(--ink) url("../tailwind/weave.svg") repeat-x center / auto 100%;
+}
+.mast .measure {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 1.4rem;
+  padding-block: .9rem;
+  padding-inline-end: calc(var(--rail) + var(--gap));
+}
+.brand img { inline-size: 13.5rem }
+.edition { display: flex; align-items: center; justify-content: space-between; flex: 1; gap: .5rem }
+.edition > span {
+  color: var(--red);
+  font: italic 820 1.6rem/1 var(--display);
+  letter-spacing: -.04em;
+  padding-inline-start: 1.3rem;
+  border-inline-start: 1px solid;
+}
+.edition a, footer a { font-weight: 800; text-decoration: none; display: flex; align-items: center; gap: .4em; min-block-size: 2.75rem }
+.edition a:hover, footer a:hover, nav a:hover b, .sections a:hover { text-decoration: underline }
+.plate {
+  position: absolute;
+  inset-inline-end: 0;
+  inset-block-start: .9rem;
+  inline-size: var(--rail);
+  outline: 1px solid var(--ink);
+  border: .32rem solid var(--paper);
+  box-shadow: .24rem .24rem 0 var(--ink);
+  transform: rotate(1.8deg);
+}
+
+article {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--rail);
+  grid-template-rows: auto 1fr;
+  column-gap: var(--gap);
+  padding-block: clamp(1.65rem, 3vw, 2.7rem) 4rem;
+  font-size: clamp(1.075rem, .98rem + .22vw, 1.18rem);
+}
+.opening, .story { grid-column: 1 }
+.margin {
+  grid-area: 1 / 2 / 3 / 3;
+  margin-block-start: calc(var(--rail) / 2 - 5rem);
+  align-self: start;
+  font-size: .94rem;
+  line-height: 1.35;
+}
+.folio, .margin h2 {
+  display: flex;
+  align-items: center;
+  gap: .7rem;
+  font: 850 .8rem/1.3 "DM Sans", sans-serif;
+  color: var(--red);
+  text-transform: uppercase;
+  letter-spacing: .12em;
+}
+.folio { flex-wrap: wrap; gap: .25rem .7rem }
+.folio span:last-child { display: inline-flex; align-items: center; gap: .7rem }
+.folio span:last-child::before { content: ""; inline-size: 2.4rem; border-block: 2px solid; block-size: 3px }
+h1, h2, h3 {
+  font: 800 1em/1.08 var(--display);
+  font-variation-settings: "SOFT" 64, "WONK" 1, "opsz" 75;
+  letter-spacing: -.035em;
+  text-wrap: balance;
+}
+h1 { font-size: clamp(2.3rem, 1.65rem + 2.45vw, 3.8rem); line-height: 1; margin-block: .18em .35em }
+h1 em, h2 em { color: var(--red) }
+h2 { font-size: clamp(1.8rem, 1.25rem + 1.2vw, 2.4rem) }
+h3 { font-size: 1.3em; letter-spacing: -.02em }
+.lead { font-size: 1.11em; line-height: 1.45; font-weight: 550 }
+p, li { text-wrap: pretty }
+strong { font-weight: 790 }
+:is(.story, .opening, .reader-note, li) > * + * { margin-block-start: .82em }
+.story > :first-child { margin-block-start: 1.12em }
+:is(.story, .opening) > h2 { margin-block-start: 1.35em; padding-block-start: .48em; border-block-start: 2px solid }
+:is(.story, .opening) h3 { margin-block-start: 1.28em }
+:is(h2, h3) + p { margin-block-start: .55em }
+ul, ol { padding-inline-start: 1.4em }
+li + li { margin-block-start: .45em }
+li::marker { color: var(--red); font-weight: 800 }
+blockquote { border-inline-start: .2rem solid var(--rule); padding-inline-start: 1em }
+.opening a, .story a { color: var(--teal); font-weight: 680 }
+:is(.opening, .story) :target:not(h1) { outline: 2px dashed var(--red); outline-offset: .3rem }
+
+/* Each face is a link to a passage in the continuous article. */
+.margin h2::after { content: ""; flex: 1; border-block: 1px solid; block-size: 3px }
+.readers a {
+  display: grid;
+  grid-template-columns: 4rem 1fr;
+  align-items: center;
+  gap: .9rem;
+  padding-block: .74rem;
+  text-decoration: none;
+  border-block-end: 1px solid var(--rule);
+}
+.readers b { display: block; font: 750 1.22rem/1.35 var(--display); letter-spacing: -.035em }
+.sections { margin-block-start: 1.9rem }
+.sections ol { margin-block-start: .6rem; padding-inline-start: 1.8rem; list-style-type: decimal-leading-zero }
+.sections li + li { margin: 0 }
+.sections a { display: block; padding: .37rem 0 .37rem .28rem; font-weight: 650; text-decoration: none }
+.reader-note {
+  --spot: var(--red);
+  --portrait: url("../personas/league/donny-small.svg");
+  background: #ffebbc;
+  border-inline-start: .28rem solid var(--spot);
+  padding: .85em 1em;
+  display: flow-root;
+  line-height: 1.47;
+}
+.reader-note::before {
+  content: "";
+  float: inline-start;
+  inline-size: 2.25rem;
+  aspect-ratio: 1;
+  margin-inline-end: .8rem;
+  margin-block-end: .35rem;
+  background: var(--portrait) center / contain no-repeat;
+}
+.reader-note p:first-child > strong:first-child {
+  font: italic 800 1.1em/1 var(--display);
+  color: var(--spot);
+  letter-spacing: -.025em;
+  margin-inline-end: .12em;
+}
+.walter {
+  --spot: var(--teal);
+  --portrait: url("../personas/league/walter-small.svg");
+  font-size: .95em;
+  background: #e7eee1;
+  padding-block: 1.2em;
+  margin-block: 1.6em;
+}
+
+/* Keep registers aligned in diagrams; allow long commands to wrap. */
+code { font: .9em/1.35 ui-monospace, "DejaVu Sans Mono", monospace; font-size-adjust: none }
+:not(pre) > code { padding: .02em .2em; background: #67372213; box-decoration-break: clone }
+pre, .table-wrap { overflow: auto; max-inline-size: 100%; clear: both }
+pre { padding: 1em; color: #ffefce; background: var(--ink); line-height: 1.35 }
+pre:focus-visible { outline-color: var(--red) }
+pre:is(.sh, .bash, .shell) { white-space: pre-wrap }
+table { border-collapse: collapse; inline-size: 100%; font-size: .93em; line-height: 1.4; font-variant-numeric: tabular-nums }
+caption, figcaption { font-size: .94rem; text-align: start; font-weight: 600; line-height: 1.4; padding-block: .65em }
+th, td { min-inline-size: 8em; padding: .62em; border-block-end: 1px solid var(--rule); text-align: start; vertical-align: top }
+th { color: var(--paper); background: var(--ink) }
+tr:nth-child(even) { background: #6737220b }
+figure, .interlude { margin-block: 1.6em; clear: both }
+figure {
+  --lb-paper: #fff6db;
+  --lb-ink: var(--ink);
+  --lb-signal: var(--red);
+  --lb-return: var(--teal);
+  --lb-wash: #ffdf9d;
+  --lb-shade: #cbe4d7;
+  --lb-rule: #786e5d;
+}
+figure > a { display: block }
+figure :is(img, svg), .interlude { display: block; inline-size: 100%; block-size: auto }
+figcaption { border-block-end: 1px solid var(--rule) }
+.interlude { aspect-ratio: 3; object-fit: cover }
+.interlude + h2 { margin-block-start: 0; padding-block-start: 0; border: 0 }
+
+footer { background: var(--ink) url("../tailwind/grain.svg"); color: var(--paper) }
+footer nav { padding-block: 2rem; display: grid; grid-template-columns: auto 1fr auto; gap: 2rem; align-items: start }
+footer h2 { font-style: italic }
+footer ol { padding: 0; list-style: none }
+footer li { border-block-end: 1px solid #ffedc44d; margin: 0 }
+footer li a { gap: 1em; padding-block: .65rem; line-height: 1.3; font-weight: 610 }
+footer span, footer [aria-current] { color: var(--gold) }
+footer [aria-current] { text-decoration: underline }
+
+@media (width > 57rem) {
+  .story > figure, .interlude { margin-inline: calc(-.36 * var(--gap)); max-inline-size: none }
+  .interlude { inline-size: calc(100% + .72 * var(--gap)) }
+  .margin {
+    position: sticky;
+    inset-block-start: 1.5rem;
+    max-block-size: calc(100dvh - 3rem);
+    padding: .4rem;
+    margin-inline: -.4rem;
+    overflow: auto;
+  }
+}
+@media (max-width: 57rem) {
+  .measure { max-inline-size: var(--line) }
+  .mast .measure {
+    display: grid;
+    grid-template-columns: 1fr min(44%, 13rem);
+    gap: 0 4%;
+    padding: .5rem 0;
+  }
+  .brand { align-self: end }
+  .brand img { inline-size: min(100%, 12rem) }
+  .edition { align-self: start; max-inline-size: 12rem; flex-wrap: wrap; gap: 0 .5rem }
+  .edition > span { font-size: 1.22rem; border: 0; padding: 0 }
+  .edition a { font-size: .9rem; min-block-size: 2.25rem }
+  .plate { position: static; grid-area: 1 / 2 / 3 / 3; border-width: .2rem }
+  article { display: block; padding-block-start: 1.1rem }
+  .lead { font-size: 1.04em }
+  .margin { margin-block: 1rem; font-size: .82rem; line-height: 1.25 }
+  .readers { display: grid; grid-template-columns: 1fr 1.3fr 1fr; gap: .3rem }
+  .margin h2 { grid-column: 1 / -1; font-size: .72rem }
+  .readers a { display: block; text-align: center; text-wrap: balance; padding-block: .1rem .55rem }
+  .readers img { inline-size: 2.5rem; margin-inline: auto }
+  .readers b { font-size: 1rem; line-height: 1.1; margin-block: .15em .22em }
+  .sections, .readers .long { display: none }
+  .reader-note { padding: .7em }
+  footer nav { grid-template-columns: 1fr; gap: 1rem; justify-items: start }
+}
+@media (max-width: 23rem) {
+  .folio { gap: .2rem .5rem; font-size: .72rem }
+  .folio span:last-child::before { inline-size: 1rem }
+  h1 { font-size: 2rem }
+  .readers { display: block }
+  .readers a { display: grid; grid-template-columns: 2.5rem 1fr; text-align: start; padding-block: .23rem }
+}
+@media print {
+  :root, .mast, footer, pre { color: black; background: white }
+  .margin, .edition a, .mast::after, footer { display: none }
+  article { display: block; font-size: 11pt }
+  .measure { inline-size: 100% }
+  .plate { display: none }
+  .mast .measure { padding: 0; display: flex }
+  .table-wrap, pre { overflow: visible }
+  pre { white-space: pre-wrap; border: 1px solid }
+  h1, h2, h3 { break-after: avoid }
+  pre, tr, figure, .donny { break-inside: avoid }
+}

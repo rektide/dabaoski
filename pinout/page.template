@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>$pagetitle$ — le Baoski · Pinout</title>
+  <meta name="description" content="$description-meta$">
+  <link rel="icon" href="../logos/day-trip/day-trip-micro.svg">
+  <link rel="stylesheet" href="print.css">
+</head>
+<body id="top">
+  <header class="mast">
+    <a class="skip" href="#$start$">Skip to the article</a>
+    <div class="measure">
+      <a class="brand" href="index.html">
+        <img src="../logos/day-trip/day-trip-cruise.svg" alt="le Baoski" width="640" height="128">
+      </a>
+      <div class="edition">
+        <span>Pinout</span>
+        <a href="#articles">Articles <span aria-hidden="true">↓</span></a>
+      </div>
+      <img class="plate" src="../$plate$" width="640" height="320" alt="">
+    </div>
+  </header>
+  <main>
+    <article class="measure">
+      <div class="opening">
+        <header>
+          <p class="folio">Baochip-1x <span>/</span> Field notes <span>№ $number$</span></p>
+          $heading$
+        </header>
+        $opening$
+      </div>
+      <aside class="margin">
+        <nav class="readers" aria-labelledby="reader-key">
+          <h2 id="reader-key">Reader key</h2>
+          <a href="#dude">
+            <img src="../personas/league/dude.svg" width="64" height="64" alt="">
+            <span><b>The Dude</b><span class="long">Main story · </span>Linux, 2FA &amp; chips</span>
+          </a>
+          <a href="#walter">
+            <img src="../personas/league/walter.svg" width="64" height="64" alt="">
+            <span><b>Walter Sobchak</b>Xous &amp; Baochip-1x<span class="long"> · embedded</span> security</span>
+          </a>
+          <a href="#donny">
+            <img src="../personas/league/donny.svg" width="64" height="64" alt="">
+            <span><b>Donny</b>Practical answer<span class="long"> in a couple of lines</span></span>
+          </a>
+        </nav>
+$if(sections)$
+        <nav class="sections" aria-label="On this page">
+          <h2>On this page</h2>
+          <ol>
+$for(sections)$
+            <li><a href="#$sections.id$">$sections.name$</a></li>
+$endfor$
+          </ol>
+        </nav>
+$endif$
+      </aside>
+      <div class="story">
+        $body$
+      </div>
+    </article>
+  </main>
+  <footer>
+    <nav class="measure" aria-labelledby="articles">
+      <h2 id="articles">Articles</h2>
+      <ol>
+$for(articles)$
+        <li><a href="$articles.href$"$if(articles.current)$ aria-current="page"$endif$><span>$articles.number$</span>$articles.title$</a></li>
+$endfor$
+      </ol>
+      <a href="#top">Back to top <span aria-hidden="true">↑</span></a>
+    </nav>
+  </footer>
+</body>
+</html>
