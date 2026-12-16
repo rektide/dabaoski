@@ -177,17 +177,20 @@ pub fn view_card_body<S: 'static>(
                         .child(btn("card-cap-sample", "Sample", Tone::Neutral, true, move |root: &mut S| {
                             lens(root).send_signal_cmd(HostCmd::SampleCap);
                         }))
-                        .child(btn(
-                            "card-cap-simtouch",
-                            if snap.cap_touched { "Release PB12" } else { "Sim Touch PB12" },
-                            if snap.cap_touched { Tone::Teal } else { Tone::Amber },
-                            true,
-                            move |root: &mut S| {
-                                let st = lens(root);
-                                let next = !st.session.snapshot.cap_touched;
-                                st.session.set_simulated_touch(next);
-                            },
-                        )),
+                        .child(
+                            btn(
+                                "card-cap-simtouch",
+                                if snap.cap_touched { "Release PB12" } else { "Sim Touch PB12" },
+                                if snap.cap_touched { Tone::Teal } else { Tone::Amber },
+                                true,
+                                move |root: &mut S| {
+                                    let st = lens(root);
+                                    let next = !st.session.snapshot.cap_touched;
+                                    st.session.set_simulated_touch(next);
+                                },
+                            )
+                            .min_w(108.0),
+                        ),
                 ),
         )
         .child(level_chips)

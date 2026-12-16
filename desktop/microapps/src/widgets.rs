@@ -108,6 +108,22 @@ pub struct CardMeta {
     pub badge_tone: Tone,
 }
 
+impl CardMeta {
+    /// Renders the card's live header status badge with a stable minimum width for
+    /// dynamic counter badges so periodic updates do not jitter adjacent header layout.
+    pub fn badge_el(&self) -> El {
+        let b = badge(self.badge_key, self.badge_label.clone(), self.badge_tone);
+        match self.card_key {
+            "card-wire" => b.min_w(64.0),
+            "card-captouch" => b.min_w(64.0),
+            "card-ctap-info" => b.min_w(58.0),
+            "card-creds" => b.min_w(52.0),
+            "card-flows" => b.min_w(68.0),
+            _ => b,
+        }
+    }
+}
+
 pub fn card_shell_from_meta(
     meta: &CardMeta,
     art: Option<&BaoskArt>,
@@ -123,7 +139,7 @@ pub fn card_shell_from_meta(
         meta.persona,
         cut,
         compact,
-        Some(badge(meta.badge_key, meta.badge_label.clone(), meta.badge_tone)),
+        Some(meta.badge_el()),
         body,
     )
 }
@@ -175,17 +191,21 @@ pub fn card_shell(
         .child(
             col()
                 .shrink()
+                .min_w(0.0)
+                .items_start()
                 .gap(2.0)
                 .child(
                     text(title)
                         .font(if compact { type_::LABEL } else { type_::HEADING })
                         .color(p.text)
+                        .max_w_full()
                         .truncate(),
                 )
                 .child(
                     text(subtitle.into())
                         .font(type_::CAPTION)
                         .color(p.text_muted)
+                        .max_w_full()
                         .truncate(),
                 ),
         )

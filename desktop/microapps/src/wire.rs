@@ -38,7 +38,7 @@ pub fn view_card_body<S: 'static>(
         .take(5)
         .collect();
 
-    let mut list = col().w_full().gap(4.0);
+    let mut list = col().w_full().items_start().gap(4.0);
     if filtered.is_empty() {
         list = list.child(
             text("No wire frames captured yet.")
@@ -257,7 +257,14 @@ pub fn view_full<S: 'static>(
         Persona::Walter,
         s.cut_style,
         false,
-        Some(badge("full-wire-cnt", format!("{} pkts", s.session.wire_logs.len()), Tone::Teal)),
+        Some(
+            badge(
+                "full-wire-cnt",
+                format!("{} pkts", s.session.wire_logs.len()),
+                Tone::Teal,
+            )
+            .min_w(64.0),
+        ),
         body,
     )
 }

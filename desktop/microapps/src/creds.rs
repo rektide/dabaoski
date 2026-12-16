@@ -62,10 +62,13 @@ pub fn view_card_body<S: 'static>(
                     .child(
                         col()
                             .shrink()
+                            .min_w(0.0)
+                            .items_start()
                             .child(
                                 text(format!("{} · {}", cred.rp_id, cred.user_name))
                                     .font(type_::CAPTION)
                                     .color(p.text)
+                                    .max_w_full()
                                     .truncate(),
                             )
                             .child(
@@ -77,6 +80,7 @@ pub fn view_card_body<S: 'static>(
                                 ))
                                 .font(type_::MONO_CAPTION)
                                 .color(p.text_muted)
+                                .max_w_full()
                                 .truncate(),
                             ),
                     )
@@ -270,7 +274,7 @@ pub fn view_full<S: 'static>(
             lens(root).enroll_from_form();
         }));
 
-    let mut rows = col().w_full().gap(6.0);
+    let mut rows = col().w_full().items_start().gap(6.0);
     if snap.credentials.is_empty() {
         rows = rows.child(
             text("No discoverable credentials listed yet. Register a passkey above or click Enumerate RKs (0x0A) with your PIN.")
@@ -297,6 +301,8 @@ pub fn view_full<S: 'static>(
                     .child(
                         col()
                             .shrink()
+                            .min_w(0.0)
+                            .items_start()
                             .gap(3.0)
                             .child(
                                 text(format!("{}  ·  {}", cred.rp_id, cred.user_name))

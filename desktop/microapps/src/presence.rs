@@ -338,6 +338,7 @@ pub fn view_full<S: 'static>(
 
     let body = col()
         .w_full()
+        .items_start()
         .gap(12.0)
         .child(hero)
         .child(

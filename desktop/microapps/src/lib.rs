@@ -394,12 +394,20 @@ pub fn top_command_bar<S: 'static>(
             col()
                 .shrink()
                 .min_w(0.0)
+                .items_start()
                 .gap(2.0)
-                .child(text(app_title).font(type_::HEADING).color(p.text).truncate())
+                .child(
+                    text(app_title)
+                        .font(type_::HEADING)
+                        .color(p.text)
+                        .max_w_full()
+                        .truncate(),
+                )
                 .child(
                     text(&snap.last_status_banner)
                         .font(type_::CAPTION)
                         .color(p.text_secondary)
+                        .max_w_full()
                         .truncate(),
                 ),
         )
@@ -586,6 +594,7 @@ mod tests {
                 MicroAppKind::Wire => |s, _| view_standalone(MicroAppKind::Wire, s),
             };
             let mut rt = Runtime::new(state, view_fn, kind.default_size(), Env::new(true, 1.0));
+            rt.set_paint_keep_strict(true);
             rt.frame(0.0);
             assert!(
                 rt.find("top-command-bar").is_some(),
@@ -594,6 +603,16 @@ mod tests {
             assert!(
                 rt.find("microapp-root").is_some(),
                 "micro-app {kind:?} missing root"
+            );
+            let (w, h) = kind.default_size();
+            rt.set_viewport((w + 23.0, h), 1.0);
+            rt.frame(1.0 / 60.0);
+            rt.set_viewport((w, h), 1.0);
+            rt.frame(1.0 / 60.0);
+            assert_eq!(
+                rt.paint_keep_mismatches(),
+                0,
+                "micro-app {kind:?} triggered paint keep mismatch on resize"
             );
         }
     }

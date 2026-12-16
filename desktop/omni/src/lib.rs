@@ -13,7 +13,7 @@ use std::collections::HashSet;
 use std::sync::Arc;
 
 use baosk_assets::{BaoskPalette, CutStyle, Persona, type_};
-use baosk_microapps::widgets::{CardMeta, Tone, badge, btn};
+use baosk_microapps::widgets::{CardMeta, Tone, btn};
 use baosk_microapps::{
     UiShellState, captouch, creds, flows, info, presence, top_command_bar, wire,
 };
@@ -316,28 +316,31 @@ fn quick_ribbon(s: &OmniApp) -> El {
         .child(btn("omni-q-cap", "Sample PB12", Tone::Neutral, true, |a: &mut OmniApp| {
             a.shell.send_signal_cmd(HostCmd::SampleCap);
         }))
-        .child(btn(
-            "omni-q-tuning",
-            if snap.signal_level == SignalLevel::Tuning {
-                "Tuning Stream: ON"
-            } else {
-                "Enable Tuning Stream"
-            },
-            if snap.signal_level == SignalLevel::Tuning {
-                Tone::Teal
-            } else {
-                Tone::Neutral
-            },
-            true,
-            |a: &mut OmniApp| {
-                let next = if a.shell.session.snapshot.signal_level == SignalLevel::Tuning {
-                    SignalLevel::Status
+        .child(
+            btn(
+                "omni-q-tuning",
+                if snap.signal_level == SignalLevel::Tuning {
+                    "Tuning Stream: ON"
                 } else {
-                    SignalLevel::Tuning
-                };
-                a.shell.send_signal_cmd(HostCmd::SetLevel(next));
-            },
-        ))
+                    "Enable Tuning Stream"
+                },
+                if snap.signal_level == SignalLevel::Tuning {
+                    Tone::Teal
+                } else {
+                    Tone::Neutral
+                },
+                true,
+                |a: &mut OmniApp| {
+                    let next = if a.shell.session.snapshot.signal_level == SignalLevel::Tuning {
+                        SignalLevel::Status
+                    } else {
+                        SignalLevel::Tuning
+                    };
+                    a.shell.send_signal_cmd(HostCmd::SetLevel(next));
+                },
+            )
+            .min_w(136.0),
+        )
         .child(btn("omni-q-passkey", "+ Quick ES384 Passkey", Tone::Primary, true, |a: &mut OmniApp| {
             a.shell.enroll_from_form();
         }))
@@ -350,13 +353,16 @@ fn quick_ribbon(s: &OmniApp) -> El {
             }
         }))
         .child(spacer())
-        .child(btn(
-            "omni-q-rollup-all",
-            if all_rolled { "Expand All" } else { "Roll Up All" },
-            if all_rolled { Tone::Teal } else { Tone::Neutral },
-            true,
-            |a: &mut OmniApp| a.toggle_rollup_all(),
-        ))
+        .child(
+            btn(
+                "omni-q-rollup-all",
+                if all_rolled { "Expand All" } else { "Roll Up All" },
+                if all_rolled { Tone::Teal } else { Tone::Neutral },
+                true,
+                |a: &mut OmniApp| a.toggle_rollup_all(),
+            )
+            .min_w(82.0),
+        )
         .child(btn(
             "omni-q-reset-layout",
             "Reset Layout",
@@ -364,16 +370,19 @@ fn quick_ribbon(s: &OmniApp) -> El {
             true,
             |a: &mut OmniApp| a.reset_layout(),
         ))
-        .child(btn(
-            "omni-q-cut",
-            match s.shell.cut_style {
-                CutStyle::League => "Art: Smooth SVG",
-                CutStyle::Raster => "Art: Pixel 32×32",
-            },
-            Tone::Neutral,
-            true,
-            |a: &mut OmniApp| a.shell.toggle_cut_style(),
-        ))
+        .child(
+            btn(
+                "omni-q-cut",
+                match s.shell.cut_style {
+                    CutStyle::League => "Art: Smooth SVG",
+                    CutStyle::Raster => "Art: Pixel 32×32",
+                },
+                Tone::Neutral,
+                true,
+                |a: &mut OmniApp| a.shell.toggle_cut_style(),
+            )
+            .min_w(112.0),
+        )
 }
 
 fn drag_preview_pill(id: OmniBlockId) -> El {
@@ -545,22 +554,31 @@ fn omni_block_chrome(s: &OmniApp, id: OmniBlockId, col_idx: usize, block_idx: us
                 }),
         );
 
+    // Keep title/subtitle leaves at intrinsic width (`items_start` + `max_w_full`) so
+    // resizing or sibling badge width changes never stretch un-elided text across slack
+    // width inside `omni-scroll`.
     let mut title_col = col()
+        .key(format!("{}-title-col", meta.card_key))
         .grow(1.0)
         .shrink()
         .min_w(0.0)
+        .items_start()
         .gap(2.0)
         .child(
             text(meta.title)
+                .key(format!("{}-title", meta.card_key))
                 .font(type_::LABEL)
                 .color(p.text)
+                .max_w_full()
                 .truncate(),
         );
     if !collapsed {
         title_col = title_col.child(
-            text(meta.subtitle)
+            text(meta.subtitle.clone())
+                .key(format!("{}-subtitle", meta.card_key))
                 .font(type_::CAPTION)
                 .color(p.text_muted)
+                .max_w_full()
                 .truncate(),
         );
     }
@@ -568,6 +586,7 @@ fn omni_block_chrome(s: &OmniApp, id: OmniBlockId, col_idx: usize, block_idx: us
     // Allowing drag from the title strip too (while leaving click-to-toggle or clean grip).
     let draggable_title = attach_block_drag(
         row()
+            .key(format!("{}-title-strip", meta.card_key))
             .grow(1.0)
             .shrink()
             .min_w(0.0)
@@ -594,7 +613,7 @@ fn omni_block_chrome(s: &OmniApp, id: OmniBlockId, col_idx: usize, block_idx: us
         .child(drag_handle)
         .child(rollup_btn)
         .child(draggable_title)
-        .child(badge(meta.badge_key, meta.badge_label, meta.badge_tone));
+        .child(meta.badge_el());
 
     let mut card = col()
         .key(meta.card_key)
@@ -1413,5 +1432,136 @@ mod tests {
         assert_eq!(rt.state.columns, OmniBlockId::default_columns());
         assert!(rt.state.collapsed.is_empty());
         assert!(rt.find("card-wire-clear").is_some());
+    }
+
+    #[test]
+    fn omni_wire_and_headers_never_trigger_paint_keep_shift_bounds_mismatch() {
+        let push_n = |app: &mut OmniApp, n: usize, base: u64| {
+            for k in 0..n {
+                let id = base + k as u64;
+                app.shell.session.wire_logs.push(
+                    baosk_client::signal_link::WireFrameLog {
+                        id,
+                        uptime_ms: (id as u32) * 120,
+                        dir: baosk_client::signal_link::WireDir::Rx,
+                        channel: baosk_client::signal_link::WireChannel::PostcardCobs,
+                        summary: format!("CapSample raw={}", 55 + (id % 5)),
+                        raw_hex: "01 02 03 04 00".to_string(),
+                        byte_len: 5,
+                    },
+                );
+            }
+            if app.shell.session.wire_logs.len() > baosk_client::MAX_WIRE_LOGS {
+                let drain = app.shell.session.wire_logs.len() - baosk_client::MAX_WIRE_LOGS;
+                app.shell.session.wire_logs.drain(0..drain);
+            }
+        };
+
+        for (size, scale, reduced_motion, left_col) in [
+            (
+                (1441.0, 900.0),
+                1.0f32,
+                false,
+                vec![OmniBlockId::Wire, OmniBlockId::Presence, OmniBlockId::Captouch],
+            ),
+            (
+                (1441.0, 900.0),
+                1.5f32,
+                true,
+                vec![OmniBlockId::Wire, OmniBlockId::Info, OmniBlockId::Creds],
+            ),
+            (
+                (1280.0, 900.0),
+                1.25f32,
+                false,
+                vec![OmniBlockId::Wire, OmniBlockId::Flows, OmniBlockId::Presence],
+            ),
+            (
+                (1600.0, 900.0),
+                1.0f32,
+                false,
+                vec![OmniBlockId::Presence, OmniBlockId::Wire],
+            ),
+        ] {
+            let mut app = OmniApp::open(false);
+            app.shell.ensure_art(Arc::new(|| {}));
+            let remaining: Vec<OmniBlockId> = OmniBlockId::ALL
+                .into_iter()
+                .filter(|b| !left_col.contains(b))
+                .collect();
+            let mid = remaining.len() / 2;
+            app.columns = [
+                left_col,
+                remaining[..mid].to_vec(),
+                remaining[mid..].to_vec(),
+            ];
+
+            let mut rt = Runtime::new(app, view_omni, size, Env::new(true, scale));
+            rt.set_system_reduced_motion(reduced_motion);
+            rt.set_paint_keep_strict(true);
+            rt.frame(0.0);
+            settle(&mut rt);
+
+            // 1. Viewport width resize (previously triggered `shift bounds` on every
+            //    card header title & subtitle in `omni-col-left`).
+            rt.set_viewport((size.0 + 19.0, size.1), scale);
+            rt.frame(1.0 / 60.0);
+            rt.set_viewport(size, scale);
+            rt.frame(1.0 / 60.0);
+
+            // 2. Scroll `omni-scroll` and stream live wire packets across 0 -> 1 -> 10 -> 100 -> 240
+            //    plus live Tuning poll ticks with idle settle intervals.
+            if let Some((sx, sy)) = rt.find("omni-scroll") {
+                rt.wheel(sx, sy, -37.0);
+            }
+            settle(&mut rt);
+
+            rt.update(|app, _| app.shell.clear_wire_logs());
+            rt.frame(1.0 / 60.0);
+            let mut base = 1000u64;
+            for delta in [1, 1, 8, 1, 1, 88, 1, 1, 138, 1] {
+                rt.update(|app, _| push_n(app, delta, base));
+                base += delta as u64;
+                rt.frame(1.0 / 60.0);
+                rt.frame(0.25);
+            }
+
+            rt.update(|app, _| {
+                app.shell.send_signal_cmd(HostCmd::SetLevel(SignalLevel::Tuning));
+            });
+            rt.frame(1.0 / 60.0);
+            for _ in 0..4 {
+                rt.update(|app, tx| {
+                    let _ = app.shell.poll(tx);
+                });
+                rt.frame(1.0 / 60.0);
+                rt.frame(0.25);
+            }
+
+            // 3. Toggle dynamic badges & buttons across Captouch, Flows, Presence, and Info
+            //    (previously triggered `inherited state` on `card-cap-sample` at 1.25x).
+            rt.update(|app, _| app.shell.session.set_simulated_touch(true));
+            rt.frame(1.0 / 60.0);
+            rt.update(|app, _| app.shell.session.set_simulated_touch(false));
+            rt.frame(1.0 / 60.0);
+            rt.update(|app, _| {
+                app.shell.session.run_all_flows();
+            });
+            rt.frame(1.0 / 60.0);
+            rt.update(|app, _| {
+                let _ = app.shell.session.ctaphid_wink();
+            });
+            rt.frame(1.0 / 60.0);
+
+            // 4. Resize once more while scrolled and after live updates.
+            rt.set_viewport((size.0 + 23.0, size.1), scale);
+            rt.frame(1.0 / 60.0);
+
+            assert_eq!(
+                rt.paint_keep_mismatches(),
+                0,
+                "expected zero paint keep mismatches at size={size:?} scale={scale}"
+            );
+        }
     }
 }

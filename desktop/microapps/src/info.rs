@@ -69,11 +69,13 @@ pub fn view_card_body<S: 'static>(
 
     col()
         .w_full()
+        .items_start()
         .gap(7.0)
         .child(
             text(format!("AAGUID: {aaguid}"))
                 .font(type_::MONO_CAPTION)
                 .color(p.text_secondary)
+                .max_w_full()
                 .truncate(),
         )
         .child(versions_row)
@@ -150,6 +152,7 @@ pub fn view_full<S: 'static>(
 
     let raw_sign_panel = col()
         .w_full()
+        .items_start()
         .padding(12.0)
         .gap(8.0)
         .radius(10.0)
@@ -209,6 +212,7 @@ pub fn view_full<S: 'static>(
 
     let body = col()
         .w_full()
+        .items_start()
         .gap(10.0)
         .child(
             row()
@@ -255,6 +259,7 @@ pub fn view_full<S: 'static>(
         .child(
             col()
                 .w_full()
+                .items_start()
                 .gap(4.0)
                 .child(
                     text(format!(
