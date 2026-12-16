@@ -14,6 +14,8 @@ sources:
     title: "Reconciliation session updating OpenSSH -sk guidance for December 2026 OpenSSH `ecdsa384-sk` support and linking docs/OPENSSH_ES384_SK.md"
   - resource: "agy://dbe6d3d7-37dd-4d40-a89f-0bd4e228f857"
     title: "OpenSK upgrade session updating upstream google/OpenSK@7d889497 (merged PR #850 ES384) reference"
+  - resource: "agy://37d6e438-ce5b-47cf-9fd8-e100676bab7b"
+    title: "Keysize integration session documenting optional `--keysize` / `keysize-256k` 256 KiB RRAM expansion"
   - resource: "/docs/OPENSSH_ES384_SK.md"
     title: "Dedicated OpenSSH ES384 (`ecdsa384-sk` / `sk-ecdsa-sha2-nistp384@openssh.com`) guide for le-baoski on Dabao"
   - resource: "/docs/FEATURES.md"
@@ -152,7 +154,8 @@ DABAO_PORT="$PORT" python3 scripts/dabao_flash.py cmd boot 0.5
 ### RRAM Code & Credential Capacity Reminder
 
 - **Code partition (`APP_RRAM_LEN = 872.75 KiB`):** The 4-service `panic = "abort"` baseline (`688.75 KiB` raw / `692.52 KiB` with SLH-DSA signature) leaves `+180.2 KiB` free. Adding `ed25519` (`~58.6 KiB`) + `signal-serial-status` (`+4.45 KiB` KV / `+4.52 KiB` JSONL) still leaves **> 110 KiB** of stock RRAM headroom without modifying `xous-core`.
-- **Encrypted credential store (`44 KiB` RRAM, slots `128..1536`):** `wasefire-store` exposes `10,411` usable words (`41,644 B`). Even with `large-blobs-2k` enabled (3 encrypted 995 B shards = `2,148 B`, `5.2%` of store), **~204 encrypted ES384 resident keys** physically fit in RRAM (leaving generous compaction slack under `rk-budget-64`). Non-resident credentials (default OpenSSH `-sk`, `pam-u2f`, and `systemd-cryptenroll`) store **0 bytes** per credential in RRAM — they wrap their credential state inside the host-stored key handle!
+- **Encrypted credential store (`44 KiB` RRAM default, slots `128..1536`):** `wasefire-store` exposes `10,411` usable words (`41,644 B`). Even with `large-blobs-2k` enabled (3 encrypted 995 B shards = `2,148 B`, `5.2%` of store), **~204 encrypted ES384 resident keys** physically fit in RRAM (leaving generous compaction slack under `rk-budget-64`). Non-resident credentials (default OpenSSH `-sk`, `pam-u2f`, and `systemd-cryptenroll`) store **0 bytes** per credential in RRAM — they wrap their credential state inside the host-stored key handle!
+- **Optional 256 KiB expansion (`--keysize` / `keysize-256k`, OFF by default):** Need maximum resident-key headroom (`rk-budget-256` / `rk-budget-300`) plus `large-blobs-4k` with >75% compaction slack? Build with `./scripts/build_services.sh --profile c3 --keysize` and flash the matching `xous.uf2` from `~/src/xous-core-keysize` (bookmark `keysize`, `9479ef27`) to expand the encrypted store to **`256 KiB` (`slots 1536..9728`, `64,003` usable words = 6.15× stock)** while keeping `APP_RRAM_LEN` unchanged and failing closed (`AccessDenied`) if accidentally booted on stock `xous.uf2` (see [`docs/FEATURES.md`](FEATURES.md#7-opt-in-256-kib-rram-storage-expansion-keysize-256k----keysize)).
 
 ---
 

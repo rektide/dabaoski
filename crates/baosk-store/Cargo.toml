@@ -22,3 +22,8 @@ wasefire-store = { version = "0.2.4", default-features = false, features = ["std
 default = ["std"]
 std = ["baosk-crypto/std"]
 xous = ["baosk-crypto/xous"]
+# Opt-in 256 KiB extended RRAM partition (`slots 1536..9728`, 64 x 4 KiB pages = 64,003 usable words).
+# OFF by default so stock upstream-signed `xous.uf2` (44 KiB, `slots 128..1536`) builds 100% unchanged.
+# Requires `xous.uf2` from `xous-core-keysize` (bookmark `keysize`, commit `9479ef27`); on stock
+# `xous.uf2`, any slot `>= 1536` fails closed with `AccessDenied` without touching `0..1536`.
+keysize-256k = []

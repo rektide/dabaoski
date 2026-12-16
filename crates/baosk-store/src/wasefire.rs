@@ -1,7 +1,7 @@
 //! `wasefire-store` (`Storage` + `Store`) and `opensk::api::persist::Persist`
 //! adapter over any 32-byte [`SlotBackend`] (Dabao RRAM or [`crate::MemSlotBackend`]).
 //!
-//! ## Dabao 44 KiB Geometry Math (`wasefire-store 0.2.4`)
+//! ## Dabao RRAM Geometry Math (`wasefire-store 0.2.4`)
 //!
 //! `wasefire-store` enforces the following `Storage` invariants (`format.rs`):
 //! - `word_size == 4` bytes (`WORD_SIZE = 4`)
@@ -10,16 +10,21 @@
 //! - `max_word_writes >= 2`
 //! - `max_page_erases <= 65_535` (16-bit erase cycle field)
 //!
-//! On Dabao's reserved 44 KiB RRAM partition (`1408` slots of `32` bytes = `45_056` B)
-//! with `VIRTUAL_PAGE_SIZE = 2048` bytes (`64` RRAM slots per virtual page):
-//! - `P = page_size / word_size = 512` words/page
-//! - `N = num_pages = 45_056 / 2048 = 22` pages (`3 <= 22 <= 64`)
-//! - `Q = virt_page_size = P - 2 = 510` words/virtual-page (2-word page header)
-//! - `max_value_len = min((Q - 1) * 4, 1023) = 1023` bytes
-//! - `M = max_prefix_len = ceil(1023 / 4) = 256` words
-//! - `W = window_size = (N - 1) * Q - M = 10_454` words (`41_816` B)
-//! - `V = virt_size = (N - 1) * (Q - 1) - M = 10_433` words (`41_732` B)
-//! - `C = total_capacity = V - N = 10_411` words (`41_644` B usable KV capacity)
+//! **Stock 44 KiB default** (`not(feature = "keysize-256k")`, slots `128..1536`, `1,408` × 32 B = `45_056` B,
+//! `VIRTUAL_PAGE_SIZE = 2048` B = `64` RRAM slots/page):
+//! - `P = 512` words/page, `N = 22` pages (`3 <= 22 <= 64`), `Q = P - 2 = 510` words/page
+//! - `max_value_len = 1023` B, `M = 256` words
+//! - `W = (N - 1) * Q - M = 10_454` words (`41_816` B)
+//! - `V = (N - 1) * (Q - 1) - M = 10_433` words (`41_732` B)
+//! - `C = V - N = 10_411` words (`41_644` B usable KV capacity)
+//!
+//! **Opt-in 256 KiB (`feature = "keysize-256k"`)** (slots `1536..9728`, `8,192` × 32 B = `262_144` B,
+//! `VIRTUAL_PAGE_SIZE = 4096` B = `128` RRAM slots/page, requires `xous-core-keysize` `9479ef27`):
+//! - `P = 1024` words/page, `N = 64` pages (exact `wasefire-store 0.2.4` maximum), `Q = 1022` words/page
+//! - `max_value_len = 1023` B, `M = 256` words
+//! - `W = 63 * 1022 - 256 = 64_130` words (`256_520` B)
+//! - `V = 63 * 1021 - 256 = 64_067` words (`256_268` B)
+//! - `C = V - N = 64_003` words (`256_012` B usable KV capacity = **6.15×** stock!)
 //!
 //! Because Baochip-1x RRAM writes in 32-byte units without flash-style erase constraints,
 //! [`RramPageStorage`] performs read-modify-write on partial 32-byte slots and emulates
@@ -289,7 +294,8 @@ impl<B: SlotBackend> fmt::Debug for RramKvStore<B> {
 
 impl<B: SlotBackend> RramKvStore<B> {
     /// Open or initialize a `wasefire-store` KV engine over `backend` using
-    /// Dabao's default virtual page size ([`layout::VIRTUAL_PAGE_SIZE`] = 2048 B).
+    /// Dabao's active virtual page size ([`layout::VIRTUAL_PAGE_SIZE`]: `2048` B stock,
+    /// `4096` B under `keysize-256k`).
     pub fn open(backend: B) -> Result<Self, (StoreError, B)> {
         Self::open_with_page_size(backend, layout::VIRTUAL_PAGE_SIZE)
     }
@@ -300,6 +306,18 @@ impl<B: SlotBackend> RramKvStore<B> {
     pub fn open_with_page_size(backend: B, page_size: usize) -> Result<Self, (StoreError, B)> {
         if !RramPageStorage::<B>::is_valid_geometry(backend.byte_len(), page_size) {
             return Err((StoreError::InvalidArgument, backend));
+        }
+        // Probe first and last backend slots before invoking `wasefire-store`, whose
+        // internal `storage_read_slice` unwraps `Storage::read_slice` errors. This turns
+        // a mismatched `xous.uf2` (e.g. `keysize-256k` firmware on stock 1,536-slot
+        // `xous.uf2`) into a clean, fail-closed `Err((StoreError::AccessDenied, backend))`.
+        if let Err(err) = backend.read_slot(0) {
+            return Err((err, backend));
+        }
+        if let Some(last) = backend.slot_count().checked_sub(1)
+            && let Err(err) = backend.read_slot(last)
+        {
+            return Err((err, backend));
         }
         let storage = RramPageStorage::new(backend, page_size)
             .expect("geometry validated above");
@@ -426,15 +444,20 @@ mod tests {
     }
 
     #[test]
-    fn dabao_44k_geometry_and_crud_across_reboot() {
+    fn dabao_geometry_and_crud_across_reboot() {
         let backend = MemSlotBackend::new_dabao_default();
         let mut store = RramKvStore::open(backend).unwrap();
 
-        // Verify exact Dabao 44 KiB wasefire-store geometry math:
-        // N = 22 pages, P = 512 words/page, Q = 510, M = 256 -> C = 21*509 - 256 - 22 = 10_411 words.
+        // Verify exact Dabao wasefire-store geometry math:
+        // - Stock 44 KiB: N = 22, P = 512, Q = 510, M = 256 -> C = 21*509 - 256 - 22 = 10_411 words.
+        // - keysize-256k: N = 64, P = 1024, Q = 1022, M = 256 -> C = 63*1021 - 256 - 64 = 64_003 words.
         assert_eq!(store.max_value_length(), 1023);
         let cap = store.capacity().unwrap();
+        assert_eq!(cap.total(), layout::WASEFIRE_CAPACITY_WORDS);
+        #[cfg(not(feature = "keysize-256k"))]
         assert_eq!(cap.total(), 10_411);
+        #[cfg(feature = "keysize-256k")]
+        assert_eq!(cap.total(), 64_003);
         assert_eq!(cap.used(), 0);
 
         // Insert, overwrite, find, iter, remove.
@@ -504,8 +527,80 @@ mod tests {
             Err(WasefireStorageError::OutOfBounds)
         );
         assert_eq!(
-            storage.read_slice(StorageIndex { page: 0, byte: 2044 }, 8),
+            storage.read_slice(
+                StorageIndex {
+                    page: 0,
+                    byte: layout::VIRTUAL_PAGE_SIZE - 4,
+                },
+                8
+            ),
             Err(WasefireStorageError::OutOfBounds)
+        );
+    }
+
+    #[cfg(feature = "keysize-256k")]
+    #[test]
+    fn keysize_256k_fails_closed_against_stock_xous_keystore() {
+        /// Simulates stock upstream `xous.uf2` keystore, which enforces `dabao_slot < 1536`
+        /// and returns `AccessDenied` for every extended slot `>= 1536`.
+        struct StockXousKeystoreSim {
+            legacy_slots_touched: core::cell::Cell<usize>,
+        }
+
+        impl SlotBackend for StockXousKeystoreSim {
+            fn slot_count(&self) -> usize {
+                layout::BAOSK_SLOT_COUNT
+            }
+
+            fn read_slot(&self, index: usize) -> Result<[u8; SLOT_SIZE], StoreError> {
+                let dabao_slot = layout::to_dabao_app_slot(index).ok_or(StoreError::OutOfBounds {
+                    index,
+                    count: layout::BAOSK_SLOT_COUNT,
+                })?;
+                if dabao_slot < layout::DABAO_TOTAL_APP_SLOTS {
+                    self.legacy_slots_touched
+                        .set(self.legacy_slots_touched.get() + 1);
+                    Ok([0xFF; SLOT_SIZE])
+                } else {
+                    Err(StoreError::AccessDenied)
+                }
+            }
+
+            fn write_slot(
+                &mut self,
+                index: usize,
+                _data: &[u8; SLOT_SIZE],
+            ) -> Result<(), StoreError> {
+                let dabao_slot = layout::to_dabao_app_slot(index).ok_or(StoreError::OutOfBounds {
+                    index,
+                    count: layout::BAOSK_SLOT_COUNT,
+                })?;
+                if dabao_slot < layout::DABAO_TOTAL_APP_SLOTS {
+                    self.legacy_slots_touched
+                        .set(self.legacy_slots_touched.get() + 1);
+                    Ok(())
+                } else {
+                    Err(StoreError::AccessDenied)
+                }
+            }
+        }
+
+        let sim = StockXousKeystoreSim {
+            legacy_slots_touched: core::cell::Cell::new(0),
+        };
+        let (err, mut returned) = RramKvStore::open(sim).expect_err(
+            "keysize-256k build must fail closed when paired with stock 1536-slot xous.uf2",
+        );
+        assert_eq!(err, StoreError::AccessDenied);
+        // Even an attempted format of local slot 0 fails closed with AccessDenied.
+        assert_eq!(
+            returned.write_slot(0, &[0xFF; SLOT_SIZE]),
+            Err(StoreError::AccessDenied)
+        );
+        assert_eq!(
+            returned.legacy_slots_touched.get(),
+            0,
+            "stock 0..1536 BIO and 44 KiB credential slots must never be touched"
         );
     }
 }

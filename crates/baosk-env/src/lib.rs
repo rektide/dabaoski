@@ -17,6 +17,8 @@ pub mod persist;
 pub mod rng;
 
 pub use baosk_presence as user_presence;
+#[cfg(feature = "keysize-256k")]
+pub use baosk_store;
 #[cfg(feature = "ctap22")]
 pub use baosk_ctap22;
 #[cfg(feature = "vendor-commands")]

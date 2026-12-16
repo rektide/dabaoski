@@ -1495,7 +1495,11 @@ fn ctap21_policy_subfeatures_advertised_and_enforced() {
                 .unwrap(),
             if cfg!(feature = "min-pin-6") { 6 } else { 4 }
         );
-        let expected_rk_cap = if cfg!(feature = "rk-budget-128") {
+        let expected_rk_cap = if cfg!(feature = "rk-budget-300") {
+            300
+        } else if cfg!(feature = "rk-budget-256") {
+            256
+        } else if cfg!(feature = "rk-budget-128") {
             128
         } else if cfg!(feature = "rk-budget-64") {
             64

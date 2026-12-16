@@ -1,8 +1,9 @@
 //! Capacity, RRAM write-amplification, compaction, and interrupted-reset
-//! recovery tests for Dabao's 44 KiB RRAM partition (`baosk-llj.2`, `baosk-llj.3`).
+//! recovery tests for Dabao's RRAM partition (`baosk-llj.2`, `baosk-llj.3`,
+//! and opt-in `keysize-256k`).
 
 use baosk_crypto::TestEntropy;
-use baosk_store::{EncryptedPersist, MemSlotBackend, RramKvStore, WrappingKey};
+use baosk_store::{EncryptedPersist, MemSlotBackend, RramKvStore, WrappingKey, layout};
 use opensk::api::persist::{Persist, keys};
 use opensk::ctap::status_code::Ctap2StatusCode;
 
@@ -26,7 +27,17 @@ fn synthetic_es384_cred(idx: usize) -> [u8; ES384_CRED_LEN] {
 }
 
 #[test]
-fn dabao_44k_max_es384_credential_capacity_raw_and_encrypted() {
+fn dabao_max_es384_credential_capacity_raw_and_encrypted() {
+    // Choose a disjoint key range large enough to saturate both 44 KiB (~252 raw)
+    // and 256 KiB (~1,559 raw) while staying clear of OpenSK metadata keys (1..20, 2000..2048).
+    // On stock 44 KiB we iterate `keys::CREDENTIALS` (1700..2000 = 300 keys), which already
+    // exceeds the 44 KiB ceiling; under `keysize-256k` we use 200..2000 (1,800 keys) to probe
+    // the exact physical 64,003-word ceiling AND separately verify all 300 OpenSK CREDENTIALS fit!
+    #[cfg(not(feature = "keysize-256k"))]
+    let cred_keys = keys::CREDENTIALS;
+    #[cfg(feature = "keysize-256k")]
+    let cred_keys = 200..2000;
+
     // 1. Unencrypted RramKvStore ceiling with realistic OpenSK metadata present.
     let mut raw = RramKvStore::open(MemSlotBackend::new_dabao_default()).unwrap();
     raw.insert(keys::KEY_STORE, &[0x11; MASTER_KEY_STORE_LEN]).unwrap();
@@ -36,7 +47,7 @@ fn dabao_44k_max_es384_credential_capacity_raw_and_encrypted() {
 
     let cap_before_raw = raw.capacity().unwrap();
     let mut raw_count = 0usize;
-    for (i, key) in keys::CREDENTIALS.enumerate() {
+    for (i, key) in cred_keys.clone().enumerate() {
         let cred = synthetic_es384_cred(i);
         match raw.insert(key, &cred) {
             Ok(()) => raw_count += 1,
@@ -45,23 +56,33 @@ fn dabao_44k_max_es384_credential_capacity_raw_and_encrypted() {
         }
     }
     let cap_after_raw = raw.capacity().unwrap();
-    assert!(
-        raw_count >= 32,
-        "expected >= 32 raw ES384 creds in 44 KiB, got {raw_count}"
-    );
-    // Exact Dabao 44 KiB math:
-    // Total = 10_411 words. Metadata: (1+32)+(1+1)+(1+4)+(1+5) = 46 words.
-    // Remaining = 10_365 words. Each 158 B cred = 1 + ceil(158/4) = 41 words.
-    // floor(10_365 / 41) = 252 credentials (remaining = 33 words).
-    assert_eq!(cap_before_raw.total(), 10_411);
+    assert_eq!(cap_before_raw.total(), layout::WASEFIRE_CAPACITY_WORDS);
     assert_eq!(cap_before_raw.used(), 46);
-    assert_eq!(raw_count, 252);
-    assert_eq!(cap_after_raw.remaining(), 33);
 
-    // Reboot & verify all 252 raw credentials survived.
+    #[cfg(not(feature = "keysize-256k"))]
+    {
+        // Exact Dabao 44 KiB math:
+        // Total = 10_411 words. Metadata: (1+32)+(1+1)+(1+4)+(1+5) = 46 words.
+        // Remaining = 10_365 words. Each 158 B cred = 1 + ceil(158/4) = 41 words.
+        // floor(10_365 / 41) = 252 credentials (remaining = 33 words).
+        assert_eq!(cap_before_raw.total(), 10_411);
+        assert_eq!(raw_count, 252);
+        assert_eq!(cap_after_raw.remaining(), 33);
+    }
+    #[cfg(feature = "keysize-256k")]
+    {
+        // Exact Dabao 256 KiB math:
+        // Total = 64_003 words. Metadata = 46 words -> remaining = 63_957 words.
+        // floor(63_957 / 41) = 1_559 credentials (remaining = 38 words).
+        assert_eq!(cap_before_raw.total(), 64_003);
+        assert_eq!(raw_count, 1_559);
+        assert_eq!(cap_after_raw.remaining(), 38);
+    }
+
+    // Reboot & verify all raw credentials survived.
     let raw_reopened = RramKvStore::open(raw.into_backend()).unwrap();
     for i in 0..raw_count {
-        let key = keys::CREDENTIALS.start + i;
+        let key = cred_keys.start + i;
         assert_eq!(
             raw_reopened.find(key).unwrap().as_deref(),
             Some(synthetic_es384_cred(i).as_slice())
@@ -82,7 +103,7 @@ fn dabao_44k_max_es384_credential_capacity_raw_and_encrypted() {
 
     let cap_before_enc = enc.inner().capacity().unwrap();
     let mut enc_count = 0usize;
-    for (i, key) in keys::CREDENTIALS.enumerate() {
+    for (i, key) in cred_keys.clone().enumerate() {
         let cred = synthetic_es384_cred(i);
         match enc.insert(key, &cred) {
             Ok(()) => enc_count += 1,
@@ -91,25 +112,33 @@ fn dabao_44k_max_es384_credential_capacity_raw_and_encrypted() {
         }
     }
     let cap_after_enc = enc.inner().capacity().unwrap();
-    assert!(
-        enc_count >= 32,
-        "expected >= 32 encrypted ES384 creds in 44 KiB, got {enc_count}"
-    );
-    // Exact Dabao 44 KiB encrypted math (+28 B AEAD overhead per entry):
-    // Metadata: KEY_STORE(156B->40w) + COUNTER(32B->9w) + AAGUID(44B->12w) + PIN(45B->13w) = 74 words.
-    // Remaining = 10_411 - 74 = 10_337 words.
-    // Each encrypted 158 B cred = 186 B -> 1 + ceil(186/4) = 48 words.
-    // floor(10_337 / 48) = 215 credentials (remaining = 17 words).
     assert_eq!(cap_before_enc.used(), 74);
-    assert_eq!(enc_count, 215);
-    assert_eq!(cap_after_enc.remaining(), 17);
 
-    // Even at 215 encrypted credentials (17 words left), overwriting the 4-byte global
+    #[cfg(not(feature = "keysize-256k"))]
+    {
+        // Exact Dabao 44 KiB encrypted math (+28 B AEAD overhead per entry):
+        // Metadata: KEY_STORE(156B->40w) + COUNTER(32B->9w) + AAGUID(44B->12w) + PIN(45B->13w) = 74 words.
+        // Remaining = 10_411 - 74 = 10_337 words.
+        // Each encrypted 158 B cred = 186 B -> 1 + ceil(186/4) = 48 words.
+        // floor(10_337 / 48) = 215 credentials (remaining = 17 words).
+        assert_eq!(enc_count, 215);
+        assert_eq!(cap_after_enc.remaining(), 17);
+    }
+    #[cfg(feature = "keysize-256k")]
+    {
+        // Exact Dabao 256 KiB encrypted math:
+        // Remaining = 64_003 - 74 = 63_929 words.
+        // floor(63_929 / 48) = 1_331 credentials (remaining = 41 words).
+        assert_eq!(enc_count, 1_331);
+        assert_eq!(cap_after_enc.remaining(), 41);
+    }
+
+    // Even at full encrypted capacity, overwriting the 4-byte global
     // signature counter (9 words) still succeeds cleanly via compaction!
     enc.incr_global_signature_counter(1).unwrap();
     assert_eq!(enc.global_signature_counter().unwrap(), 2);
 
-    // Reboot & verify all 215 encrypted credentials + counter authenticate cleanly.
+    // Reboot & verify all encrypted credentials + counter authenticate cleanly.
     let backend = enc.into_inner().into_backend();
     let enc_reopened = EncryptedPersist::new(
         RramKvStore::open(backend).unwrap(),
@@ -118,18 +147,16 @@ fn dabao_44k_max_es384_credential_capacity_raw_and_encrypted() {
     );
     assert_eq!(enc_reopened.global_signature_counter().unwrap(), 2);
     for i in 0..enc_count {
-        let key = keys::CREDENTIALS.start + i;
+        let key = cred_keys.start + i;
         assert_eq!(
             enc_reopened.find(key).unwrap().as_deref(),
             Some(synthetic_es384_cred(i).as_slice())
         );
     }
 
-    // 32-credential target headroom summary (prints with --nocapture):
-    // 32 encrypted ES384 creds = 32 * 48 = 1536 words + 74 metadata = 1610 / 10_411 words (15.5% full,
-    // leaving 8,801 words = 35,204 B = 84.5% free compaction headroom!).
     println!(
-        "Dabao 44 KiB ES384 ceiling: raw={raw_count} (rem={}w), encrypted={enc_count} (rem={}w), total={}w",
+        "Dabao {} KiB ES384 ceiling: raw={raw_count} (rem={}w), encrypted={enc_count} (rem={}w), total={}w",
+        layout::BAOSK_BYTE_LEN / 1024,
         cap_after_raw.remaining(),
         cap_after_enc.remaining(),
         cap_after_enc.total()
@@ -254,15 +281,20 @@ fn compaction_wraparound_preserves_credentials_across_reboot() {
             .unwrap();
     }
 
-    // Increment global counter 1,500 times (1,500 * 9 = 13,500 words > 10,433 virtual window),
-    // guaranteeing multiple full page compactions and virtual-page erasures!
-    for _ in 0..1_500 {
+    // Increment global counter past the full virtual window, guaranteeing multiple full
+    // page compactions and virtual-page erasures on both 44 KiB (V=10,433w) and 256 KiB (V=64,067w)!
+    #[cfg(not(feature = "keysize-256k"))]
+    let (increments, virt_window) = (1_500usize, 10_433usize);
+    #[cfg(feature = "keysize-256k")]
+    let (increments, virt_window) = (7_500usize, 64_067usize);
+
+    for _ in 0..increments {
         store.incr_global_signature_counter(1).unwrap();
     }
     let life = store.inner().lifetime().unwrap();
     assert!(
-        life.used() > 10_433,
-        "expected wraparound past virtual window (10433w), got {}w",
+        life.used() > virt_window,
+        "expected wraparound past virtual window ({virt_window}w), got {}w",
         life.used()
     );
 
@@ -273,7 +305,10 @@ fn compaction_wraparound_preserves_credentials_across_reboot() {
         &wrapping_key,
         TestEntropy::new(0xC0DF),
     );
-    assert_eq!(reopened.global_signature_counter().unwrap(), 1_501);
+    assert_eq!(
+        reopened.global_signature_counter().unwrap(),
+        (increments + 1) as u32
+    );
     assert_eq!(
         reopened.find(keys::KEY_STORE).unwrap().as_deref(),
         Some(&[0x77; MASTER_KEY_STORE_LEN][..])

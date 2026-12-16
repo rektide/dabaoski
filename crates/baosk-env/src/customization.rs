@@ -58,7 +58,9 @@ pub struct BaoskCustomization {
     pub aaguid: [u8; 16],
     /// Maximum discoverable (resident) credentials stored in RRAM.
     /// Sized conservatively for Dabao's 44 KiB reserved app-slot partition
-    /// (`32` by default; `64` with `rk-budget-64`; `128` with `rk-budget-128`).
+    /// (`32` by default; `64` with `rk-budget-64`; `128` with `rk-budget-128`;
+    /// `256` with `rk-budget-256`; `300` with `rk-budget-300`, matching upstream OpenSK's
+    /// `keys::CREDENTIALS = 1700..2000` ceiling).
     pub max_supported_resident_keys: usize,
     /// Maximum CTAP2 CBOR message size in bytes (must be in `1024..=7609`).
     /// 2048 B suffices for ES256/ES384; raise to >= 4096 B when adding ML-DSA.
@@ -85,12 +87,16 @@ pub struct BaoskCustomization {
 }
 
 impl BaoskCustomization {
-    /// Conservative defaults tailored to Dabao's 44 KiB RRAM budget and modern CTAP2.1,
+    /// Conservative defaults tailored to Dabao's RRAM budget and modern CTAP2.1,
     /// honoring any enabled compile-time policy Cargo features (`strict-pin-v2`,
     /// `enforce-always-uv`, `min-pin-6`, `cred-protect-strict`, `rk-budget-64`,
-    /// `rk-budget-128`).
+    /// `rk-budget-128`, `rk-budget-256`, `rk-budget-300`).
     pub const fn dabao_default() -> Self {
-        let max_supported_resident_keys = if cfg!(feature = "rk-budget-128") {
+        let max_supported_resident_keys = if cfg!(feature = "rk-budget-300") {
+            300
+        } else if cfg!(feature = "rk-budget-256") {
+            256
+        } else if cfg!(feature = "rk-budget-128") {
             128
         } else if cfg!(feature = "rk-budget-64") {
             64
@@ -290,7 +296,11 @@ mod tests {
                 None
             }
         );
-        let expected_rk = if cfg!(feature = "rk-budget-128") {
+        let expected_rk = if cfg!(feature = "rk-budget-300") {
+            300
+        } else if cfg!(feature = "rk-budget-256") {
+            256
+        } else if cfg!(feature = "rk-budget-128") {
             128
         } else if cfg!(feature = "rk-budget-64") {
             64
@@ -364,7 +374,7 @@ mod tests {
             for enforce_always_uv in [false, true] {
                 for default_min_pin_length in [4u8, 6, 8, 63] {
                     for default_cred_protect in cred_protects {
-                        for max_supported_resident_keys in [32usize, 64, 128, 300] {
+                        for max_supported_resident_keys in [32usize, 64, 128, 256, 300] {
                             let cfg = BaoskCustomization {
                                 allows_pin_protocol_v1,
                                 enforce_always_uv,

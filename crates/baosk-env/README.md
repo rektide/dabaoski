@@ -46,6 +46,9 @@ All policy and storage-extension features are **OFF by default** so Dabao's cons
 | `cred-protect-strict` | `default_cred_protect = Some(UserVerificationRequired)` | Defaults new RKs to `credProtect` level 3 |
 | `rk-budget-64` | `max_supported_resident_keys = 64` | Raises RK cap from `32` to `64` |
 | `rk-budget-128` | `max_supported_resident_keys = 128` | Raises RK cap to `128` (takes precedence over `rk-budget-64`) |
+| `rk-budget-256` | `max_supported_resident_keys = 256` | Raises RK cap to `256` (pair with `keysize-256k`) |
+| `rk-budget-300` | `max_supported_resident_keys = 300` | Raises RK cap to upstream OpenSK's `keys::CREDENTIALS` (`1700..2000`) ceiling of `300` (pair with `keysize-256k`) |
+| `keysize-256k` | Activates `baosk-store/keysize-256k` | Opt-in 256 KiB extended RRAM partition (`slots 1536..9728`, `64,003` usable words; OFF by default; requires `xous-core-keysize` `xous.uf2`) |
 | `large-blobs` / `large-blobs-2k` | `max_large_blob_array_size = 2048` | Enables `largeBlobKey` + `authenticatorLargeBlobs` (`0x0C`) with 2 KiB cap (3 encrypted shards) |
 | `large-blobs-4k` | `max_large_blob_array_size = 3980` | Exact 4-shard encrypted RRAM ceiling (`4 * 995 B`; takes precedence over `large-blobs-2k`) |
 

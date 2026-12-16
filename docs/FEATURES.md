@@ -42,7 +42,7 @@ Precedence (highest wins): `dev-auto-presence` > `gpio-presence` > `bio-presence
 | `enforce-always-uv` | off | Unconditionally enforces `alwaysUv = true` (cannot be toggled off). |
 | `min-pin-6` | off | Sets `default_min_pin_length = 6` (NIST SP 800-63B recommendation; default `4`). |
 | `cred-protect-strict` | off | Sets default `credProtect` level to 3 (`UserVerificationRequired`). |
-| `rk-budget-64` / `rk-budget-128` | off (`32`) | Raises advertised `max_supported_resident_keys` from `32` to `64` or `128` (44 KiB RRAM fits up to 215 encrypted ES384 RKs). |
+| `rk-budget-64` / `rk-budget-128` / `rk-budget-256` / `rk-budget-300` | off (`32`) | Raises advertised `max_supported_resident_keys` from `32` up to `300` (upstream OpenSK's `keys::CREDENTIALS = 1700..2000` hard cap; highest enabled wins). Stock 44 KiB RRAM fits up to 215 encrypted ES384 RKs; pair `rk-budget-256` / `rk-budget-300` with opt-in `keysize-256k` (`--keysize`, §7). |
 | `large-blobs` / `large-blobs-2k` | off | Enables `largeBlobKey` + `authenticatorLargeBlobs` (`0x0C`) at **2,048 B** (3 encrypted 995 B shards = 5.2% of 44 KiB RRAM; 204 ES384 RKs still fit). |
 | `large-blobs-4k` | off | Raises `largeBlobs` to exact 4-shard encrypted ceiling **3,980 B** (`4 × 995 B` = 9.9% of 44 KiB RRAM; 194 ES384 RKs still fit). |
 
@@ -91,7 +91,28 @@ Host companion CLI: `crates/baosk-monitor` (`cargo run -p baosk-monitor -- watch
 
 ---
 
-## 7. Example Build Recipes (`services/`)
+## 7. Opt-in 256 KiB RRAM Storage Expansion (`keysize-256k` / `--keysize`)
+
+**OFF by default:** stock `le-baoski` builds target upstream-signed `xous.uf2` (`44 KiB` in hardware `DATA_SLOT` indices `128..1536`, `22 × 2,048 B` virtual pages = `10,411` usable `wasefire-store` words, fitting up to `215` encrypted ES384 RKs). Nobody needs a custom `xous-core` fork to build or flash `le-baoski`.
+
+When paired with a `xous.uf2` built from `~/src/xous-core-keysize` (bookmark `keysize`, commit `9479ef27`, which carves `512 KiB` of `APP_KEY_EXT` at `0x6027_0000..0x602F_0000` from unused kernel slack while leaving `APP_RRAM_START = 0x602F_FD00` and `APP_RRAM_LEN = 872.75 KiB` completely unchanged so stock `boot1`/`loader.uf2` stay compatible and credentials survive `loader`/`xous`/`apps` reflashes), pass `--keysize` to `scripts/build_services.sh` (or enable `baosk-xous-keystore/keysize-256k,baosk-ctap-svc/keysize-256k`):
+
+| Property | Stock Default (`44 KiB`) | Opt-in `keysize-256k` (`--keysize`) |
+| --- | --- | --- |
+| Required `xous.uf2` | Stock upstream-signed `xous.uf2` | `xous-core-keysize` (`keysize`, `9479ef27`) |
+| `keystore` app-key range | `128..1536` (`1,408 × 32 B`) | `1536..9728` (`8,192 × 32 B`, 4 KiB-aligned at `0x6027_0000`) |
+| Virtual page geometry (`wasefire-store 0.2.4`) | `22 × 2,048 B` | `64 × 4,096 B` (single-bank maximum) |
+| Usable KV capacity | `10,411` words (`41,644 B`) | **`64,003` words (`256,012 B`, 6.15× stock)** |
+| Physical encrypted 158 B ES384 entries | `215` (`194` with `large-blobs-4k`) | **`1,331`** (all `300` OpenSK `CREDENTIALS` + `large-blobs-4k` leave `>75%` free!) |
+| Reserved expansion bank | — | `9728..17920` (second `256 KiB` bank reserved for future use) |
+| RV32IMAC C3 4-ELF LOAD delta | baseline (`344,346 B`) | **`+24 B`** (`+14 B` `baosk-store-svc`, `+10 B` `baosk-crypto-svc`, `+0 B` `baosk-ctap-svc`) |
+
+- **One-flag toggle:** `./scripts/build_services.sh --profile c3 --keysize` (append `--features ...,baosk-ctap-svc/rk-budget-300` if you also want to advertise OpenSK's full 300-RK ceiling).
+- **Fail-closed safety on mismatch:** slots `1536..9728` are completely disjoint from legacy slots `0..1536` (BIO + stock 44 KiB credentials). If a `keysize-256k` `apps.uf2` is accidentally booted on stock `xous.uf2`, `RramKvStore::open` probes the partition boundary up front and `keystore` rejects slot `1536` with `AccessDenied` — failing closed without reading or modifying a single byte of `0..1536`.
+
+---
+
+## 8. Example Build Recipes (`services/`)
 
 All commands assume `SKIP_TOOLKIT_INSTALL=1` once the `1.100.1` Xous sysroot is installed (see [`docs/BUILD_AND_FLASH.md`](BUILD_AND_FLASH.md)). Add `CARGO_PROFILE_RELEASE_PANIC=abort` for ~140–160 KiB extra RRAM headroom.
 

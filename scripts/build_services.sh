@@ -22,6 +22,7 @@ TOPOLOGY="4elf"
 TOOLCHAIN=""
 TARGET_DIR=""
 OFFLINE=0
+KEYSIZE=0
 FEATURES=""
 EXTRA_CARGO_ARGS=()
 
@@ -42,6 +43,7 @@ Options:
                                      opt3-pqc: 8 Option 3 services (+ isolated baosk-pqc-svc ML-DSA vault)
   --toolchain <TC>                 Rustup toolchain override (default: 1.100.1 for c0, nightly for c2/c3)
   --features <LIST>                Override comma-separated Cargo features for services/Cargo.toml
+  --keysize                        Opt-in 256 KiB RRAM partition (slots 1536..9728; requires xous-core-keysize xous.uf2; default: OFF)
   --target-dir <DIR>               Custom CARGO_TARGET_DIR
   --offline                        Pass --offline and auto-patch rust-src vendored std crates
   -h, --help                       Show this help
@@ -54,6 +56,7 @@ while [[ $# -gt 0 ]]; do
     --topology)   TOPOLOGY="$2"; shift 2 ;;
     --toolchain)  TOOLCHAIN="$2"; shift 2 ;;
     --features)   FEATURES="$2"; shift 2 ;;
+    --keysize)    KEYSIZE=1; shift ;;
     --target-dir) TARGET_DIR="$2"; shift 2 ;;
     --offline)    OFFLINE=1; shift ;;
     -h|--help)    usage; exit 0 ;;
@@ -113,6 +116,10 @@ esac
 
 if [[ -z "$FEATURES" ]]; then
   FEATURES="$DEFAULT_FEATURES"
+fi
+
+if [[ "$KEYSIZE" -eq 1 ]]; then
+  FEATURES="${FEATURES},baosk-xous-keystore/keysize-256k,baosk-ctap-svc/keysize-256k"
 fi
 
 # Filter any PATH entry containing an `emcc` executable (prevents libc <= 0.2.174
@@ -198,5 +205,10 @@ if [[ ${#EXTRA_CARGO_ARGS[@]} -gt 0 ]]; then
   CARGO_CMD+=("${EXTRA_CARGO_ARGS[@]}")
 fi
 
-echo "[build_services] topology=$TOPOLOGY profile=$PROFILE toolchain=$TOOLCHAIN panic=$CARGO_PROFILE_RELEASE_PANIC packages=(${PACKAGES[*]})"
+KEYSIZE_LABEL="stock-44k"
+if [[ "$KEYSIZE" -eq 1 ]]; then
+  KEYSIZE_LABEL="keysize-256k"
+fi
+
+echo "[build_services] topology=$TOPOLOGY profile=$PROFILE keysize=$KEYSIZE_LABEL toolchain=$TOOLCHAIN panic=$CARGO_PROFILE_RELEASE_PANIC packages=(${PACKAGES[*]})"
 exec "${CARGO_CMD[@]}"

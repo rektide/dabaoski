@@ -815,30 +815,48 @@ fn dabao_44k_rram_budget_with_2k_and_max_4k_large_blobs() {
         (blob_words, stored_rks, total_words)
     };
 
-    // Baseline: 0 B large blob -> >200 encrypted ES384 RKs fit in 44 KiB (10,411 words).
+    // Baseline: 0 B large blob -> 215 encrypted ES384 RKs fit in 44 KiB (10,411 words),
+    // and all 300 OpenSK `CREDENTIALS` keys fit effortlessly in 256 KiB (64,003 words).
     let (words_2k, rks_with_2k, total_words) = measure_rk_capacity(LARGE_BLOB_2K_MAX_SIZE);
     let (words_4k, rks_with_4k, _) = measure_rk_capacity(LARGE_BLOB_4K_MAX_SIZE);
 
-    assert_eq!(total_words, 10_411);
     // 2,048 B -> 3 shards: (1023 B = 257 words) + (1023 B = 257 words) + (86 B = 23 words) = 537 words (2,148 B).
     assert_eq!(words_2k, 537, "exact wasefire-store words for 2048 B encrypted largeBlobs");
     // 3,980 B -> 4 full shards: 4 * 257 words = 1,028 words (4,112 B).
     assert_eq!(words_4k, 1_028, "exact wasefire-store words for 3980 B encrypted largeBlobs");
 
-    // Exact Dabao 44 KiB capacity (measured with baseline metadata + 158 B encrypted ES384 RKs):
-    // - With full 2 KiB (2,048 B) largeBlobs (537 words): 204 encrypted ES384 RKs still fit!
-    // - With full 4-shard (3,980 B) largeBlobs (1,028 words): 194 encrypted ES384 RKs still fit!
-    assert_eq!(
-        rks_with_2k, 204,
-        "exact encrypted ES384 RK count alongside 2 KiB largeBlobs"
-    );
-    assert_eq!(
-        rks_with_4k, 194,
-        "exact encrypted ES384 RK count alongside 3980 B largeBlobs"
-    );
+    #[cfg(not(feature = "keysize-256k"))]
+    {
+        assert_eq!(total_words, 10_411);
+        // Exact Dabao 44 KiB capacity (measured with baseline metadata + 158 B encrypted ES384 RKs):
+        // - With full 2 KiB (2,048 B) largeBlobs (537 words): 204 encrypted ES384 RKs still fit!
+        // - With full 4-shard (3,980 B) largeBlobs (1,028 words): 194 encrypted ES384 RKs still fit!
+        assert_eq!(
+            rks_with_2k, 204,
+            "exact encrypted ES384 RK count alongside 2 KiB largeBlobs"
+        );
+        assert_eq!(
+            rks_with_4k, 194,
+            "exact encrypted ES384 RK count alongside 3980 B largeBlobs"
+        );
+    }
+    #[cfg(feature = "keysize-256k")]
+    {
+        assert_eq!(total_words, 64_003);
+        // Under keysize-256k (64,003 usable words), all 300 OpenSK `CREDENTIALS` keys
+        // (`1700..2000`) fit alongside both 2 KiB and max 3,980 B largeBlobs with >48,000 words free!
+        assert_eq!(
+            rks_with_2k, 300,
+            "all 300 OpenSK CREDENTIALS fit alongside 2 KiB largeBlobs in 256 KiB"
+        );
+        assert_eq!(
+            rks_with_4k, 300,
+            "all 300 OpenSK CREDENTIALS fit alongside 3980 B largeBlobs in 256 KiB"
+        );
+    }
     // Print measured counts when run with `--nocapture`.
     println!(
-        "Dabao 44 KiB RRAM budget (total={total_words} words = {} B): \
+        "Dabao RRAM budget (total={total_words} words = {} B): \
          2048 B largeBlobs uses {words_2k} words ({} B) leaving {rks_with_2k} encrypted ES384 RKs; \
          3980 B largeBlobs uses {words_4k} words ({} B) leaving {rks_with_4k} encrypted ES384 RKs",
         total_words * 4,

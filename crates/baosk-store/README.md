@@ -25,6 +25,19 @@ From `xous-core` (`libs/bao1x-api/src/offsets/common.rs` and `dabao.rs`):
 | Reserved by Dabao BIO loader | Indices `0..123` | `0`: clk, `1`: pins, `2`: code_valid, `3..123`: BIO code (`0xf00` bytes) |
 | Proposed `le-baoski` reservation | Indices `128..1536` | **1,408 slots = 45,056 bytes (44 KiB)**, leaving `123..128` as a small guard/padding gap |
 
+### Opt-in `keysize-256k` Extended RRAM Geometry (`xous-core-keysize`)
+
+**OFF by default** so stock upstream-signed `xous.uf2` (`44 KiB`, slots `128..1536`) remains 100% unchanged. Enabling `baosk-store/keysize-256k` (or passing `--keysize` to `scripts/build_services.sh`) targets `xous.uf2` built from `xous-core-keysize` (bookmark `keysize`, commit `9479ef27`), which carves `512 KiB` of `APP_KEY_EXT` (`0x6027_0000..0x602F_0000`, slots `1,536..17,920`) from unused kernel slack without altering `APP_RRAM_START` or `APP_RRAM_LEN`:
+
+| Property | Stock Default (`not(keysize-256k)`) | Opt-in `keysize-256k` |
+| --- | --- | --- |
+| Slot range (`layout::BAOSK_SLOT_RANGE`) | `128..1536` (`1,408` slots = `44 KiB`) | `1536..9728` (`8,192` slots = `256 KiB`, 4 KiB-aligned) |
+| `wasefire-store 0.2.4` pages | `22 × 2,048 B` | `64 × 4,096 B` (exact single-bank maximum) |
+| Usable KV words (`WASEFIRE_CAPACITY_WORDS`) | `10,411` (`41,644 B`) | **`64,003` (`256,012 B`, 6.15× stock)** |
+| Raw / Encrypted 158 B ES384 ceiling | `252` raw / `215` encrypted | **`1,559` raw / `1,331` encrypted** |
+| Reserved expansion bank | — | `9728..17920` (`256 KiB` reserved for future multi-bank/native store) |
+| Stock `xous.uf2` mismatch behavior | Native | **Fail-closed (`StoreError::AccessDenied`)** before `wasefire-store` opens; `0..1536` untouched |
+
 ### Key RRAM Hardware Properties (`libs/bao1x-hal/src/rram.rs`)
 
 - **No flash-style sector erase required:** RRAM bits can be written in either direction (`0 -> 1` and `1 -> 0`) directly in 32-byte units.

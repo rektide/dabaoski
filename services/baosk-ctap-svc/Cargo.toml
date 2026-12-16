@@ -78,6 +78,13 @@ min-pin-6 = ["baosk-env/min-pin-6"]
 cred-protect-strict = ["baosk-env/cred-protect-strict"]
 rk-budget-64 = ["baosk-env/rk-budget-64"]
 rk-budget-128 = ["baosk-env/rk-budget-128"]
+rk-budget-256 = ["baosk-env/rk-budget-256"]
+rk-budget-300 = ["baosk-env/rk-budget-300"]
+
+# Opt-in 256 KiB extended RRAM partition (`baosk-store/keysize-256k`, slots `1536..9728`;
+# OFF by default so stock upstream-signed `xous.uf2` builds stay 100% unchanged).
+# Requires `xous.uf2` from `xous-core-keysize` (bookmark `keysize`, commit `9479ef27`).
+keysize-256k = ["baosk-env/keysize-256k"]
 
 # Opt-in CTAP 2.1 `largeBlobs` (`largeBlobKey` + `authenticatorLargeBlobs` 0x0C), OFF by default.
 large-blobs = ["baosk-env/large-blobs"]

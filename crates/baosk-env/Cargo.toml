@@ -9,6 +9,7 @@ description = "OpenSK Env implementation wiring baosk-usb, baosk-crypto, baosk-p
 baosk-usb.workspace = true
 baosk-crypto = { workspace = true, default-features = false }
 baosk-presence.workspace = true
+baosk-store = { path = "../baosk-store", default-features = false, optional = true }
 baosk-ctap22 = { workspace = true, default-features = false, optional = true }
 baosk-vendor = { workspace = true, default-features = false, optional = true }
 opensk.workspace = true
@@ -45,13 +46,21 @@ opensk = []
 # - `enforce-always-uv`: unconditionally enforces `alwaysUv = true` (cannot be toggled off).
 # - `min-pin-6`: raises initial minimum PIN length from 4 to 6 code points (NIST SP 800-63B).
 # - `cred-protect-strict`: defaults new credentials to credProtect level 3 (`UserVerificationRequired`).
-# - `rk-budget-64` / `rk-budget-128`: raises Dabao's resident-key cap from 32 to 64 or 128 (`128` wins if both set).
+# - `rk-budget-64` / `rk-budget-128` / `rk-budget-256` / `rk-budget-300`:
+#   raises Dabao's resident-key cap from 32 up to OpenSK's `keys::CREDENTIALS` (`1700..2000`) ceiling of 300
+#   (highest enabled wins; `256` and `300` are intended for `keysize-256k` 256 KiB builds, since stock 44 KiB
+#   physically fits at most 215 encrypted ES384 RKs).
+# - `keysize-256k`: opt-in 256 KiB extended RRAM partition (`baosk-store/keysize-256k`, slots `1536..9728`;
+#   OFF by default so stock upstream-signed `xous.uf2` builds stay 100% unchanged).
 strict-pin-v2 = []
 enforce-always-uv = []
 min-pin-6 = []
 cred-protect-strict = []
 rk-budget-64 = []
 rk-budget-128 = []
+rk-budget-256 = []
+rk-budget-300 = []
+keysize-256k = ["dep:baosk-store", "baosk-store/keysize-256k"]
 
 # Opt-in CTAP 2.1 `largeBlobs` (`largeBlobKey` + `authenticatorLargeBlobs` 0x0C), OFF by default.
 # Under `EncryptedPersist` (ChaCha20-Poly1305: 28 B AEAD overhead per 1023 B `wasefire-store` entry),
