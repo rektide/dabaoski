@@ -13,7 +13,7 @@ sources:
   - resource: "opencode://ses_d834a553bffe1w5VSOd8WfoQIm"
     title: "Desktop guide authoring, source and CLI verification, and host workspace checks"
   - resource: "opencode://ses_d834a88f1ffeJYlFQWxldy38OI"
-    title: "Omni screenshot, touch diagram, Wink service and isolated Wayland prompt checks"
+    title: "Omni and Wink screenshots, isolated Wayland prompts, vendor telemetry and default Postcard support"
   - resource: /desktop/systemd/dabaoski-wink.service
     title: "Graphical session startup and serial format selection"
   - resource: /desktop/wink/src/main.rs
@@ -72,8 +72,8 @@ threshold. Roll up a block to leave just its status visible.
 | Standalone view | What you can do |
 | --- | --- |
 | `presence` | Watch the virtual LED and touch counters, trigger a serial or FIDO HID wink, and try runtime blink timings. |
-| `captouch` | Sample `PB12`, watch its waveform, and compare the raw count and delta against the baseline and trigger threshold. Select **Level: tuning** for the sample stream. |
-| `info` | Read CTAP `GetInfo` (versions, algorithms, extensions, and options), check vendor telemetry (`0x40`), run a HID echo ping, or try vendor signing (`0x42`). |
+| `captouch` | Sample the bare `PB12` or external `PB1` capacitive pad. Select **Level: tuning** for a live waveform and threshold comparison. A GPIO button has no capacitive samples. |
+| `info` | Read CTAP `GetInfo` (versions, algorithms, extensions, and options), check vendor telemetry (`0x44`), run a HID echo ping, or try vendor signing (`0x42`). |
 | `creds` | Enroll, list, and delete discoverable credentials, set or change a ClientPIN v2 PIN, and try an `hmac-secret` assertion. |
 | `flows` | Run individual tests or all six: transport and wink, ES256/ES384 passkeys, PIN and credential management, PRF and `credBlob`, reboot and vendor signing, and touch and cancel. Inspect each step's result and timing. |
 | `wire` | Inspect and filter up to 240 serial and CTAPHID log entries, with direction, summaries, and hex previews. It is a rolling app log, not a system-wide USB capture. |
@@ -101,16 +101,20 @@ their own live and persistent controls.
 
 ## Connect a Dabao
 
-Plug in with a data-capable USB-C cable and boot **Xous with Dabaoski firmware**. `lsusb -d 1d50:6197` checks for Xous; `1d50:6196` is the `boot1` loader. Follow the [build and flash walkthrough](../docs/WALKTHROUGH.md#step-1--build-c3-ultra-small-package--flash-terminal-b) for a Postcard+COBS tuning build and the [Linux udev rules](../docs/DAILY_DRIVER_FIDO2.md#12-udev-rules-for-dabao-1d506197--modemmanager-ignore) for access as your desktop user.
+The [standard firmware](../README.md#build-and-try-dabaoski) already includes
+Postcard + COBS feedback and tuning. Plug in with a USB-C data cable.
+`lsusb -d 1d50:6197` checks for Xous; `1d50:6196` is the `boot1` loader.
+Install the [Linux udev rules](../docs/DAILY_DRIVER_FIDO2.md#12-udev-rules-for-dabao-1d506197--modemmanager-ignore)
+for access as your desktop user.
 
 | Path | Features needed on the board |
 | --- | --- |
-| FIDO HID (`/dev/hidraw*`) | Full Dabaoski CTAP firmware for `GetInfo` and credential operations. Enable `dabaoski-ctap-svc/vendor-telemetry` for `0x40` and `dabaoski-ctap-svc/vendor-raw-sign` for `0x42`; both are opt-in. Other extensions depend on the [firmware feature set](../docs/FEATURES.md). |
+| FIDO HID (`/dev/hidraw*`) | Full Dabaoski CTAP firmware for `GetInfo` and credential operations. Enable `dabaoski-ctap-svc/vendor-telemetry` for `0x44` and `dabaoski-ctap-svc/vendor-raw-sign` for `0x42`; both are [Dabaoski-specific, opt-in commands](../docs/FEATURES.md#whose-vendor-commands-are-these). |
 | CDC-ACM (`/dev/ttyACM*`) | Postcard+COBS signalling for the windowed apps. `dabaoski-wink` can watch unsolicited wink events on a TX-only image. For host requests and live sampling, enable serial RX and a `tuning` ceiling. The four-service walkthrough enables `signal-wire-postcard`, `signal-serial-rx`, and `signal-serial-tuning` on `dabaoski-presence-svc`; Option 3 enables the equivalent on `dabao-ctl-svc` by default. |
-| Bare-board touch | When prompted, touch [PB12 and GND together](../docs/dabao-touch.svg). The bare board has no LED; the virtual LED shows device feedback on the host. |
+| Physical input | [Choose one at build time](../README.md#human-factors). Touch [PB12 and GND together](../docs/dabao-touch.svg) on a bare board, or use the external touch pad or button on PB1. |
 
 1. Launch an app with **Target: Auto** (click the target button if it says **Target: Sim**). Start `dabaoski-wink` first if you want to share the serial port between apps.
-2. In **Info**, check the CTAP transport and refresh `GetInfo`. In **Captouch**, check the serial source, select **Level: tuning**, and look for readings that change when you touch the pad. You can also try a wink without enrolling a credential.
+2. In **Info**, check the CTAP transport and refresh `GetInfo`. For a capacitive input, check the serial source in **Captouch**, select **Level: tuning**, and look for readings that change when you touch the pad. You can also try a wink without enrolling a credential.
 3. If a link is missing, check the cable, boot mode, permissions, and firmware features. Toggle **Auto → Sim → Auto** to reopen the connections after a board or port change.
 
 **Auto selects the two transports independently.** HID discovery prefers Dabao but can open another accessible FIDO key. Serial prefers the wink socket, then tries a direct port, then simulates. `USB LIVE` can mean only one link is live; a wink socket can also supply local replies with no hardware. Check both sources before interpreting results or changing credentials.
@@ -146,7 +150,7 @@ dabaoski-wink trigger
 
 The [reference unit](systemd/dabaoski-wink.service) starts at graphical
 login. It listens for winks and touch prompts, detects Postcard, KV or JSONL
-and reconnects when you plug in the board. Enable serial status on the key:
+and reconnects when you plug in the board. Serial status is on by default;
 the [daily-driver image](../docs/DAILY_DRIVER_FIDO2.md) can send prompts even
 with serial commands disabled. The minimal four-service build has no serial output.
 
