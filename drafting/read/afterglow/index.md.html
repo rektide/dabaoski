@@ -4,12 +4,19 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Da Baoski · A USB security key for Dabao</title>
+  <title>Dabaoski · A USB security key for Dabao</title>
+  <link rel="stylesheet" href="../../../logos/brand.css">
   <link rel="stylesheet" href="../../desk.css">
 </head>
 <body>
   <nav class="bar" aria-label="Site">
-    <a class="brand" href="../../../afterglow/index.html" aria-label="Da Baoski home"><img src="../../../personas/league/dude.svg" width="40" height="40" alt="">Da Baoski</a>
+    <a class="brand-lockup" href="../../../afterglow/index.html" aria-label="The Little Dabaoski home">
+      <img class="brand-dude" src="../../../personas/league/dude.svg" width="144" height="144" alt="">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="../../../logos/lettering/masthead-reverse.svg">
+        <img class="brand-signature" src="../../../logos/lettering/masthead.svg" width="280" height="82" alt="The Little Dabaoski">
+      </picture>
+    </a>
     <a href="../../index.html">Drafting desk</a>
     <a href="../../../afterglow/index.md" class="source-link">Original Markdown</a>
   </nav>
@@ -20,7 +27,7 @@
 <p>OpenSK on Xous</p>
 </div>
 <h1 id="intro">It really ties the <em>identity together.</em> <a href="#intro" class="heading-link" aria-label="Link to It really ties the identity together.">#</a></h1>
-<p><strong>Da Baoski</strong> is experimental firmware that turns a Dabao development board into a <strong>FIDO2 USB security key</strong>. Use it alongside your password or carry your passkeys from one computer to another.</p>
+<p><strong>Dabaoski</strong> is experimental firmware that turns a Dabao development board into a <strong>FIDO2 USB security key</strong>. Use it alongside your password or carry your passkeys from one computer to another.</p>
 <p>In <em>The Big Lebowski</em>, two guys come to collect a debt. Right name. Wrong Jeffrey Lebowski. And it’s the Dude’s rug that pays the price.</p>
 </div>
 <div class="reading">
@@ -62,7 +69,7 @@
 </div>
 <h2 id="firmware">One chip, <em>four programs.</em> <a href="#firmware" class="heading-link" aria-label="Link to One chip, four programs.">#</a></h2>
 <p>Your browser gives websites a standard way to ask for a credential: <strong>WebAuthn</strong>. Your computer talks to a USB key using <strong>CTAP</strong>. <strong>OpenSK</strong> is the Rust library that handles the key’s half of that conversation.</p>
-<p>Can the program that reads USB packets get a signature without ever seeing the raw signing key? On Dabao’s <strong>Baochip-1x</strong> RISC-V chip, the <strong>Xous</strong> operating system gives four programs separate address spaces. Da Baoski turns OpenSK’s calls into messages between them:</p>
+<p>Can the program that reads USB packets get a signature without ever seeing the raw signing key? On Dabao’s <strong>Baochip-1x</strong> RISC-V chip, the <strong>Xous</strong> operating system gives four programs separate address spaces. Dabaoski turns OpenSK’s calls into messages between them:</p>
 <ul>
 <li><strong>CTAP</strong> runs OpenSK and decides when to sign.</li>
 <li><strong>Presence</strong> watches for a touch and reports it.</li>

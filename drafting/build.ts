@@ -10,6 +10,8 @@ const root = fileURLToPath(new URL("../", import.meta.url));
 const siteName = "Dabaoski";
 const introduction = "afterglow/index.html";
 const portrait = "personas/league/dude.svg";
+const lettering = "logos/lettering/masthead.svg";
+const reverseLettering = "logos/lettering/masthead-reverse.svg";
 const index = "drafting/index.html";
 const output = "drafting/read";
 const local = "drafting/local";
@@ -203,13 +205,17 @@ ${generated}
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>${titleHtml}</title>
+  <link rel="stylesheet" href="${href(path, "logos/brand.css")}">
   <link rel="stylesheet" href="${href(path, "drafting/desk.css")}">${shelfScript}
 </head>
 <body>
   <nav class="bar" aria-label="Site">
-    <a class="brand" href="${href(path, introduction)}" aria-label="The Little ${siteName} home">
-      <img src="${href(path, portrait)}" width="40" height="40" alt="">
-      <span><small>The Little</small><span class="brand-name">${siteName}</span></span>
+    <a class="brand-lockup" href="${href(path, introduction)}" aria-label="The Little ${siteName} home">
+      <img class="brand-dude" src="${href(path, portrait)}" width="144" height="144" alt="">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="${href(path, reverseLettering)}">
+        <img class="brand-signature" src="${href(path, lettering)}" width="280" height="82" alt="The Little ${siteName}">
+      </picture>
     </a>${path === index ? "" : `\n    <a href="${href(path, parent)}">${parent === index ? "Drafting desk" : "Local campaign shelf"}</a>`}${sourceLink}
   </nav>
   <main>

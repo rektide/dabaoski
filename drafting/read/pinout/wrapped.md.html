@@ -4,19 +4,26 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>What left the chip? · Da Baoski</title>
+  <title>What left the chip? · Dabaoski</title>
+  <link rel="stylesheet" href="../../../logos/brand.css">
   <link rel="stylesheet" href="../../desk.css">
 </head>
 <body>
   <nav class="bar" aria-label="Site">
-    <a class="brand" href="../../../afterglow/index.html" aria-label="Da Baoski home"><img src="../../../personas/league/dude.svg" width="40" height="40" alt="">Da Baoski</a>
+    <a class="brand-lockup" href="../../../afterglow/index.html" aria-label="The Little Dabaoski home">
+      <img class="brand-dude" src="../../../personas/league/dude.svg" width="144" height="144" alt="">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="../../../logos/lettering/masthead-reverse.svg">
+        <img class="brand-signature" src="../../../logos/lettering/masthead.svg" width="280" height="82" alt="The Little Dabaoski">
+      </picture>
+    </a>
     <a href="../../index.html">Drafting desk</a>
     <a href="../../../pinout/wrapped.md" class="source-link">Original Markdown</a>
   </nav>
   <main>
     <article>
 <h1 id="what-left-the-chip">What left the chip? <a href="#what-left-the-chip" class="heading-link" aria-label="Link to What left the chip?">#</a></h1>
-<p>For one kind of credential, Da Baoski sends an encrypted copy of the signing key all the way to the website. The site keeps it. Next time you sign in, the site sends it back. Why does it still need the Dabao?</p>
+<p>For one kind of credential, Dabaoski sends an encrypted copy of the signing key all the way to the website. The site keeps it. Next time you sign in, the site sends it back. Why does it still need the Dabao?</p>
 <blockquote>
 <p><strong>Donny.</strong> The site has a package it can’t open. It can check the board’s signatures, but the package alone won’t make another one.</p>
 </blockquote>
@@ -45,7 +52,7 @@
 <p>Could you get those bytes at registration, saving a second operation? That’s the attraction of CTAP 2.2’s <code>hmac-secret-mc</code>. A host test in <code>crates/baosk-env/src/lib.rs</code> calls <code>evaluate_hmac_secret_mc</code> <strong>directly</strong> and compares its output with OpenSK assertions. It gets a match. The helper isn’t wired into this <code>MakeCredential</code> path. The <a href="index.md.html">board reported 2.0 and 2.1</a>.</p>
 <h2 id="what-the-board-remembers">What the board remembers <a href="#what-the-board-remembers" class="heading-link" aria-label="Link to What the board remembers">#</a></h2>
 <p>Even the credential stored at the website depends on local state. The store and vault derive different wrapping keys through the Xous keystore, under <code>baosk-store-v1</code> and <code>baosk-crypto-v1</code>. The store encrypts each value with ChaCha20-Poly1305 and authenticates its logical index. This protects values on an open application partition. It doesn’t make an old, authentic value distinguishable from the latest one.</p>
-<p>In <code>crates/baosk-store/src/layout.rs</code>, application slots 0–122 belong to BIO. After five spare slots, Da Baoski gets 128–1535: <strong>1,408 × 32 bytes = 44 KiB</strong> of on-chip resistive memory. The <code>wasefire-store</code> library sees 22 virtual pages of 2 KiB each. Its log and compaction reserve leave 10,411 four-byte words for entries.</p>
+<p>In <code>crates/baosk-store/src/layout.rs</code>, application slots 0–122 belong to BIO. After five spare slots, Dabaoski gets 128–1535: <strong>1,408 × 32 bytes = 44 KiB</strong> of on-chip resistive memory. The <code>wasefire-store</code> library sees 22 virtual pages of 2 KiB each. Its log and compaction reserve leave 10,411 four-byte words for entries.</p>
 <figure>
 <img src="../../../diagrams/G1.svg" alt="Count from the start of the application range. Slot 128 is the first storage slot; 1536 marks the end, just beyond the last slot." />
 <figcaption aria-hidden="true">Count from the start of the application range. Slot 128 is the first storage slot; 1536 marks the end, just beyond the last slot.</figcaption>

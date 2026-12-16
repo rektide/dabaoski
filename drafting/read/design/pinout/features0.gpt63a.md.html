@@ -4,12 +4,19 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Pinout · What Da Baoski can do, what a touch means, and what actually ran</title>
+  <title>Pinout · What Dabaoski can do, what a touch means, and what actually ran</title>
+  <link rel="stylesheet" href="../../../../logos/brand.css">
   <link rel="stylesheet" href="../../../desk.css">
 </head>
 <body>
   <nav class="bar" aria-label="Site">
-    <a class="brand" href="../../../../afterglow/index.html" aria-label="Da Baoski home"><img src="../../../../personas/league/dude.svg" width="40" height="40" alt="">Da Baoski</a>
+    <a class="brand-lockup" href="../../../../afterglow/index.html" aria-label="The Little Dabaoski home">
+      <img class="brand-dude" src="../../../../personas/league/dude.svg" width="144" height="144" alt="">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="../../../../logos/lettering/masthead-reverse.svg">
+        <img class="brand-signature" src="../../../../logos/lettering/masthead.svg" width="280" height="82" alt="The Little Dabaoski">
+      </picture>
+    </a>
     <a href="../../../index.html">Drafting desk</a>
     <a href="../../../../design/pinout/features0.gpt63a.md" class="source-link">Original Markdown</a>
   </nav>
@@ -94,7 +101,7 @@
 <tbody>
 <tr class="odd">
 <td><strong>L</strong> (default)</td>
-<td><code>~/src/le-baoski</code> parent <code>f9d848c75e1d5e3619d84c6b24405c5564614b22</code>. Changed service files below are cited against this parent unless marked W. The project owner named <code>github.com/rektide/dabaoski</code> as the intended repository; check availability of that exact commit before making public source links.</td>
+<td><code>~/src/le-baoski</code> parent <a href="https://github.com/rektide/dabaoski/commit/f9d848c75e1d5e3619d84c6b24405c5564614b22"><code>f9d848c75e1d5e3619d84c6b24405c5564614b22</code></a>, verified in the public repository. Changed service files below are cited against this parent unless marked W.</td>
 </tr>
 <tr class="even">
 <td><strong>W</strong></td>
@@ -488,7 +495,7 @@
 <p><strong>Why “zero crypto in the USB parser” fails as a literal claim.</strong> <code>C/opensk_impl.rs:44–147,219–286,330–373</code> includes local SHA-256, HMAC and HKDF, holds AES key bytes and receives ECDH shared-secret bytes. <code>E/lib.rs:381–409</code> uses the local OpenSK helper. A selected ELF lacking particular curve/AES implementation symbols supports a narrower statement: <em>this build delegates those operations</em>. It cannot prove that CTAP sees no secrets. Another subtlety: <code>O/ctap/mod.rs:1187–1199</code> hashes <code>private_key.export()</code> to derive <code>credRandom</code>; preserving the exported representation matters to PRF continuity as well as recovering a signer. See <code>blog/wave0/system0.gpt63a.mdx:83–117</code>.</p>
 <h2 id="storage-reset-and-capacity">Storage, reset and capacity <a href="#storage-reset-and-capacity" class="heading-link" aria-label="Link to Storage, reset and capacity">#</a></h2>
 <ul>
-<li><strong>Data geometry.</strong> X <code>libs/bao1x-api/src/offsets/{common.rs:434,dabao.rs:20–27,61–65}</code>: no PDDB/flash on this target. Open application range <code>384..1920</code> gives 1,536 app-relative slots. BIO reserves <code>0..123</code>; five-slot gap; Da Baoski takes <code>128..1536</code> (end exclusive), <strong>1,408 × 32 = 45,056 bytes = 44 KiB</strong>. <span class="reference">S <code>layout.rs</code> (firmware checkout · crates/baosk-store/src/layout.rs)</span> 12–64 overrides the stale <code>128..1504</code> in <code>crates/baosk-presence/README.md:35</code>. This is separate from the detached executable budget.</li>
+<li><strong>Data geometry.</strong> X <code>libs/bao1x-api/src/offsets/{common.rs:434,dabao.rs:20–27,61–65}</code>: no PDDB/flash on this target. Open application range <code>384..1920</code> gives 1,536 app-relative slots. BIO reserves <code>0..123</code>; five-slot gap; Dabaoski takes <code>128..1536</code> (end exclusive), <strong>1,408 × 32 = 45,056 bytes = 44 KiB</strong>. <span class="reference">S <code>layout.rs</code> (firmware checkout · crates/baosk-store/src/layout.rs)</span> 12–64 overrides the stale <code>128..1504</code> in <code>crates/baosk-presence/README.md:35</code>. This is separate from the detached executable budget.</li>
 <li><strong>Backends.</strong> <code>services/baosk-xous-keystore/src/lib.rs:53–86</code> maps logical slots to app reads/writes. <code>S/wasefire.rs:4–26,112–197,293–388</code> adapts partial-slot changes and emulated erase to 22 virtual 2 KiB pages, 4-byte words, log/compaction; usable KV budget 10,411 words (41,644 bytes before values and metadata). <code>MemSlotBackend</code> simulates slots. A native 32-byte log is an alternative discussed in <code>crates/baosk-store/README.md</code>, not the live engine.</li>
 <li><strong>At rest.</strong> <span class="reference">S <code>crypto.rs</code> (firmware checkout · crates/baosk-store/src/crypto.rs)</span> 1–20,38–62,236–338,356–470: per-value ChaCha20-Poly1305, fresh 12-byte nonce, 16-byte tag, associated data includes logical key index. <code>PartitionAccess::Open</code> still describes the raw partition. Confidentiality and authentication of values under the derived key do not hide layout, ensure availability, or supply freshness/rollback protection. No claim of a physically tamper-proof secure element.</li>
 <li><strong>Which capacity?</strong> <code>E/customization.rs:92–126</code> sets <strong>32</strong> discoverable credentials by default, <strong>64</strong> or <strong>128</strong> via <code>rk-budget-64</code> / <code>rk-budget-128</code> (128 wins). Remaining count is not a byte-level guarantee. <code>crates/baosk-store/tests/capacity_and_recovery.rs:18–137</code> directly fills simulated KV with synthetic 158-byte ES384 records and selected metadata: <strong>215</strong> encrypted records. <code>tests/large_blobs_rram.rs:770–848</code> gets <strong>204/194</strong> alongside full 2,048/3,980-byte arrays; its metadata fixture even uses 64 bytes for <code>KEY_STORE</code> vs the 128-byte helper. These are storage experiments bypassing policy, not “215 passkeys”.</li>
@@ -631,7 +638,7 @@
 <li><strong>Linux reader path.</strong> Start with an already configured board. <code>docs/BUILD_AND_FLASH.md:326–404,449–467</code> covers the composite FIDO HID, keyboard HID and CDC-ACM interfaces, udev, <code>fido2-token -L</code> and <code>fido2-token -I /dev/hidrawX</code>. Choose the actual FIDO node (usage page <code>0xF1D0</code>), not a historical node number. <code>scripts/ctap_verify.py:17–72</code> does a raw smoke test; 75–149 requires Python <code>fido2</code> and creates test credentials. <code>blog/wave0/ctap0.gpt63a.mdx:105–128</code> has an eight-byte <code>GetInfo</code> illustration. No reason to make flashing the front door.</li>
 <li><strong>Builder path.</strong> <code>services/rust-toolchain.toml:1–3</code> pins <strong>1.100.1</strong>, requests <code>riscv32imac-unknown-none-elf</code> for the kernel; application target <strong><code>riscv32imac-unknown-xous-elf</code></strong> uses the matching Xous sysroot. <code>services/baosk-ctap-svc/build.rs:20–90,121–185</code> handles toolkit checks; <code>SKIP_TOOLKIT_INSTALL=1</code> assumes it is there. <code>L services/Cargo.toml:36–68</code> pins OS sources, patches and release <code>z</code>, LTO, one codegen unit. <code>panic=abort</code> is a measurement/recipe override, not declared there. Loader, OS and app ABI must match.</li>
 <li><strong>Packaging path.</strong> Prefer <code>docs/DEVELOPMENT.md:49–86</code> and <code>docs/BUILD_AND_FLASH.md:249–290</code> over <code>README.md:59–85</code> or <code>services/baosk-ctap-svc/README.md:12–16</code>. Four <code>IniF</code> entries (store, presence, crypto, CTAP), detached tool with offset <code>2494464</code> for this pinned layout, then matching image signer. Old three-ELF and direct <code>xous-app-uf2</code> recipes predate the fourth mandatory connection and the project’s multi-ELF alignment finding. <code>scripts/dabao_flash.py:58–97,190–220</code> has an offline offset check, serial flash and boot commands; checking nonempty load offsets is not signature verification. <code>docs/BUILD_AND_FLASH.md:292–326</code> also describes mass-storage UF2.</li>
-<li><strong>Boot trust.</strong> Fitting the upstream OS partition layout avoids a required OS fork. The demonstrated detached app used <strong>developer signing</strong>. <code>docs/BUILD_AND_FLASH.md:5–17</code> warns that developer images can put the board into developer mode and permanently erase factory-provisioned secrets. No “preserves factory trust”, “factory-signed Da Baoski” or automatic anti-rollback claim. <code>hw-timeout-verify</code> forces bring-up plus serial diagnostics; <code>hw-slot128-verify</code> replaces normal store operation with a write/read probe. These are not daily-use features.</li>
+<li><strong>Boot trust.</strong> Fitting the upstream OS partition layout avoids a required OS fork. The demonstrated detached app used <strong>developer signing</strong>. <code>docs/BUILD_AND_FLASH.md:5–17</code> warns that developer images can put the board into developer mode and permanently erase factory-provisioned secrets. No “preserves factory trust”, “factory-signed Dabaoski” or automatic anti-rollback claim. <code>hw-timeout-verify</code> forces bring-up plus serial diagnostics; <code>hw-slot128-verify</code> replaces normal store operation with a write/read probe. These are not daily-use features.</li>
 </ul>
 <p><strong>Two size reports, plus local artifacts.</strong> The <span class="reference">packaging study (firmware checkout · docs/XOUS_PACKAGING_ANALYSIS.md)</span> distinguishes ELF text, loadable bytes, 4 KiB padding, combined image size and estimated topologies. <code>X/libs/bao1x-api/src/offsets/dabao.rs:25–27</code> and <code>signatures.rs:6,18</code> give <strong>893,696 bytes (872.75 KiB)</strong> including the 768-byte signature block. The study budgets another 3,856 bytes for SLH-DSA and 4,096 for multi-ELF arguments, leaving <strong>884,976 bytes</strong> for padded application payloads. This is not 872 KiB of passkeys or runtime RAM.</p>
 <div class="table-scroll" role="region" aria-label="Data table" tabindex="0"><table>
@@ -754,7 +761,7 @@
 </tr>
 <tr class="even">
 <td><span class="reference">sovereign-silicon-tranquil-pds.mdx (campaign · sovereign-silicon-tranquil-pds.mdx)</span> 50–93,111–151,191ff</td>
-<td>Possible RP, infrastructure and future PRF/rotation stories. No Da Baoski demonstration of Tranquil login, cluster access, DID rotation or Permissioned Spaces found in the verifier or integration tests. Don’t imply an ATProto account is needed.</td>
+<td>Possible RP, infrastructure and future PRF/rotation stories. No Dabaoski demonstration of Tranquil login, cluster access, DID rotation or Permissioned Spaces found in the verifier or integration tests. Don’t imply an ATProto account is needed.</td>
 </tr>
 </tbody>
 </table></div>
@@ -797,7 +804,7 @@
 </tr>
 <tr class="odd">
 <td>“Ready to use from a clean checkout.”</td>
-<td>“Experimental firmware with several build profiles.” Confirm public availability, matching service manifests, image identity and hardware evidence before adding a download, build promise or compatibility badge.</td>
+<td>“Experimental firmware with several build profiles.” The repository is public. Confirm matching service manifests, image identity and hardware evidence before adding a download, build promise or compatibility badge.</td>
 </tr>
 </tbody>
 </table></div>

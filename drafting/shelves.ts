@@ -16,6 +16,7 @@ export const technicalDiagrams: Link[] = [
 
 export const proofs: Link[] = [
 	["Persona proof · League and Raster at actual sizes", "personas/index.html"],
+	["Logo book · site masthead", "logos/index.html#identity"],
 	["Logo book · symbols", "logos/index.html#marks"],
 	["Logo book · Cruise and Bus lettering", "logos/index.html#lettering"],
 	["Logo book · reader colors", "logos/index.html#readers"],

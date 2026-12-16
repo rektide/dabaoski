@@ -4,19 +4,26 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Where do I touch? · Da Baoski</title>
+  <title>Where do I touch? · Dabaoski</title>
+  <link rel="stylesheet" href="../../../logos/brand.css">
   <link rel="stylesheet" href="../../desk.css">
 </head>
 <body>
   <nav class="bar" aria-label="Site">
-    <a class="brand" href="../../../afterglow/index.html" aria-label="Da Baoski home"><img src="../../../personas/league/dude.svg" width="40" height="40" alt="">Da Baoski</a>
+    <a class="brand-lockup" href="../../../afterglow/index.html" aria-label="The Little Dabaoski home">
+      <img class="brand-dude" src="../../../personas/league/dude.svg" width="144" height="144" alt="">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="../../../logos/lettering/masthead-reverse.svg">
+        <img class="brand-signature" src="../../../logos/lettering/masthead.svg" width="280" height="82" alt="The Little Dabaoski">
+      </picture>
+    </a>
     <a href="../../index.html">Drafting desk</a>
     <a href="../../../pinout/presence.md" class="source-link">Original Markdown</a>
   </nav>
   <main>
     <article>
 <h1 id="where-do-i-touch">Where do I touch? <a href="#where-do-i-touch" class="heading-link" aria-label="Link to Where do I touch?">#</a></h1>
-<p>Look at the Dabao v3c on the rug. The two gold buttons are an excellent distraction. On a bare board running Da Baoski’s <code>board-dabao</code> presence profile, the sign-in input is one of the little gold holes along the edge. The Baochip-1x can sense a change in capacitance there.</p>
+<p>Look at the Dabao v3c on the rug. The two gold buttons are an excellent distraction. On a bare board running Dabaoski’s <code>board-dabao</code> presence profile, the sign-in input is one of the little gold holes along the edge. The Baochip-1x can sense a change in capacitance there.</p>
 <blockquote>
 <p><strong>Donny.</strong> Wait for a prompt you started, then touch <strong>PB12</strong> beside ground. If your finger was already there, lift it and touch again.</p>
 </blockquote>
@@ -78,7 +85,7 @@ streak         1     2     0     1     2     3
 <p>One development option beats them all: <code>dev-auto-presence</code> confirms after two active ticks <strong>without a person</strong>. It can be paired with the full OpenSK worker. That’s why a signed <a href="sign-in.md.html">user-presence bit</a> alone can’t tell you which pad somebody touched.</p>
 <h2 id="borrow-the-keyboard-light">Borrow the keyboard light <a href="#borrow-the-keyboard-light" class="heading-link" aria-label="Link to Borrow the keyboard light">#</a></h2>
 <p>On the bare board, watch the computer’s prompt. A FIDO <code>WINK</code> asks the key to identify itself; the bare driver’s <code>set_wink_led</code> does nothing. The separate CTAP <code>Selection</code> command actually asks for presence. Neither signs you into a site.</p>
-<p>There’s a third way to see the wait. An image with <code>signal-serial-status</code> can send presence events over USB serial, alongside the FIDO interface. From the Da Baoski checkout on Linux, choose one of these views:</p>
+<p>There’s a third way to see the wait. An image with <code>signal-serial-status</code> can send presence events over USB serial, alongside the FIDO interface. From the firmware checkout on Linux, choose one of these views:</p>
 <pre tabindex="0" class="sh"><code>cargo run -p baosk-monitor -- watch
 cargo run -p baosk-monitor -- --raw watch
 cargo run -p baosk-monitor -- watch --scroll-lock</code></pre>

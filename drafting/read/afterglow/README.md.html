@@ -4,12 +4,19 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Afterglow · Da Baoski introduction</title>
+  <title>Afterglow · Dabaoski introduction</title>
+  <link rel="stylesheet" href="../../../logos/brand.css">
   <link rel="stylesheet" href="../../desk.css">
 </head>
 <body>
   <nav class="bar" aria-label="Site">
-    <a class="brand" href="../../../afterglow/index.html" aria-label="Da Baoski home"><img src="../../../personas/league/dude.svg" width="40" height="40" alt="">Da Baoski</a>
+    <a class="brand-lockup" href="../../../afterglow/index.html" aria-label="The Little Dabaoski home">
+      <img class="brand-dude" src="../../../personas/league/dude.svg" width="144" height="144" alt="">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="../../../logos/lettering/masthead-reverse.svg">
+        <img class="brand-signature" src="../../../logos/lettering/masthead.svg" width="280" height="82" alt="The Little Dabaoski">
+      </picture>
+    </a>
     <a href="../../index.html">Drafting desk</a>
     <a href="../../../afterglow/README.md" class="source-link">Original Markdown</a>
   </nav>
@@ -21,8 +28,8 @@
 <p><strong><a href="../../../afterglow/index.html#intro">It really ties the identity together.</a></strong> The two Jeffrey Lebowskis carry the problem of mistaken identity into one league’s website. The <a href="../../../afterglow/index.html#sign-in">sign-in example</a> explains what the site can verify and <a href="../../../afterglow/index.html#using-the-key">what to expect at the computer</a>. The <a href="../../../afterglow/index.html#linux">board result</a> comes before the engineering choices: the reboot on hardware used saved IDs and predates the bare touch input.</p>
 <p>The <a href="../../../afterglow/index.html#firmware">four services</a> describe a specific build. <a href="../../../afterglow/index.html#builds">Build choices</a> cover <a href="../../../afterglow/index.html#touch">touch</a>, <a href="../../../afterglow/index.html#storage">credential policy</a> and <a href="../../../afterglow/index.html#services">service alternatives</a>. The <a href="../../../afterglow/index.html#articles">five articles</a> follow the order in the <a href="../../../pinout/render.lua">article generator</a>. Keep their titles, prints and targets paired when editing the list. The earlier <code>#pinout</code> fragment also reaches this list. See the <a href="../pinout/README.md.html">article guide</a> for editing, the reader key and the plate index.</p>
 <p>The <a href="../../../afterglow/index.html#xous">interactive diagrams</a> follow one assertion through <a href="../../../xous-diagrams/index.html#wiring">the wiring</a>. Compare <a href="../../../xous-diagrams/index.html#early">step 30</a> and <a href="../../../xous-diagrams/index.html#race">step 31</a>: keep the order of the two inputs, change when the worker checks. Follow the successful path to <a href="../../../xous-diagrams/index.html#lend">the signing loan</a>. The diagrams reconstruct the source; <a href="../../../pinout/waiting.html">cancelling a registration</a> is a different operation with a host test.</p>
-<p>The <a href="index.md.html">manuscript</a> keeps evidence and author references in its frontmatter. The <a href="../../../afterglow/page.template">template</a> publishes just the public title, description and article, with the room and references. Both templates include <a href="../../../afterglow/navigation.template">the same header</a> and <a href="../../../afterglow/navigation.css">navigation CSS</a>. The League portrait and live Da Baoski lettering link home; text links use local fragments here and explicit sibling paths on the articles.</p>
-<p>The planned firmware destination is <code>https://github.com/rektide/dabaoski</code>. An anonymous request returned 404 on 2026-12-16. Once the public repository is available, replace the planned address in <a href="../../../afterglow/page.template">the footer</a> with a link to the verified repository and regenerate the page.</p>
+<p>The <a href="index.md.html">manuscript</a> keeps evidence and author references in its frontmatter. The <a href="../../../afterglow/page.template">template</a> publishes just the public title, description and article, with the room and references. Both templates include <a href="../../../afterglow/navigation.template">the same header</a> and <a href="../../../afterglow/navigation.css">navigation CSS</a>. The League portrait and the reverse <a href="../logos/README.md.html#masthead">Masthead cut</a> of <strong>The Little Dabaoski</strong> link home. The bar uses a half-opacity tint with backdrop blur, and the labels have dark edges for contrast over the room and article paper. Text links use local fragments here and explicit sibling paths on the articles.</p>
+<p>The <a href="../../../afterglow/page.template">footer</a> links to the public <a href="https://github.com/rektide/dabaoski">firmware repository</a>. The manuscripts retain their original source paths and revisions for the experimental results.</p>
 <h2 id="compare-and-edit">Compare and edit <a href="#compare-and-edit" class="heading-link" aria-label="Link to Compare and edit">#</a></h2>
 <p>Use the <strong>Border</strong> menu at the foot of the page to switch without losing your place. The choice updates the URL where browser history permits.</p>
 <div class="table-scroll" role="region" aria-label="Data table" tabindex="0"><table>
@@ -69,6 +76,7 @@ rkt check --okf afterglow/index.md afterglow/README.md</code></pre>
 <p><a href="../../../afterglow/xous-flow.webp">The execution detail</a> is a lossless WebP crop from the <a href="../../../xous-diagrams/index.html#race">actual workbench</a>. At 1410 × 950 CSS pixels and 2× device scale in Chromium, scroll the execution view until step 23 sits just below the lane headings. Keep the headings, the action column and the first seven lanes through step 32, ending at the right edge of Presence. The linked image opens the selected row.</p>
 <h2 id="browser-checks">Browser checks <a href="#browser-checks" class="heading-link" aria-label="Link to Browser checks">#</a></h2>
 <p>On 2026-12-16, Playwright exercised the six pages in Chromium and Firefox. HTTP layout checks covered 320–1920 CSS pixels, keyboard skips, sticky clearance, the glass and the playback controls. File and HTTP checks covered editing and undo, borders and a script-free trip from the article list through all five pages and back home. Chromium also exercised both live models, the file cutouts, Play/Pause and reduced motion. See the <a href="../pinout/README.md.html#browser-checks">article checks</a> for navigation and markup checks. These checks concern the website; the <a href="index.md.html">manuscript</a> cites the evidence for the firmware.</p>
+<p>The Dabaoski masthead was checked in Chromium at 320, 390, 800 and 1440 CSS pixels, and in Firefox at 320 and 1440. Both browsers exercised all six reading pages over HTTP and from disk, including keyboard skip links, the <code>?editable=true</code> routes and script-free navigation.</p>
     </article>
   </main>
 </body>

@@ -4,12 +4,19 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Pinout · an editorial brief for Da Baoski</title>
+  <title>Pinout · an editorial brief for Dabaoski</title>
+  <link rel="stylesheet" href="../../../../logos/brand.css">
   <link rel="stylesheet" href="../../../desk.css">
 </head>
 <body>
   <nav class="bar" aria-label="Site">
-    <a class="brand" href="../../../../afterglow/index.html" aria-label="Da Baoski home"><img src="../../../../personas/league/dude.svg" width="40" height="40" alt="">Da Baoski</a>
+    <a class="brand-lockup" href="../../../../afterglow/index.html" aria-label="The Little Dabaoski home">
+      <img class="brand-dude" src="../../../../personas/league/dude.svg" width="144" height="144" alt="">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="../../../../logos/lettering/masthead-reverse.svg">
+        <img class="brand-signature" src="../../../../logos/lettering/masthead.svg" width="280" height="82" alt="The Little Dabaoski">
+      </picture>
+    </a>
     <a href="../../../index.html">Drafting desk</a>
     <a href="../../../../design/pinout/README.md" class="source-link">Original Markdown</a>
   </nav>
@@ -17,7 +24,7 @@
     <article>
 <h1 id="pinout">Pinout <a href="#pinout" class="heading-link" aria-label="Link to Pinout">#</a></h1>
 <p>For somebody with a Dabao on the desk, the striking thing about this security key is that <strong>neither of the two buttons is the touch target</strong>. For somebody with a Linux laptop, it might be that <strong>a successful USB ping can come from a build with no OpenSK worker</strong>. Give them something that specific on the first screen.</p>
-<p><a href="../../tailwind/README.md.html">Tailwind</a> tried a poster and a record sleeve. Pinout borrows the ink, type, illustrations and feel of a printed object. Its unit of composition is a technical article. Open on the article itself. An image can introduce a change of subject; a large image at the top costs the reader their first piece of evidence. The <a href="../../../../afterglow/index.html">home page</a> introduces <strong>Da Baoski</strong>. The <a href="../../pinout/README.md.html">five articles</a> are its main reading material. Pinout and Afterglow are design names.</p>
+<p><a href="../../tailwind/README.md.html">Tailwind</a> tried a poster and a record sleeve. Pinout borrows the ink, type, illustrations and feel of a printed object. Its unit of composition is a technical article. Open on the article itself. An image can introduce a change of subject; a large image at the top costs the reader their first piece of evidence. The <a href="../../../../afterglow/index.html">home page</a> introduces <strong>Dabaoski</strong>. The signature sets “The Little” above the name in small type. Use just Dabaoski in prose. The <a href="../../pinout/README.md.html">five articles</a> are the main reading material. Pinout and Afterglow are design names.</p>
 <p><strong>The carpet is the recurring motif.</strong> Let <a href="../../../../rug/dabao-pile.webp">Dabao v3c on wool</a> set the colors and composition of a whole page. Bring the textile back elsewhere in a different role: the flowers wired to the central chip in <a href="../../../../rug/loom-royal-bus.svg">Royal bus</a>, for example, or the <a href="../../../../rug/dusk-switchback.webp">woven road</a> at the turn in a story. For an instruction about a specific pad, move from the wool to the accurately oriented board drawing.</p>
 <h2 id="the-key-in-the-margin">The key in the margin <a href="#the-key-in-the-margin" class="heading-link" aria-label="Link to The key in the margin">#</a></h2>
 <p>The <span class="reference">campaign key (firmware checkout · blog/wave0/reader-key.md)</span> marked four kinds of questions. The new sidebar introduces three <em>readers</em>. Let the reader move between them in a single article.</p>
@@ -98,9 +105,9 @@
 </tr>
 </tbody>
 </table></div>
-<p>At the point of a claim, distinguish a drawn example, a host test, a compiled image and an observation on hardware. Give the reader something they can check: a command and its interpretation, an upstream source permalink, a named test, a file and symbol in the project checkout. The planned repository is <code>github.com/rektide/dabaoski</code>. On December 16 it did not yet return a public page. Use real upstream links and legible local source coordinates until the relevant revision is available.</p>
+<p>At the point of a claim, distinguish a drawn example, a host test, a compiled image and an observation on hardware. Give the reader something they can check: a command and its interpretation, an upstream source permalink, a named test, a file and symbol in the project checkout. The <a href="https://github.com/rektide/dabaoski">Dabaoski firmware repository</a> is public. Use the <a href="features0.gpt63a.md.html#revision-key">revision key</a> for claims based on earlier versions; check the specific commit and file before linking to them. Keep local-only evidence identified by its checkout and revision.</p>
 <h2 id="deciding-on-the-next-edition">Deciding on the next edition <a href="#deciding-on-the-next-edition" class="heading-link" aria-label="Link to Deciding on the next edition">#</a></h2>
-<p><strong>Reader feedback, December 15:</strong> the short plates work as reminders of individual facts, but the collection does too little to explain a running system. Look at <a href="../../../../diagrams/index.html#A1">the services</a> and <a href="../../../../diagrams/index.html#B2">the callback</a>. To follow one request the reader still has to work out which thread owns that inbox, whether it can run, what the sender is waiting for and where control goes next. The <a href="../../../../xous-diagrams/index.html#wiring">Xous wiring map</a> starts with those questions. The <a href="../../../../xous-diagrams/index.html#reverse">reverse callback</a> shows which thread receives the presence message. Compare <a href="../../../../xous-diagrams/index.html#early">both inputs before the poll</a> with <a href="../../../../xous-diagrams/index.html#race">both inside receive</a>: the input order holds fixed while the first poll moves. This follows <code>GetAssertion</code> in <a href="../../xous-diagrams/README.md.html#scope-and-evidence">pinned source</a>; the registration test in Pinout establishes a different result.</p>
+<p><strong>Reader feedback, December 15:</strong> the short plates work as reminders of individual facts, but the collection does too little to explain a running system. Look at <a href="../../../../diagrams/index.html#A1">the services</a> and <a href="../../../../diagrams/index.html#B2">the callback</a>. To follow one request the reader still has to work out which thread owns that inbox, whether it can run, what the sender is waiting for and where control goes next. The <a href="../../../../xous-diagrams/index.html#wiring">Xous wiring map</a> starts with those questions. The <a href="../../../../xous-diagrams/index.html#reverse">reverse callback</a> shows which thread receives the presence message. Compare <a href="../../../../xous-diagrams/index.html#early">both inputs before the poll</a> with <a href="../../../../xous-diagrams/index.html#race">both inside receive</a>: the input order holds fixed while the first poll moves. This follows <code>GetAssertion</code> in <a href="../../xous-diagrams/README.md.html">the revisions documented in the Xous guide</a>; the registration test in Pinout establishes a different result.</p>
 <p>Use the <a href="../../pinout/README.md.html">five printed articles</a> as the first comparison. The <a href="../../../index.html#editions">drafting desk</a> puts their manuscripts beside the finished pages. Try <a href="../../../../pinout/waiting.html#A4">the inbox in context</a> and <a href="../../../../diagrams/index.html#pair=A1,A2&amp;ink=wool">the two service views</a> to decide whether the reader needs a thread, process or message diagram.</p>
 <p>Try three readings, starting on a phone as well as a desktop. Can the Dude explain what a successful ping established before scrolling through a poster? Can Walter trace a touch from a particular contact to the waiting worker? Can Donny get an answer and leave? Keep the Markdown independent enough that a later named composition can answer those same questions differently, with the previous one still available to compare.</p>
     </article>

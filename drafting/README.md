@@ -14,11 +14,13 @@ sources:
   - resource: "opencode://ses_d842897e6ffeWI65qNXu4gvfum"
     title: "Built the review index and local campaign shelf, and prepared technical-diagram reviews and handoffs"
   - resource: "opencode://ses_d83a326afffe6tOdHjqy5mQpRj"
-    title: "Integrated the introduction, five article review paths and local campaign shelf; prepared the Dabaoski desk rebrand"
+    title: "Integrated the introduction, article review paths, local campaign shelf and shared Dabaoski masthead"
   - resource: /design/pinout/README.md
     title: "Pinout editorial brief and local authoring references"
   - resource: /design/afterglow/content0.gpt63a.md
     title: "Capability-first introduction and connected reading routes"
+  - resource: /logos/README.md#masthead
+    title: "Shared masthead dimensions and light and dark lettering"
 ---
 
 # Rebuilding the drafting desk
@@ -32,7 +34,9 @@ node drafting/build.ts
 Open [the drafting desk](index.html) directly from disk or serve the **checkout
 root** with `python3 -m http.server --bind 127.0.0.1 8000` and open `/drafting/`.
 The [Dabaoski introduction](../afterglow/index.html) starts the public reading
-sequence. The desk links its sections directly and lets reviewers compare
+sequence. The [site masthead](../logos/README.md#masthead) links back there
+from the desk, reading copies and local shelf. The desk links the introduction
+sections directly and lets reviewers compare
 the four borders and the cutout renderer. It brings the five technical
 chapters together for review:
 open each finished article, compare the reading copy and Markdown, or try
