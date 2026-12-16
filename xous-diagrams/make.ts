@@ -153,7 +153,7 @@ function reading(row: Reading, i: number, section: string) {
 }
 const views = [
   ["wiring","Wiring","Who can wake the worker?", "Address spaces · selected connections", topology()],
-  ["receive","Execution","One GetAssertion on Xous", "ES256 · allow list · UP · no UV or extensions", timing()],
+  ["receive","Execution","Sign in with an existing key", "GetAssertion · four apps · f9d848c7", timing()],
   ["loan","Page loan","What moves when Crypto signs?", "RV32 · fixed SignWire · offsets in bytes", memory()],
 ]
 const guide = `<section id="notes" tabindex="-1"><h2>Reading the source</h2>
@@ -190,7 +190,11 @@ ${views.map(([id,name,title,description,drawing],i) => `<section class="view" da
   <div class="tools enhanced">${i===1 ? `<label for="route">Schedule</label><select id="route">${Object.entries(routes).map(([v,[n,target,info]]) => `<option value="${v}" data-target="${target}" data-info="${esc(info)}">${n}</option>`).join("")}</select>` : ""}
     ${i !== 1 ? `<button type="button" class="fit" aria-pressed="false">Fit all</button>` : ""}
     <button type="button" class="zoom" aria-pressed="false">Enlarge</button></div></div>
-  ${i===1 ? `<div class="jumpbar enhanced"><label for="stage">Jump</label><select id="stage"></select><span class="schedule"></span></div>` : ""}
+  ${i===1 ? `<div class="scenario">
+    <p>Start at the last USB report. The host supplies a matching ES256 credential ID in its allow list and asks for touch, without user verification or extensions.</p>
+    <p><b>Selected schedule</b> <span class="schedule">${routes.touch[2]}</span></p>
+  </div>
+  <div class="jumpbar enhanced"><label for="stage">Jump</label><select id="stage"></select><span>Read down · order, not elapsed time</span></div>` : ""}
   ${i===1 ? `<noscript>Touch schedule shown. <a href="#notes">Compare all five outcomes in the text edition.</a></noscript>` : ""}
   <div class="canvas" role="region" tabindex="0" aria-label="${name} drawing, scroll to explore">${drawing}</div>
   <div class="legend">${[

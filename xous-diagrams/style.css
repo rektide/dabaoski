@@ -70,7 +70,10 @@ h2, h3 { text-wrap: balance; line-height: 1.15; letter-spacing: -.035em }
 h2 { font-size: clamp(1.35rem, 2.4cqi, 2rem) }
 .mast p { font-size: .875rem; color: var(--muted); margin-block-start: .22rem }
 .jumpbar { background: #eceee8; padding-block: .4rem; border-bottom: 1px solid var(--rule); flex-wrap: nowrap }
-.schedule { font-size: .84rem; line-height: 1.25 }
+.scenario { padding: .55rem clamp(.8rem, 1.7vw, 2rem); display: grid; grid-template-columns: 1fr 1.1fr; gap: 1rem; font-size: .88rem; line-height: 1.38 }
+.scenario p + p { padding-inline-start: .85rem; border-inline-start: 3px solid var(--sea) }
+.scenario b { color: var(--sea); margin-inline-end: .25rem }
+.jumpbar span { font-size: .8rem; color: var(--muted) }
 label { font-size: .8rem; font-weight: bold }
 .canvas {
   overflow: auto; min-block-size: 0; flex: 1 1 auto;
@@ -199,9 +202,10 @@ article p:not(.locator), #notes > p { margin-block: .85rem; text-wrap: pretty }
 }
 @container (width < 58rem) {
   .hint { display: inline !important; font-weight: bold }
-  .schedule { display: none }
+  .jumpbar span { display: none }
 }
 @container (width < 46rem) {
+  .scenario { grid-template-columns: auto; font-size: .82rem; gap: .45rem }
   .mast, .jumpbar { padding-block: .48rem }
   .mast p { font-size: .78rem }
   .legend { font-size: .72rem; gap: .15rem .7rem; padding-block: .35rem }

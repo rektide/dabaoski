@@ -1,11 +1,11 @@
 import type { Reading } from "./model.ts"
 
 export const routes = {
-  touch: ["Touch", "wake", "Only confirmation reaches the waiting worker. Follow the resulting signature."],
-  cancel: ["Cancel", "cancel", "A matching USB Cancel arrives while presence is pending."],
-  early: ["Both before poll", "early", "Both events are queued before the next initial poll. USB stays queued."],
-  late: ["Both inside recv", "race", "Initial poll saw Pending. Both reach the next USB drain. Cancel is processed."],
-  expire: ["Deadline", "expire", "No result reaches the worker before the loop timer expires."],
+  touch: ["Touch", "wake", "PB12 confirms while the worker waits. No Cancel arrives. The key signs and returns an assertion."],
+  cancel: ["Cancel", "cancel", "The host cancels on the same channel before touch is confirmed. The key returns Canceled (0x2d), unsigned."],
+  early: ["Both before poll", "early", "Confirmation and then Cancel are queued before the first poll of a new wait. The poll sees confirmation, skips USB and lets the key sign."],
+  late: ["Both inside recv", "race", "The poll sees Pending. Confirmation and then Cancel reach the USB receive together. It takes the packet first: Canceled (0x2d), no signature."],
+  expire: ["Deadline", "expire", "Neither confirmation nor Cancel arrives. Keepalives repeat until the 30 s deadline. The key returns Timeout (0x2f), unsigned."],
 }
 export type Route = keyof typeof routes
 export const lanes = {

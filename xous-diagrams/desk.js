@@ -91,7 +91,8 @@
     setNavLink("#next", active[index+1])
     one("#pin").href = hash(id, path)
     one("#count").textContent = `Step ${index + 1} of ${active.length}`
-    one(".sr").textContent = `${article.querySelector(".locator").textContent}. ${document.title}`
+    const summary = view.dataset.view === "Execution" && (before !== view || path !== oldPath) ? routes[path].info : ""
+    one(".sr").textContent = `${article.querySelector(".locator").textContent}. ${document.title}. ${summary}`
     const canvas = view.querySelector(".canvas")
     if (index === 0) canvas.scrollTo(0, 0)
     else if (!selected.includes(document.activeElement) || !document.activeElement.closest(".blueprint")) {

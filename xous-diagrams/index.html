@@ -74,7 +74,10 @@ h2, h3 { text-wrap: balance; line-height: 1.15; letter-spacing: -.035em }
 h2 { font-size: clamp(1.35rem, 2.4cqi, 2rem) }
 .mast p { font-size: .875rem; color: var(--muted); margin-block-start: .22rem }
 .jumpbar { background: #eceee8; padding-block: .4rem; border-bottom: 1px solid var(--rule); flex-wrap: nowrap }
-.schedule { font-size: .84rem; line-height: 1.25 }
+.scenario { padding: .55rem clamp(.8rem, 1.7vw, 2rem); display: grid; grid-template-columns: 1fr 1.1fr; gap: 1rem; font-size: .88rem; line-height: 1.38 }
+.scenario p + p { padding-inline-start: .85rem; border-inline-start: 3px solid var(--sea) }
+.scenario b { color: var(--sea); margin-inline-end: .25rem }
+.jumpbar span { font-size: .8rem; color: var(--muted) }
 label { font-size: .8rem; font-weight: bold }
 .canvas {
   overflow: auto; min-block-size: 0; flex: 1 1 auto;
@@ -203,9 +206,10 @@ article p:not(.locator), #notes > p { margin-block: .85rem; text-wrap: pretty }
 }
 @container (width < 58rem) {
   .hint { display: inline !important; font-weight: bold }
-  .schedule { display: none }
+  .jumpbar span { display: none }
 }
 @container (width < 46rem) {
+  .scenario { grid-template-columns: auto; font-size: .82rem; gap: .45rem }
   .mast, .jumpbar { padding-block: .48rem }
   .mast p { font-size: .78rem }
   .legend { font-size: .72rem; gap: .15rem .7rem; padding-block: .35rem }
@@ -296,11 +300,15 @@ article p:not(.locator), #notes > p { margin-block: .85rem; text-wrap: pretty }
   </svg></div>
   <div class="legend"><span>◆ named server</span><span>◇ anonymous</span><span>→ call / local path</span><span>⇢ post</span><span>– – return</span><span class="hint">Pan to read →</span></div>
 </section><section class="view" data-view="Execution">
-  <div class="mast"><div><h2>One GetAssertion on Xous</h2><p>ES256 · allow list · UP · no UV or extensions · source model <a href="#notes">L</a></p></div>
-  <div class="tools enhanced"><label for="route">Schedule</label><select id="route"><option value="touch" data-target="wake" data-info="Only confirmation reaches the waiting worker. Follow the resulting signature.">Touch</option><option value="cancel" data-target="cancel" data-info="A matching USB Cancel arrives while presence is pending.">Cancel</option><option value="early" data-target="early" data-info="Both events are queued before the next initial poll. USB stays queued.">Both before poll</option><option value="late" data-target="race" data-info="Initial poll saw Pending. Both reach the next USB drain. Cancel is processed.">Both inside recv</option><option value="expire" data-target="expire" data-info="No result reaches the worker before the loop timer expires.">Deadline</option></select>
+  <div class="mast"><div><h2>Sign in with an existing key</h2><p>GetAssertion · four apps · f9d848c7 · source model <a href="#notes">L</a></p></div>
+  <div class="tools enhanced"><label for="route">Schedule</label><select id="route"><option value="touch" data-target="wake" data-info="PB12 confirms while the worker waits. No Cancel arrives. The key signs and returns an assertion.">Touch</option><option value="cancel" data-target="cancel" data-info="The host cancels on the same channel before touch is confirmed. The key returns Canceled (0x2d), unsigned.">Cancel</option><option value="early" data-target="early" data-info="Confirmation and then Cancel are queued before the first poll of a new wait. The poll sees confirmation, skips USB and lets the key sign.">Both before poll</option><option value="late" data-target="race" data-info="The poll sees Pending. Confirmation and then Cancel reach the USB receive together. It takes the packet first: Canceled (0x2d), no signature.">Both inside recv</option><option value="expire" data-target="expire" data-info="Neither confirmation nor Cancel arrives. Keepalives repeat until the 30 s deadline. The key returns Timeout (0x2f), unsigned.">Deadline</option></select>
 
     <button type="button" class="zoom" aria-pressed="false">Enlarge</button></div></div>
-  <div class="jumpbar enhanced"><label for="stage">Jump</label><select id="stage"></select><span class="schedule"></span></div>
+  <div class="scenario">
+    <p>Start at the last USB report. The host supplies a matching ES256 credential ID in its allow list and asks for touch, without user verification or extensions.</p>
+    <p><b>Selected schedule</b> <span class="schedule">PB12 confirms while the worker waits. No Cancel arrives. The key signs and returns an assertion.</span></p>
+  </div>
+  <div class="jumpbar enhanced"><label for="stage">Jump</label><select id="stage"></select><span>Read down · order, not elapsed time</span></div>
   <noscript>Touch schedule shown. <a href="#notes">Compare all five outcomes in the text edition.</a></noscript>
   <div class="canvas" role="region" tabindex="0" aria-label="Execution drawing, scroll to explore"><div class="tracks"><div class="lane-head"><div><b>↓ Read down</b><small>Choose a row to inspect</small></div>
   <div class="lanes">
@@ -597,7 +605,7 @@ article p:not(.locator), #notes > p { margin-block: .85rem; text-wrap: pretty }
 <section id="notes" tabindex="-1"><h2>Reading the source</h2>
   <p>This is a reconstruction of a possible run of Dabaoski, a FIDO authenticator for the Baochip-1x Dabao. It follows the full, four-process source path with bare PB12 input. It is neither an instruction trace nor evidence of a particular image running on hardware.</p>
   <p><b>Working example.</b> The client supplies a valid, wrapped 241-byte ES256 credential ID in an allow list on an allocated channel. No resident records, no extensions, no UV requirement, a fresh presence check, a pre-existing master record and successful IPC unless noted. The scenario starts at the last inbound report. One quiet slice precedes the decisive slice. The drawings compress repeated reports, log traffic, timer reads and internal scheduling.</p>
-  <h3>Five possible schedules</h3><ul><li><a href="#wake">Touch</a> — Only confirmation reaches the waiting worker. Follow the resulting signature.</li><li><a href="#cancel">Cancel</a> — A matching USB Cancel arrives while presence is pending.</li><li><a href="#early">Both before poll</a> — Both events are queued before the next initial poll. USB stays queued.</li><li><a href="#race">Both inside recv</a> — Initial poll saw Pending. Both reach the next USB drain. Cancel is processed.</li><li><a href="#expire">Deadline</a> — No result reaches the worker before the loop timer expires.</li></ul>
+  <h3>Five possible schedules</h3><ul><li><a href="#wake">Touch</a> — PB12 confirms while the worker waits. No Cancel arrives. The key signs and returns an assertion.</li><li><a href="#cancel">Cancel</a> — The host cancels on the same channel before touch is confirmed. The key returns Canceled (0x2d), unsigned.</li><li><a href="#early">Both before poll</a> — Confirmation and then Cancel are queued before the first poll of a new wait. The poll sees confirmation, skips USB and lets the key sign.</li><li><a href="#race">Both inside recv</a> — The poll sees Pending. Confirmation and then Cancel reach the USB receive together. It takes the packet first: Canceled (0x2d), no signature.</li><li><a href="#expire">Deadline</a> — Neither confirmation nor Cancel arrives. Keepalives repeat until the 30 s deadline. The key returns Timeout (0x2f), unsigned.</li></ul>
   <p>Read the numbered rows in order, following only the rows marked for your schedule. Numbers are stable across alternatives. The shaded bars track selected waits; a gap does not assert CPU occupancy. MPSC arrows end at the worker’s inbox. The public and private servers in the map are classified by directory registration, not by a security guarantee.</p>
   <h3>Revision key</h3>
   <dl><dt>L · Dabaoski firmware</dt><dd><code>f9d848c75e1d5e3619d84c6b24405c5564614b22</code></dd><dt>X · betrusted-io/xous-core</dt><dd><code>ce9a96e16c18aaff69a3a17635c177c3e4026df6</code></dd><dt>O · djmdjm/OpenSK</dt><dd><code>46a7593d853eb9c31f2380a177610bac229c27b6</code></dd><dt>W · Dabaoski · working snapshot</dt><dd><code>33c4cb68df09bb39d78469f6341f8161e03b26db</code></dd></dl>
@@ -1313,7 +1321,8 @@ article p:not(.locator), #notes > p { margin-block: .85rem; text-wrap: pretty }
     setNavLink("#next", active[index+1])
     one("#pin").href = hash(id, path)
     one("#count").textContent = `Step ${index + 1} of ${active.length}`
-    one(".sr").textContent = `${article.querySelector(".locator").textContent}. ${document.title}`
+    const summary = view.dataset.view === "Execution" && (before !== view || path !== oldPath) ? routes[path].info : ""
+    one(".sr").textContent = `${article.querySelector(".locator").textContent}. ${document.title}. ${summary}`
     const canvas = view.querySelector(".canvas")
     if (index === 0) canvas.scrollTo(0, 0)
     else if (!selected.includes(document.activeElement) || !document.activeElement.closest(".blueprint")) {
