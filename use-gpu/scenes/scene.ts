@@ -6,7 +6,7 @@ export type Prop = 'key' | 'lock'
 export type Model = Prop | 'board' | 'carpet'
 export type Shot = { scene: Scene, prop: Prop, angle: number, orbit: number, mix: number, aspect: number, height: number }
 export type Layer = {
-  draw: (camera: Orbit) => void
+  draw: (camera: Orbit, matrix?: Float32Array) => void
   dispose: () => void
 }
 export type Mount = (canvas: HTMLCanvasElement, model: Model, data: ArrayBuffer, ready: () => void) => Promise<Layer>
