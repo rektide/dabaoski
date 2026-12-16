@@ -86,13 +86,12 @@ def test_ctap2(state_path: str, mode: str) -> None:
     print(f"GetInfo OK: versions={info.versions} aaguid={info.aaguid.hex()} options={info.options}")
     print(f"  algorithms={info.algorithms} max_msg_size={info.max_msg_size}")
 
-    # Keep the RP ID stable so assertion mode also accepts existing verifier state files.
-    rp = {"id": "le-baoski.example.test", "name": "Dabaoski HW Verify"}
     if mode == "make":
+        rp = {"id": "dabaoski.example.test", "name": "Dabaoski HW Verify"}
         creds = {}
         for name, alg in [("ES256", -7), ("ES384", -35)]:
             cdh = hashlib.sha256(f"make-{name}-{time.time()}".encode()).digest()
-            user = {"id": f"user-{name}".encode(), "name": f"{name.lower()}@le-baoski.test"}
+            user = {"id": f"user-{name}".encode(), "name": f"{name.lower()}@dabaoski.test"}
             t0 = time.monotonic()
             att = ctap2.make_credential(
                 cdh,
@@ -120,6 +119,7 @@ def test_ctap2(state_path: str, mode: str) -> None:
                 f"GetAssertion (immediate) {name} OK in {dt_a:.1f} ms: sign_count={assertion.auth_data.counter} sig_verified=True"
             )
             creds[name] = {
+                "rp_id": rp["id"],
                 "alg": alg,
                 "cred_id": cred_id.hex(),
                 "pub_cose": {str(k): (v.hex() if isinstance(v, (bytes, bytearray)) else v) for k, v in pub_cose.items()},
@@ -137,8 +137,9 @@ def test_ctap2(state_path: str, mode: str) -> None:
                 pub_cose[int(k)] = bytes.fromhex(v) if isinstance(v, str) else v
             cdh_a = hashlib.sha256(f"assert-reboot-{name}-{time.time()}".encode()).digest()
             t0 = time.monotonic()
+            # State from the original verifier predates the explicit RP ID.
             assertion = ctap2.get_assertion(
-                rp["id"],
+                entry.get("rp_id", "le-baoski.example.test"),
                 cdh_a,
                 allow_list=[{"type": "public-key", "id": cred_id}],
             )

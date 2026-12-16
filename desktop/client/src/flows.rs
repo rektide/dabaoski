@@ -129,7 +129,6 @@ fn run_step<T>(
 }
 
 /// Execute one complete multi-step test-flow against `session` (updating live wire logs & state).
-/// Keep the test RP IDs stable: these flows can create resident credentials on a physical key.
 pub fn execute_test_flow(session: &mut DabaoskiSession, flow: TestFlowId) -> FlowRunReport {
     let t_flow = Instant::now();
     let mut steps = Vec::new();
@@ -197,8 +196,8 @@ pub fn execute_test_flow(session: &mut DabaoskiSession, flow: TestFlowId) -> Flo
             let pin = session.active_pin_or_none();
             if let Some(es256) = run_step(&mut steps, "MakeCredential ES256 (P-256)", || {
                 let c = session.make_passkey(
-                    "flow-es256.baosk.test",
-                    "dude@baosk.test",
+                    "flow-es256.dabaoski.test",
+                    "dude@dabaoski.test",
                     COSE_ALG_ES256,
                     true,
                     None,
@@ -213,7 +212,7 @@ pub fn execute_test_flow(session: &mut DabaoskiSession, flow: TestFlowId) -> Flo
             }) {
                 let _ = run_step(&mut steps, "GetAssertion ×2 ES256 + ECDSA Verify", || {
                     let a1 = session.assert_passkey(
-                        "flow-es256.baosk.test",
+                        "flow-es256.dabaoski.test",
                         Some(&es256.cred_id),
                         Some((COSE_ALG_ES256, &es256.pub_x, &es256.pub_y)),
                         None,
@@ -221,7 +220,7 @@ pub fn execute_test_flow(session: &mut DabaoskiSession, flow: TestFlowId) -> Flo
                         pin.as_deref(),
                     )?;
                     let a2 = session.assert_passkey(
-                        "flow-es256.baosk.test",
+                        "flow-es256.dabaoski.test",
                         Some(&es256.cred_id),
                         Some((COSE_ALG_ES256, &es256.pub_x, &es256.pub_y)),
                         None,
@@ -249,8 +248,8 @@ pub fn execute_test_flow(session: &mut DabaoskiSession, flow: TestFlowId) -> Flo
 
             if let Some(es384) = run_step(&mut steps, "MakeCredential ES384 (P-384)", || {
                 let c = session.make_passkey(
-                    "flow-es384.baosk.test",
-                    "walter@baosk.test",
+                    "flow-es384.dabaoski.test",
+                    "walter@dabaoski.test",
                     COSE_ALG_ES384,
                     true,
                     None,
@@ -265,7 +264,7 @@ pub fn execute_test_flow(session: &mut DabaoskiSession, flow: TestFlowId) -> Flo
             }) {
                 let _ = run_step(&mut steps, "GetAssertion ES384 + P-384 Verify", || {
                     let a = session.assert_passkey(
-                        "flow-es384.baosk.test",
+                        "flow-es384.dabaoski.test",
                         Some(&es384.cred_id),
                         Some((COSE_ALG_ES384, &es384.pub_x, &es384.pub_y)),
                         None,
@@ -291,8 +290,8 @@ pub fn execute_test_flow(session: &mut DabaoskiSession, flow: TestFlowId) -> Flo
                 && let Some(strict_cred) =
                     run_step(&mut steps, "Enroll credProtect=3 Discoverable RK", || {
                         let c = session.make_passkey(
-                            "vault-cm.baosk.test",
-                            "donny@baosk.test",
+                            "vault-cm.dabaoski.test",
+                            "donny@dabaoski.test",
                             COSE_ALG_ES256,
                             true,
                             Some(3),
@@ -311,7 +310,7 @@ pub fn execute_test_flow(session: &mut DabaoskiSession, flow: TestFlowId) -> Flo
             {
                 let _ = run_step(&mut steps, "Verify Unauthenticated Assertion Blocked", || {
                     let unauth = session.assert_passkey(
-                        "vault-cm.baosk.test",
+                        "vault-cm.dabaoski.test",
                         Some(&strict_cred.cred_id),
                         None,
                         None,
@@ -361,8 +360,8 @@ pub fn execute_test_flow(session: &mut DabaoskiSession, flow: TestFlowId) -> Flo
                 && let Some(prf_cred) =
                     run_step(&mut steps, "Enroll ES384 RK w/ hmac-secret + credBlob", || {
                         let c = session.make_passkey(
-                            "prf-luks.baosk.test",
-                            "dude-vault@baosk.test",
+                            "prf-luks.dabaoski.test",
+                            "dude-vault@dabaoski.test",
                             COSE_ALG_ES384,
                             true,
                             None,
@@ -381,7 +380,7 @@ pub fn execute_test_flow(session: &mut DabaoskiSession, flow: TestFlowId) -> Flo
 
                 let _ = run_step(&mut steps, "Evaluate 1-Salt & 2-Salt PRF + Determinism", || {
                     let r1 = session.assert_passkey(
-                        "prf-luks.baosk.test",
+                        "prf-luks.dabaoski.test",
                         Some(&prf_cred.cred_id),
                         Some((COSE_ALG_ES384, &prf_cred.pub_x, &prf_cred.pub_y)),
                         Some(&salt1),
@@ -389,7 +388,7 @@ pub fn execute_test_flow(session: &mut DabaoskiSession, flow: TestFlowId) -> Flo
                         Some(&pin),
                     )?;
                     let r2 = session.assert_passkey(
-                        "prf-luks.baosk.test",
+                        "prf-luks.dabaoski.test",
                         Some(&prf_cred.cred_id),
                         Some((COSE_ALG_ES384, &prf_cred.pub_x, &prf_cred.pub_y)),
                         Some(&two_salts),
@@ -421,8 +420,8 @@ pub fn execute_test_flow(session: &mut DabaoskiSession, flow: TestFlowId) -> Flo
             let pin = session.active_pin_or_none();
             if let Some(cred) = run_step(&mut steps, "Enroll Persistent ES384 Key in RRAM", || {
                 let c = session.make_passkey(
-                    "reboot-rram.baosk.test",
-                    "walter-rram@baosk.test",
+                    "reboot-rram.dabaoski.test",
+                    "walter-rram@dabaoski.test",
                     COSE_ALG_ES384,
                     true,
                     None,
@@ -445,7 +444,7 @@ pub fn execute_test_flow(session: &mut DabaoskiSession, flow: TestFlowId) -> Flo
                         RawSignAlgorithm::Es384,
                         "git-commit-v1",
                         b"tree 4b825dc642cb6eb9a060e54bf8d69288fbee4904",
-                        Some("reboot-rram.baosk.test"),
+                        Some("reboot-rram.dabaoski.test"),
                     )?;
                     if !raw.verified {
                         return Err("Vendor 0x42 RawSign P-384 verification failed".to_string());
@@ -453,7 +452,7 @@ pub fn execute_test_flow(session: &mut DabaoskiSession, flow: TestFlowId) -> Flo
                     Ok((
                         (),
                         format!(
-                            "baosk-raw-v1:{} DER ({}B) verified ✓",
+                            "Raw signature for {} ({}B DER) verified ✓",
                             raw.domain_tag,
                             raw.signature_der.len()
                         ),
@@ -462,7 +461,7 @@ pub fn execute_test_flow(session: &mut DabaoskiSession, flow: TestFlowId) -> Flo
 
                 let pre_assert = run_step(&mut steps, "Pre-Reboot Baseline Assertion", || {
                     let a = session.assert_passkey(
-                        "reboot-rram.baosk.test",
+                        "reboot-rram.dabaoski.test",
                         Some(&cred.cred_id),
                         Some((COSE_ALG_ES384, &cred.pub_x, &cred.pub_y)),
                         None,
@@ -476,7 +475,7 @@ pub fn execute_test_flow(session: &mut DabaoskiSession, flow: TestFlowId) -> Flo
                     let _ = run_step(&mut steps, "Reboot Authenticator & Verify RRAM Survival", || {
                         let note = session.cycle_reboot_for_test()?;
                         let post = session.assert_passkey(
-                            "reboot-rram.baosk.test",
+                            "reboot-rram.dabaoski.test",
                             Some(&cred.cred_id),
                             Some((COSE_ALG_ES384, &cred.pub_x, &cred.pub_y)),
                             None,

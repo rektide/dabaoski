@@ -170,7 +170,7 @@ pub fn view_full<S: 'static>(
                 .center_y()
                 .child(text_field(
                     "raw-domain-input",
-                    "Domain Tag (baosk-raw-v1:<tag>)",
+                    "Application domain tag",
                     &s.raw_domain_tag,
                     210.0,
                     move |root: &mut S| &mut lens(root).raw_domain_tag,
@@ -204,7 +204,7 @@ pub fn view_full<S: 'static>(
             .color(if rs.verified { p.ok_green } else { p.err_red })
             .wrap()
         } else {
-            text("Signs \"baosk-raw-v1:\" || domain_tag || digest so raw CLI signatures can never collide with WebAuthn assertions.")
+            text("Dabaoski signs the application tag and digest with a dedicated prefix to separate raw signatures from WebAuthn assertions.")
                 .font(type_::CAPTION)
                 .color(p.text_muted)
                 .wrap()

@@ -5,7 +5,10 @@ description: "Canonical user walkthrough and `dabaoski-monitor` reference for `D
 resource: "/docs/WALKTHROUGH.md"
 status: active
 date: 2026-12-16
+updated: { by: "model:openai/gpt-6.3-astra", at: 2026-12-16 }
 sources:
+  - resource: "opencode://ses_d834a88f1ffeJYlFQWxldy38OI"
+    title: "Match the renamed verifier's example output to its current ping payload"
   - resource: "opencode://ses_d82e1c7bcffeKrGhIMlV8BmaGg"
     title: "Dabaoski naming migration and local link updates"
   - resource: "agy://62da5e67-8b7e-4b4d-8f08-5e91ad11bba9"
@@ -289,7 +292,7 @@ DEV="$(fido2-token -L | awk -F: '/vendor=0x1d50, product=0x6197/{print $1; exit}
 fido2-token -I "$DEV" | grep -E 'proto|caps|version strings|extension strings|aaguid|algorithms'
 ```
 
-**Expected output (exact verified Dabao `X6PKYD` receipts):**
+**Expected output** (timings from Dabao `X6PKYD`, with the current command and ping labels):
 
 ```text
 # dabaoski-monitor --wire postcard ping / status / cap:
@@ -299,9 +302,9 @@ PB12 raw=53   base=51   delta=+2   thr=5  [##........] idle
 
 # scripts/ctap_verify.py ping:
 CTAPHID_INIT OK (3.8 ms): dev=/dev/hidraw13 CID=00000001 proto=2 caps=0x0d
-CTAPHID_PING #0 OK (3.9 ms): echoed b'le-baoski-dabao-ping-0'
-CTAPHID_PING #1 OK (4.0 ms): echoed b'le-baoski-dabao-ping-1'
-CTAPHID_PING #2 OK (4.0 ms): echoed b'le-baoski-dabao-ping-2'
+CTAPHID_PING #0 OK (3.9 ms): echoed b'dabaoski-dabao-ping-0'
+CTAPHID_PING #1 OK (4.0 ms): echoed b'dabaoski-dabao-ping-1'
+CTAPHID_PING #2 OK (4.0 ms): echoed b'dabaoski-dabao-ping-2'
 
 # fido2-token -L:
 /dev/hidraw13: vendor=0x1d50, product=0x6197 (Baochip Dabao)

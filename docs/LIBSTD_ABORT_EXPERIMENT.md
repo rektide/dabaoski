@@ -1,12 +1,15 @@
 ---
 type: report
 title: "Reclaiming Xous libstd Unwind Bloat via -Z build-std=std,panic_abort"
-description: "Empirical RV32IMAC experiment rebuilding Rust libstd for riscv32imac-unknown-xous-elf with panic=abort, optimize_for_size, and panic=immediate-abort, reclaiming 204–380 KiB of Dabao APP_RRAM_LEN across all 4 le-baoski services with zero MMU isolation loss."
+description: "Rebuilding Rust libstd for riscv32imac-unknown-xous-elf reclaimed 204–380 KiB across four isolated Dabaoski services."
 resource: "/docs/LIBSTD_ABORT_EXPERIMENT.md"
 status: active
 date: 2026-12-15
 author: "Libstd Abort Engineer (Antigravity)"
+updated: { by: "model:openai/gpt-6.3-astra", at: 2026-12-16 }
 sources:
+  - resource: "opencode://ses_d834a88f1ffeJYlFQWxldy38OI"
+    title: "Update Dabaoski package names in the build recipe while retaining measured artifact names"
   - resource: "agy://62da5e67-8b7e-4b4d-8f08-5e91ad11bba9"
     title: "Parent session commissioning the libstd panic=abort reclaim experiment"
   - resource: "agy://0c763b56-4d62-46db-8875-c937c846c32e"
@@ -25,7 +28,11 @@ sources:
 
 ## Executive Summary
 
-**It worked immediately, offline, on all four `le-baoski` RV32IMAC Xous services with zero source or `Cargo.toml` changes—and reclaimed far more than the `~120–140 KiB` originally predicted in [`docs/XOUS_PACKAGING_ANALYSIS.md`](XOUS_PACKAGING_ANALYSIS.md).**
+Rebuilding the standard library worked offline on all four Dabaoski services
+without source or manifest changes. The savings exceeded the
+[original 120–140 KiB estimate](XOUS_PACKAGING_ANALYSIS.md). The measurements
+below retain the original binary names; the [build recipe](#5-reproducible-build-recipe--operational-gotchas)
+uses the current package names.
 
 Rebuilding Rust's upstream Tier-3 Xous `std` directly from `rust-src` via `-Z build-std=std,panic_abort` eliminates **100%** of `gimli`, `unwinding`, `rust_eh_personality`, `.gcc_except_table`, `.eh_frame_hdr`, and `.eh_frame` from every service ELF, and also allows `core`, `alloc`, and `std` to compile with `opt-level = "z"` and full cross-`std` LTO. Every resulting 4-ELF image packages cleanly with `xous-create-detached-app`, dual-signs (Ed25519 + SLH-DSA) with `xous-sign-image`, and passes `scripts/dabao_flash.py verify`:
 
@@ -36,7 +43,7 @@ Rebuilding Rust's upstream Tier-3 Xous `std` directly from `rust-src` via `-Z bu
 | **C2: Abort + `optimize_for_size`** *(Recommended)* (`-Z build-std-features=optimize_for_size`, `panic = "abort"`) | `503,684 B` | `524,816 B` (`512.52 KiB`) | **`−225,280 B` (`−220.00 KiB` / 55 pages)** | `58.7%` | **`+360.23 KiB`** | Full formatted panic via `xous-log` |
 | **C3: Immediate-Abort + `optimize_for_size`** (`-Z panic-immediate-abort`, `panic = "immediate-abort"`) | `342,905 B` | `360,976 B` (`352.52 KiB`) | **`−389,120 B` (`−380.00 KiB` / 95 pages)** | `40.4%` | **`+520.23 KiB`** | Trap PC (`unimp` -> `IllegalInstruction`) only |
 
-**Bottom line for `le-baoski`:**
+**What this means for Dabaoski:**
 - **C2 (`-Z build-std=std,panic_abort -Z build-std-features=optimize_for_size` + `panic = "abort"`)** reclaims **`220.00 KiB`** on disk with **zero loss of MMU isolation** and **zero loss of panic error messages**. That lifts stock `APP_RRAM_LEN` headroom from `+140.23 KiB` to **`+360.23 KiB`**—enough to ship `ed25519` + `ml-dsa` + `large-blobs-4k` + `ctap22` + full USB signalling simultaneously inside the 4-ELF architecture (`+231 KiB` still free!), eliminating any near-term size pressure to merge `baosk-presence-svc` into `baosk-ctap-svc`.
 - **C3 (`panic = "immediate-abort"`)** cuts the entire 4-service vault in more than half (`−53.0%` `dec`, **`−380.00 KiB`** on disk, **`+520.23 KiB`** free) and collapses a minimal `std` Xous daemon (`probe-std-svc`) from **`84.0 KiB` down to `16.0 KiB`**.
 - **Works on stable toolchains too:** Verified `RUSTC_BOOTSTRAP=1 cargo +stable` (`rustc 1.99.0`, which already has `rust-src` installed) produces an identical zero-unwind ELF (`baosk-presence-svc` = `73,238 B`). Adding `rust-src` to `1.100.1` (`rustup component add rust-src --toolchain 1.100.1`) enables the same technique without switching off `1.100.1`.
@@ -172,7 +179,7 @@ Every runtime touchpoint between upstream `rust-src` (`1.99.0` / `1.101.0-nightl
 
 1. **One real feature difference vs. `betrusted-io/rust` — PDDB-backed `std::fs`:**
    - Comparing `llvm-nm` modules in `1.100.1`'s `libstd-*.rlib` against upstream `rust-src` reveals that `betrusted-io/rust` adds `std::sys::fs::xous` (`senres`), `std::sys::path::xous`, `std::os::xous::path`, and `std::os::xous::services::pddb`. Upstream `rust-src` falls back to `unsupported` for `std::fs`.
-   - **Impact on `le-baoski` on Dabao: NONE.** Stock Dabao has no external SPI flash and `PDDB_LEN = 0` (`crates/baosk-store/README.md`), and none of the 4 `le-baoski` services call `std::fs` or `pddb` (the only `std::fs` references in the repository are host-only `crates/baosk-monitor` and `build.rs`).
+   - **Impact on Dabaoski:** Stock Dabao has no external SPI flash and `PDDB_LEN = 0` (see the [store](../crates/dabaoski-store/README.md)). None of the four services call `std::fs` or `pddb`.
    - **Impact on Precursor / Baosec apps:** Any Xous app relying on `std::fs` over PDDB would get `Unsupported` errors with vanilla upstream `rust-src` and must instead compile `betrusted-io/rust`'s patched `library/` sources.
 2. **Panic behavior under C2 (`panic = "abort"`) vs. C3 (`panic = "immediate-abort"`):**
    - **C1 / C2 (`panic = "abort"`):** Preserves `std::panicking::panic_with_hook` and `std::sys::stdio::xous::PanicWriter`. A panicking service still prints its formatted panic string and `file:line` to `xous-log` / UART2 before calling `TerminateProcess(1)`.
@@ -204,7 +211,8 @@ PATH="$SAFE_PATH" \
     -Z build-std=std,panic_abort \
     -Z build-std-features=optimize_for_size \
     --no-default-features \
-    --features baosk-ctap-svc/bao1x,baosk-ctap-svc/board-dabao,baosk-crypto-svc/bao1x,baosk-crypto-svc/board-dabao,baosk-store-svc/board-dabao,baosk-presence-svc/board-dabao
+    -p dabaoski-ctap-svc -p dabaoski-crypto-svc -p dabaoski-store-svc -p dabaoski-presence-svc \
+    --features dabaoski-ctap-svc/bao1x,dabaoski-ctap-svc/board-dabao,dabaoski-crypto-svc/bao1x,dabaoski-crypto-svc/board-dabao,dabaoski-store-svc/board-dabao,dabaoski-presence-svc/board-dabao
 ```
 
 - **For offline builds** when `dlmalloc-0.2.14`, `unwinding-0.2.10`, or `rustc-literal-escaper-0.0.8` are not yet in `~/.cargo/registry`, Cargo's `-Z build-std` does not automatically load `$SYSROOT/lib/rustlib/src/rust/library/.cargo/config.toml`. Add `--offline` and pass the three vendored paths from `SN="$(rustc +nightly --print sysroot)"`:
@@ -217,7 +225,7 @@ PATH="$SAFE_PATH" \
 
 ---
 
-## 6. Impact on `le-baoski` Architecture & Next Steps
+## 6. Impact on Dabaoski Architecture & Next Steps
 
 Reclaiming **`220.00 KiB`** (C2) to **`380.00 KiB`** (C3) changes the RRAM budget calculus in [`docs/XOUS_PACKAGING_ANALYSIS.md`](XOUS_PACKAGING_ANALYSIS.md#43-feature-growth-ceiling-projection-inside-stock-87275-kib-rram-panic--abort):
 

@@ -37,10 +37,10 @@ use rune::{
 
 use crate::widgets::{Tone, badge, btn, led_color};
 
-// These defaults identify existing resident credentials on physical keys.
-const DEFAULT_RP_ID: &str = "le-baoski.app";
-const DEFAULT_USER_NAME: &str = "dude@le-baoski.app";
-const RAW_SIGN_RP_ID: &str = "rawsign.baosk.local";
+// Only new demo enrollments use these defaults. Assertions use the stored RP ID.
+const DEFAULT_RP_ID: &str = "dabaoski.test";
+const DEFAULT_USER_NAME: &str = "dude@dabaoski.test";
+const RAW_SIGN_RP_ID: &str = "rawsign.dabaoski.test";
 
 /// Individual standalone-launchable capability micro-app identifier.
 #[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
@@ -317,7 +317,7 @@ impl UiShellState {
         let pin = self.effective_pin();
         match self.session.make_passkey(
             RAW_SIGN_RP_ID,
-            "walter@baosk.local",
+            "walter@dabaoski.test",
             COSE_ALG_ES384,
             true,
             None,
