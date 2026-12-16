@@ -9,7 +9,10 @@
       // Only the hosted directory is a front door. Other fragments may be
       // gallery bookmarks, so forward just the introduction's named sections.
       if (location.pathname === "/" && ["http:", "https:"].includes(location.protocol)) {
-        const introAnchors = ["", "#top", "#intro", "#pinout", "#touch", "#storage"];
+        const introAnchors = [
+          "", "#top", "#intro", "#sign-in", "#using-the-key", "#linux", "#firmware",
+          "#builds", "#touch", "#storage", "#services", "#pinout", "#articles", "#xous",
+        ];
         const openIntroduction = () => {
           if (introAnchors.includes(location.hash)) location.replace(`afterglow/${location.search}${location.hash}`);
         };

@@ -4,12 +4,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Dabao v3c — a board for the camera · le Baoski drafting</title>
+  <title>Dabao v3c — a board for the camera · Da Baoski</title>
   <link rel="stylesheet" href="../../desk.css">
 </head>
 <body>
   <nav class="bar" aria-label="Site">
-    <a href="../../../index.html">le Baoski gallery</a>
+    <a class="brand" href="../../../afterglow/index.html" aria-label="Da Baoski home"><img src="../../../personas/league/dude.svg" width="40" height="40" alt="">Da Baoski</a>
     <a href="../../index.html">Drafting desk</a>
     <a href="../../../dabao/README.md" class="source-link">Original Markdown</a>
   </nav>
@@ -24,7 +24,7 @@
 <p>Use <a href="../../../dabao/angle.webp">the cutout above</a> or the <a href="../../../dabao/overhead.webp">overhead cutout</a> on any background. Both have transparent margins. <a href="../../../rug/dabao-pile.webp">The rug shot</a> uses the same board and the textile from <a href="../../../rug/studio-pile.webp">Deep pile</a>. Compare them in the <a href="../../../index.html#dabao-pile">microsite</a>: the printed board here is the development hardware; the gold bowling-ball disc in the original is a design concept.</p>
 <h2 id="presence-contacts">Presence contacts <a href="#presence-contacts" class="heading-link" aria-label="Link to Presence contacts">#</a></h2>
 <p><a href="../../../dabao/presence.svg"><img src="../../../dabao/presence.svg" alt="Dabao front, USB-C left. The upper edge ends in PB12 at pin 26 and ground at 25. External input and indicator use 29 and 35." /></a></p>
-<p>There are <strong>two switches</strong> on this board, and neither is the ordinary confirmation input. The bare-board implementation senses capacitance on <strong>PB12</strong> beside ground. For an external touch pad or button, the service instead reads <strong>PB1</strong>; <strong>PB5</strong> drives the corresponding LED. See <span class="reference">the three physical backends (le-baoski · services/baosk-presence-svc/src/hardware.rs)</span> and <a href="https://github.com/baochip/dabao/blob/501ca3e0aac3ca84ece96a9212e0b49d3a6cd8cd/docs/pinout/pins.csv">Baochip’s header numbering</a>.</p>
+<p>There are <strong>two switches</strong> on this board, and neither is the ordinary confirmation input. The bare-board implementation senses capacitance on <strong>PB12</strong> beside ground. For an external touch pad or button, the service instead reads <strong>PB1</strong>; <strong>PB5</strong> drives the corresponding LED. See <span class="reference">the three physical backends (firmware checkout · services/baosk-presence-svc/src/hardware.rs)</span> and <a href="https://github.com/baochip/dabao/blob/501ca3e0aac3ca84ece96a9212e0b49d3a6cd8cd/docs/pinout/pins.csv">Baochip’s header numbering</a>.</p>
 <p>The <a href="../../../dabao/presence.svg">SVG plate</a> is a simplified component-side drawing for Pinout. It uses the same rotation as the cutouts. With USB-C on the left, the top row runs from <strong>40 to 25</strong>. The four outlined holes were checked against the <a href="https://github.com/baochip/dabao/blob/501ca3e0aac3ca84ece96a9212e0b49d3a6cd8cd/dabao_v3c.kicad_pcb#L1061">U3 footprint</a> at 20 drawing units per mm. Component outlines and population are illustrative.</p>
 <h2 id="baochip-silkscreen">Baochip silkscreen <a href="#baochip-silkscreen" class="heading-link" aria-label="Link to Baochip silkscreen">#</a></h2>
 <p><a href="../../../dabao/branded.sc">Branded SolidCraft model</a> · <a href="../../../dabao/branded.glb">Branded GLB</a> · <a href="../../../dabao/branded.svg">Layered cutout</a> · <a href="../../../dabao/baochip.svg">Upright artwork</a></p>

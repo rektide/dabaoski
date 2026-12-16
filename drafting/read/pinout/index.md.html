@@ -4,19 +4,19 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>What survived the reboot? · le Baoski drafting</title>
+  <title>What survived the reboot? · Da Baoski</title>
   <link rel="stylesheet" href="../../desk.css">
 </head>
 <body>
   <nav class="bar" aria-label="Site">
-    <a href="../../../index.html">le Baoski gallery</a>
+    <a class="brand" href="../../../afterglow/index.html" aria-label="Da Baoski home"><img src="../../../personas/league/dude.svg" width="40" height="40" alt="">Da Baoski</a>
     <a href="../../index.html">Drafting desk</a>
     <a href="../../../pinout/index.md" class="source-link">Original Markdown</a>
   </nav>
   <main>
     <article>
 <h1 id="what-survived-the-reboot">What survived the reboot? <a href="#what-survived-the-reboot" class="heading-link" aria-label="Link to What survived the reboot?">#</a></h1>
-<p>On a Dabao, le Baoski’s experimental FIDO2 firmware can answer a USB ping without even running OpenSK. With OpenSK running on Xous, the Baochip-1x did something better: after a reboot, the board signed two fresh requests. Both signatures checked out against public keys saved <strong>before</strong> the reboot.</p>
+<p>On a Dabao, Da Baoski’s experimental FIDO2 firmware can answer a USB ping without even running OpenSK. With OpenSK running on Xous, the Baochip-1x did something better: after a reboot, the board signed two fresh requests. Both signatures checked out against public keys saved <strong>before</strong> the reboot.</p>
 <blockquote>
 <p><strong>Donny.</strong> A ping tells you the board can hear you. Ask for <code>GetInfo</code> to see which security key requests it says it understands.</p>
 </blockquote>
@@ -68,7 +68,7 @@ fido2-token -I /dev/hidrawX</code></pre>
 channel        CBOR     length    GetInfo</code></pre>
 <p>The four <code>cc</code> bytes stand for the assigned channel. The payload is one byte. A successful reply starts its payload with <code>00</code>, then a map of capabilities encoded in CBOR. That’s the answer the echo program can’t give.</p>
 <blockquote>
-<p><strong>Walter.</strong> Even seeing all four le Baoski processes start isn’t decisive. In <code>services/baosk-ctap-svc/src/main.rs</code>, the service connects to storage, presence and crypto <strong>before</strong> the choice of responder. With <code>ctap-bringup</code> disabled, <code>run_opensk_service</code> hands a <code>BaoskEnv</code> to <code>Ctap::new</code>. Now the <a href="https://github.com/djmdjm/OpenSK/blob/46a7593d853eb9c31f2380a177610bac229c27b6/libraries/opensk/src/ctap/mod.rs#L1476-L1569">OpenSK command engine</a> gets a vote.</p>
+<p><strong>Walter.</strong> Even seeing all four Da Baoski processes start isn’t decisive. In <code>services/baosk-ctap-svc/src/main.rs</code>, the service connects to storage, presence and crypto <strong>before</strong> the choice of responder. With <code>ctap-bringup</code> disabled, <code>run_opensk_service</code> hands a <code>BaoskEnv</code> to <code>Ctap::new</code>. Now the <a href="https://github.com/djmdjm/OpenSK/blob/46a7593d853eb9c31f2380a177610bac229c27b6/libraries/opensk/src/ctap/mod.rs#L1476-L1569">OpenSK command engine</a> gets a vote.</p>
 <p>So does the adapter. In <code>crates/baosk-env/src/lib.rs</code>, <code>poll_hid_once</code> recognizes those eight bytes. It can reassemble OpenSK’s reply, adjust the large-blob fields to match the store’s budget and split it into reports again. Reading the library’s list of extensions alone can give you a different answer from Linux.</p>
 </blockquote>
 <h3 id="would-ssh-use-both-curves">Would SSH use both curves? <a href="#would-ssh-use-both-curves" class="heading-link" aria-label="Link to Would SSH use both curves?">#</a></h3>

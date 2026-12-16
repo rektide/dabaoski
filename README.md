@@ -11,6 +11,8 @@ updated:
   by: "model:openai/gpt-6.2-sol#high"
   at: "2026-12-16"
 sources:
+  - resource: "opencode://ses_d83a326afffe6tOdHjqy5mQpRj"
+    title: "Integrated the new introduction routes, five linked chapters and regenerated drafting desk"
   - resource: "opencode://ses_d83a70dd1ffeBZXnQFShDOVh0Q"
     title: "Redrew the lettering, rebuilt the Da Baoski logo kit and verified the rebranded gallery and studies"
   - resource: "opencode://ses_d842897e6ffeWI65qNXu4gvfum"
@@ -73,7 +75,11 @@ sources:
 
 **[Afterglow · It really ties the identity together.](afterglow/index.html)** is the
 introduction to Da Baoski. The hosted `/` opens it with JavaScript; direct links
-also work from disk. Compare the [wool](afterglow/index.html?border=wool),
+also work from disk. Start with [how to sign in](afterglow/index.html#using-the-key)
+or [what you can change in the firmware](afterglow/index.html#builds), then read
+the [five linked articles](afterglow/index.html#articles). The [Afterglow guide](afterglow/README.md#reading-routes)
+covers the reading routes and how to rebuild the introduction. Compare the
+[wool](afterglow/index.html?border=wool),
 [circuit](afterglow/index.html?border=trace), [kilim](afterglow/index.html?border=kilim)
 and [plain](afterglow/index.html?border=none) borders. The
 [explicit gallery URL](index.html) and old gallery bookmarks such as
@@ -81,8 +87,9 @@ and [plain](afterglow/index.html?border=none) borders. The
 
 **[Drafting desk](drafting/index.html)** · Start here to review all the work,
 from the [technical diagrams](drafting/index.html#technical-diagrams) to
-[articles and discussion](drafting/index.html#notes). The [desk guide](drafting/README.md)
-covers refreshing the reading copies and the local campaign shelf.
+[finished articles and manuscripts](drafting/index.html#editions) and
+[editorial notes](drafting/index.html#notes). The [desk guide](drafting/README.md)
+covers refreshing the reading copies and opening the [local campaign shelf](drafting/README.md#local-campaign-shelf).
 
 Open [index.html](index.html) directly in a browser. Start on **Dabao v3c**
 and press **←** for the [imagined key on the same carpet](index.html#studio-pile).

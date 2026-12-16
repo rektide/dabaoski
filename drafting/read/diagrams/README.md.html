@@ -4,12 +4,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Inside a security key · the Pinout diagram book · le Baoski drafting</title>
+  <title>Inside a security key · the Pinout diagram book · Da Baoski</title>
   <link rel="stylesheet" href="../../desk.css">
 </head>
 <body>
   <nav class="bar" aria-label="Site">
-    <a href="../../../index.html">le Baoski gallery</a>
+    <a class="brand" href="../../../afterglow/index.html" aria-label="Da Baoski home"><img src="../../../personas/league/dude.svg" width="40" height="40" alt="">Da Baoski</a>
     <a href="../../index.html">Drafting desk</a>
     <a href="../../../diagrams/README.md" class="source-link">Original Markdown</a>
   </nav>
@@ -17,6 +17,7 @@
     <article>
 <h1 id="inside-a-security-key">Inside a security key <a href="#inside-a-security-key" class="heading-link" aria-label="Link to Inside a security key">#</a></h1>
 <p>Open <a href="../../../diagrams/index.html">the book</a> directly or serve the site root. No install, build, network access or script is needed to read the plates. Each <strong>code</strong> links to its place in the book; <strong>SVG</strong> opens the reusable file. <strong>Text &amp; sources</strong> gives a prose equivalent and the paths, symbols or tests behind that drawing.</p>
+<p>For the whole operation, <a href="../../../xous-diagrams/index.html#receive">trace a sign-in through Xous</a>. The Dude in the top left of both views links to <a href="../../../afterglow/index.html">Da Baoski</a>.</p>
 <p>With JavaScript, use <strong>Pair with</strong> for a suggested comparison, or <strong>Pick</strong> any set and open <strong>Shortlist</strong>. Copy the resulting address to keep the codes and ink, for example <code>index.html#picks=A4,B2,E3,E4&amp;ink=night</code>. Replace the file path with the recipient’s copy when sharing between checkouts. The shortlist uses the current tab’s session storage when available; the link works independently of that storage. In G2, move the slider or use arrow keys to inspect pages 0–21. The standalone file shows page zero.</p>
 <h2 id="pick-by-manuscript">Pick by manuscript <a href="#pick-by-manuscript" class="heading-link" aria-label="Link to Pick by manuscript">#</a></h2>
 <div class="table-scroll" role="region" aria-label="Data table" tabindex="0"><table>
@@ -102,7 +103,7 @@ node diagrams/make.ts --check</code></pre>
 </ol></li>
 </ul>
 <h2 id="source-and-interpretation">Source and interpretation <a href="#source-and-interpretation" class="heading-link" aria-label="Link to Source and interpretation">#</a></h2>
-<p>The <span class="reference">early campaign (campaign · README.md)</span> supplied the Mermaid and ASCII starting points; the <span class="reference">later five articles (le-baoski · blog/wave0/index.md)</span> and their evidence notes supplied the questions. B1 and G4 reinterpret <span class="reference">the kit’s two scenes (le-baoski · blog/kit/README.md)</span> as stills. The <a href="https://github.com/1jehuang/mermaid-rs-renderer">mermaid-rs-renderer</a> sequence layout was a particularly useful reference for separating actor labels from message lanes. These are hand-positioned drawings, with no Mermaid runtime, generated Mermaid SVG or copied renderer code.</p>
+<p>The <span class="reference">early campaign (campaign · README.md)</span> supplied the Mermaid and ASCII starting points; the <span class="reference">later five articles (firmware checkout · blog/wave0/index.md)</span> and their evidence notes supplied the questions. B1 and G4 reinterpret <span class="reference">the kit’s two scenes (firmware checkout · blog/kit/README.md)</span> as stills. The <a href="https://github.com/1jehuang/mermaid-rs-renderer">mermaid-rs-renderer</a> sequence layout was a particularly useful reference for separating actor labels from message lanes. These are hand-positioned drawings, with no Mermaid runtime, generated Mermaid SVG or copied renderer code.</p>
 <p>Implementation reading: <code>~/src/le-baoski/</code> on 2026-12-15, Git parent <code>f9d848c75e1d5e3619d84c6b24405c5564614b22</code> plus working-copy IPC and signalling edits. The <a href="../design/pinout/features0.gpt63a.md.html">feature inventory</a> distinguishes that tree from the historical X6PKYD run and the packaging study. Specific corrections to carry into an article:</p>
 <ul>
 <li>The default CTAP <strong>worker</strong> is the small responder. Its INIT bit and its actual command matcher answer different questions. The bare-board <strong>presence profile</strong> selects PB12 without an LED. These are independent build choices; see <a href="../../../dabao/presence.svg">the physical locator</a>.</li>

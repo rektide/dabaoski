@@ -163,6 +163,36 @@ article {
 	vertical-align: middle;
 }
 
+.reading-list ol {
+	padding-inline-start: 1.5rem;
+}
+
+.reading-list li + li {
+	margin-block-start: 0.85rem;
+}
+
+.reading-list li > a {
+	display: grid;
+	grid-template-columns: clamp(4.5rem, 24%, 9rem) minmax(0, 1fr);
+	gap: 0.2rem 0.8rem;
+	align-items: start;
+	text-decoration: none;
+}
+
+.reading-list strong {
+	text-decoration: underline;
+}
+
+.reading-list img {
+	grid-row: span 2;
+	inline-size: 100%;
+}
+
+.reading-list .teaser {
+	color: var(--quiet);
+	font: 0.9rem/1.5 system-ui, sans-serif;
+}
+
 .reference,
 figcaption {
 	color: var(--quiet);

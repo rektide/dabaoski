@@ -4,12 +4,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>One site, three accounts, one match · le Baoski drafting</title>
+  <title>One site, three accounts, one match · Da Baoski</title>
   <link rel="stylesheet" href="../../desk.css">
 </head>
 <body>
   <nav class="bar" aria-label="Site">
-    <a href="../../../index.html">le Baoski gallery</a>
+    <a class="brand" href="../../../afterglow/index.html" aria-label="Da Baoski home"><img src="../../../personas/league/dude.svg" width="40" height="40" alt="">Da Baoski</a>
     <a href="../../index.html">Drafting desk</a>
     <a href="../../../pinout/sign-in.md" class="source-link">Original Markdown</a>
   </nav>
@@ -21,7 +21,7 @@
 <p><strong>Donny.</strong> A missing account may still be on the key. Entering a username first or verifying with the key’s PIN can change which accounts turn up.</p>
 </blockquote>
 <h2 id="two-ways-back-in">Two ways back in <a href="#two-ways-back-in" class="heading-link" aria-label="Link to Two ways back in">#</a></h2>
-<p>In a le Baoski host test, OpenSK finds one credential, then finds three. Nothing gets added in between. The difference is what the computer can tell the key about you.</p>
+<p>In a Da Baoski host test, OpenSK finds one credential, then finds three. Nothing gets added in between. The difference is what the computer can tell the key about you.</p>
 <p>Suppose the calendar uses a password and a key for two-factor authentication. You enter a username and password. Now the site knows which account you mean. It can hand the browser a list of credential IDs it registered for that account and ask for a signed answer from one of them.</p>
 <p>Or the site offers <strong>Sign in with a passkey</strong> before you’ve typed a thing. The client can ask the key what it has for this site, leaving out the list. That takes a <em>discoverable</em> credential, also called a resident key. With verification and the right site policy, this can be the whole sign-in, without a site password.</p>
 <p>Either way, the site talks to the browser through <strong>WebAuthn</strong>. The computer talks to the USB key through <strong>CTAP</strong>. When the site registered the credential, it kept a public key and a <a href="wrapped.md.html">credential ID</a>. This time it supplies a fresh challenge. The signed response is called an <em>assertion</em>.</p>

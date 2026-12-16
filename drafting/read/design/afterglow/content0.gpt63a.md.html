@@ -4,22 +4,53 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>le Baoski · the material behind Afterglow · le Baoski drafting</title>
+  <title>Da Baoski · the material behind Afterglow</title>
   <link rel="stylesheet" href="../../../desk.css">
 </head>
 <body>
   <nav class="bar" aria-label="Site">
-    <a href="../../../../index.html">le Baoski gallery</a>
+    <a class="brand" href="../../../../afterglow/index.html" aria-label="Da Baoski home"><img src="../../../../personas/league/dude.svg" width="40" height="40" alt="">Da Baoski</a>
     <a href="../../../index.html">Drafting desk</a>
     <a href="../../../../design/afterglow/content0.gpt63a.md" class="source-link">Original Markdown</a>
   </nav>
   <main>
     <article>
-<h1 id="le-baoski--the-material-behind-afterglow">le Baoski · the material behind Afterglow <a href="#le-baoski--the-material-behind-afterglow" class="heading-link" aria-label="Link to le Baoski · the material behind Afterglow">#</a></h1>
-<p>Open <a href="../../../../afterglow/index.html">the finished Afterglow introduction</a> or use the routes below to go directly to its sources and related work.</p>
-<p><strong>le Baoski is experimental FIDO2 security-key firmware for the Dabao development board.</strong> OpenSK speaks the authenticator side of the protocol. Xous lets the USB-facing program, the signer, the store and the program watching for a touch live in separate address spaces on one Baochip-1x.</p>
-<p>Two useful ways in: <strong>What can my Linux machine establish about this board?</strong> and <strong>Who is actually running while it waits for my finger?</strong> The first has a physical experiment behind it. The second has a whole interactive model of the software. Neither needs the other as a prerequisite.</p>
-<h2 id="follow-one-operation--switchyard">Follow one operation · Switchyard <a href="#follow-one-operation--switchyard" class="heading-link" aria-label="Link to Follow one operation · Switchyard">#</a></h2>
+<h1 id="da-baoski--the-material-behind-afterglow">Da Baoski · the material behind Afterglow <a href="#da-baoski--the-material-behind-afterglow" class="heading-link" aria-label="Link to Da Baoski · the material behind Afterglow">#</a></h1>
+<p>Start on the <a href="../../../../afterglow/index.html">home page</a>. The articles below are chapters of the same site; the diagrams let a reader follow a specific operation in more detail.</p>
+<p><strong>Da Baoski is experimental FIDO2 security-key firmware for the Dabao development board.</strong> OpenSK speaks the authenticator side of the protocol. Xous lets the USB-facing program, the signer, the store and the program watching for a touch live in separate address spaces on one Baochip-1x.</p>
+<h2 id="what-can-i-do-with-it">What can I do with it? <a href="#what-can-i-do-with-it" class="heading-link" aria-label="Link to What can I do with it?">#</a></h2>
+<div class="table-scroll" role="region" aria-label="Data table" tabindex="0"><table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th scope="col">As a user</th>
+<th scope="col">As an engineer</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Register a security key as a second factor, or use a discoverable credential for a passkey sign-in where the site supports it.</td>
+<td>Follow the <a href="../../../../diagrams/index.html#J4">WebAuthn and CTAP handoff</a> and inspect <a href="../../../../diagrams/index.html#D4">the signed bytes</a>.</td>
+</tr>
+<tr class="even">
+<td>Respond to a touch prompt. Use the key’s PIN when the computer asks for local verification.</td>
+<td>Compare <a href="../../../../pinout/presence.html">three physical inputs</a>, their feedback options and the service that reports presence.</td>
+</tr>
+<tr class="odd">
+<td>Inspect what the firmware advertises from Linux and see what survived a restart.</td>
+<td>Distinguish the <a href="../../../../pinout/index.html#A3">bring-up responder from full OpenSK</a>. Compare the reported ES256 and ES384 board run with host tests.</td>
+</tr>
+<tr class="even">
+<td>Understand what travels on the key and how a second registered key can help with recovery.</td>
+<td>Trace <a href="../../../../pinout/wrapped.html">credential storage and signing</a> through an encrypted store and a separate service for cryptographic operations.</td>
+</tr>
+</tbody>
+</table></div>
+<p>The first landing-page cut led with a cancellation puzzle. The reader’s feedback was to first establish <strong>what the key does</strong> and <strong>what a builder can change</strong>. The detailed Xous diagrams are a destination for that second question.</p>
+<h2 id="follow-one-operation-on-xous">Follow one operation on Xous <a href="#follow-one-operation-on-xous" class="heading-link" aria-label="Link to Follow one operation on Xous">#</a></h2>
 <p>The <a href="../../../../xous-diagrams/index.html#wiring">wiring map</a> is the best first look at the architecture. Pick <strong>04</strong> to follow the <a href="../../../../xous-diagrams/index.html#reverse">private return route</a>. The thread that asked for a touch and the thread that receives the event are in the same process. They are different threads.</p>
 <ul>
 <li><strong>Where can work proceed?</strong> <a href="../../../../xous-diagrams/index.html#receive">Start a USB receive</a>. The execution view follows one <code>GetAssertion</code> across 12 lanes. The five schedules share 49 numbered events; a given run follows a subset.</li>

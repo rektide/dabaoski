@@ -87,6 +87,8 @@ export async function readCampaign(source: string): Promise<string> {
 		.replaceAll(/^\s*<PageLink page="draft:extensions"\s*\/>\s*$/gm, "\n[Read the nine-extension field guide](#extension-field-guide).\n")
 		.replace(/^\s*<Page draft="extensions" kind="linear">\s*\n+# /m, "\n## ")
 		.replace("## The nine extensions in CTAP 2.2\n", "## The nine extensions in CTAP 2.2 {#extension-field-guide}\n")
+		.replace(/^[ \t]*<PageLink page="draft:diagram-notes"[ \t]*\/>[ \t]*$/m, "[Open the diagram notes](#who-waits-for-the-tap)")
+		.replace(/^[ \t]*<Page draft="diagram-notes" kind="linear">[ \t]*\n+/m, "")
 		.replaceAll(/^\s*<\/Page>\s*$/gm, "\n")
 		.replaceAll(/\b[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\b/gi, "[local ID omitted]")
 		.replaceAll(/(?:[a-z0-9-]+\.)*superbfowle\.at\b/gi, "pds.example");
@@ -106,6 +108,6 @@ export function publicCampaignUrl(target: string): boolean {
 }
 
 export function checkCampaignHtml(html: string, source: string): void {
-	const privateValue = /\b(?:file|opencode|agy|vscode|obsidian|at):\/\/[^\s`<>]+|https?:\/\/(?:[^/"\s]+\.)?leaflet\.pub\b|\bsuperbfowle\.at\b|(?:did:plc:[a-z0-9]{24})|\b[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\b|(?:\/home\/|~\/)(?:[^/\s]+\/)?(?:Downloads|\.cache|l\/d)\b|@leafbud|@delivery/i;
+	const privateValue = /\b(?:file|opencode|agy|vscode|obsidian|at):\/\/[^\s`<>]+|https?:\/\/(?:[^/"\s]+\.)?leaflet\.pub\b|\bsuperbfowle\.at\b|(?:did:plc:[a-z0-9]{24})|\b[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\b|(?:\/home\/|~\/)(?:[^/\s]+\/)?(?:Downloads|\.cache|l\/d)\b|@leafbud|@delivery|\b(?:PageLink page|Page draft|Block entity)=/i;
 	if (privateValue.test(html)) throw new Error(`Private material in campaign reading copy: ${source}`);
 }

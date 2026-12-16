@@ -14,7 +14,7 @@ sources:
   - resource: "opencode://ses_d842897e6ffeWI65qNXu4gvfum"
     title: "Built the review index and local campaign shelf, and prepared technical-diagram reviews and handoffs"
   - resource: "opencode://ses_d83a326afffe6tOdHjqy5mQpRj"
-    title: "Branded the desk as Da Baoski and linked the finished articles to their reviewer copies and sources"
+    title: "Integrated the Da Baoski introduction, five article review paths and refreshed local campaign shelf"
   - resource: /design/pinout/README.md
     title: "Pinout editorial brief and local authoring references"
   - resource: /design/afterglow/content0.gpt63a.md
@@ -32,7 +32,9 @@ node drafting/build.ts
 Open [the drafting desk](index.html) directly from disk or serve the **checkout
 root** with `python3 -m http.server --bind 127.0.0.1 8000` and open `/drafting/`.
 The [Da Baoski introduction](../afterglow/index.html) starts the public reading
-sequence. The desk brings its five technical chapters together for review:
+sequence. The desk links its sections directly and lets reviewers compare
+the four borders and the cutout renderer. It brings the five technical
+chapters together for review:
 open each finished article, compare the reading copy and Markdown, or try
 text edits in the browser. The desk also links the earlier Tailwind editions,
 gallery prints, proofs, scenes and working art. **Technical diagrams** puts
