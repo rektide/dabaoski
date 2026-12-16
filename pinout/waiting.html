@@ -76,7 +76,7 @@
             <li><a href="#four-programs-on-one-chip">Four programs on one chip</a></li>
             <li><a href="#the-first-reply-beats-your-finger">The first reply beats your finger</a></li>
             <li><a href="#two-ways-to-wake-one-worker">Two ways to wake one worker</a></li>
-            <li><a href="#what-four-processes-cost">What four processes cost</a></li>
+            <li><a href="#what-fourand-now-eightprocesses-cost">What four—and now eight—processes cost</a></li>
           </ol>
         </nav>
       </aside>
@@ -213,9 +213,14 @@ CTAP ← Presence    reply         0</code></pre>
         <h3 id="if-the-touch-gets-through">If the touch gets through</h3>
         <p>On the ordinary successful registration path, the worker can now ask the vault to make a key and the store to save a record. For the default self-attestation, the new credential key signs the registration data. The optional batch path uses separately provisioned signing material and a certificate. Neither tells the site whose finger landed on the pad.</p>
         <p>You can see the difference in <code>crates/baosk-env/tests/vendor_commands.rs</code>. The host test for self-attestation checks that the certificate array <code>x5c</code> is absent. The batch test checks the returned certificate bytes and verifies the signature with the test public key. Whether a site trusts that certificate is another question.</p>
-        <h2 id="what-four-processes-cost">What four processes cost</h2>
-        <p>The four programs have to fit together in <a href="https://github.com/betrusted-io/xous-core/blob/ce9a96e16c18aaff69a3a17635c177c3e4026df6/libs/bao1x-api/src/offsets/dabao.rs#L20-L27">Dabao’s detached application partition</a>. In one later RV32 build, the store took 128 KiB, presence 116, crypto 180 and CTAP 296, each rounded to a 4 KiB page boundary. That’s 720 KiB. With the argument page and signatures, the total came to <strong>746,000 of 893,696 bytes</strong>.</p>
-        <p>That’s the build study in <code>docs/XOUS_PACKAGING_ANALYSIS.md</code> §1.2, with PB12, abort-on-panic and an in-progress change to message encoding. It’s a size measurement, separate from <a href="index.html">the earlier board run</a>. And the roughly 144 KiB left over is space for programs. The <a href="wrapped.html">credentials have a different budget</a>.</p>
+        <h2 id="what-fourand-now-eightprocesses-cost">What four—and now eight—processes cost</h2>
+        <p>The application processes have to fit together in <a href="https://github.com/betrusted-io/xous-core/blob/ce9a96e16c18aaff69a3a17635c177c3e4026df6/libs/bao1x-api/src/offsets/dabao.rs#L20-L27">Dabao’s detached application partition</a> (<code>893,696</code> bytes / <code>872.75 KiB</code>). Early on, prebuilt Tier-3 Xous <code>libstd</code> charged every <code>std</code> service an <code>84–119 KiB</code> floor: in the original <code>docs/XOUS_PACKAGING_ANALYSIS.md</code> §1.2 study, the four processes rounded to <strong>746,000 of 893,696 bytes</strong>, leaving only ~144 KiB free.</p>
+        <p>Rebuilding upstream Xous <code>libstd</code> with <code>-Z build-std=std,panic_abort -Z panic-immediate-abort</code> (<strong>C3</strong>) eliminated <strong>100% of unwind symbols</strong> and collapsed the minimal <code>std</code> service floor from <strong><code>84 KiB</code> down to <code>16 KiB</code></strong>. That reclaimed <strong><code>380 KiB</code></strong> on the four-service image (<strong><code>352–365 KiB</code></strong> total, flashing in <code>2.3 s</code>)—and unlocked the <strong>Option 3</strong> decomposition on stock upstream-signed <code>xous.uf2</code>:</p>
+        <ul>
+        <li><strong><a href="../xous-diagrams/index.html#wiring">7-service Option 3</a></strong> (<code>432.5 KiB</code>, <code>+440 KiB</code> free): extracts <code>baosk-hid-svc</code> (<code>27.4 KiB</code>, zero <code>rkyv</code>), reusable <code>dabao-ctl-svc</code> (<code>26.5 KiB</code>), and reusable <code>dabao-indicator-svc</code> (<code>19.1 KiB</code>), leaving <code>baosk-ctap-svc</code> and <code>baosk-presence-svc</code> with <strong>0</strong> <code>usb-bao1x</code> symbols.</li>
+        <li><strong><a href="../xous-diagrams/index.html#opt3-pqc">8-service Option 3 + PQC</a></strong> (<code>505–565 KiB</code>, <code>+307–368 KiB</code> free, <code>6.6 s</code> flash): adds a quarantined <strong><code>baosk-pqc-svc</code></strong> (<code>71.3 KiB</code>, dedicated <code>256 KiB</code> stack, <code>"baosk-pqc-v1"</code> keystore domain) for experimental ML-DSA-44 and ML-DSA-65 without touching the classical vault.</li>
+        </ul>
+        <p>And all of that is space for programs. The <a href="wrapped.html">credentials have a different budget</a>.</p>
         <a class="next" href="wrapped.html">
           <span>Next · 05</span>
           <em>What left the chip?</em>

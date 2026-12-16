@@ -5,8 +5,10 @@ description: "Inside a 241-byte credential ID: an encrypted signing key, a trip 
 resource: /pinout/wrapped.md
 status: draft
 generated: { by: "model:openai/gpt-6.3-astra", at: "2026-12-15" }
-updated: { by: "model:openai/gpt-6.2-sol#high", at: "2026-12-16" }
+updated: { by: "model:google/antigravity", at: "2026-12-16" }
 sources:
+  - { resource: "agy://2b2b689b-2eb8-4464-b0c1-20b4eed48c3d", title: "Added rk-budget up to 300, opt-in 256 KiB --keysize RRAM expansion, disjoint PIV RRAM bank, measured Zkn/ComboHash savings, and standalone baosk-pqc-svc isolation" }
+  - { resource: "agy://62da5e67-8b7e-4b4d-8f08-5e91ad11bba9", title: "Parent session commissioning the Dabaoski website copy and technical accuracy pass" }
   - { resource: "opencode://ses_d83a70dd1ffeBZXnQFShDOVh0Q", title: "Updated the credential article’s project name to Dabaoski" }
   - { resource: "opencode://ses_d83a81695ffeXDqQlTD50rfIJ6", title: "Updated Da Baoski naming and identified the Xous diagram by its signing request" }
   - { resource: "opencode://ses_d842897e6ffeWI65qNXu4gvfum", title: "Linked the returning credential’s signing call to the drawing of the Xous page loan" }
@@ -92,7 +94,7 @@ In `crates/baosk-store/src/layout.rs`, application slots 0–122 belong to BIO. 
 
 ### How many passkeys is that?
 
-The ordinary Dabao policy allows **32 discoverable credentials**. Builds can raise the ceiling to 64 or 128. A different number, **215**, comes from `crates/baosk-store/tests/capacity_and_recovery.rs`. That host test goes straight to simulated storage and fills it with synthetic 158-byte ES384 records:
+The ordinary Dabao policy allows **32 discoverable credentials**. Builds can raise the ceiling to `64`, `128`, `256`, or `300` (OpenSK’s hard cap). A different number, **215**, comes from `crates/baosk-store/tests/capacity_and_recovery.rs`. That host test goes straight to simulated stock 44 KiB storage and fills it with synthetic 158-byte ES384 records:
 
 ```text
 158 bytes + 28 bytes of wrapping = 186 bytes
@@ -100,15 +102,17 @@ The ordinary Dabao policy allows **32 discoverable credentials**. Builds can rai
 (10,411 words − 74 for metadata) ÷ 48 = 215 whole entries
 ```
 
-Real records vary. Even optional data has two different budgets. `credBlob` allows 32 bytes on a credential. The separate large-blob array, off by default, is shared. Each of four entries can hold 1,023 bytes less 28 for wrapping. That’s why `large-blobs-4k` tops out at **3,980 bytes**.
+Real records vary. Even optional data has two different budgets. `credBlob` allows 32 bytes on a credential. The separate large-blob array, off by default, is shared. Each of four entries can hold 1,023 bytes less 28 for wrapping. That’s why `large-blobs-4k` tops out at **3,980 bytes** (leaving 194 ES384 slots on stock 44 KiB RRAM).
+
+Need far more? Pairing `--keysize` (`keysize-256k`, `+24 B` app delta) with an opt-in custom `xous.uf2` expands the encrypted RRAM store **6.15×** to **256 KiB** (`64 × 4 KiB` pages = **1,331** encrypted ES384 entries, failing closed on stock `xous.uf2` without touching slots `0..1536`)—and reserves a **second disjoint 256 KiB bank** for the opt-in **USB CCID + ECC PIV smartcard** (`baosk-piv-svc`, P-256 & P-384 sign/ECDH + sharded X.509 certs).
 
 ## What the silicon buys
 
-On the full Dabao profile the vault uses RISC-V `Zkn` instructions for AES. Baochip-1x’s ComboHash engine supplies SHA-256 and SHA-384 for ECDSA, both for hashing the message and for deriving the deterministic signing nonce. The store and vault get randomness from the Xous TRNG service two words at a time. `CheckedEntropy` rejects constant zero, all-ones and immediately repeated 32-byte blocks.
+On the full Dabao profile the classical vault emits **`112` RISC-V `Zkn` `aes32*`** hardware instructions (zero AES T-tables). Baochip-1x’s SCE ComboHash engine supplies hardware SHA-256 and SHA-384 for ECDSA—both for hashing the message and for deriving the RFC 6979 deterministic signing nonce—eliminating **100%** of software `sha2::` symbols in `baosk-crypto-svc` (**`−41.6 KiB`** MiniELF). The store and vaults draw randomness from the Xous TRNG service two words at a time; `CheckedEntropy` rejects constant zero, all-ones, and immediately repeated 32-byte blocks.
 
 The project recorded ComboHash startup checks on hardware. In `services/baosk-xous-sha2/src/device.rs`, three checks compare `abc` with known SHA-256, SHA-384 and SHA-512 digests. Three more split a 600-byte message and compare against the same engine processing it in one go. Those last three tell you about preserving state across calls.
 
-There’s an experimental post-quantum signer in `crates/baosk-crypto/src/vault.rs` too. ML-DSA-44 and ML-DSA-65 each fit a 32-byte seed into a familiar 60-byte handle. Their **signatures** alone take 2,420 and 3,309 bytes. Both exceed this CTAP profile’s 2,048-byte message budget. A working vault operation is still a long way from a post-quantum passkey.
+Experimental post-quantum **FIPS 204 ML-DSA-44 and ML-DSA-65** now run in their own quarantined 8th service, **`baosk-pqc-svc`** (`71.3 KiB`, dedicated `256 KiB` stack, independent `"baosk-pqc-v1"` keystore domain, **0** `ml-dsa` symbols in `baosk-crypto-svc` or `baosk-ctap-svc`). Each fits a 32-byte seed into a familiar 60-byte handle, though their **signatures** alone take 2,420 and 3,309 bytes—both exceeding this CTAP profile’s 2,048-byte message budget. A working isolated vault operation is still a step ahead of mainstream browser post-quantum passkeys.
 
 ![The two experimental ML-DSA signers use equal-size handles. Even before framing, either signature is larger than the whole 2,048-byte message budget.](../diagrams/H3.svg)
 

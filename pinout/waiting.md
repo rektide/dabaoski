@@ -5,8 +5,10 @@ description: "Follow a registration into four Xous processes and see why a touch
 resource: /pinout/waiting.md
 status: draft
 generated: { by: "model:openai/gpt-6.3-astra", at: "2026-12-15" }
-updated: { by: "model:openai/gpt-6.2-sol#high", at: "2026-12-16" }
+updated: { by: "model:google/antigravity", at: "2026-12-16" }
 sources:
+  - { resource: "agy://2b2b689b-2eb8-4464-b0c1-20b4eed48c3d", title: "Updated Xous process sizing with the C3 build-std breakthrough (84 KiB to 16 KiB floor) and 7/8-service Option 3 + PQC decomposition" }
+  - { resource: "agy://62da5e67-8b7e-4b4d-8f08-5e91ad11bba9", title: "Parent session commissioning the Dabaoski website copy and technical accuracy pass" }
   - { resource: "opencode://ses_d83a70dd1ffeBZXnQFShDOVh0Q", title: "Updated the Xous article’s project name to Dabaoski" }
   - { resource: "opencode://ses_d83a81695ffeXDqQlTD50rfIJ6", title: "Updated Da Baoski naming and described the linked execution diagrams by operation" }
   - { resource: "opencode://ses_d842897e6ffeWI65qNXu4gvfum", title: "Linked the registration fixture to the Xous diagrams and distinguished the evidence for each operation" }
@@ -117,8 +119,13 @@ On the ordinary successful registration path, the worker can now ask the vault t
 
 You can see the difference in `crates/baosk-env/tests/vendor_commands.rs`. The host test for self-attestation checks that the certificate array `x5c` is absent. The batch test checks the returned certificate bytes and verifies the signature with the test public key. Whether a site trusts that certificate is another question.
 
-## What four processes cost
+## What four—and now eight—processes cost
 
-The four programs have to fit together in [Dabao’s detached application partition](https://github.com/betrusted-io/xous-core/blob/ce9a96e16c18aaff69a3a17635c177c3e4026df6/libs/bao1x-api/src/offsets/dabao.rs#L20-L27). In one later RV32 build, the store took 128 KiB, presence 116, crypto 180 and CTAP 296, each rounded to a 4 KiB page boundary. That’s 720 KiB. With the argument page and signatures, the total came to **746,000 of 893,696 bytes**.
+The application processes have to fit together in [Dabao’s detached application partition](https://github.com/betrusted-io/xous-core/blob/ce9a96e16c18aaff69a3a17635c177c3e4026df6/libs/bao1x-api/src/offsets/dabao.rs#L20-L27) (`893,696` bytes / `872.75 KiB`). Early on, prebuilt Tier-3 Xous `libstd` charged every `std` service an `84–119 KiB` floor: in the original `docs/XOUS_PACKAGING_ANALYSIS.md` §1.2 study, the four processes rounded to **746,000 of 893,696 bytes**, leaving only ~144 KiB free.
 
-That’s the build study in `docs/XOUS_PACKAGING_ANALYSIS.md` §1.2, with PB12, abort-on-panic and an in-progress change to message encoding. It’s a size measurement, separate from [the earlier board run](index.md). And the roughly 144 KiB left over is space for programs. The [credentials have a different budget](wrapped.md).
+Rebuilding upstream Xous `libstd` with `-Z build-std=std,panic_abort -Z panic-immediate-abort` (**C3**) eliminated **100% of unwind symbols** and collapsed the minimal `std` service floor from **`84 KiB` down to `16 KiB`**. That reclaimed **`380 KiB`** on the four-service image (**`352–365 KiB`** total, flashing in `2.3 s`)—and unlocked the **Option 3** decomposition on stock upstream-signed `xous.uf2`:
+
+- **[7-service Option 3](../xous-diagrams/index.html#wiring)** (`432.5 KiB`, `+440 KiB` free): extracts `baosk-hid-svc` (`27.4 KiB`, zero `rkyv`), reusable `dabao-ctl-svc` (`26.5 KiB`), and reusable `dabao-indicator-svc` (`19.1 KiB`), leaving `baosk-ctap-svc` and `baosk-presence-svc` with **0** `usb-bao1x` symbols.
+- **[8-service Option 3 + PQC](../xous-diagrams/index.html#opt3-pqc)** (`505–565 KiB`, `+307–368 KiB` free, `6.6 s` flash): adds a quarantined **`baosk-pqc-svc`** (`71.3 KiB`, dedicated `256 KiB` stack, `"baosk-pqc-v1"` keystore domain) for experimental ML-DSA-44 and ML-DSA-65 without touching the classical vault.
+
+And all of that is space for programs. The [credentials have a different budget](wrapped.md).

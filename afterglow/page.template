@@ -42,7 +42,7 @@ $body$
   <nav aria-label="References">
     <h2>References</h2>
     <a href="https://github.com/baochip/dabao/tree/501ca3e0aac3ca84ece96a9212e0b49d3a6cd8cd/docs/pinout">Dabao pin map</a>
-    <a href="https://github.com/djmdjm/OpenSK/tree/46a7593d853eb9c31f2380a177610bac229c27b6/libraries/opensk/src">OpenSK library</a>
+    <a href="https://github.com/google/OpenSK/tree/7d8894978439727363d0aa0399b06e8b26f4dfaa/libraries/opensk/src">OpenSK library</a>
     <a href="https://github.com/betrusted-io/xous-core/tree/ce9a96e16c18aaff69a3a17635c177c3e4026df6">Xous source</a>
     <a href="https://manpages.debian.org/trixie/fido2-tools/fido2-token.1.en.html">fido2-token(1)</a>
     <a href="../diagrams/index.html">Diagram book</a>

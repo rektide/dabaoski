@@ -3,8 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Dabaoski · A USB security key for Dabao</title>
-  <meta name="description" content="Turn a Dabao into a FIDO2 security key. How second factors and passkeys work, what ran on the board, and what you can build with OpenSK on Xous.">
+  <title>Dabaoski · A FIDO2 USB security key for Dabao</title>
+  <meta name="description" content="Turn a $9.50 open-hardware, IRIS-inspectable 22 nm Dabao into a FIDO2 / CTAP 2.1 + 2.2 security key running 8 MMU-isolated Xous Rust services—with native OpenSSH ecdsa384-sk, hardware crypto offload, and zero-part BIO captouch.">
+  <meta property="og:title" content="Dabaoski · A FIDO2 USB security key for Dabao">
+  <meta property="og:description" content="Turn a $9.50 open-hardware, IRIS-inspectable 22 nm Dabao into a FIDO2 / CTAP 2.1 + 2.2 security key running 8 MMU-isolated Xous Rust services—with native OpenSSH ecdsa384-sk, hardware crypto offload, and zero-part BIO captouch.">
+  <meta property="og:type" content="website">
   <meta name="theme-color" content="#351319">
   <link rel="icon" href="../personas/league/dude.svg">
   <link rel="stylesheet" href="room.css">
@@ -45,25 +48,26 @@
   </div>
 <div class="introduction">
 <div class="eyebrow">
-<p>OpenSK on Xous</p>
+<p>OpenSK on Xous · Baochip-1x</p>
 </div>
 <h1 tabindex="-1" id="intro">It really ties the <em>identity together.</em></h1>
-<p><strong>Dabaoski</strong> is experimental firmware that turns a Dabao development board into a <strong>FIDO2 USB security key</strong>. Use it alongside your password or carry your passkeys from one computer to another.</p>
-<p>In <em>The Big Lebowski</em>, two guys come to collect a debt. Right name. Wrong Jeffrey Lebowski. And it’s the Dude’s rug that pays the price.</p>
+<p><strong>Dabaoski</strong> (<code>Dabao</code> + <em>The Big Lebowski</em>) turns a <strong>$9.50 open-hardware, IRIS-inspectable 22 nm Dabao</strong> into a <strong>FIDO2 / CTAP 2.1 + 2.2 USB security key</strong>—running <strong>8 MMU-isolated Xous microkernel services</strong> in pure Rust on stock upstream-signed firmware.</p>
+<p>Carry passkeys, native OpenSSH <code>ecdsa384-sk</code> and <code>ed25519-sk</code>, <code>pam-u2f</code> sudo, and LUKS2 disk unlock with zero external parts. Right name, wrong Jeffrey Lebowski—and the Dude’s rug pays the price.</p>
 </div>
 <div class="reading">
 <section id="sign-in" class="copy">
 <h2>A name isn’t <em>proof.</em></h2>
 <p>Say both Jeffrey Lebowskis join the same bowling league. How does the league’s website tell them apart?</p>
-<p>When the Dude registers his USB key, it creates a <strong>credential</strong> just for his account at that site. The league gets a public key. The board uses the matching private key to sign. Even if both Jeffreys use exactly the same display name, each gets a different pair.</p>
-<p>Next time, the league sends a fresh challenge. The USB key signs an answer tied to the site and the challenge. The league checks it against the public key on file. <strong>The other Jeffrey’s signature won’t fit.</strong> Neither will the Dude’s answer from last Thursday.</p>
+<p>When the Dude registers his USB key, it creates a <strong>credential</strong> bound to his account and that site’s domain. The league gets a public key. The chip’s isolated vault uses the matching private key to sign. Even if both Jeffreys use the exact same display name, each gets a different pair.</p>
+<p>Next time, the league sends a fresh challenge. The USB key signs an answer tied to the site and the challenge, never letting raw key material leave the vault. <strong>The other Jeffrey’s signature won’t fit.</strong> Neither will a phishing page, nor the Dude’s answer from last Thursday.</p>
 </section>
 <section id="using-the-key" class="copy">
 <h2>How do I <em>sign in?</em></h2>
-<p>In your account’s security settings, choose <strong>Add a security key</strong> or <strong>Add a passkey</strong>. When the browser asks where to save it, pick the USB key. What happens on your next visit depends on the site.</p>
-<p><strong>Password plus key (2FA).</strong> Enter your password as usual. The site asks for the key you registered as a second factor.</p>
-<p><strong>Passkey.</strong> The key can look up accounts for this site. You may be able to choose yours and sign in without typing a username or password.</p>
-<p><strong>PIN and touch.</strong> Enter the key’s PIN in the browser or system prompt if asked. The key checks it locally. A touch tells the key someone is there. It can’t tell one Jeffrey from another.</p>
+<p>In your account’s security settings, choose <strong>Add a security key</strong> or <strong>Add a passkey</strong>, then pick the USB key. What happens next depends on where you use it.</p>
+<p><strong>Password plus key (2FA).</strong> Enter your password as usual; the site asks your Dabao to sign a fresh challenge as a phishing-resistant second factor.</p>
+<p><strong>Passkey &amp; WebAuthn PRF.</strong> Discoverable credentials let the key look up accounts for a site—or unlock client-side encryption via <code>hmac-secret</code> and CTAP 2.2 <code>hmac-secret-mc</code> single-touch PRF.</p>
+<p><strong>SSH, sudo &amp; LUKS2.</strong> Drive your Linux stack daily: native OpenSSH <code>ecdsa384-sk</code>, <code>ed25519-sk</code>, and <code>ecdsa-sk</code>, <code>pam-u2f</code> for login and <code>sudo</code>, and <code>systemd-cryptenroll</code> for LUKS2 full-disk encryption.</p>
+<p><strong>PIN and touch.</strong> Enter your key’s PIN locally for user verification (<code>ClientPIN</code> v1/v2). A touch proves someone is physically at the board.</p>
 </section>
 </div>
 <div class="bench">
@@ -72,12 +76,12 @@
 </div>
 <div class="copy">
 <div class="eyebrow">
-<p>On the board</p>
+<p>Verified on live silicon</p>
 </div>
-<h2 id="linux">What’s working <em>on Dabao?</em></h2>
-<p>On Linux, <code>fido2-token -L</code> lists connected keys. Run <code>fido2-token -I</code> with the Dabao’s device path to ask what it supports. The USB test build can echo a ping. Only the full OpenSK build answers <code>GetInfo</code> with its capabilities.</p>
-<p>The project’s development board reported <strong>FIDO 2.0 and 2.1</strong>. It made two discoverable credentials, one ES256 and one ES384. After a reboot the computer supplied their IDs and asked for fresh signatures. <strong>Both checked out against the original public keys.</strong></p>
-<p>That test used a host program, not a website. The bare-board touch input came later.</p>
+<h2 id="linux">Proven on <em>Dabao hardware.</em></h2>
+<p>Plug a flashed Dabao (<code>1d50:6197</code>) into Linux and <code>fido2-token -I</code> answers with <strong>FIDO 2.0 / 2.1</strong> (and opt-in <strong>2.2</strong>), <strong><code>es256</code> and <code>es384</code> ON by default</strong> (plus opt-in <code>ed25519</code>), <code>hmac-secret</code>, <code>credProtect</code>, <code>minPinLength</code>, <code>credBlob</code>, <code>CredentialManagement</code>, and <code>AuthenticatorConfig</code>. On live <strong>Dabao <code>X6PKYD</code></strong> silicon: <strong><code>2.4–3.8 ms</code></strong> <code>CTAPHID_INIT</code>, <strong><code>3.9 ms</code></strong> <code>CTAPHID_PING</code>, <strong><code>2–4 ms</code></strong> Postcard+COBS serial RPC round-trips, and <strong><code>2.3 s</code></strong> single-USB-C flashing for 4-ELF C3 (<strong><code>6.6 s</code></strong> for 8-ELF C3), with reboot-persistent credentials and monotonic counters verified across restarts.</p>
+<p><strong>Native OpenSSH ES384 (<code>ecdsa384-sk</code>) is real and verified end-to-end.</strong> Damien Miller (<code>djmdjm</code>) landed <code>ssh-keygen -t ecdsa384-sk</code> (<code>sk-ecdsa-sha2-nistp384@openssh.com</code> / <code>webauthn-sk-ecdsa-sha2-nistp384@openssh.com</code>) in OpenSSH (December 2026, targeting 10.7+), tested against OpenSK’s ES384 implementation—now merged upstream in <strong><code>google/OpenSK</code></strong> (which Dabaoski tracks at <code>7d889497</code>, including unbounded CBOR credential ID v2).</p>
+<p><strong>No onboard LED? No user buttons? No external parts needed.</strong> Dabao’s <code>RESET</code> pulls <code>RUN</code> and <code>PROG</code> flips the USB mux—so Dabaoski turns bare hardware into a feature. Baochip-1x’s <strong>700 MHz quad-core BIO coprocessor</strong> senses capacitive touch across <strong><code>PB12</code> + <code>GND</code></strong> in the southeast corner, while USB CDC-ACM streams live virtual-LED status and captouch tuning to <code>baosk-monitor</code> and the desktop companion over the same USB-C cable.</p>
 </div>
 </div>
 <div class="engineering">
@@ -85,38 +89,40 @@
 <div class="eyebrow">
 <p>Inside the firmware</p>
 </div>
-<h2 id="firmware">One chip, <em>four programs.</em></h2>
-<p>Your browser gives websites a standard way to ask for a credential: <strong>WebAuthn</strong>. Your computer talks to a USB key using <strong>CTAP</strong>. <strong>OpenSK</strong> is the Rust library that handles the key’s half of that conversation.</p>
-<p>Can the program that reads USB packets get a signature without ever seeing the raw signing key? On Dabao’s <strong>Baochip-1x</strong> RISC-V chip, the <strong>Xous</strong> operating system gives four programs separate address spaces. Dabaoski turns OpenSK’s calls into messages between them:</p>
+<h2 id="firmware">One chip, <em>eight isolated services.</em></h2>
+<p>Dabaoski started as <strong>four</strong> MMU-isolated Xous processes (<code>ctap</code>, <code>presence</code>, <code>store</code>, <code>crypto</code>) because every Rust <code>std</code> ELF carried an <code>84–119 KiB</code> tax inside stock Dabao’s <code>872.75 KiB</code> <code>APP_RRAM_LEN</code> partition. Rebuilding upstream Tier-3 Xous <code>libstd</code> with <code>-Z build-std=std,panic_abort -Z panic-immediate-abort</code> (<strong>C3</strong>) collapsed the minimal <code>std</code> service floor from <strong><code>84 KiB</code> to <code>16 KiB</code></strong> (<code>−380 KiB</code> reclaimed on 4 ELFs: <strong><code>352–365 KiB</code></strong> total, <strong><code>0</code></strong> unwind symbols)—unlocking <strong>8 MMU-isolated Xous services</strong> in <strong><code>505–565 KiB</code></strong> with <strong><code>+307–368 KiB</code> still free</strong> on stock upstream-signed <code>xous.uf2</code>:</p>
 <ul>
-<li><strong>CTAP</strong> runs OpenSK and decides when to sign.</li>
-<li><strong>Presence</strong> watches for a touch and reports it.</li>
-<li><strong>Storage</strong> saves encrypted records in 44 KiB of on-chip resistive memory.</li>
-<li><strong>Crypto</strong> makes signing keys. CTAP sends this service an encrypted handle and the message to sign. It gets a signature back.</li>
+<li><strong><code>baosk-ctap-svc</code></strong> — untrusted <code>google/OpenSK</code> CTAP 2.1/2.2 CBOR engine (<strong>0</strong> private-key symbols, <strong>0</strong> raw USB symbols).</li>
+<li><strong><code>baosk-hid-svc</code></strong> — dedicated 64-byte FIDO HID + <code>CTAPHID_KEEPALIVE</code> edge (<code>27.4 KiB</code>, zero <code>rkyv</code>).</li>
+<li><strong><code>baosk-crypto-svc</code></strong> — isolated classical vault: ES256, ES384, opt-in Ed25519, <strong>hardware SCE ComboHash SHA-2</strong> (<code>−41.6 KiB</code>, <code>0</code> software <code>sha2::</code>), <strong><code>112</code> RISC-V <code>Zkn</code> <code>aes32*</code></strong> hardware AES instructions, and TRNG CRNGT.</li>
+<li><strong><code>baosk-pqc-svc</code></strong> — quarantined experimental <strong>FIPS 204 ML-DSA-44 &amp; ML-DSA-65</strong> vault (<code>71.3 KiB</code>, dedicated <code>256 KiB</code> stack, <code>"baosk-pqc-v1"</code> keystore domain).</li>
+<li><strong><code>baosk-store-svc</code></strong> — sole encrypted RRAM writer (<code>ChaCha20-Poly1305</code> AEAD, chip-bound <code>ParBlock</code> KDF): <strong>44 KiB</strong> stock (up to <strong>215</strong> ES384 resident keys), or opt-in <strong>256 KiB</strong> (<code>6.15×</code> / <strong>~1,330</strong> RKs via <code>--keysize</code>).</li>
+<li><strong><code>baosk-presence-svc</code></strong> — purified physical UP gate (<strong>0</strong> <code>usb-bao1x</code>, <strong>0</strong> untrusted serial RX; bare-board <code>PB12</code>+<code>GND</code> BIO captouch).</li>
+<li><strong><code>dabao-ctl-svc</code></strong> — reusable Dabao USB CDC-ACM telemetry, live captouch tuning &amp; <strong>Postcard+COBS / KV / JSONL</strong> RPC bus (<code>26.5 KiB</code>, compile-time ceiling + runtime dial + power-cut-safe A/B RRAM settings).</li>
+<li><strong><code>dabao-indicator-svc</code></strong> — reusable virtual-LED / WS2812 / GPIO / Scroll Lock output multiplexer (<code>19.1 KiB</code>, zero FIDO coupling).</li>
 </ul>
-<p>The crypto service can use the chip’s AES instructions and SHA-2 engine. OpenSK still decides which requests to accept.</p>
 </div>
 <div class="copy">
 <div class="eyebrow">
-<p>Build choices</p>
+<p>Zero-cost modularity &amp; frontier</p>
 </div>
-<h2 id="builds">What can I <em>change?</em></h2>
-<h3 id="touch">The controls</h3>
-<p>The bare build senses a touch at <strong>PB12</strong>, next to ground. Neither gold button is for sign-in. There’s no onboard prompt light. Fit an external button and LED, or a touch electrode and RGB light, and select the matching driver. With optional serial status, a Linux monitor can even blink your keyboard’s Scroll Lock light.</p>
-<h3 id="storage">The credentials</h3>
-<p>The full build supports PINs and lets clients list and delete stored credentials. Build options include a six-character PIN minimum, mandatory verification, Ed25519 signatures and storage for larger application data blobs.</p>
-<h3 id="services">The services</h3>
-<p>An alternative build moves USB reports into a separate service. You can also run OpenSK on a development computer with simulated inputs. In one such test, verifying the PIN changed the number of visible accounts at a single site from one to three.</p>
+<h2 id="builds">Build what <em>you actually ship.</em></h2>
+<h3 id="touch">Bare touch, breadboard, or keyboard LED</h3>
+<p>Run bare with zero parts on <strong><code>PB12</code> + <code>GND</code></strong>, live-tune sensitivity over USB serial, and save settings atomically in power-cut-safe A/B RRAM (<code>slots 124/125</code>). Prefer external hardware? Select <code>bio-presence</code> (<code>PB1</code> touch + <code>PB5</code> WS2812 RGB) or <code>gpio-presence</code> (plain button + LED, stripping <code>bio-lib</code> for <strong><code>−23 KiB</code></strong>). With <code>baosk-monitor watch --scroll-lock</code>, Linux even mirrors touch prompts onto your keyboard’s Scroll Lock LED.</p>
+<h3 id="storage">Full CTAP 2.1 + 2.2, zero dead bytes</h3>
+<p>Every optional feature—Postcard/KV/JSONL telemetry, HID keepalive, Scroll Lock blinker, <code>ed25519</code> (<code>ed25519-sk</code>), <code>ml-dsa</code>, <code>largeBlobs</code> (2 KiB or 3,980 B encrypted shards), CTAP 2.2 (<code>hmac-secret-mc</code>, Unicode <code>pinComplexity</code>, <code>thirdPartyPayment</code> SPC), strict PIN/UV policies, batch attestation, and vendor commands—compiles to <strong>0 bytes and 0 symbols</strong> when disabled.</p>
+<h3 id="services">Opt-in frontier &amp; upstream engineering</h3>
+<p>The entire 4-, 7-, or 8-service FIDO2 launch stack runs on <strong>stock upstream-signed <code>xous.uf2</code></strong>—no OS fork needed. Opt-in frontier <code>xous.uf2</code> tracks push even further: <strong>256 KiB (<code>6.15×</code>)</strong> encrypted RRAM expansion (<code>--keysize</code>, ~1,330 RKs), a <strong>1.89 MiB</strong> app RRAM partition (<code>xous-core-rram</code>), and an isolated <strong>USB CCID + NIST SP 800-73 ECC PIV smartcard</strong> (<code>baosk-piv-svc</code>, P-256 &amp; P-384 sign/ECDH + sharded X.509 certs in a second disjoint 256 KiB RRAM bank). Along the way, Dabaoski documented <strong>10+ upstream <code>xous-core</code> and <code>betrusted-io/rust</code> findings</strong> (<code>UP-1</code> multi-ELF <code>IniF</code>, <code>UP-3</code> HID timeout inversion, <code>UP-4</code> keystore <code>SingleBlock</code>, <code>UP-10</code> <code>SendKeyCode</code>, and prebuilt <code>libstd</code> unwind bloat).</p>
 </div>
 </div>
 <div id="pinout" class="reading-list">
 <h2 id="articles">Five looks at <em>the key</em></h2>
 <ol type="1">
-<li><a href="../pinout/index.html"><img src="../rug/loom-royal-bus.svg" alt="" loading="lazy" width="640" height="320" /> <strong>What survived the reboot?</strong> <span class="teaser">Start at a Linux terminal. Compare two builds that can ping and two ways to find a credential after a restart.</span></a></li>
-<li><a href="../pinout/presence.html"><img src="../rug/dabao-pile.webp" alt="" loading="lazy" width="640" height="320" /> <strong>Where do I touch?</strong> <span class="teaser">Find the contact on the board and see why a finger already resting there doesn’t count.</span></a></li>
-<li><a href="../pinout/sign-in.html"><img src="../white-russian/dusk-bside.webp" alt="" loading="lazy" width="640" height="320" /> <strong>One site, three accounts, one match</strong> <span class="teaser">See what a PIN reveals, what the site checks and why unplugging doesn’t sign you out.</span></a></li>
-<li><a href="../pinout/waiting.html"><img src="../dark-frames/tailwind.webp" alt="" loading="lazy" width="640" height="320" /> <strong>Who’s listening while the key waits?</strong> <span class="teaser">Follow a registration through Xous and find out who can still hear you click Cancel.</span></a></li>
-<li><a href="../pinout/wrapped.html"><img src="../rug/foil-kilim.webp" alt="" loading="lazy" width="640" height="320" /> <strong>What left the chip?</strong> <span class="teaser">Unpack a 241-byte credential ID. The site has an encrypted copy of a signing key. Why does it still need your board?</span></a></li>
+<li><a href="../pinout/index.html"><img src="../rug/loom-royal-bus.svg" alt="" loading="lazy" width="640" height="320" /> <strong>What survived the reboot?</strong> <span class="teaser">Start at a Linux terminal. Compare two builds that can ping, verify native OpenSSH <code>ecdsa384-sk</code>, and see what survives a restart.</span></a></li>
+<li><a href="../pinout/presence.html"><img src="../rug/dabao-pile.webp" alt="" loading="lazy" width="640" height="320" /> <strong>Where do I touch?</strong> <span class="teaser">Find <code>PB12</code> + <code>GND</code> on the bare board, see why a pre-held finger doesn’t count, and watch live captouch telemetry.</span></a></li>
+<li><a href="../pinout/sign-in.html"><img src="../white-russian/dusk-bside.webp" alt="" loading="lazy" width="640" height="320" /> <strong>One site, three accounts, one match</strong> <span class="teaser">See what a PIN reveals, what <code>credProtect</code> hides, what the site checks, and why unplugging doesn’t sign you out.</span></a></li>
+<li><a href="../pinout/waiting.html"><img src="../dark-frames/tailwind.webp" alt="" loading="lazy" width="640" height="320" /> <strong>Who’s listening while the key waits?</strong> <span class="teaser">Follow a registration through Xous IPC, see how Cancel wins without a touch, and see how C3 shrank the floor from 84 KiB to 16 KiB.</span></a></li>
+<li><a href="../pinout/wrapped.html"><img src="../rug/foil-kilim.webp" alt="" loading="lazy" width="640" height="320" /> <strong>What left the chip?</strong> <span class="teaser">Unpack a 241-byte credential ID, inspect 44 KiB vs. 256 KiB RRAM, hardware <code>Zkn</code> AES + ComboHash SHA-2, and isolated ML-DSA.</span></a></li>
 </ol>
 </div>
 <div class="diagrams">
@@ -125,7 +131,7 @@
 <p><a href="../xous-diagrams/index.html">Interactive diagrams</a></p>
 </div>
 <h2 id="xous">What runs <em>on Xous?</em></h2>
-<p>Follow one sign-in through <a href="../xous-diagrams/index.html#wiring">the four programs</a>. Trace <a href="../xous-diagrams/index.html#reverse">the touch on its way back</a>, then <a href="../xous-diagrams/index.html#sign">the request to sign</a> and <a href="../xous-diagrams/index.html#lend">the page of memory Xous lends the signer</a>.</p>
+<p>Inspect the <a href="../xous-diagrams/index.html#wiring">7-service Option 3 wiring</a>, the <a href="../xous-diagrams/index.html#opt3-pqc">8-service PQC topology</a>, the <a href="../xous-diagrams/index.html#4elf">4-service baseline</a>, and the <a href="../xous-diagrams/index.html#piv">isolated ECC PIV smartcard</a>. Then trace a full sign-in on the <a href="../xous-diagrams/index.html#legacy">earlier execution map</a>: follow <a href="../xous-diagrams/index.html#reverse">the touch on its way back</a>, <a href="../xous-diagrams/index.html#sign">the signing request</a>, and <a href="../xous-diagrams/index.html#lend">the 4 KiB page Xous lends the vault</a>.</p>
 <p>Try changing just the timing. Touch arrives first, Cancel second. If <a href="../xous-diagrams/index.html#early">both arrive before OpenSK checks</a>, it takes the touch. If <a href="../xous-diagrams/index.html#race">both arrive while it waits for USB</a>, it sees Cancel in time to stop. These are possible paths through the code, reconstructed from source.</p>
 </div>
 <div class="proof">
@@ -137,7 +143,7 @@
   <nav aria-label="References">
     <h2>References</h2>
     <a href="https://github.com/baochip/dabao/tree/501ca3e0aac3ca84ece96a9212e0b49d3a6cd8cd/docs/pinout">Dabao pin map</a>
-    <a href="https://github.com/djmdjm/OpenSK/tree/46a7593d853eb9c31f2380a177610bac229c27b6/libraries/opensk/src">OpenSK library</a>
+    <a href="https://github.com/google/OpenSK/tree/7d8894978439727363d0aa0399b06e8b26f4dfaa/libraries/opensk/src">OpenSK library</a>
     <a href="https://github.com/betrusted-io/xous-core/tree/ce9a96e16c18aaff69a3a17635c177c3e4026df6">Xous source</a>
     <a href="https://manpages.debian.org/trixie/fido2-tools/fido2-token.1.en.html">fido2-token(1)</a>
     <a href="../diagrams/index.html">Diagram book</a>

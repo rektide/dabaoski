@@ -5,8 +5,11 @@ description: "A Linux query that tells a USB echo from OpenSK, and two signature
 resource: /pinout/index.md
 status: draft
 generated: { by: "model:openai/gpt-6.3-astra", at: "2026-12-15" }
-updated: { by: "model:openai/gpt-6.2-sol#high", at: "2026-12-16" }
+updated: { by: "model:google/antigravity", at: "2026-12-16" }
 sources:
+  - { resource: "agy://2b2b689b-2eb8-4464-b0c1-20b4eed48c3d", title: "Corrected OpenSSH ES384 (ecdsa384-sk) support, added upstream google/OpenSK merge and live Dabao X6PKYD C3/OpenSSH verification metrics" }
+  - { resource: "agy://62da5e67-8b7e-4b4d-8f08-5e91ad11bba9", title: "Parent session commissioning the Dabaoski website copy and technical accuracy pass" }
+  - { resource: "opencode://ses_d83796ff0ffeTdaV8zvNhMHikj", title: "Linked the bring-up and OpenSK paths, verifier and reboot test to public firmware source" }
   - { resource: "opencode://ses_d83a70dd1ffeBZXnQFShDOVh0Q", title: "Updated project wording for Dabaoski; kept the verifier’s test domain and source references" }
   - { resource: "opencode://ses_d83a81695ffeXDqQlTD50rfIJ6", title: "Updated the project name for the shared Da Baoski site; retained the verifier’s test domain" }
   - { resource: "opencode://ses_d842ba293ffeIV8KhXpw81jMFT", title: "Composed the Linux article with a build fork and a side-by-side reading of the restart experiments" }
@@ -44,7 +47,7 @@ fido2-token -I /dev/hidrawX
 
 One USB plug gives Linux several interfaces. In the recorded run the device was `1d50:6197`. The interesting interface is FIDO HID, usage page `0xF1D0`. The keyboard interface can have a `hidraw` node too. The serial port is [useful for something else](presence.md).
 
-Here’s how to read the project’s results on board **X6PKYD**:
+Here’s how to read the project’s [recorded results](https://github.com/rektide/dabaoski/blob/main/docs/BUILD_AND_FLASH.md) on board **X6PKYD**:
 
 | Part of the exchange | Reported value |
 | --- | --- |
@@ -57,7 +60,7 @@ The first line comes from `INIT`. The next three come from `authenticatorGetInfo
 
 ## A convincing echo
 
-The default feature of `baosk-ctap-svc` is `ctap-bringup`. Its little responder allocates a channel and echoes up to 57 bytes of `PING` data. It even sets the **CBOR** and **wink** bits in its `INIT` answer (`0x05`). Look at the two arms of `BringupResponder::process_packet` in `crates/baosk-usb/src/bringup.rs`. Neither advertised operation has a handler.
+The [`baosk-ctap-svc` manifest](https://github.com/rektide/dabaoski/blob/main/services/baosk-ctap-svc/Cargo.toml) defaults to `ctap-bringup`. Its little responder allocates a channel and echoes up to 57 bytes of `PING` data. It even sets the **CBOR** and **wink** bits in its `INIT` answer (`0x05`). Look at the two arms of `BringupResponder::process_packet` in [`crates/baosk-usb/src/bringup.rs`](https://github.com/rektide/dabaoski/blob/main/crates/baosk-usb/src/bringup.rs). Neither advertised operation has a handler.
 
 ![Both workers can echo a short ping. Only the right-hand path hands a request to OpenSK.](../diagrams/A3.svg)
 
@@ -70,13 +73,15 @@ channel        CBOR     length    GetInfo
 
 The four `cc` bytes stand for the assigned channel. The payload is one byte. A successful reply starts its payload with `00`, then a map of capabilities encoded in CBOR. That’s the answer the echo program can’t give.
 
-> **Walter.** Even seeing all four Dabaoski processes start isn’t decisive. In `services/baosk-ctap-svc/src/main.rs`, the service connects to storage, presence and crypto **before** the choice of responder. With `ctap-bringup` disabled, `run_opensk_service` hands a `BaoskEnv` to `Ctap::new`. Now the [OpenSK command engine](https://github.com/djmdjm/OpenSK/blob/46a7593d853eb9c31f2380a177610bac229c27b6/libraries/opensk/src/ctap/mod.rs#L1476-L1569) gets a vote.
+> **Walter.** Even seeing all four Dabaoski processes start isn’t decisive. In [`services/baosk-ctap-svc/src/main.rs`](https://github.com/rektide/dabaoski/blob/main/services/baosk-ctap-svc/src/main.rs), the service connects to storage, presence and crypto **before** the choice of responder. With `ctap-bringup` disabled, `run_opensk_service` hands a `BaoskEnv` to `Ctap::new`. Now the [OpenSK command engine](https://github.com/djmdjm/OpenSK/blob/46a7593d853eb9c31f2380a177610bac229c27b6/libraries/opensk/src/ctap/mod.rs#L1476-L1569) gets a vote.
 >
-> So does the adapter. In `crates/baosk-env/src/lib.rs`, `poll_hid_once` recognizes those eight bytes. It can reassemble OpenSK’s reply, adjust the large-blob fields to match the store’s budget and split it into reports again. Reading the library’s list of extensions alone can give you a different answer from Linux.
+> So does the adapter. In [`crates/baosk-env/src/lib.rs`](https://github.com/rektide/dabaoski/blob/main/crates/baosk-env/src/lib.rs), `poll_hid_once` recognizes those eight bytes. It can reassemble OpenSK’s reply, adjust the large-blob fields to match the store’s budget and split it into reports again. Reading the library’s list of extensions alone can give you a different answer from Linux.
 
 ### Would SSH use both curves?
 
-No. [OpenSSH’s `ecdsa-sk`](https://man.openbsd.org/ssh-keygen.1) uses P-256. There’s no `es384-sk` counterpart. Its other choice, `ed25519-sk`, needs the optional Ed25519 build. The host test `end_to_end_openssh_ed25519_sk_and_ecdsa_sk_over_vault_crypto` in that same Rust file checks signatures for the `ssh:` application with a software vault. It stops short of an SSH session with a Dabao.
+**Yes—native OpenSSH ES384 (`ecdsa384-sk`) is real.** In December 2026, Damien Miller (`djmdjm`) landed native P-384 / SHA-384 FIDO2 security-key support in [OpenSSH](https://man.openbsd.org/ssh-keygen.1) (`ssh-keygen -t ecdsa384-sk`, emitting `sk-ecdsa-sha2-nistp384@openssh.com` and `webauthn-sk-ecdsa-sha2-nistp384@openssh.com`, targeting OpenSSH 10.7+ with `libfido2 >= 1.12`)—explicitly tested against OpenSK’s ES384 implementation, now merged upstream into [google/OpenSK](https://github.com/google/OpenSK/pull/850) (`7d889497`, including unbounded CBOR credential ID v2).
+
+Dabaoski ships **ES384 ON by default** alongside ES256 (`ecdsa-sk`) and opt-in `ed25519-sk`. On live Dabao **X6PKYD** silicon running the C3 build, `ssh-keygen -t ecdsa384-sk`, `ssh-keygen -Y sign`/`verify`, and `ssh-keygen -K` resident-key roaming all pass end-to-end across reboots with bare `PB12` touch (see [`docs/OPENSSH_ES384_SK.md`](https://github.com/rektide/dabaoski/blob/main/docs/OPENSSH_ES384_SK.md), alongside the [host test](https://github.com/rektide/dabaoski/blob/main/crates/baosk-env/src/lib.rs) `end_to_end_openssh_ed25519_sk_and_ecdsa_sk_over_vault_crypto`). Notice the exact flag is `-t ecdsa384-sk` (not `es384-sk`); older hosts on OpenSSH `<= 10.6p2` fall back to `ecdsa-sk` (P-256) or opt-in `ed25519-sk` (`ssh -Q key | grep nistp384` checks your local binary).
 
 ## Keep the public keys
 
@@ -91,13 +96,13 @@ On the second boot the host supplied each old ID with a **new client-data hash**
 | ES256 (`-7`) | 241 ms | 238–245 ms |
 | ES384 (`-35`) | 475 ms | 465–466 ms |
 
-These are USB round-trip samples from `docs/BUILD_AND_FLASH.md` §7.5. In `scripts/ctap_verify.py`, `test_ctap2` stops the timer **before** the host verifies the signature. The run predates the [PB12 touch input](presence.md). Those numbers tell us neither how quickly it notices a finger nor how long a browser login takes.
+These are USB round-trip samples from [`docs/BUILD_AND_FLASH.md`](https://github.com/rektide/dabaoski/blob/main/docs/BUILD_AND_FLASH.md) §7.5. In [`scripts/ctap_verify.py`](https://github.com/rektide/dabaoski/blob/main/scripts/ctap_verify.py), `test_ctap2` stops the timer **before** the host verifies the signature. Later live runs on **X6PKYD** with the C3 build and bare [PB12 touch input](presence.md) measured **`2.4–3.8 ms`** `CTAPHID_INIT`, **`3.9 ms`** `CTAPHID_PING`, **`2–4 ms`** Postcard+COBS serial RPC round-trips, and **`2.3 s`** single-USB-C flashing (`6.6 s` for the 8-service C3 image), plus end-to-end OpenSSH `ecdsa384-sk` signing and post-reboot roaming.
 
 ## Leave out the ID
 
 There’s a lovely loose end in the experiment. It asked for discoverable credentials, then told the board exactly which ones to find. What happens if the computer supplies only the site and a request to sign?
 
-The companion **host test** in `crates/baosk-env/tests/rram_persistence.rs` does just that. It drops the running authenticator, starts another with the same simulated storage and wrapping key, and gets the ES384 credential back without an ID list. It checks the ID, counter and shape of the signature. The cryptographic verification of a fresh answer came from the **board** experiment.
+The companion **host test** in [`crates/baosk-env/tests/rram_persistence.rs`](https://github.com/rektide/dabaoski/blob/main/crates/baosk-env/tests/rram_persistence.rs) does just that. It drops the running authenticator, starts another with the same simulated storage and wrapping key, and gets the ES384 credential back without an ID list. It checks the ID, counter and shape of the signature. The cryptographic verification of a fresh answer came from the **board** experiment.
 
 ![Read across the two restarts. Only the host test left out the ID list. Only the board run verified the new signatures.](../diagrams/J2.svg)
 
