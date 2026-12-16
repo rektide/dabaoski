@@ -15,16 +15,16 @@ edition = "2024"
 license = "Apache-2.0 OR MIT"
 
 [workspace.dependencies]
-# Core le-baoski crates from the root repository
-baosk-crypto = { path = "../crates/baosk-crypto" }
-baosk-ctap22 = { path = "../crates/baosk-ctap22", features = ["hmac-secret-mc", "pin-complexity", "pin-min-classes-2", "pin-forbid-trivial", "third-party-payment"] }
-baosk-env = { path = "../crates/baosk-env", features = ["software-crypto-ed25519", "large-blobs-4k", "ctap22-hmac-secret-mc", "ctap22-pin-complexity", "ctap22-third-party-payment", "vendor-telemetry", "vendor-provisioning", "vendor-raw-sign"] }
-baosk-monitor = { path = "../crates/baosk-monitor" }
-baosk-presence = { path = "../crates/baosk-presence" }
-baosk-signal = { path = "../crates/baosk-signal", features = ["std", "level-tuning", "wire-postcard", "wire-jsonl", "wire-kv"] }
-baosk-store = { path = "../crates/baosk-store" }
-baosk-usb = { path = "../crates/baosk-usb" }
-baosk-vendor = { path = "../crates/baosk-vendor", features = ["telemetry", "provisioning", "raw-sign"] }
+# Core Dabaoski crates from the root repository
+dabaoski-crypto = { path = "../crates/dabaoski-crypto" }
+dabaoski-ctap22 = { path = "../crates/dabaoski-ctap22", features = ["hmac-secret-mc", "pin-complexity", "pin-min-classes-2", "pin-forbid-trivial", "third-party-payment"] }
+dabaoski-env = { path = "../crates/dabaoski-env", features = ["software-crypto-ed25519", "large-blobs-4k", "ctap22-hmac-secret-mc", "ctap22-pin-complexity", "ctap22-third-party-payment", "vendor-telemetry", "vendor-provisioning", "vendor-raw-sign"] }
+dabaoski-monitor = { path = "../crates/dabaoski-monitor" }
+dabaoski-presence = { path = "../crates/dabaoski-presence" }
+dabaoski-signal = { path = "../crates/dabaoski-signal", features = ["std", "level-tuning", "wire-postcard", "wire-jsonl", "wire-kv"] }
+dabaoski-store = { path = "../crates/dabaoski-store" }
+dabaoski-usb = { path = "../crates/dabaoski-usb" }
+dabaoski-vendor = { path = "../crates/dabaoski-vendor", features = ["telemetry", "provisioning", "raw-sign"] }
 
 # Upstream OpenSK library matching the root Cargo.toml revision
 opensk = { git = "https://github.com/google/OpenSK", rev = "7d8894978439727363d0aa0399b06e8b26f4dfaa", default-features = false, features = ["es384", "config_command", "software_crypto", "ed25519", "ed25519-compact", "software_crypto_ed25519"] }
@@ -54,7 +54,7 @@ tempfile = "3"
 toml_edit = { version = "0.25", default-features = false, features = ["serde", "display"] }
 
 # Desktop workspace siblings
-baosk-assets = { path = "assets" }
+dabaoski-assets = { path = "assets" }
 
 [patch.crates-io]
 wgpu = { path = "../../../a/anomalyco/rune/vendor/wgpu" }

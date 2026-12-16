@@ -1,14 +1,14 @@
-//! Six composable Rune capability micro-apps (`baosk-microapps`) for `le-baoski`:
-//! 1. [`presence`] (`baosk-app-presence`) — Virtual-LED, Dude Wink & Blink Studio
-//! 2. [`captouch`] (`baosk-app-captouch`) — BIO `PB12` Captouch Live Scope & Signal Tuner
-//! 3. [`info`] (`baosk-app-info`) — CTAP 2.1/2.2 `GetInfo`, 44 KiB RRAM & Vendor `0x40..0x42`
-//! 4. [`creds`] (`baosk-app-creds`) — Passkey Vault, WebAuthn PRF & `ClientPIN` v2 Manager
-//! 5. [`flows`] (`baosk-app-flows`) — Whole FIDO2 / CTAP2 / RRAM Test-Flow Suite Runner
-//! 6. [`wire`] (`baosk-app-wire`) — Postcard+COBS & 64B CTAPHID Live Wire Inspector
+//! Six composable Rune capability micro-apps (`dabaoski-microapps`) for `Dabaoski`:
+//! 1. [`presence`] (`dabaoski-app-presence`) — Virtual-LED, Dude Wink & Blink Studio
+//! 2. [`captouch`] (`dabaoski-app-captouch`) — BIO `PB12` Captouch Live Scope & Signal Tuner
+//! 3. [`info`] (`dabaoski-app-info`) — CTAP 2.1/2.2 `GetInfo`, 44 KiB RRAM & Vendor `0x40..0x42`
+//! 4. [`creds`] (`dabaoski-app-creds`) — Passkey Vault, WebAuthn PRF & `ClientPIN` v2 Manager
+//! 5. [`flows`] (`dabaoski-app-flows`) — Whole FIDO2 / CTAP2 / RRAM Test-Flow Suite Runner
+//! 6. [`wire`] (`dabaoski-app-wire`) — Postcard+COBS & 64B CTAPHID Live Wire Inspector
 //!
 //! Each capability can be launched completely standalone ("one thing at a time") AND
 //! mounts via generic state-projection lenses (`fn(&mut S) -> &mut UiShellState`) into
-//! both `baosk-omni` (single-screen at-a-glance Omni app) and `baosk-workbench` (multi-tabbed app).
+//! both `dabaoski-omni` (single-screen at-a-glance Omni app) and `dabaoski-workbench` (multi-tabbed app).
 
 pub mod captouch;
 pub mod creds;
@@ -21,21 +21,26 @@ pub mod wire;
 use std::sync::Arc;
 use std::time::Duration;
 
-use baosk_assets::{BaoskArt, BaoskPalette, CutStyle, type_};
-use baosk_client::ctap::COSE_ALG_ES384;
-use baosk_client::flows::TestFlowId;
-use baosk_client::prefs::{PrefsStore, UiPrefs};
-use baosk_client::signal_link::{SignalBackendKind, WireChannel, default_blink_presets};
-use baosk_client::{BaoskSession, TargetMode};
-use baosk_monitor::WireMode;
-use baosk_signal::{HostCmd, SignalLevel};
-use baosk_vendor::raw_sign::RawSignAlgorithm;
+use dabaoski_assets::{DabaoskiArt, DabaoskiPalette, CutStyle, type_};
+use dabaoski_client::ctap::COSE_ALG_ES384;
+use dabaoski_client::flows::TestFlowId;
+use dabaoski_client::prefs::{PrefsStore, UiPrefs};
+use dabaoski_client::signal_link::{SignalBackendKind, WireChannel, default_blink_presets};
+use dabaoski_client::{DabaoskiSession, TargetMode};
+use dabaoski_monitor::WireMode;
+use dabaoski_signal::{HostCmd, SignalLevel};
+use dabaoski_vendor::raw_sign::RawSignAlgorithm;
 use rune::{
     App, AppSpec, Cx, El, Key, KeyEvent, ScrollSpec, TextEdit, Tx, WindowOptions, col, el, row,
     spacer, text,
 };
 
 use crate::widgets::{Tone, badge, btn, led_color};
+
+// These defaults identify existing resident credentials on physical keys.
+const DEFAULT_RP_ID: &str = "le-baoski.app";
+const DEFAULT_USER_NAME: &str = "dude@le-baoski.app";
+const RAW_SIGN_RP_ID: &str = "rawsign.baosk.local";
 
 /// Individual standalone-launchable capability micro-app identifier.
 #[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
@@ -71,23 +76,23 @@ impl MicroAppKind {
 
     pub const fn window_title(self) -> &'static str {
         match self {
-            Self::Presence => "le-baoski · Presence & Dude Wink Studio",
-            Self::Captouch => "le-baoski · PB12 Captouch Oscilloscope",
-            Self::Info => "le-baoski · CTAP2 & Vendor 0x40 Diagnostics",
-            Self::Creds => "le-baoski · Passkey Vault & ClientPIN v2",
-            Self::Flows => "le-baoski · Whole FIDO2 & RRAM Test-Flows",
-            Self::Wire => "le-baoski · Postcard+COBS & CTAPHID Wire Inspector",
+            Self::Presence => "Dabaoski · Presence & Dude Wink Studio",
+            Self::Captouch => "Dabaoski · PB12 Captouch Oscilloscope",
+            Self::Info => "Dabaoski · CTAP2 & Vendor 0x40 Diagnostics",
+            Self::Creds => "Dabaoski · Passkey Vault & ClientPIN v2",
+            Self::Flows => "Dabaoski · Whole FIDO2 & RRAM Test-Flows",
+            Self::Wire => "Dabaoski · Postcard+COBS & CTAPHID Wire Inspector",
         }
     }
 
     pub const fn app_id(self) -> &'static str {
         match self {
-            Self::Presence => "org.rektide.Baosk.Presence",
-            Self::Captouch => "org.rektide.Baosk.Captouch",
-            Self::Info => "org.rektide.Baosk.Info",
-            Self::Creds => "org.rektide.Baosk.Creds",
-            Self::Flows => "org.rektide.Baosk.Flows",
-            Self::Wire => "org.rektide.Baosk.Wire",
+            Self::Presence => "org.rektide.Dabaoski.Presence",
+            Self::Captouch => "org.rektide.Dabaoski.Captouch",
+            Self::Info => "org.rektide.Dabaoski.Info",
+            Self::Creds => "org.rektide.Dabaoski.Creds",
+            Self::Flows => "org.rektide.Dabaoski.Flows",
+            Self::Wire => "org.rektide.Dabaoski.Wire",
         }
     }
 
@@ -120,10 +125,10 @@ impl WireFilter {
     }
 }
 
-/// Shared UI domain state slice used by every standalone micro-app, `baosk-omni`, and `baosk-workbench`.
+/// Shared UI domain state slice used by every standalone micro-app, `dabaoski-omni`, and `dabaoski-workbench`.
 pub struct UiShellState {
-    pub session: BaoskSession,
-    pub art: Option<BaoskArt>,
+    pub session: DabaoskiSession,
+    pub art: Option<DabaoskiArt>,
     pub cut_style: CutStyle,
     pub prefs_store: PrefsStore,
     pub prefs: UiPrefs,
@@ -155,9 +160,9 @@ impl UiShellState {
             TargetMode::Auto
         };
         let session = if !persist_prefs {
-            BaoskSession::deterministic_demo()
+            DabaoskiSession::deterministic_demo()
         } else {
-            BaoskSession::connect(target_mode, WireMode::Postcard, prefs.sim_auto_touch)
+            DabaoskiSession::connect(target_mode, WireMode::Postcard, prefs.sim_auto_touch)
         };
 
         Self {
@@ -166,8 +171,8 @@ impl UiShellState {
             cut_style,
             prefs_store,
             prefs,
-            rp_id_input: TextEdit::new("le-baoski.app"),
-            user_name_input: TextEdit::new("dude@le-baoski.app"),
+            rp_id_input: TextEdit::new(DEFAULT_RP_ID),
+            user_name_input: TextEdit::new(DEFAULT_USER_NAME),
             pin_input: TextEdit::new("123456"),
             new_pin_input: TextEdit::new("123456"),
             raw_domain_tag: TextEdit::new("ssh-agent-v1"),
@@ -183,7 +188,7 @@ impl UiShellState {
 
     pub fn ensure_art(&mut self, waker: rune::Waker) {
         if self.art.is_none() {
-            self.art = BaoskArt::load_warm(waker).ok();
+            self.art = DabaoskiArt::load_warm(waker).ok();
         }
     }
 
@@ -278,12 +283,12 @@ impl UiShellState {
     pub fn enroll_from_form(&mut self) {
         let rp = {
             let t = self.rp_id_input.text.trim();
-            if t.is_empty() { "le-baoski.app" } else { t }
+            if t.is_empty() { DEFAULT_RP_ID } else { t }
         }
         .to_string();
         let user = {
             let t = self.user_name_input.text.trim();
-            if t.is_empty() { "dude@le-baoski.app" } else { t }
+            if t.is_empty() { DEFAULT_USER_NAME } else { t }
         }
         .to_string();
         let pin = self.effective_pin();
@@ -311,7 +316,7 @@ impl UiShellState {
         let msg = self.raw_message.text.as_bytes().to_vec();
         let pin = self.effective_pin();
         match self.session.make_passkey(
-            "rawsign.baosk.local",
+            RAW_SIGN_RP_ID,
             "walter@baosk.local",
             COSE_ALG_ES384,
             true,
@@ -326,7 +331,7 @@ impl UiShellState {
                     RawSignAlgorithm::Es384,
                     &tag,
                     &msg,
-                    Some("rawsign.baosk.local"),
+                    Some(RAW_SIGN_RP_ID),
                 ) {
                     self.session.snapshot.last_status_banner = e;
                 }
@@ -358,7 +363,7 @@ pub fn top_command_bar<S: 'static>(
     app_title: &'static str,
     lens: fn(&mut S) -> &mut UiShellState,
 ) -> El {
-    let p = BaoskPalette::dark();
+    let p = DabaoskiPalette::dark();
     let snap = &s.session.snapshot;
     let led_col = led_color(&p, snap.led);
 
@@ -447,7 +452,7 @@ pub fn top_command_bar<S: 'static>(
 }
 
 pub fn view_standalone(kind: MicroAppKind, s: &UiShellState) -> El {
-    let p = BaoskPalette::dark();
+    let p = DabaoskiPalette::dark();
     let content = match kind {
         MicroAppKind::Presence => presence::view_full::<UiShellState>(s, |x| x),
         MicroAppKind::Captouch => captouch::view_full::<UiShellState>(s, |x| x),
@@ -491,7 +496,7 @@ pub const MICRO_SCENES: &[(&str, fn(&mut UiShellState))] = &[
 ];
 
 /// Detect Rune headless tooling flags before `App::new` so `--snap` / `--tree` runs
-/// always select `persist = false` (`BaoskSession::deterministic_demo()`).
+/// always select `persist = false` (`DabaoskiSession::deterministic_demo()`).
 pub fn is_headless_cli() -> bool {
     rune::is_headless()
         || std::env::args().any(|a| {

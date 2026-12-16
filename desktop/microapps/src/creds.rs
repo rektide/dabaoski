@@ -1,12 +1,12 @@
-//! Micro-App 4: **Passkey Vault & `ClientPIN` v2 Manager** (`baosk-app-creds`).
+//! Micro-App 4: **Passkey Vault & `ClientPIN` v2 Manager** (`dabaoski-app-creds`).
 //!
 //! Guided by **Donny** (`donny.svg` cradling the bowling ball): enrolls new ES256 / ES384
 //! passkeys (with optional `credProtect` levels 1..3 and `hmac-secret` WebAuthn PRF),
 //! enumerates discoverable credentials via `CredentialManagement` (`0x0A`), verifies
 //! assertions and deletes keys, and manages `ClientPIN` v2 + `alwaysUv`.
 
-use baosk_assets::{BaoskPalette, Persona, type_};
-use baosk_client::ctap::{COSE_ALG_ES256, COSE_ALG_ES384, cose_alg_label};
+use dabaoski_assets::{DabaoskiPalette, Persona, type_};
+use dabaoski_client::ctap::{COSE_ALG_ES256, COSE_ALG_ES384, cose_alg_label};
 use rune::{El, ScrollSpec, col, row, spacer, text};
 
 use crate::UiShellState;
@@ -33,7 +33,7 @@ pub fn view_card_body<S: 'static>(
     s: &UiShellState,
     lens: fn(&mut S) -> &mut UiShellState,
 ) -> El {
-    let p = BaoskPalette::dark();
+    let p = DabaoskiPalette::dark();
     let snap = &s.session.snapshot;
 
     let mut list = col().w_full().gap(4.0);
@@ -166,7 +166,7 @@ pub fn view_full<S: 'static>(
     s: &UiShellState,
     lens: fn(&mut S) -> &mut UiShellState,
 ) -> El {
-    let p = BaoskPalette::dark();
+    let p = DabaoskiPalette::dark();
     let snap = &s.session.snapshot;
 
     let pin_bar = row()

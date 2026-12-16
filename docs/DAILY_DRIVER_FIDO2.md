@@ -1,11 +1,13 @@
 ---
 type: guide
-title: "Daily-Driver Linux FIDO2 Guide for `le-baoski` on Dabao"
-description: "Canonical one-stop Linux daily-driver guide for Baochip Dabao running `le-baoski`: recommended Recipe B+ firmware profile, udev & PIN setup, OpenSSH (`ecdsa384-sk` / `ed25519-sk` / `ecdsa-sk`), `pam-u2f` (`sudo`, login, screen unlock), `systemd-cryptenroll` (LUKS2 + `hmac-secret` + `bootwait`), lockout prevention, and troubleshooting."
+title: "Daily-Driver Linux FIDO2 Guide for `Dabaoski` on Dabao"
+description: "Canonical one-stop Linux daily-driver guide for Baochip Dabao running `Dabaoski`: recommended Recipe B+ firmware profile, udev & PIN setup, OpenSSH (`ecdsa384-sk` / `ed25519-sk` / `ecdsa-sk`), `pam-u2f` (`sudo`, login, screen unlock), `systemd-cryptenroll` (LUKS2 + `hmac-secret` + `bootwait`), lockout prevention, and troubleshooting."
 resource: "/docs/DAILY_DRIVER_FIDO2.md"
 status: active
 date: 2026-12-15
 sources:
+  - resource: "opencode://ses_d82e1c7bcffeKrGhIMlV8BmaGg"
+    title: "Dabaoski naming migration and local link updates"
   - resource: "agy://62da5e67-8b7e-4b4d-8f08-5e91ad11bba9"
     title: "Parent session commissioning the canonical daily-driver Linux FIDO2 guide for le-baoski"
   - resource: "agy://1341302c-d653-4438-a9f6-1f900b2db562"
@@ -17,25 +19,25 @@ sources:
   - resource: "agy://37d6e438-ce5b-47cf-9fd8-e100676bab7b"
     title: "Keysize integration session documenting optional `--keysize` / `keysize-256k` 256 KiB RRAM expansion"
   - resource: "/docs/OPENSSH_ES384_SK.md"
-    title: "Dedicated OpenSSH ES384 (`ecdsa384-sk` / `sk-ecdsa-sha2-nistp384@openssh.com`) guide for le-baoski on Dabao"
+    title: "Dedicated OpenSSH ES384 (`ecdsa384-sk` / `sk-ecdsa-sha2-nistp384@openssh.com`) guide for Dabaoski on Dabao"
   - resource: "/docs/FEATURES.md"
-    title: "le-baoski mix-and-match Cargo feature catalog, RRAM sizes, and Recipe B baseline"
+    title: "Dabaoski mix-and-match Cargo feature catalog, RRAM sizes, and Recipe B baseline"
   - resource: "/docs/BUILD_AND_FLASH.md"
     title: "Toolchain setup, 4-service packaging, flashing, udev rules, and fido2-token verification"
   - resource: "/docs/WALKTHROUGH.md"
-    title: "Promoted Dabao walkthrough, PB12 capacitive touch tuning, OpenSSH ecdsa384-sk validation, and baosk-monitor reference"
-  - resource: "/crates/baosk-env/README.md"
-    title: "BaoskCustomization policy flags and 44 KiB RRAM largeBlobs / resident-key budget"
-  - resource: "/crates/baosk-env/tests/ctap21_extensions.rs"
+    title: "Promoted Dabao walkthrough, PB12 capacitive touch tuning, OpenSSH ecdsa384-sk validation, and dabaoski-monitor reference"
+  - resource: "/crates/dabaoski-env/README.md"
+    title: "DabaoskiCustomization policy flags and 44 KiB RRAM largeBlobs / resident-key budget"
+  - resource: "/crates/dabaoski-env/tests/ctap21_extensions.rs"
     title: "End-to-end CTAP 2.1 ClientPIN v2 and hmac-secret PRF verification across RRAM reboot"
-  - resource: "/crates/baosk-monitor/README.md"
-    title: "baosk-monitor host CLI options, wire codecs, and host Scroll Lock mirroring"
-  - resource: "/services/baosk-ctap-svc/Cargo.toml"
-    title: "Exact baosk-ctap-svc Cargo feature flags"
-  - resource: "/services/baosk-crypto-svc/Cargo.toml"
-    title: "Exact baosk-crypto-svc Cargo feature flags"
-  - resource: "/services/baosk-presence-svc/Cargo.toml"
-    title: "Exact baosk-presence-svc Cargo feature flags"
+  - resource: "/crates/dabaoski-monitor/README.md"
+    title: "dabaoski-monitor host CLI options, wire codecs, and host Scroll Lock mirroring"
+  - resource: "/services/dabaoski-ctap-svc/Cargo.toml"
+    title: "Exact dabaoski-ctap-svc Cargo feature flags"
+  - resource: "/services/dabaoski-crypto-svc/Cargo.toml"
+    title: "Exact dabaoski-crypto-svc Cargo feature flags"
+  - resource: "/services/dabaoski-presence-svc/Cargo.toml"
+    title: "Exact dabaoski-presence-svc Cargo feature flags"
   - resource: "/scripts/dabao_flash.py"
     title: "Serial UF2 flasher and boot1 REPL command helper"
   - resource: "/scripts/package_apps.sh"
@@ -50,9 +52,9 @@ sources:
     title: "Authoritative boot1 REPL syntax for `bootwait [check | toggle | enable | disable]`"
 ---
 
-# Daily-Driver Linux FIDO2 Guide for `le-baoski` on Dabao
+# Daily-Driver Linux FIDO2 Guide for `Dabaoski` on Dabao
 
-This is the **canonical, self-contained daily-driver Linux guide** for using a **Baochip Dabao** running **`le-baoski`** across three core host security workflows:
+This is the **canonical, self-contained daily-driver Linux guide** for using a **Baochip Dabao** running **`Dabaoski`** across three core host security workflows:
 
 1. **OpenSSH** — hardware-backed `ed25519-sk`, `ecdsa-sk`, and `ecdsa384-sk` keys (resident & non-resident, `verify-required`, multi-host import; see also [`docs/OPENSSH_ES384_SK.md`](OPENSSH_ES384_SK.md)).
 2. **`pam-u2f`** — physical-touch `sudo`, TTY / display manager login, and screen unlock with strict lockout prevention.
@@ -64,16 +66,16 @@ flowchart LR
     ssh_client["OpenSSH (ecdsa384-sk / ed25519-sk / ecdsa-sk)"]
     pam_u2f["pam-u2f (sudo / login / locker)"]
     crypt_enroll["systemd-cryptenroll (LUKS2 hmac-secret)"]
-    mon_cli["baosk-monitor watch (optional virtual LED)"]
+    mon_cli["dabaoski-monitor watch (optional virtual LED)"]
   end
 
   subgraph Dabao["Baochip Dabao (USB 1d50:6197)"]
     usb_hid["USB FIDO HID 0xF1D0 (/dev/hidraw*)"]
     usb_cdc["USB CDC-ACM (/dev/ttyACM*)"]
-    ctap_svc["baosk-ctap-svc (OpenSK CTAP2.1)"]
-    crypto_svc["baosk-crypto-svc (Zkn AES + ComboHash SHA-2 + Ed25519)"]
-    store_svc["baosk-store-svc (Encrypted 44 KiB RRAM)"]
-    pres_svc["baosk-presence-svc (PB12 captouch or GPIO button)"]
+    ctap_svc["dabaoski-ctap-svc (OpenSK CTAP2.1)"]
+    crypto_svc["dabaoski-crypto-svc (Zkn AES + ComboHash SHA-2 + Ed25519)"]
+    store_svc["dabaoski-store-svc (Encrypted 44 KiB RRAM)"]
+    pres_svc["dabaoski-presence-svc (PB12 captouch or GPIO button)"]
   end
 
   ssh_client --> usb_hid
@@ -95,7 +97,7 @@ flowchart LR
 
 ---
 
-## 0. Recommended `le-baoski` Daily-Driver Build & Flash Profile (Recipe B+)
+## 0. Recommended `Dabaoski` Daily-Driver Build & Flash Profile (Recipe B+)
 
 For daily-driver Linux use, build **Recipe B+** — an evolution of [Recipe B](FEATURES.md#recipe-b--daily-driver-openssh-ed25519-sk-2-kib-largeblobs-64-rks-gpio-buttonled) tuned for bare Dabao (`PB12` capacitive touch) or an external GPIO button, with OpenSSH `ed25519-sk`, expanded resident keys, `largeBlobs`, and optional TX-only virtual-LED status prompts.
 
@@ -103,12 +105,12 @@ For daily-driver Linux use, build **Recipe B+** — an evolution of [Recipe B](F
 
 | Concern | Recommended Setting | Why |
 | --- | --- | --- |
-| **Algorithms** | Default `es256` + `es384`, **plus** `baosk-ctap-svc/ed25519,baosk-crypto-svc/ed25519` | Enables OpenSSH `ed25519-sk` (COSE `-8`) alongside default `ecdsa-sk` (`-7`) and `ES384` (`-35`, used by WebAuthn and OpenSSH `ecdsa384-sk` on OpenSSH `-current` / 10.7+). `ed25519_compact` stays completely isolated inside `baosk-crypto-svc` (`+57.1 KiB` crypto / `+1.45 KiB` ctap). |
-| **CTAP2 Extensions** | Built-in `hmac-secret`, `credProtect`, `minPinLength`, `credBlob`, **plus** `baosk-ctap-svc/rk-budget-64,baosk-ctap-svc/large-blobs-2k` | `hmac-secret` (required by `systemd-cryptenroll`) is always on; `rk-budget-64` raises advertised resident-key capacity to 64; `large-blobs-2k` enables 2 KiB on-device `largeBlobs` (`5.2%` of 44 KiB RRAM). |
-| **Optional CTAP 2.2** | `baosk-ctap-svc/ctap22-hmac-secret-mc` *(optional)* | Compiles in clean-seam single-touch CTAP 2.2 PRF support (`baosk-ctap22`). |
-| **Physical Presence** | Default `bare-presence` (`PB12`/`GND` SE corner) **or** `baosk-presence-svc/gpio-presence` | Bare Dabao needs zero external parts; add `baosk-presence-svc/captouch-sensitive` (`threshold 5 -> 2`) if you prefer lighter touches. Swap to `gpio-presence` (`PB1` button + `PB5` LED) for a tactile switch (`−23 KiB` MiniELF). |
-| **Virtual-LED Status** | `baosk-presence-svc/signal-serial-status,baosk-presence-svc/signal-wire-kv` *(optional, TX-only, `+4.45 KiB`)* | Emits non-blocking `[UP PROMPT]` / `[CONFIRMED]` lines over `/dev/ttyACM*` for `baosk-monitor watch` (or `watch --scroll-lock`) without opening an inbound command parser. Omit entirely for `0 B` serial overhead. |
-| **Hardening (MUST OMIT)** | **NO** `dev-auto-presence`, **NO** `signal-serial-reboot`, **NO** `hw-serial-ctl`, **NO** `vendor-provisioning-dev-unlock` | Guarantees physical human touch is mandatory and prevents unprivileged host processes with `/dev/ttyACM*` access from rebooting Dabao into `boot1`. Optionally add `baosk-ctap-svc/min-pin-6` or `baosk-ctap-svc/strict-pin-v2`. |
+| **Algorithms** | Default `es256` + `es384`, **plus** `dabaoski-ctap-svc/ed25519,dabaoski-crypto-svc/ed25519` | Enables OpenSSH `ed25519-sk` (COSE `-8`) alongside default `ecdsa-sk` (`-7`) and `ES384` (`-35`, used by WebAuthn and OpenSSH `ecdsa384-sk` on OpenSSH `-current` / 10.7+). `ed25519_compact` stays completely isolated inside `dabaoski-crypto-svc` (`+57.1 KiB` crypto / `+1.45 KiB` ctap). |
+| **CTAP2 Extensions** | Built-in `hmac-secret`, `credProtect`, `minPinLength`, `credBlob`, **plus** `dabaoski-ctap-svc/rk-budget-64,dabaoski-ctap-svc/large-blobs-2k` | `hmac-secret` (required by `systemd-cryptenroll`) is always on; `rk-budget-64` raises advertised resident-key capacity to 64; `large-blobs-2k` enables 2 KiB on-device `largeBlobs` (`5.2%` of 44 KiB RRAM). |
+| **Optional CTAP 2.2** | `dabaoski-ctap-svc/ctap22-hmac-secret-mc` *(optional)* | Compiles in clean-seam single-touch CTAP 2.2 PRF support (`dabaoski-ctap22`). |
+| **Physical Presence** | Default `bare-presence` (`PB12`/`GND` SE corner) **or** `dabaoski-presence-svc/gpio-presence` | Bare Dabao needs zero external parts; add `dabaoski-presence-svc/captouch-sensitive` (`threshold 5 -> 2`) if you prefer lighter touches. Swap to `gpio-presence` (`PB1` button + `PB5` LED) for a tactile switch (`−23 KiB` MiniELF). |
+| **Virtual-LED Status** | `dabaoski-presence-svc/signal-serial-status,dabaoski-presence-svc/signal-wire-kv` *(optional, TX-only, `+4.45 KiB`)* | Emits non-blocking `[UP PROMPT]` / `[CONFIRMED]` lines over `/dev/ttyACM*` for `dabaoski-monitor watch` (or `watch --scroll-lock`) without opening an inbound command parser. Omit entirely for `0 B` serial overhead. |
+| **Hardening (MUST OMIT)** | **NO** `dev-auto-presence`, **NO** `signal-serial-reboot`, **NO** `hw-serial-ctl`, **NO** `vendor-provisioning-dev-unlock` | Guarantees physical human touch is mandatory and prevents unprivileged host processes with `/dev/ttyACM*` access from rebooting Dabao into `boot1`. Optionally add `dabaoski-ctap-svc/min-pin-6` or `dabaoski-ctap-svc/strict-pin-v2`. |
 
 ### Build, Package & Flash Commands
 
@@ -117,14 +119,14 @@ Assumes the `1.100.1` Xous sysroot and matching `loader.uf2` + `xous.uf2` (`xous
 ```bash
 # 1. Build Recipe B+ (bare Dabao PB12 + Ed25519 + 64 RKs + 2 KiB largeBlobs + TX-only status)
 #    Optional swaps/additions:
-#      - Tactile switch + LED: append ,baosk-presence-svc/gpio-presence
-#      - Lighter PB12 touch:   append ,baosk-presence-svc/captouch-sensitive
-#      - CTAP 2.2 PRF seam:    append ,baosk-ctap-svc/ctap22-hmac-secret-mc
-#      - Stricter PIN policy:  append ,baosk-ctap-svc/min-pin-6,baosk-ctap-svc/strict-pin-v2
+#      - Tactile switch + LED: append ,dabaoski-presence-svc/gpio-presence
+#      - Lighter PB12 touch:   append ,dabaoski-presence-svc/captouch-sensitive
+#      - CTAP 2.2 PRF seam:    append ,dabaoski-ctap-svc/ctap22-hmac-secret-mc
+#      - Stricter PIN policy:  append ,dabaoski-ctap-svc/min-pin-6,dabaoski-ctap-svc/strict-pin-v2
 CARGO_PROFILE_RELEASE_PANIC=abort cargo +1.100.1 build \
   --manifest-path services/Cargo.toml --release \
   --target riscv32imac-unknown-xous-elf --no-default-features \
-  --features baosk-ctap-svc/bao1x,baosk-ctap-svc/board-dabao,baosk-ctap-svc/ed25519,baosk-ctap-svc/rk-budget-64,baosk-ctap-svc/large-blobs-2k,baosk-crypto-svc/bao1x,baosk-crypto-svc/board-dabao,baosk-crypto-svc/ed25519,baosk-store-svc/board-dabao,baosk-presence-svc/board-dabao,baosk-presence-svc/signal-serial-status,baosk-presence-svc/signal-wire-kv
+  --features dabaoski-ctap-svc/bao1x,dabaoski-ctap-svc/board-dabao,dabaoski-ctap-svc/ed25519,dabaoski-ctap-svc/rk-budget-64,dabaoski-ctap-svc/large-blobs-2k,dabaoski-crypto-svc/bao1x,dabaoski-crypto-svc/board-dabao,dabaoski-crypto-svc/ed25519,dabaoski-store-svc/board-dabao,dabaoski-presence-svc/board-dabao,dabaoski-presence-svc/signal-serial-status,dabaoski-presence-svc/signal-wire-kv
 
 # 2. Package + PQ dual-sign + verify multi-ELF IniF alignment (.test-agent/hil/apps-daily.uf2)
 ./scripts/package_apps.sh --out-name apps-daily
@@ -251,19 +253,19 @@ fido2-token -L -k ssh: "$DEV"
 
 > **PIN Lockout Warning:** Per CTAP2, 8 consecutive wrong PIN attempts permanently lock the authenticator until a full CTAP2 factory reset (`fido2-token -R "$DEV"`, which requires a touch within 10 seconds of cold power-on and **destroys all credentials and wrapped key handles**).
 
-### 1.5 Optional Virtual-LED Companion (`baosk-monitor`)
+### 1.5 Optional Virtual-LED Companion (`dabaoski-monitor`)
 
-Because a bare Dabao has no onboard LED, you can watch real-time `[UP PROMPT]` / `[CONFIRMED]` banners whenever OpenSSH, `pam-u2f`, or your browser waits for a touch (requires `baosk-presence-svc/signal-serial-status`):
+Because a bare Dabao has no onboard LED, you can watch real-time `[UP PROMPT]` / `[CONFIRMED]` banners whenever OpenSSH, `pam-u2f`, or your browser waits for a touch (requires `dabaoski-presence-svc/signal-serial-status`):
 
 ```bash
 # Build once from this repo
-cargo build --release -p baosk-monitor
+cargo build --release -p dabaoski-monitor
 
 # Stream virtual-LED prompts in a side terminal (auto-discovers /dev/serial/by-id/*Baochip*)
-./target/release/baosk-monitor watch
+./target/release/dabaoski-monitor watch
 
 # Optional: mirror prompts onto your desktop keyboard's Scroll Lock LED
-./target/release/baosk-monitor watch --scroll-lock
+./target/release/dabaoski-monitor watch --scroll-lock
 ```
 
 When prompted on bare Dabao, bridge the **SE corner `PB12` pad and adjacent `GND` pad** lightly with one fingertip for **≥ 60 ms** (3× 20 ms debounce ticks). See [`docs/WALKTHROUGH.md`](WALKTHROUGH.md#step-3--live-pb12-capacitive-touch-tuning) for live threshold tuning if touches feel insensitive.
@@ -276,11 +278,11 @@ When prompted on bare Dabao, bridge the **SE corner `PB12` pad and adjacent `GND
 
 OpenSSH's `PROTOCOL.u2f` now spans **three** hardware security-key algorithms — with an important version boundary between released OpenSSH <= `10.6p2` and December 2026 upstream (`-current` / `10.7+`):
 
-| OpenSSH Key Type | Wire / COSE Algorithm | Min OpenSSH (Client & Server) | `le-baoski` Firmware Requirement | Notes |
+| OpenSSH Key Type | Wire / COSE Algorithm | Min OpenSSH (Client & Server) | `Dabaoski` Firmware Requirement | Notes |
 | --- | --- | --- | --- | --- |
-| **`ecdsa384-sk`** (`sk-ecdsa-sha2-nistp384@openssh.com`) | NIST P-384 + SHA-384 (COSE `-35`) | **OpenSSH `-current` / 10.7+** *(Dec 2026)* + `libfido2 >= 1.12.0` | Enabled in **every** `le-baoski` build (Recipe A/B/B+/C) | **Hardware-accelerated ES384:** tested upstream against Damien Miller's OpenSK ES384 implementation (now merged in `google/OpenSK` PR `#850`, pinned in `le-baoski`)! Zero extra RRAM cost. See [`docs/OPENSSH_ES384_SK.md`](OPENSSH_ES384_SK.md). |
-| **`ed25519-sk`** (`sk-ssh-ed25519@openssh.com`) | Ed25519 (COSE `-8`) | **OpenSSH >= 8.2** *(2020)* | Recipe B+ (`baosk-ctap-svc/ed25519,baosk-crypto-svc/ed25519`) | **Broad daily-driver compatibility today:** compact keys, deterministic signatures, supported across existing Linux servers, GitHub, and GitLab. |
-| **`ecdsa-sk`** (`sk-ecdsa-sha2-nistp256@openssh.com`) | NIST P-256 + SHA-256 (COSE `-7`) | **OpenSSH >= 8.2** *(2020)* | Enabled in **every** `le-baoski` build (Recipe A/B/B+/C) | Universal legacy hardware/server compatibility on minimal Recipe A builds without `ed25519`. |
+| **`ecdsa384-sk`** (`sk-ecdsa-sha2-nistp384@openssh.com`) | NIST P-384 + SHA-384 (COSE `-35`) | **OpenSSH `-current` / 10.7+** *(Dec 2026)* + `libfido2 >= 1.12.0` | Enabled in **every** `Dabaoski` build (Recipe A/B/B+/C) | **Hardware-accelerated ES384:** tested upstream against Damien Miller's OpenSK ES384 implementation (now merged in `google/OpenSK` PR `#850`, pinned in `Dabaoski`)! Zero extra RRAM cost. See [`docs/OPENSSH_ES384_SK.md`](OPENSSH_ES384_SK.md). |
+| **`ed25519-sk`** (`sk-ssh-ed25519@openssh.com`) | Ed25519 (COSE `-8`) | **OpenSSH >= 8.2** *(2020)* | Recipe B+ (`dabaoski-ctap-svc/ed25519,dabaoski-crypto-svc/ed25519`) | **Broad daily-driver compatibility today:** compact keys, deterministic signatures, supported across existing Linux servers, GitHub, and GitLab. |
+| **`ecdsa-sk`** (`sk-ecdsa-sha2-nistp256@openssh.com`) | NIST P-256 + SHA-256 (COSE `-7`) | **OpenSSH >= 8.2** *(2020)* | Enabled in **every** `Dabaoski` build (Recipe A/B/B+/C) | Universal legacy hardware/server compatibility on minimal Recipe A builds without `ed25519`. |
 
 Historically (OpenSSH `8.2` through `10.6p2`), OpenSSH only shipped `ecdsa-sk` (P-256) and `ed25519-sk` — there was no `es384-sk` or `ecdsa-sk -b 384`. In **December 2026**, OpenSSH upstream added **`ecdsa384-sk`** (`sk-ecdsa-sha2-nistp384@openssh.com`, distinct `-t ecdsa384-sk` syntax). For complete `ecdsa384-sk` usage, side-by-side `openssh-portable` builds on distros still shipping `<= 10.6p2`, server `sshd_config`, and fleet fallback strategies, see the dedicated **[OpenSSH ES384 (`ecdsa384-sk`) Guide](OPENSSH_ES384_SK.md)**.
 
@@ -366,7 +368,7 @@ Host prod-*.example.com
 
 When connecting, OpenSSH prints:
 - `Enter PIN for ED25519-SK key ...:` (if `verify-required` is set), then
-- `Confirm user presence for key ED25519-SK SHA256:...` — tap **`PB12`+`GND`** (if `baosk-monitor watch` is running, it flashes `[UP PROMPT]` at the exact same instant).
+- `Confirm user presence for key ED25519-SK SHA256:...` — tap **`PB12`+`GND`** (if `dabaoski-monitor watch` is running, it flashes `[UP PROMPT]` at the exact same instant).
 
 ---
 
@@ -517,7 +519,7 @@ If anything misbehaves, restore instantly from **Terminal 1**: `cp -a /etc/pam.d
 2. It evaluates `hmac-secret(salt)` on Dabao to obtain a deterministic 32-byte hardware-bound secret, then uses that secret to seal your LUKS2 volume master key into a new LUKS2 keyslot while storing the salt + wrapped credential ID in the LUKS2 JSON token header.
 3. At every boot, `systemd-cryptsetup` reads the token header, sends the salt to Dabao over USB HID (`0xF1D0`), prompts for your PIN + physical touch on `PB12`, receives the identical 32-byte PRF output, and unlocks the root filesystem.
 
-`le-baoski` natively supports CTAP2.1 `hmac-secret` via OpenSK — advertised in `fido2-token -I` (`extension strings: hmac-secret, ...`) and verified end-to-end across simulated RRAM reboots in [`crates/baosk-env/tests/ctap21_extensions.rs`](../crates/baosk-env/tests/ctap21_extensions.rs).
+`Dabaoski` natively supports CTAP2.1 `hmac-secret` via OpenSK — advertised in `fido2-token -I` (`extension strings: hmac-secret, ...`) and verified end-to-end across simulated RRAM reboots in [`crates/dabaoski-env/tests/ctap21_extensions.rs`](../crates/dabaoski-env/tests/ctap21_extensions.rs).
 
 ### 4.2 CRITICAL Dabao Boot-Time Prerequisite: Disable `bootwait`!
 
@@ -655,12 +657,12 @@ sudo cryptsetup luksDump "$LUKS_DEV"
 
 | Task | Command |
 | --- | --- |
-| Check Dabao USB mode | `lsusb \| grep 1d50` (`6196` = `boot1`, `6197` = Xous/`le-baoski`) |
+| Check Dabao USB mode | `lsusb \| grep 1d50` (`6196` = `boot1`, `6197` = Xous/`Dabaoski`) |
 | Disable `bootwait` (in `boot1`) | `DABAO_PORT="$PORT" python3 scripts/dabao_flash.py cmd "bootwait disable" 1.0` |
 | List & inspect FIDO2 token | `fido2-token -L` then `fido2-token -I /dev/hidrawX` |
 | Set / change FIDO2 PIN | `fido2-token -S /dev/hidrawX` / `fido2-token -C /dev/hidrawX` |
 | List OpenSSH resident keys | `fido2-token -L -k ssh: /dev/hidrawX` |
-| Watch bare Dabao UP prompts | `./target/release/baosk-monitor watch` *(or `watch --scroll-lock`)* |
+| Watch bare Dabao UP prompts | `./target/release/dabaoski-monitor watch` *(or `watch --scroll-lock`)* |
 | New resident PIN-verified SSH key | `ssh-keygen -t ed25519-sk -O resident -O verify-required -O application=ssh:personal -f ~/.ssh/id_ed25519_sk` |
 | Load resident SSH keys in RAM | `ssh-add -K` *(or extract stubs with `ssh-keygen -K`)* |
 | Enroll primary + backup `pam-u2f` | `pamu2fcfg -u "$USER" > ~/u2f && pamu2fcfg -n >> ~/u2f` |
@@ -676,10 +678,10 @@ sudo cryptsetup luksDump "$LUKS_DEV"
 | `fido2-token -L` prints nothing (while `lsusb` shows `1d50:6197`) | Missing udev `uaccess` rule on `/dev/hidraw*`, or Dabao was not replugged after reload | Install `/etc/udev/rules.d/70-baochip-dabao.rules` (§1.2), run `sudo udevadm control --reload-rules && sudo udevadm trigger`, and unplug/replug Dabao. |
 | `lsusb` shows `1d50:6196` instead of `1d50:6197` after reboot or cold plug-in | Dabao **`bootwait`** is still enabled, pausing in `boot1` | Run `bootwait disable` in `boot1` (§4.2) and verify with a cold unplug/replug. |
 | LUKS early boot skips FIDO2 and asks for passphrase immediately | Either `bootwait` is enabled, initramfs lacks `fido2`/`sd-encrypt`/`usbhid`, or Debian `initramfs-tools` ignored `fido2-device=auto` | Check `bootwait check` (`Disable`), confirm `usbhid`/`hid_generic` + `fido2`/`sd-encrypt` in initramfs (§4.6), and add `token-timeout=30` in `/etc/crypttab`. |
-| `ssh-keygen -t ed25519-sk` fails with `Key enrollment failed: invalid format` or unsupported algorithm | Dabao was flashed without the opt-in `ed25519` feature on **both** `baosk-ctap-svc` and `baosk-crypto-svc` | Verify `eddsa (public-key)` appears in `fido2-token -I`; rebuild Recipe B+ with `baosk-ctap-svc/ed25519,baosk-crypto-svc/ed25519` (§0), or use `-t ecdsa-sk`. |
-| `baosk-monitor` or `dabao_flash.py` gets garbage/busy errors on `/dev/ttyACM0` | ModemManager is probing Dabao's CDC-ACM port | Add `ENV{ID_MM_DEVICE_IGNORE}="1"` for both `1d50:6197` and `1d50:6196` in `70-baochip-dabao.rules` (§1.2) and reload udev. |
-| Touching bare Dabao doesn't confirm `[UP PROMPT]` | Finger not bridging `PB12`+`GND` for ≥ 60 ms, light touch below default `threshold = 5`, or damp skin hard-shorting `PB12` below `V_IH` (pauses BIO rising edge until release) | Bridge the SE-corner `PB12` and `GND` pads cleanly for ~0.2 s then lift; if light touches stay at `delta = 3–4`, rebuild with `baosk-presence-svc/captouch-sensitive` (`threshold = 2`) or tune live per [`WALKTHROUGH.md`](WALKTHROUGH.md#step-3--live-pb12-capacitive-touch-tuning). |
-| You hit `Ctrl-C` during a prompt — is Dabao stuck waiting for touch? | Client sent `CTAPHID_CANCEL` (`0x91`) | No — `baosk-ctap-svc` forwards cancel cleanly to `baosk-presence-svc`, disarming `PB12` (`[UP CANCELLED]`) immediately. |
+| `ssh-keygen -t ed25519-sk` fails with `Key enrollment failed: invalid format` or unsupported algorithm | Dabao was flashed without the opt-in `ed25519` feature on **both** `dabaoski-ctap-svc` and `dabaoski-crypto-svc` | Verify `eddsa (public-key)` appears in `fido2-token -I`; rebuild Recipe B+ with `dabaoski-ctap-svc/ed25519,dabaoski-crypto-svc/ed25519` (§0), or use `-t ecdsa-sk`. |
+| `dabaoski-monitor` or `dabao_flash.py` gets garbage/busy errors on `/dev/ttyACM0` | ModemManager is probing Dabao's CDC-ACM port | Add `ENV{ID_MM_DEVICE_IGNORE}="1"` for both `1d50:6197` and `1d50:6196` in `70-baochip-dabao.rules` (§1.2) and reload udev. |
+| Touching bare Dabao doesn't confirm `[UP PROMPT]` | Finger not bridging `PB12`+`GND` for ≥ 60 ms, light touch below default `threshold = 5`, or damp skin hard-shorting `PB12` below `V_IH` (pauses BIO rising edge until release) | Bridge the SE-corner `PB12` and `GND` pads cleanly for ~0.2 s then lift; if light touches stay at `delta = 3–4`, rebuild with `dabaoski-presence-svc/captouch-sensitive` (`threshold = 2`) or tune live per [`WALKTHROUGH.md`](WALKTHROUGH.md#step-3--live-pb12-capacitive-touch-tuning). |
+| You hit `Ctrl-C` during a prompt — is Dabao stuck waiting for touch? | Client sent `CTAPHID_CANCEL` (`0x91`) | No — `dabaoski-ctap-svc` forwards cancel cleanly to `dabaoski-presence-svc`, disarming `PB12` (`[UP CANCELLED]`) immediately. |
 | `pam-u2f` fails at login / screen unlock when `$HOME` is encrypted or after `su` | `~/.config/Yubico/u2f_keys` is inaccessible before `$HOME` decrypts, or `/etc/u2f_mappings` has `0600` permissions | Move mappings to `/etc/u2f_mappings` (`root:root`, `0644`) and add `authfile=/etc/u2f_mappings` to your PAM line (§3.1). |
 | Locked out of `sudo` or login after a PAM mistake | Missing `nouserok`, typo in `/etc/pam.d/*`, or key not enrolled | Restore `/etc/pam.d/*.bak` from your open rescue root shell (§3.3). If no rescue shell is open, boot a Linux live USB, mount root, and revert `/etc/pam.d/*`. |
 | `systemd-cryptenroll` fails with `CTAP2_ERR_PIN_NOT_SET` or `FIDO2_ERR_PIN_REQUIRED` | FIDO2 PIN has not been set on Dabao yet | Run `fido2-token -S "$DEV"` (§1.4) before enrolling with `--fido2-with-client-pin=yes`. |
@@ -690,15 +692,15 @@ sudo cryptsetup luksDump "$LUKS_DEV"
 ## 6. Related Documentation & Reference Notes
 
 ### Inside This Repository
-- [`docs/OPENSSH_ES384_SK.md`](OPENSSH_ES384_SK.md) — Dedicated guide to OpenSSH ES384 (`ecdsa384-sk` / `sk-ecdsa-sha2-nistp384@openssh.com`) with `le-baoski` on Dabao, version/libfido2 checks, side-by-side `openssh-portable` builds, and mixed-fleet fallbacks.
+- [`docs/OPENSSH_ES384_SK.md`](OPENSSH_ES384_SK.md) — Dedicated guide to OpenSSH ES384 (`ecdsa384-sk` / `sk-ecdsa-sha2-nistp384@openssh.com`) with `Dabaoski` on Dabao, version/libfido2 checks, side-by-side `openssh-portable` builds, and mixed-fleet fallbacks.
 - [`docs/FEATURES.md`](FEATURES.md) — Complete Cargo feature & subfeature catalog, RRAM deltas, and Recipes A–D.
 - [`docs/BUILD_AND_FLASH.md`](BUILD_AND_FLASH.md) — Rust `1.100.1` Xous sysroot setup, matching `xous-core@ce9a96e16` images, multi-ELF `apps.uf2` packaging, and hardware verification.
-- [`docs/WALKTHROUGH.md`](WALKTHROUGH.md) — Canonical Dabao walkthrough, `baosk-monitor` reference, live `PB12` captouch tuning, and end-to-end OpenSSH `ecdsa384-sk` validation.
-- [`crates/baosk-env/README.md`](../crates/baosk-env/README.md) — CTAP 2.1 customization flags (`strict-pin-v2`, `enforce-always-uv`, `min-pin-6`, `cred-protect-strict`) and 44 KiB RRAM sharding math.
-- [`crates/baosk-env/tests/ctap21_extensions.rs`](../crates/baosk-env/tests/ctap21_extensions.rs) — E2E verification of ClientPIN v2, `hmac-secret` (1-salt & 2-salt PRF), `credBlob`, and `credProtect` across encrypted RRAM reboots.
-- [`crates/baosk-monitor/README.md`](../crates/baosk-monitor/README.md) — Host companion CLI build options and commands.
+- [`docs/WALKTHROUGH.md`](WALKTHROUGH.md) — Canonical Dabao walkthrough, `dabaoski-monitor` reference, live `PB12` captouch tuning, and end-to-end OpenSSH `ecdsa384-sk` validation.
+- [`crates/dabaoski-env/README.md`](../crates/dabaoski-env/README.md) — CTAP 2.1 customization flags (`strict-pin-v2`, `enforce-always-uv`, `min-pin-6`, `cred-protect-strict`) and 44 KiB RRAM sharding math.
+- [`crates/dabaoski-env/tests/ctap21_extensions.rs`](../crates/dabaoski-env/tests/ctap21_extensions.rs) — E2E verification of ClientPIN v2, `hmac-secret` (1-salt & 2-salt PRF), `credBlob`, and `credProtect` across encrypted RRAM reboots.
+- [`crates/dabaoski-monitor/README.md`](../crates/dabaoski-monitor/README.md) — Host companion CLI build options and commands.
 
 ### Operator Reference Space (`~/r/`)
-- [`ctap22-and-sk-keys.mdx`](file:///home/rektide/r/le-baoski/campaign/ctap22-and-sk-keys.mdx) — Technical breakdown of `le-baoski`'s `-sk` vault handles and CTAP 2.2 extensions *(note: its "no `es384-sk`" claim was written 2026-12-11 and predates December 2026 OpenSSH `ecdsa384-sk` support — see [`docs/OPENSSH_ES384_SK.md`](OPENSSH_ES384_SK.md))*.
+- [`ctap22-and-sk-keys.mdx`](file:///home/rektide/r/le-baoski/campaign/ctap22-and-sk-keys.mdx) — Technical breakdown of `Dabaoski`'s `-sk` vault handles and CTAP 2.2 extensions *(note: its "no `es384-sk`" claim was written 2026-12-11 and predates December 2026 OpenSSH `ecdsa384-sk` support — see [`docs/OPENSSH_ES384_SK.md`](OPENSSH_ES384_SK.md))*.
 - [`upstream-signed-recipes-and-hil.mdx`](file:///home/rektide/r/le-baoski/campaign/upstream-signed-recipes-and-hil.mdx) — Recipe B daily-driver profile rationale and stock 872.75 KiB RRAM budget math.
 - [`01-boot-delivery.md`](file:///home/rektide/r/bao/01-boot-delivery.md) — Baochip-1x `boot0` → `boot1` → `loader` boot chain and `bootwait` mechanics.

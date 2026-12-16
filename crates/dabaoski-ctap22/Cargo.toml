@@ -1,0 +1,41 @@
+[package]
+name = "dabaoski-ctap22"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Isolated no_std + alloc CTAP 2.2 capabilities (hmac-secret-mc, pinComplexityPolicy, thirdPartyPayment, FIDO_2_2)"
+
+[dependencies]
+opensk.workspace = true
+sk-cbor.workspace = true
+zeroize = { version = "1", default-features = false, optional = true }
+
+[dev-dependencies]
+opensk = { workspace = true, features = ["software_crypto"] }
+
+[features]
+default = ["std"]
+std = []
+
+# CTAP 2.2 Section 12.8: single-touch WebAuthn PRF derivation during MakeCredential.
+hmac-secret-mc = ["dep:zeroize"]
+
+# CTAP 2.2 Sections 7.5 & 12.6: PIN complexity policy rules.
+pin-complexity = []
+# Require >= 2 distinct character classes (lowercase / uppercase / digit / symbol).
+pin-min-classes-2 = ["pin-complexity"]
+# Reject all-identical characters (e.g. "111111") and strictly ascending/descending
+# code-point runs (e.g. "123456" / "654321").
+pin-forbid-trivial = ["pin-complexity"]
+
+# CTAP 2.2 Section 12.9: Secure Payment Confirmation `thirdPartyPayment` extension.
+third-party-payment = []
+
+# Convenience bundle enabling all CTAP 2.2 capabilities and PIN complexity rules.
+all-ctap22 = [
+    "hmac-secret-mc",
+    "pin-complexity",
+    "pin-min-classes-2",
+    "pin-forbid-trivial",
+    "third-party-payment",
+]

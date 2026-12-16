@@ -1,4 +1,4 @@
-//! Micro-App 1: **Presence, Dude Wink & Blink Studio** (`baosk-app-presence`).
+//! Micro-App 1: **Presence, Dude Wink & Blink Studio** (`dabaoski-app-presence`).
 //!
 //! Guided by **The Dude** (`dude.svg` + `32×32` pixel-raster cut): visualizes the
 //! virtual LED state (`READY`, `TOUCH PB12!`, `WINKING`, `CONFIRMED`, `FAULT`),
@@ -6,9 +6,9 @@
 //! both Postcard+COBS serial winks and CTAPHID USB HID winks, and reconfigures
 //! runtime `BlinkConfig` (`count`, `on_ms`, `off_ms`) live.
 
-use baosk_assets::{BaoskPalette, CutStyle, Persona, type_};
-use baosk_client::signal_link::{SignalBackendKind, default_blink_presets};
-use baosk_signal::{BlinkConfig, HostCmd};
+use dabaoski_assets::{DabaoskiPalette, CutStyle, Persona, type_};
+use dabaoski_client::signal_link::{SignalBackendKind, default_blink_presets};
+use dabaoski_signal::{BlinkConfig, HostCmd};
 use rune::tok::motion;
 use rune::{El, col, el, row, spacer, text};
 
@@ -34,7 +34,7 @@ pub fn view_card_body<S: 'static>(
     s: &UiShellState,
     lens: fn(&mut S) -> &mut UiShellState,
 ) -> El {
-    let p = BaoskPalette::dark();
+    let p = DabaoskiPalette::dark();
     let snap = &s.session.snapshot;
     let led_col = led_color(&p, snap.led);
     let blink = snap.blink;
@@ -153,7 +153,7 @@ pub fn view_full<S: 'static>(
     s: &UiShellState,
     lens: fn(&mut S) -> &mut UiShellState,
 ) -> El {
-    let p = BaoskPalette::dark();
+    let p = DabaoskiPalette::dark();
     let snap = &s.session.snapshot;
     let led_col = led_color(&p, snap.led);
     let blink = snap.blink;

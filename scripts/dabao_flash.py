@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Zero-extra-dep serial UF2 flasher, console helper, and verifier for le-baoski on Baochip Dabao.
+"""Zero-extra-dep serial UF2 flasher, console helper, and verifier for Dabaoski on Baochip Dabao.
 
 Requires only Python 3 + pyserial (`sudo apt install python3-serial`).
 Flashes UF2 images over `boot1`'s USB CDC-ACM `uf2 <base64>` protocol (~700-900 blk/s)
@@ -170,7 +170,7 @@ def run_cmd(port: str, cmd: str, wait_s: float = 2.0) -> None:
 
 
 def xous_ctl(port: str, cmd: str) -> None:
-    """Send a command (`status` or `reboot`) to `baosk-ctap-svc` built with `hw-serial-ctl`."""
+    """Send a command (`status` or `reboot`) to `dabaoski-ctap-svc` built with `hw-serial-ctl`."""
     wait_for_port(port)
     with open_serial(port, timeout=0.4) as ser:
         ser.dtr = True

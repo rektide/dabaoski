@@ -1,4 +1,4 @@
-//! Embedded `lebaosite` vector (`league/*`) and pixel-grid (`raster/*`) SVG portraits,
+//! Embedded vector (`league/*`) and pixel-grid (`raster/*`) SVG portraits,
 //! marks, Lebowski rug/neon palette tokens, and pre-warmed [`rune::Image`] loaders.
 //!
 //! All SVGs originate from `~/src/lebaosite/personas/` and `~/src/lebaosite/logos/`
@@ -45,7 +45,7 @@ pub const WALTER_RASTER_24_SVG: &[u8] = include_bytes!("../svg/raster/walter-sma
 pub const DONNY_RASTER_32_SVG: &[u8] = include_bytes!("../svg/raster/donny.svg");
 pub const DONNY_RASTER_24_SVG: &[u8] = include_bytes!("../svg/raster/donny-small.svg");
 
-// --- le-baoski symbol marks (128x128) ---
+// --- Dabaoski symbol marks (128x128) ---
 pub const COUNTERPART_SVG: &[u8] = include_bytes!("../svg/marks/counterpart.svg");
 pub const DAY_TRIP_SVG: &[u8] = include_bytes!("../svg/marks/day-trip.svg");
 pub const SPARE_SVG: &[u8] = include_bytes!("../svg/marks/spare.svg");
@@ -99,7 +99,7 @@ impl CutStyle {
 
 /// Shared dark Lebowski bowling-lane / neon-amber / teal palette tokens.
 #[derive(Copy, Clone, Debug)]
-pub struct BaoskPalette {
+pub struct DabaoskiPalette {
     pub bg_deep: Color,
     pub bg_surface: Color,
     pub bg_card: Color,
@@ -120,7 +120,7 @@ pub struct BaoskPalette {
     pub cream: Color,
 }
 
-impl BaoskPalette {
+impl DabaoskiPalette {
     pub fn dark() -> Self {
         Self {
             bg_deep: Color::srgb(0x11101b),
@@ -160,7 +160,7 @@ pub fn decode_svg_sync(
     Ok(img)
 }
 
-/// Lean pre-warmed Dude-only art bundle for the minimal resident `baosk-wink` popup.
+/// Lean pre-warmed Dude-only art bundle for the minimal resident `dabaoski-wink` popup.
 #[derive(Clone)]
 pub struct WinkArt {
     pub cache: Arc<ImageCache>,
@@ -173,7 +173,7 @@ pub struct WinkArt {
 
 impl WinkArt {
     /// Synchronously decodes and warms only the Dude SVGs and Day Trip mark so
-    /// `baosk-wink` starts fast and paints frame 1 immediately upon `Wink`.
+    /// `dabaoski-wink` starts fast and paints frame 1 immediately upon `Wink`.
     pub fn load_warm(waker: rune::Waker) -> Result<Self, ImageError> {
         let cache = Arc::new(ImageCache::new(waker));
         let dude_league = decode_svg_sync(&cache, DUDE_SVG, 288)?;
@@ -214,16 +214,16 @@ impl WinkArt {
     pub fn day_trip_el(&self, key: &'static str, size_pt: f32) -> El {
         el().key(key)
             .role("img")
-            .label("le Baoski Day trip mark")
+            .label("Dabaoski Day trip mark")
             .size(size_pt, size_pt)
             .pixels_fit(self.day_trip_mark.pixels(), SurfaceFit::Fit)
     }
 }
 
 /// Full pre-warmed art bundle (Dude, Walter, Donny in League & Raster cuts + all 3 marks)
-/// for `baosk-microapps`, `baosk-omni`, and `baosk-workbench`.
+/// for `dabaoski-microapps`, `dabaoski-omni`, and `dabaoski-workbench`.
 #[derive(Clone)]
-pub struct BaoskArt {
+pub struct DabaoskiArt {
     pub wink: WinkArt,
     pub walter_league: Image,
     pub walter_league_small: Image,
@@ -237,7 +237,7 @@ pub struct BaoskArt {
     pub spare_mark: Image,
 }
 
-impl BaoskArt {
+impl DabaoskiArt {
     pub fn load_warm(waker: rune::Waker) -> Result<Self, ImageError> {
         let wink = WinkArt::load_warm(waker)?;
         let c = &wink.cache;
@@ -334,7 +334,7 @@ impl BaoskArt {
     pub fn counterpart_el(&self, key: &'static str, size_pt: f32) -> El {
         el().key(key)
             .role("img")
-            .label("le-baoski Counterpart mark")
+            .label("Dabaoski Counterpart mark")
             .size(size_pt, size_pt)
             .pixels_fit(self.counterpart_mark.pixels(), SurfaceFit::Fit)
     }
@@ -342,7 +342,7 @@ impl BaoskArt {
     pub fn spare_el(&self, key: &'static str, size_pt: f32) -> El {
         el().key(key)
             .role("img")
-            .label("le-baoski Spare mark")
+            .label("Dabaoski Spare mark")
             .size(size_pt, size_pt)
             .pixels_fit(self.spare_mark.pixels(), SurfaceFit::Fit)
     }
@@ -353,9 +353,9 @@ mod tests {
     use super::*;
 
     #[test]
-    fn all_embedded_lebaosite_svgs_decode_synchronously_to_exact_dimensions() {
+    fn all_embedded_svgs_decode_synchronously_to_exact_dimensions() {
         let waker: rune::Waker = Arc::new(|| {});
-        let art = BaoskArt::load_warm(waker).expect("all lebaosite SVGs must decode cleanly");
+        let art = DabaoskiArt::load_warm(waker).expect("all embedded SVGs must decode cleanly");
 
         assert_eq!(art.wink.dude_league.size(), Some([288, 288]));
         assert_eq!(art.wink.dude_league_small.size(), Some([96, 96]));

@@ -1,24 +1,24 @@
 [workspace]
 resolver = "2"
 members = [
-    "crates/baosk-store",
-    "crates/baosk-usb",
-    "crates/baosk-hid-keepalive",
-    "crates/baosk-signal",
-    "crates/baosk-monitor",
-    "crates/baosk-crypto",
-    "crates/baosk-presence",
-    "crates/baosk-ctap22",
-    "crates/baosk-vendor",
-    "crates/baosk-env",
-    "crates/baosk-piv",
+    "crates/dabaoski-store",
+    "crates/dabaoski-usb",
+    "crates/dabaoski-hid-keepalive",
+    "crates/dabaoski-signal",
+    "crates/dabaoski-monitor",
+    "crates/dabaoski-crypto",
+    "crates/dabaoski-presence",
+    "crates/dabaoski-ctap22",
+    "crates/dabaoski-vendor",
+    "crates/dabaoski-env",
+    "crates/dabaoski-piv",
     "crates/dabao-platform-ipc",
 ]
 # `services/` is a dedicated Xous multi-service workspace excluded from the
 # host-testable root workspace so that:
 #   1. `cargo test` runs cleanly on the host (x86_64) with zero network access
 #      or Xous tier-3 sysroot required.
-#   2. All Xous services (`baosk-store-svc`, `baosk-presence-svc`, `baosk-ctap-svc`)
+#   2. All Xous services (`dabaoski-store-svc`, `dabaoski-presence-svc`, `dabaoski-ctap-svc`)
 #      share one `[patch.crates-io]` for `xous` & `getrandom = "=0.2.12"` and one
 #      `Cargo.lock` matching the target Dabao `xous-core` revision.
 # Build all Xous service ELFs with:
@@ -35,17 +35,17 @@ edition = "2024"
 license = "Apache-2.0 OR MIT"
 
 [workspace.dependencies]
-baosk-usb = { path = "crates/baosk-usb" }
-baosk-hid-keepalive = { path = "crates/baosk-hid-keepalive" }
-baosk-signal = { path = "crates/baosk-signal" }
-baosk-crypto = { path = "crates/baosk-crypto" }
-baosk-presence = { path = "crates/baosk-presence" }
-baosk-ctap22 = { path = "crates/baosk-ctap22" }
-baosk-vendor = { path = "crates/baosk-vendor" }
+dabaoski-usb = { path = "crates/dabaoski-usb" }
+dabaoski-hid-keepalive = { path = "crates/dabaoski-hid-keepalive" }
+dabaoski-signal = { path = "crates/dabaoski-signal" }
+dabaoski-crypto = { path = "crates/dabaoski-crypto" }
+dabaoski-presence = { path = "crates/dabaoski-presence" }
+dabaoski-ctap22 = { path = "crates/dabaoski-ctap22" }
+dabaoski-vendor = { path = "crates/dabaoski-vendor" }
 
 # Upstream OpenSK library (`google/OpenSK`, `develop` branch, rev 7d889497, includes merged PR #850 ES384 & PR #854 credential ID v2).
 # Note: `software_crypto` is intentionally omitted here so Xous services like
-# `baosk-ctap-svc` can use isolated `baosk-crypto-svc` without pulling `p256`/`p384`.
-# Host crates that want `SoftwareCrypto` (e.g. `baosk-env`'s default feature) opt in explicitly.
+# `dabaoski-ctap-svc` can use isolated `dabaoski-crypto-svc` without pulling `p256`/`p384`.
+# Host crates that want `SoftwareCrypto` (e.g. `dabaoski-env`'s default feature) opt in explicitly.
 opensk = { git = "https://github.com/google/OpenSK", rev = "7d8894978439727363d0aa0399b06e8b26f4dfaa", default-features = false, features = ["es384", "config_command"] }
 sk-cbor = { git = "https://github.com/google/OpenSK", rev = "7d8894978439727363d0aa0399b06e8b26f4dfaa" }

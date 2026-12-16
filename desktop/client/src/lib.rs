@@ -1,7 +1,7 @@
-//! Unified host client engine (`baosk-client`) combining:
-//! - **Postcard+COBS** (`baosk-signal` / `baosk-monitor`) USB CDC-ACM & Unix mux signalling,
+//! Unified host client engine (`dabaoski-client`) combining:
+//! - **Postcard+COBS** (`dabaoski-signal` / `dabaoski-monitor`) USB CDC-ACM & Unix mux signalling,
 //! - **CTAPHID + CTAP 2.1 / 2.2 + Baochip Vendor (`0x40..0x42`)** pure-Rust management & debug operations,
-//! - **Simulated Dabao** (`opensk::Ctap<BaoskEnv<EncryptedPersist<RramKvStore>>>`) for zero-hardware testing & headless snapshots,
+//! - **Simulated Dabao** (`opensk::Ctap<DabaoskiEnv<EncryptedPersist<RramKvStore>>>`) for zero-hardware testing & headless snapshots,
 //! - **Six Whole End-to-End Test-Flows** (`flows`), and
 //! - **Atomic `figment2` UI State Persistence** (`prefs`).
 
@@ -14,9 +14,9 @@ pub mod signal_link;
 
 use std::collections::VecDeque;
 
-use baosk_monitor::WireMode;
-use baosk_signal::{BlinkConfig, FaultCode, HostCmd, PresenceMode, SignalEvent, SignalLevel};
-use baosk_vendor::raw_sign::RawSignAlgorithm;
+use dabaoski_monitor::WireMode;
+use dabaoski_signal::{BlinkConfig, FaultCode, HostCmd, PresenceMode, SignalEvent, SignalLevel};
+use dabaoski_vendor::raw_sign::RawSignAlgorithm;
 
 use crate::ctap::{
     AssertionReport, AuthenticatorInfo, CredManagementReport, CreatedCredential, CtapEngine,
@@ -31,7 +31,7 @@ pub const MAX_WIRE_LOGS: usize = 240;
 /// Selected target device mode.
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
 pub enum TargetMode {
-    /// Prefer connected USB Dabao / `baosk-wink` mux, falling back seamlessly to Simulated Dabao.
+    /// Prefer connected USB Dabao / `dabaoski-wink` mux, falling back seamlessly to Simulated Dabao.
     Auto,
     /// Force Built-in Simulated Dabao (OpenSK + encrypted 44 KiB RRAM + Postcard+COBS loopback).
     Simulated,
@@ -144,8 +144,8 @@ impl Default for DeviceSnapshot {
     }
 }
 
-/// Complete session controller shared by standalone micro-apps, `baosk-omni`, and `baosk-workbench`.
-pub struct BaoskSession {
+/// Complete session controller shared by standalone micro-apps, `dabaoski-omni`, and `dabaoski-workbench`.
+pub struct DabaoskiSession {
     pub target_mode: TargetMode,
     pub signal: SignalLink,
     pub ctap: CtapEngine,
@@ -155,7 +155,7 @@ pub struct BaoskSession {
     known_pin: Option<String>,
 }
 
-impl BaoskSession {
+impl DabaoskiSession {
     pub fn connect(target_mode: TargetMode, wire_mode: WireMode, auto_touch: bool) -> Self {
         let force_sim = target_mode == TargetMode::Simulated;
         let signal = SignalLink::connect_auto(wire_mode, force_sim);
@@ -791,7 +791,7 @@ mod tests {
 
     #[test]
     fn all_six_whole_test_flows_pass_end_to_end_over_postcard_cobs_and_rram() {
-        let mut session = BaoskSession::connect(TargetMode::Simulated, WireMode::Postcard, true);
+        let mut session = DabaoskiSession::connect(TargetMode::Simulated, WireMode::Postcard, true);
         let reports = session.run_all_flows();
         assert_eq!(reports.len(), 6);
         for rep in &reports {

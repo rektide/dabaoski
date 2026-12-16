@@ -1,11 +1,11 @@
-//! Micro-App 5: **Whole FIDO2 / CTAP 2.1 + 2.2 / Vendor Test-Flow Suite Runner** (`baosk-app-flows`).
+//! Micro-App 5: **Whole FIDO2 / CTAP 2.1 + 2.2 / Vendor Test-Flow Suite Runner** (`dabaoski-app-flows`).
 //!
 //! Runs 6 multi-step end-to-end verification ceremonies against live USB hardware or
 //! the simulated 44 KiB encrypted-RRAM Dabao, recording sub-millisecond per-step timings
 //! and cryptographic signature verification results.
 
-use baosk_assets::{BaoskPalette, Persona, type_};
-use baosk_client::flows::TestFlowId;
+use dabaoski_assets::{DabaoskiPalette, Persona, type_};
+use dabaoski_client::flows::TestFlowId;
 use rune::{Cursor, El, ScrollSpec, col, row, spacer, text};
 
 use crate::UiShellState;
@@ -28,7 +28,7 @@ pub fn view_card_body<S: 'static>(
     s: &UiShellState,
     lens: fn(&mut S) -> &mut UiShellState,
 ) -> El {
-    let p = BaoskPalette::dark();
+    let p = DabaoskiPalette::dark();
     let snap = &s.session.snapshot;
 
     let passed_cnt = snap.flow_reports.iter().filter(|r| r.passed).count();
@@ -121,7 +121,7 @@ pub fn view_full<S: 'static>(
     s: &UiShellState,
     lens: fn(&mut S) -> &mut UiShellState,
 ) -> El {
-    let p = BaoskPalette::dark();
+    let p = DabaoskiPalette::dark();
     let snap = &s.session.snapshot;
 
     let mut flow_list = col().w(360.0).gap(6.0);

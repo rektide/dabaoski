@@ -1,0 +1,38 @@
+[package]
+name = "dabaoski-store-svc"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Xous RRAM KV storage service (client lib + server bin) for Dabaoski on Dabao"
+
+[lib]
+name = "dabaoski_store_svc"
+path = "src/lib.rs"
+
+[[bin]]
+name = "dabaoski-store-svc"
+path = "src/main.rs"
+
+[dependencies]
+dabaoski-crypto.workspace = true
+dabaoski-store.workspace = true
+xous.workspace = true
+xous-names.workspace = true
+log-server.workspace = true
+log.workspace = true
+utralib = { workspace = true, optional = true }
+ticktimer = { workspace = true, optional = true }
+dabaoski-xous-trng = { workspace = true, optional = true }
+dabaoski-xous-keystore = { workspace = true, optional = true }
+
+[features]
+default = []
+board-dabao = [
+    "dep:utralib",
+    "utralib/bao1x",
+    "utralib/std",
+    "dep:dabaoski-xous-trng",
+    "dep:dabaoski-xous-keystore",
+]
+# Opt-in hardware verification probe for Dabao app slot 128 persistence & latency (baosk-llj.1).
+hw-slot128-verify = ["board-dabao", "dep:ticktimer"]

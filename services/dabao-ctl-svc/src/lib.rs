@@ -1,7 +1,7 @@
 //! Lightweight scalar Xous IPC client for `dabao-ctl-svc` (`_dabao ctl bus_`).
 //!
 //! When imported with `default-features = false`, this client links **zero**
-//! `usb-bao1x`, **zero** `baosk-signal`, **zero** `postcard`, and **zero**
+//! `usb-bao1x`, **zero** `dabaoski-signal`, **zero** `postcard`, and **zero**
 //! `rkyv` serialization glue into callers.
 //!
 //! All emit calls are strictly non-blocking (`try_send_message`) and connect

@@ -1,5 +1,5 @@
 //! Pure-Rust CTAPHID + CTAP 2.1 + CTAP 2.2 + Baochip Vendor (`0x40..0x42`) client
-//! and built-in simulated Dabao authenticator (`opensk::Ctap<BaoskEnv<EncryptedPersist<RramKvStore>>>`).
+//! and built-in simulated Dabao authenticator (`opensk::Ctap<DabaoskiEnv<EncryptedPersist<RramKvStore>>>`).
 //!
 //! Runs identically against:
 //! 1. **Live USB FIDO HID (`/dev/hidraw*`, Usage Page `0xF1D0`)**, auto-discovering
@@ -16,19 +16,19 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicU8, Ordering};
 use std::time::Instant;
 
-use baosk_crypto::{EntropySource, TestEntropy};
-use baosk_env::clock::ManualClock;
-use baosk_env::customization::BaoskCustomization;
-use baosk_env::rng::EntropyRng;
-use baosk_env::{BaoskEnv, poll_hid_once};
-use baosk_presence::{PresenceOutcome, PresenceProvider};
-use baosk_store::{EncryptedPersist, MemSlotBackend, RramKvStore, WrappingKey};
-use baosk_usb::{HidPacket, MockTransport};
-use baosk_vendor::capability_flags;
-use baosk_vendor::raw_sign::{
+use dabaoski_crypto::{EntropySource, TestEntropy};
+use dabaoski_env::clock::ManualClock;
+use dabaoski_env::customization::DabaoskiCustomization;
+use dabaoski_env::rng::EntropyRng;
+use dabaoski_env::{DabaoskiEnv, poll_hid_once};
+use dabaoski_presence::{PresenceOutcome, PresenceProvider};
+use dabaoski_store::{EncryptedPersist, MemSlotBackend, RramKvStore, WrappingKey};
+use dabaoski_usb::{HidPacket, MockTransport};
+use dabaoski_vendor::capability_flags;
+use dabaoski_vendor::raw_sign::{
     RawSignAlgorithm, build_raw_sign_message, request_keys as raw_req, response_keys as raw_resp,
 };
-use baosk_vendor::telemetry::TelemetryReport;
+use dabaoski_vendor::telemetry::TelemetryReport;
 use opensk::Ctap;
 use opensk::api::crypto::Crypto;
 use opensk::api::crypto::aes256::Aes256 as _;
@@ -62,8 +62,8 @@ pub const CTAP2_RESET: u8 = 0x07;
 pub const CTAP2_CREDENTIAL_MANAGEMENT: u8 = 0x0A;
 pub const CTAP2_SELECTION: u8 = 0x0B;
 pub const CTAP2_CONFIG: u8 = 0x0D;
-pub const VENDOR_TELEMETRY: u8 = baosk_vendor::VENDOR_CMD_TELEMETRY;
-pub const VENDOR_RAW_SIGN: u8 = baosk_vendor::VENDOR_CMD_RAW_SIGN;
+pub const VENDOR_TELEMETRY: u8 = dabaoski_vendor::VENDOR_CMD_TELEMETRY;
+pub const VENDOR_RAW_SIGN: u8 = dabaoski_vendor::VENDOR_CMD_RAW_SIGN;
 
 pub const PIN_PROTOCOL_V2: u64 = 2;
 const CLIENT_PIN_GET_RETRIES: u64 = 0x01;
@@ -304,7 +304,7 @@ impl PresenceProvider for SimPresenceHandle {
 }
 
 type SimStore = EncryptedPersist<RramKvStore<MemSlotBackend>, TestEntropy>;
-type SimEnv = BaoskEnv<SimStore, MockTransport, TestEntropy, SimPresenceHandle, ManualClock, SoftwareCrypto>;
+type SimEnv = DabaoskiEnv<SimStore, MockTransport, TestEntropy, SimPresenceHandle, ManualClock, SoftwareCrypto>;
 
 /// Cycle-accurate host simulator running real OpenSK CTAP 2.1/2.2 + 44 KiB ChaCha20-Poly1305
 /// encrypted RRAM + Baochip Vendor `0x40..0x42`.
@@ -341,15 +341,15 @@ impl SimulatedDabao {
     ) -> Ctap<SimEnv> {
         let kv = RramKvStore::open(backend).expect("open RramKvStore");
         let store = EncryptedPersist::new(kv, rram_key, TestEntropy::new(0xAE00 ^ gen_seed));
-        let customization = BaoskCustomization {
+        let customization = DabaoskiCustomization {
             enforce_always_uv: false,
             default_cred_protect: None,
             allows_pin_protocol_v1: true,
             default_min_pin_length: 4,
             use_batch_attestation: false,
-            ..BaoskCustomization::dabao_default()
+            ..DabaoskiCustomization::dabao_default()
         };
-        let env = BaoskEnv::new(
+        let env = DabaoskiEnv::new(
             store,
             MockTransport::default(),
             TestEntropy::new(0x5150_0000 ^ gen_seed),
@@ -362,7 +362,7 @@ impl SimulatedDabao {
     }
 
     /// Perform a full simulated SoC reboot, preserving only the raw ChaCha20-Poly1305
-    /// encrypted 44 KiB RRAM slots (`128..1536`) across a fresh `Ctap<BaoskEnv>` boot!
+    /// encrypted 44 KiB RRAM slots (`128..1536`) across a fresh `Ctap<DabaoskiEnv>` boot!
     pub fn reboot_preserving_rram(&mut self, sig: &mut SimulatedPresenceWire) {
         self.boot_generation += 1;
         let dummy = EncryptedPersist::new(
@@ -378,7 +378,7 @@ impl SimulatedDabao {
             self.boot_generation,
             self.presence.clone(),
         );
-        sig.emit_event(baosk_signal::SignalEvent::BootReady { mode: sig.mode });
+        sig.emit_event(dabaoski_signal::SignalEvent::BootReady { mode: sig.mode });
     }
 
     pub const fn boot_generation(&self) -> u64 {
@@ -773,7 +773,7 @@ impl CtapEngine {
                 if sim.ctap.should_wink()
                     && let Some(sig) = sig_opt.as_deref_mut()
                 {
-                    sig.emit_event(baosk_signal::SignalEvent::Wink { active: true });
+                    sig.emit_event(dabaoski_signal::SignalEvent::Wink { active: true });
                 }
                 if !was_waiting
                     && cmd == CTAPHID_CBOR

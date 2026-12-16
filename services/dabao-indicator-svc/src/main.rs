@@ -3,7 +3,7 @@
 //! Decouples visual/virtual output actuation (WS2812 RGB on `PB5`, plain GPIO LED
 //! on `PB5`, USB HID Keyboard Scroll Lock virtual-LED, and serial virtual-LED
 //! mirroring via `dabao-ctl-svc`) from physical user-presence sensing
-//! (`baosk-presence-svc`) and CTAP2 logic (`baosk-ctap-svc`).
+//! (`dabaoski-presence-svc`) and CTAP2 logic (`dabaoski-ctap-svc`).
 //!
 //! Architecture:
 //! - Main IPC loop serves `IndicatorOpcode` from peer services and optional
@@ -12,7 +12,7 @@
 //!   LED and Scroll Lock backends at 50 Hz (20 ms) while animating, and sleeps
 //!   completely blocked on `receive_message` when idle. Blocking USB HID Keyboard
 //!   Scroll Lock calls (60 ms `autotype_delay_ms`) stay isolated inside this PID
-//!   and can never jitter `baosk-presence-svc`'s 20 ms captouch loop.
+//!   and can never jitter `dabaoski-presence-svc`'s 20 ms captouch loop.
 
 use dabao_platform_ipc::ctl::CtlCallbackOpcode;
 #[cfg(feature = "indicator-ctl-mirror")]

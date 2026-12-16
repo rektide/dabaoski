@@ -1,11 +1,13 @@
 ---
 type: guide
-title: "OpenSSH ES384 (`ecdsa384-sk`) Hardware Security Keys with `le-baoski` on Dabao"
-description: "Authoritative guide to OpenSSH's December 2026 ES384 (NIST P-384, COSE -35) FIDO2 security-key support (`ecdsa384-sk` / `sk-ecdsa-sha2-nistp384@openssh.com`), version and libfido2 requirements, building openssh-portable side-by-side on hosts running <= 10.6p2, and end-to-end daily use with Baochip Dabao running `le-baoski`."
+title: "OpenSSH ES384 (`ecdsa384-sk`) Hardware Security Keys with `Dabaoski` on Dabao"
+description: "Authoritative guide to OpenSSH's December 2026 ES384 (NIST P-384, COSE -35) FIDO2 security-key support (`ecdsa384-sk` / `sk-ecdsa-sha2-nistp384@openssh.com`), version and libfido2 requirements, building openssh-portable side-by-side on hosts running <= 10.6p2, and end-to-end daily use with Baochip Dabao running `Dabaoski`."
 resource: "/docs/OPENSSH_ES384_SK.md"
 status: active
 date: 2026-12-15
 sources:
+  - resource: "opencode://ses_d82e1c7bcffeKrGhIMlV8BmaGg"
+    title: "Dabaoski naming migration and local link updates"
   - resource: "agy://62da5e67-8b7e-4b4d-8f08-5e91ad11bba9"
     title: "Parent session commissioning the OpenSSH ES384 (`ecdsa384-sk`) guide and accuracy reconciliation for le-baoski"
   - resource: "agy://5b898006-1225-4b81-b534-f6610cd33f50"
@@ -15,21 +17,21 @@ sources:
   - resource: "/Cargo.toml"
     title: "Workspace dependency pinning upstream `google/OpenSK` (rev `7d889497`, including merged PR #850 ES384) with `es384` enabled by default"
   - resource: "/docs/DAILY_DRIVER_FIDO2.md"
-    title: "Daily-driver Linux FIDO2 guide for le-baoski on Dabao (OpenSSH, pam-u2f, systemd-cryptenroll)"
+    title: "Daily-driver Linux FIDO2 guide for Dabaoski on Dabao (OpenSSH, pam-u2f, systemd-cryptenroll)"
   - resource: "/docs/FEATURES.md"
-    title: "le-baoski mix-and-match Cargo feature catalog, HW ComboHash SHA-2, and RRAM build recipes"
-  - resource: "/crates/baosk-crypto/README.md"
-    title: "baosk-crypto ES384 (P-384 + SHA-384), hardware accelerators, and RV32IMAC footprint measurements"
-  - resource: "/crates/baosk-crypto/src/vault.rs"
+    title: "Dabaoski mix-and-match Cargo feature catalog, HW ComboHash SHA-2, and RRAM build recipes"
+  - resource: "/crates/dabaoski-crypto/README.md"
+    title: "dabaoski-crypto ES384 (P-384 + SHA-384), hardware accelerators, and RV32IMAC footprint measurements"
+  - resource: "/crates/dabaoski-crypto/src/vault.rs"
     title: "Isolated CryptoVault ChaCha20-Poly1305 opaque handle wrapping (`KeyAlgTag::EcdsaP384 = 2`, 76 B handle)"
-  - resource: "/crates/baosk-crypto/src/api.rs"
+  - resource: "/crates/dabaoski-crypto/src/api.rs"
     title: "Single-page Xous IPC wire constants for ES384 (`P384_FIELD_LEN = 48`, `WRAPPED_ES384_HANDLE_LEN = 76`)"
-  - resource: "/crates/baosk-env/README.md"
+  - resource: "/crates/dabaoski-env/README.md"
     title: "44 KiB RRAM capacity measurements (up to 215 encrypted ES384 resident keys)"
-  - resource: "/services/baosk-ctap-svc/Cargo.toml"
-    title: "baosk-ctap-svc Cargo features confirming ES384 requires zero extra feature flags"
-  - resource: "/services/baosk-crypto-svc/Cargo.toml"
-    title: "baosk-crypto-svc Cargo features confirming default HW Zkn AES-256 and HW SCE ComboHash SHA-2"
+  - resource: "/services/dabaoski-ctap-svc/Cargo.toml"
+    title: "dabaoski-ctap-svc Cargo features confirming ES384 requires zero extra feature flags"
+  - resource: "/services/dabaoski-crypto-svc/Cargo.toml"
+    title: "dabaoski-crypto-svc Cargo features confirming default HW Zkn AES-256 and HW SCE ComboHash SHA-2"
   - resource: "https://github.com/openssh/openssh-portable"
     title: "Upstream OpenSSH Portable source tree (December 2026 `ecdsa384-sk` / `sk-ecdsa-sha2-nistp384@openssh.com` commits)"
   - resource: "https://man.openbsd.org/ssh-keygen.1"
@@ -44,15 +46,15 @@ sources:
     title: "Yubico libfido2 (`COSE_ES384` / `<fido/es384.h>` introduced in release 1.12.0, September 2022)"
 ---
 
-# OpenSSH ES384 (`ecdsa384-sk`) Hardware Security Keys with `le-baoski` on Dabao
+# OpenSSH ES384 (`ecdsa384-sk`) Hardware Security Keys with `Dabaoski` on Dabao
 
-Hardware-backed **NIST P-384 / SHA-384 (COSE `-35`, ES384)** FIDO2 keys are the exact cryptographic reason `le-baoski` builds on upstream **`google/OpenSK`** (with merged [`#850`](https://github.com/google/OpenSK/pull/850) ES384 support) and Baochip-1x's hardware **SCE ComboHash SHA-384** engine.
+Hardware-backed **NIST P-384 / SHA-384 (COSE `-35`, ES384)** FIDO2 keys are the exact cryptographic reason `Dabaoski` builds on upstream **`google/OpenSK`** (with merged [`#850`](https://github.com/google/OpenSK/pull/850) ES384 support) and Baochip-1x's hardware **SCE ComboHash SHA-384** engine.
 
-In **December 2026**, OpenSSH upstream (`djm@cvs.openbsd.org` / GitHub `djmdjm`) added native support for **ES384 FIDO security keys** (`ecdsa384-sk` / `sk-ecdsa-sha2-nistp384@openssh.com`), explicitly tested against YubiKey (firmware 5.6+) and Damien Miller's `djmdjm/OpenSK@es384` branch — which has since merged upstream into **`google/OpenSK`** (PR `#850`, pinned at `rev = "7d889497"` in `le-baoski`'s [`Cargo.toml`](../Cargo.toml))!
+In **December 2026**, OpenSSH upstream (`djm@cvs.openbsd.org` / GitHub `djmdjm`) added native support for **ES384 FIDO security keys** (`ecdsa384-sk` / `sk-ecdsa-sha2-nistp384@openssh.com`), explicitly tested against YubiKey (firmware 5.6+) and Damien Miller's `djmdjm/OpenSK@es384` branch — which has since merged upstream into **`google/OpenSK`** (PR `#850`, pinned at `rev = "7d889497"` in `Dabaoski`'s [`Cargo.toml`](../Cargo.toml))!
 
 This guide documents:
 1. The exact upstream OpenSSH & `libfido2` status as of December 2026 (including what changed compared to OpenSSH 8.2–10.6p2).
-2. Why `le-baoski` on Baochip Dabao supports `ecdsa384-sk` out of the box with **zero extra Cargo features**.
+2. Why `Dabaoski` on Baochip Dabao supports `ecdsa384-sk` out of the box with **zero extra Cargo features**.
 3. Step-by-step setup: host verification (and side-by-side `openssh-portable` build for distros still on <= 10.6p2), key generation, server configuration, resident-key roaming, live `ssh -vvv` debugging, and a fallback matrix for mixed SSH fleets.
 
 ---
@@ -113,11 +115,11 @@ $ pkg-config --modversion libfido2
 1. **Client `libfido2` >= `1.12.0`** *(released September 22, 2022)*: introduced `COSE_ES384` (`-35`) and `<fido/es384.h>` (`es384_pk_new`, `es384_pk_to_EVP_PKEY`, etc.). Virtually every modern Linux distribution (`libfido2 1.14`–`1.17+`) already meets this requirement.
 2. **Client OpenSSH >= `10.7`** *(or a build from `openssh/openssh-portable` `master` / OpenBSD `-current` after early December 2026, compiled with `--with-security-key-builtin`)*: needed for `ssh-keygen -t ecdsa384-sk`, `ssh`, `ssh-agent`, and `ssh-add -K` / `ssh-keygen -K`.
 3. **Server `sshd` >= `10.7`** *(or `openssh-portable` `master`)*: required on the target host so `sshd` recognizes `sk-ecdsa-sha2-nistp384@openssh.com` in `authorized_keys` and verifies the P-384/SHA-384 hardware signature. **The server does NOT need `libfido2` or USB hardware** — only OpenSSL P-384 verification inside `sshd`.
-4. **FIDO2 Authenticator advertising `es384` (COSE `-35`)**: **`le-baoski` on Dabao** (enabled by default in **every** firmware recipe) or commercial authenticators such as YubiKey firmware 5.6+.
+4. **FIDO2 Authenticator advertising `es384` (COSE `-35`)**: **`Dabaoski` on Dabao** (enabled by default in **every** firmware recipe) or commercial authenticators such as YubiKey firmware 5.6+.
 
 ---
 
-## 2. Why `le-baoski` Is Purpose-Built for OpenSSH ES384
+## 2. Why `Dabaoski` Is Purpose-Built for OpenSSH ES384
 
 ```mermaid
 flowchart LR
@@ -127,13 +129,13 @@ flowchart LR
     libfido2["libfido2 >= 1.12.0 (COSE_ES384 = -35)"]
   end
 
-  subgraph Dabao["Baochip Dabao (le-baoski, USB 1d50:6197)"]
+  subgraph Dabao["Baochip Dabao (Dabaoski, USB 1d50:6197)"]
     usb_hid["USB FIDO HID 0xF1D0"]
-    ctap_svc["baosk-ctap-svc (google/OpenSK + ES384)"]
-    pres_svc["baosk-presence-svc (PB12 captouch / GPIO)"]
-    crypto_svc["baosk-crypto-svc (Isolated MMU Vault)"]
+    ctap_svc["dabaoski-ctap-svc (google/OpenSK + ES384)"]
+    pres_svc["dabaoski-presence-svc (PB12 captouch / GPIO)"]
+    crypto_svc["dabaoski-crypto-svc (Isolated MMU Vault)"]
     hw_sha["Baochip-1x SCE ComboHash SHA-384"]
-    store_svc["baosk-store-svc (44 KiB Encrypted RRAM)"]
+    store_svc["dabaoski-store-svc (44 KiB Encrypted RRAM)"]
   end
 
   ssh_cli --> sk_usbhid --> libfido2 --> usb_hid
@@ -145,16 +147,16 @@ flowchart LR
 ```
 
 1. **Direct upstream lineage (`google/OpenSK` + merged PR #850):** [`Cargo.toml`](../Cargo.toml) pins `opensk` directly to upstream `google/OpenSK` (`develop`, `rev = "7d889497"`, containing Damien Miller's merged [`google/OpenSK#850`](https://github.com/google/OpenSK/pull/850) ES384 implementation and `#854` unbounded CBOR credential ID v2) with `features = ["es384", "config_command"]`. That is the exact upstreamed OpenSK ES384 codebase Damien Miller developed and tested OpenSSH `ecdsa384-sk` against.
-2. **Zero extra Cargo features (enabled in every recipe):** Unlike `ed25519` (which is opt-in and costs `+58.6 KiB` RRAM across `baosk-crypto-svc` + `baosk-ctap-svc`), **`es384` is ON by default** in minimal [Recipe A](FEATURES.md#recipe-a--default-minimal-passkey-key-es256--es384-bare-dabao-pb12-captouch-hw-combohash--zkn-aes) as well as Recipes B, B+, C, and D. A lean ES256 + ES384 Dabao image (`panic = "abort"`) leaves **`+180.2 KiB`** free in stock `872.75 KiB` RRAM (or `+152.2 KiB` with full BIO captouch/WS2812) without needing `ed25519` at all!
-3. **Hardware SCE ComboHash SHA-384 acceleration (`baosk-xous-sha2`):** On `board-dabao`, `HwSha384` accelerates both CTAP2 message hashing (`authData || clientDataHash`) and RFC 6979 deterministic ECDSA nonce derivation for P-384, removing software `sha2::` symbols entirely (`−41.6 KiB` MiniELF) and running a NIST KAT self-test on boot.
-4. **MMU-isolated P-384 key vault (`baosk-crypto-svc`):** Raw 48-byte NIST P-384 private scalars never enter `baosk-ctap-svc`. [`CryptoVault`](../crates/baosk-crypto/src/vault.rs) wraps each P-384 scalar inside a **76-byte ChaCha20-Poly1305 opaque handle** (`12 B nonce || 48 B ciphertext || 16 B Poly1305 tag`) bound to domain-separated AAD `b"baosk-crypto-key-v1\x02"` (`KeyAlgTag::EcdsaP384 = 2`). Cross-algorithm handle confusion with 60-byte ES256 (`tag = 1`), ECDH (`tag = 3`), or Ed25519 (`tag = 6`) handles fails Poly1305 verification immediately, and IPC pages are scrubbed with `volatile_clear()` after every call.
-5. **Generous 44 KiB RRAM capacity for ES384 resident keys:** Per [`crates/baosk-env/README.md`](../crates/baosk-env/README.md), Dabao's 44 KiB encrypted `wasefire-store` partition (`10,411` usable words = `41,644 B`) physically holds up to **215 encrypted ES384 resident keys** (158 B each) with `largeBlobs` disabled (**204** with `large-blobs-2k`, **194** with `large-blobs-4k`). Non-resident `ecdsa384-sk` keys store **0 bytes** in RRAM because Dabao wraps the credential into the host-held key handle.
+2. **Zero extra Cargo features (enabled in every recipe):** Unlike `ed25519` (which is opt-in and costs `+58.6 KiB` RRAM across `dabaoski-crypto-svc` + `dabaoski-ctap-svc`), **`es384` is ON by default** in minimal [Recipe A](FEATURES.md#recipe-a--default-minimal-passkey-key-es256--es384-bare-dabao-pb12-captouch-hw-combohash--zkn-aes) as well as Recipes B, B+, C, and D. A lean ES256 + ES384 Dabao image (`panic = "abort"`) leaves **`+180.2 KiB`** free in stock `872.75 KiB` RRAM (or `+152.2 KiB` with full BIO captouch/WS2812) without needing `ed25519` at all!
+3. **Hardware SCE ComboHash SHA-384 acceleration (`dabaoski-xous-sha2`):** On `board-dabao`, `HwSha384` accelerates both CTAP2 message hashing (`authData || clientDataHash`) and RFC 6979 deterministic ECDSA nonce derivation for P-384, removing software `sha2::` symbols entirely (`−41.6 KiB` MiniELF) and running a NIST KAT self-test on boot.
+4. **MMU-isolated P-384 key vault (`dabaoski-crypto-svc`):** Raw 48-byte NIST P-384 private scalars never enter `dabaoski-ctap-svc`. [`CryptoVault`](../crates/dabaoski-crypto/src/vault.rs) wraps each P-384 scalar inside a **76-byte ChaCha20-Poly1305 opaque handle** (`12 B nonce || 48 B ciphertext || 16 B Poly1305 tag`) bound to domain-separated AAD `b"baosk-crypto-key-v1\x02"` (`KeyAlgTag::EcdsaP384 = 2`). Cross-algorithm handle confusion with 60-byte ES256 (`tag = 1`), ECDH (`tag = 3`), or Ed25519 (`tag = 6`) handles fails Poly1305 verification immediately, and IPC pages are scrubbed with `volatile_clear()` after every call.
+5. **Generous 44 KiB RRAM capacity for ES384 resident keys:** Per [`crates/dabaoski-env/README.md`](../crates/dabaoski-env/README.md), Dabao's 44 KiB encrypted `wasefire-store` partition (`10,411` usable words = `41,644 B`) physically holds up to **215 encrypted ES384 resident keys** (158 B each) with `largeBlobs` disabled (**204** with `large-blobs-2k`, **194** with `large-blobs-4k`). Non-resident `ecdsa384-sk` keys store **0 bytes** in RRAM because Dabao wraps the credential into the host-held key handle.
 
 ---
 
 ## 3. Step-by-Step Usage Guide with Dabao
 
-Assumes your Dabao is flashed with any production `le-baoski` recipe (Recipe A, B, B+, or C — see [`docs/DAILY_DRIVER_FIDO2.md`](DAILY_DRIVER_FIDO2.md#0-recommended-le-baoski-daily-driver-build--flash-profile-recipe-b)), udev rules (`70-baochip-dabao.rules`) are installed, and a FIDO2 ClientPIN is set (`fido2-token -S "$DEV"`).
+Assumes your Dabao is flashed with any production `Dabaoski` recipe (Recipe A, B, B+, or C — see [`docs/DAILY_DRIVER_FIDO2.md`](DAILY_DRIVER_FIDO2.md#0-recommended-dabaoski-daily-driver-build--flash-profile-recipe-b)), udev rules (`70-baochip-dabao.rules`) are installed, and a FIDO2 ClientPIN is set (`fido2-token -S "$DEV"`).
 
 ### Step 1 — Verify Host OpenSSH, `libfido2`, and Dabao ES384 Support
 
@@ -209,10 +211,10 @@ sudo make install
 
 ### Step 2 — Generate ES384 (`ecdsa384-sk`) SSH Keys on Dabao
 
-Optional but helpful on bare Dabao (no onboard LED): run `baosk-monitor watch` in a side terminal so `[UP PROMPT]` flashes the moment Dabao expects a `PB12`+`GND` fingertip touch:
+Optional but helpful on bare Dabao (no onboard LED): run `dabaoski-monitor watch` in a side terminal so `[UP PROMPT]` flashes the moment Dabao expects a `PB12`+`GND` fingertip touch:
 
 ```bash
-./target/release/baosk-monitor watch
+./target/release/dabaoski-monitor watch
 ```
 
 #### Option A — Resident + PIN-Verified ES384 Key (Recommended for Primary Roaming Identity)
@@ -242,7 +244,7 @@ ssh-keygen -t ecdsa384-sk \
 
 When prompted:
 1. Enter your Dabao FIDO2 PIN (mandatory for `-O resident` and `-O verify-required`).
-2. Touch the **SE-corner `PB12` + `GND` pads** on bare Dabao for **>= 60 ms** (or press your external `PB1` GPIO button) when OpenSSH prints `Confirm user presence for key ECDSA384-SK` (and `baosk-monitor` flashes `[UP PROMPT]`).
+2. Touch the **SE-corner `PB12` + `GND` pads** on bare Dabao for **>= 60 ms** (or press your external `PB1` GPIO button) when OpenSSH prints `Confirm user presence for key ECDSA384-SK` (and `dabaoski-monitor` flashes `[UP PROMPT]`).
 
 Inspect the generated public key and fingerprint:
 
@@ -264,7 +266,7 @@ To validate Dabao's hardware P-384 + SCE ComboHash SHA-384 signature end-to-end 
 
 ```bash
 mkdir -p .test-agent/hil/ssh-es384
-printf 'le-baoski ES384 validation\n' > .test-agent/hil/ssh-es384/msg.txt
+printf 'Dabaoski ES384 validation\n' > .test-agent/hil/ssh-es384/msg.txt
 printf 'dabao@local %s\n' "$(cat ~/.ssh/id_ecdsa384_sk.pub)" \
   > .test-agent/hil/ssh-es384/allowed_signers
 
@@ -397,22 +399,22 @@ Key flags to recognize in `ssh -vvv`:
 
 ## 4. Compatibility Matrix & Fleet Fallback Strategy
 
-| OpenSSH `-sk` Type | Wire Algorithm | COSE Alg | Min OpenSSH (Client & Server) | Min `libfido2` | `le-baoski` Build Requirement | On-Dabao Crypto & Vault Handle | Ecosystem / Forge Support (Dec 2026) |
+| OpenSSH `-sk` Type | Wire Algorithm | COSE Alg | Min OpenSSH (Client & Server) | Min `libfido2` | `Dabaoski` Build Requirement | On-Dabao Crypto & Vault Handle | Ecosystem / Forge Support (Dec 2026) |
 | --- | --- | :---: | --- | :---: | --- | --- | --- |
 | **`ecdsa384-sk`** | `sk-ecdsa-sha2-nistp384@openssh.com` | **`-35`** (ES384) | **OpenSSH `-current` / 10.7+** *(Dec 2026)* | `1.12.0` | **Default ON** in all recipes (`0 B` extra!) | P-384 + **HW ComboHash SHA-384**; `76 B` handle (`tag = 2`) | OpenBSD `-current`, `openssh-portable` `master`; distro packages & GitHub/GitLab adoption still rolling out |
 | **`ecdsa-sk`** | `sk-ecdsa-sha2-nistp256@openssh.com` | **`-7`** (ES256) | **OpenSSH 8.2+** *(2020)* | `1.3.0` | **Default ON** in all recipes (`0 B` extra!) | P-256 + **HW ComboHash SHA-256**; `60 B` handle (`tag = 1`) | Universal across Linux/BSD/macOS servers, GitHub, GitLab, Codeberg |
-| **`ed25519-sk`** | `sk-ssh-ed25519@openssh.com` | **`-8`** (EdDSA) | **OpenSSH 8.2+** *(2020)* | `1.3.0` | **Opt-in** `baosk-ctap-svc/ed25519,baosk-crypto-svc/ed25519` (`+58.6 KiB` RRAM) | SW `ed25519-compact`; `60 B` seed handle (`tag = 6`) | Broadly supported on modern Linux/BSD/macOS servers, GitHub, GitLab |
+| **`ed25519-sk`** | `sk-ssh-ed25519@openssh.com` | **`-8`** (EdDSA) | **OpenSSH 8.2+** *(2020)* | `1.3.0` | **Opt-in** `dabaoski-ctap-svc/ed25519,dabaoski-crypto-svc/ed25519` (`+58.6 KiB` RRAM) | SW `ed25519-compact`; `60 B` seed handle (`tag = 6`) | Broadly supported on modern Linux/BSD/macOS servers, GitHub, GitLab |
 
 ### Recommended Transition Strategy for Mixed Fleets
 
 1. **Lean Recipe A (`ES256 + ES384`, zero `ed25519` bloat):** Enroll an **`ecdsa384-sk`** key for your own OpenSSH 10.7+ / `-current` hosts (bastions, home lab, OpenBSD routers, CNSA-aligned P-384 infrastructure) and keep an **`ecdsa-sk`** (P-256) key on the exact same Dabao for older OpenSSH 8.2–10.6p2 servers and git forges. Both keys work out of the box on minimal Recipe A with **+180.2 KiB** stock RRAM headroom!
-2. **Full-Compatibility Recipe B+ (`ES256 + ES384 + Ed25519`):** If your existing infrastructure or git forge accounts already standardize on `ed25519-sk`, build [Recipe B+](DAILY_DRIVER_FIDO2.md#0-recommended-le-baoski-daily-driver-build--flash-profile-recipe-b) — your Dabao then speaks **all three** OpenSSH `-sk` algorithms (`ecdsa384-sk`, `ed25519-sk`, and `ecdsa-sk`) simultaneously while still leaving `> 110 KiB` of stock RRAM headroom.
+2. **Full-Compatibility Recipe B+ (`ES256 + ES384 + Ed25519`):** If your existing infrastructure or git forge accounts already standardize on `ed25519-sk`, build [Recipe B+](DAILY_DRIVER_FIDO2.md#0-recommended-dabaoski-daily-driver-build--flash-profile-recipe-b) — your Dabao then speaks **all three** OpenSSH `-sk` algorithms (`ecdsa384-sk`, `ed25519-sk`, and `ecdsa-sk`) simultaneously while still leaving `> 110 KiB` of stock RRAM headroom.
 
 ---
 
 ## 5. Related Documentation
 
-- [`docs/DAILY_DRIVER_FIDO2.md`](DAILY_DRIVER_FIDO2.md) — Complete Linux daily-driver setup (Recipe B+, udev rules, PIN management, `baosk-monitor`, `pam-u2f`, `systemd-cryptenroll` LUKS2 + `bootwait`).
+- [`docs/DAILY_DRIVER_FIDO2.md`](DAILY_DRIVER_FIDO2.md) — Complete Linux daily-driver setup (Recipe B+, udev rules, PIN management, `dabaoski-monitor`, `pam-u2f`, `systemd-cryptenroll` LUKS2 + `bootwait`).
 - [`docs/FEATURES.md`](FEATURES.md) — Cargo feature catalog, HW ComboHash SHA-2 savings, and Recipes A–D.
-- [`crates/baosk-crypto/README.md`](../crates/baosk-crypto/README.md) — ES384 vault architecture, entropy health checks, and post-quantum ML-DSA roadmap.
-- [`crates/baosk-env/README.md`](../crates/baosk-env/README.md) — 44 KiB RRAM capacity math (215 / 204 / 194 ES384 resident keys) and CTAP 2.1 customization flags.
+- [`crates/dabaoski-crypto/README.md`](../crates/dabaoski-crypto/README.md) — ES384 vault architecture, entropy health checks, and post-quantum ML-DSA roadmap.
+- [`crates/dabaoski-env/README.md`](../crates/dabaoski-env/README.md) — 44 KiB RRAM capacity math (215 / 204 / 194 ES384 resident keys) and CTAP 2.1 customization flags.

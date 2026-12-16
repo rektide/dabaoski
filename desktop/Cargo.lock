@@ -163,25 +163,25 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "107d767ae7f210ff0fc54d5c3a5b82d419af40bac5d038cc0a8a85c1c9720d0c"
 
 [[package]]
-name = "baosk-assets"
+name = "dabaoski-assets"
 version = "0.1.0"
 dependencies = [
  "rune",
 ]
 
 [[package]]
-name = "baosk-client"
+name = "dabaoski-client"
 version = "0.1.0"
 dependencies = [
- "baosk-crypto",
- "baosk-ctap22",
- "baosk-env",
- "baosk-monitor",
- "baosk-presence",
- "baosk-signal",
- "baosk-store",
- "baosk-usb",
- "baosk-vendor",
+ "dabaoski-crypto",
+ "dabaoski-ctap22",
+ "dabaoski-env",
+ "dabaoski-monitor",
+ "dabaoski-presence",
+ "dabaoski-signal",
+ "dabaoski-store",
+ "dabaoski-usb",
+ "dabaoski-vendor",
  "figment2",
  "libc",
  "opensk",
@@ -195,7 +195,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "baosk-crypto"
+name = "dabaoski-crypto"
 version = "0.1.0"
 dependencies = [
  "aes",
@@ -213,7 +213,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "baosk-ctap22"
+name = "dabaoski-ctap22"
 version = "0.1.0"
 dependencies = [
  "opensk",
@@ -222,58 +222,58 @@ dependencies = [
 ]
 
 [[package]]
-name = "baosk-env"
+name = "dabaoski-env"
 version = "0.1.0"
 dependencies = [
- "baosk-crypto",
- "baosk-ctap22",
- "baosk-presence",
- "baosk-usb",
- "baosk-vendor",
+ "dabaoski-crypto",
+ "dabaoski-ctap22",
+ "dabaoski-presence",
+ "dabaoski-usb",
+ "dabaoski-vendor",
  "opensk",
  "sk-cbor",
 ]
 
 [[package]]
-name = "baosk-microapps"
+name = "dabaoski-microapps"
 version = "0.1.0"
 dependencies = [
- "baosk-assets",
- "baosk-client",
- "baosk-monitor",
- "baosk-signal",
- "baosk-vendor",
+ "dabaoski-assets",
+ "dabaoski-client",
+ "dabaoski-monitor",
+ "dabaoski-signal",
+ "dabaoski-vendor",
  "clap",
  "rune",
 ]
 
 [[package]]
-name = "baosk-monitor"
+name = "dabaoski-monitor"
 version = "0.1.0"
 dependencies = [
- "baosk-presence",
- "baosk-signal",
+ "dabaoski-presence",
+ "dabaoski-signal",
  "clap",
  "libc",
 ]
 
 [[package]]
-name = "baosk-omni"
+name = "dabaoski-omni"
 version = "0.1.0"
 dependencies = [
- "baosk-assets",
- "baosk-client",
- "baosk-microapps",
- "baosk-signal",
+ "dabaoski-assets",
+ "dabaoski-client",
+ "dabaoski-microapps",
+ "dabaoski-signal",
  "rune",
 ]
 
 [[package]]
-name = "baosk-presence"
+name = "dabaoski-presence"
 version = "0.1.0"
 
 [[package]]
-name = "baosk-signal"
+name = "dabaoski-signal"
 version = "0.1.0"
 dependencies = [
  "postcard",
@@ -281,10 +281,10 @@ dependencies = [
 ]
 
 [[package]]
-name = "baosk-store"
+name = "dabaoski-store"
 version = "0.1.0"
 dependencies = [
- "baosk-crypto",
+ "dabaoski-crypto",
  "chacha20poly1305",
  "opensk",
  "wasefire-store",
@@ -292,11 +292,11 @@ dependencies = [
 ]
 
 [[package]]
-name = "baosk-usb"
+name = "dabaoski-usb"
 version = "0.1.0"
 
 [[package]]
-name = "baosk-vendor"
+name = "dabaoski-vendor"
 version = "0.1.0"
 dependencies = [
  "opensk",
@@ -305,25 +305,25 @@ dependencies = [
 ]
 
 [[package]]
-name = "baosk-wink"
+name = "dabaoski-wink"
 version = "0.1.0"
 dependencies = [
- "baosk-assets",
- "baosk-monitor",
- "baosk-signal",
+ "dabaoski-assets",
+ "dabaoski-monitor",
+ "dabaoski-signal",
  "clap",
  "libc",
  "rune",
 ]
 
 [[package]]
-name = "baosk-workbench"
+name = "dabaoski-workbench"
 version = "0.1.0"
 dependencies = [
- "baosk-assets",
- "baosk-client",
- "baosk-microapps",
- "baosk-signal",
+ "dabaoski-assets",
+ "dabaoski-client",
+ "dabaoski-microapps",
+ "dabaoski-signal",
  "rune",
 ]
 

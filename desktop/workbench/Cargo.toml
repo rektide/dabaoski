@@ -1,21 +1,21 @@
 [package]
-name = "baosk-workbench"
+name = "dabaoski-workbench"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "Spin 2: Multi-tabbed Rune management, FIDO2/CTAP2 test-flow, credential/PIN vault, PB12 captouch studio, and Postcard+COBS wire debug workbench for le-baoski"
+description = "Spin 2: Multi-tabbed Rune management, FIDO2/CTAP2 test-flow, credential/PIN vault, PB12 captouch studio, and Postcard+COBS wire debug workbench for Dabaoski"
 
 [lib]
-name = "baosk_workbench"
+name = "dabaoski_workbench"
 path = "src/lib.rs"
 
 [[bin]]
-name = "baosk-workbench"
+name = "dabaoski-workbench"
 path = "src/main.rs"
 
 [dependencies]
-baosk-assets.workspace = true
-baosk-client = { path = "../client" }
-baosk-microapps = { path = "../microapps" }
-baosk-signal.workspace = true
+dabaoski-assets.workspace = true
+dabaoski-client = { path = "../client" }
+dabaoski-microapps = { path = "../microapps" }
+dabaoski-signal.workspace = true
 rune.workspace = true

@@ -191,7 +191,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "baosk-crypto"
+name = "dabaoski-crypto"
 version = "0.1.0"
 dependencies = [
  "chacha20poly1305",
@@ -209,15 +209,15 @@ dependencies = [
 ]
 
 [[package]]
-name = "baosk-crypto-svc"
+name = "dabaoski-crypto-svc"
 version = "0.1.0"
 dependencies = [
  "aes 0.8.4 (git+https://github.com/betrusted-io/xous-core?rev=ce9a96e16c18aaff69a3a17635c177c3e4026df6)",
- "baosk-crypto",
- "baosk-store",
- "baosk-xous-keystore",
- "baosk-xous-sha2",
- "baosk-xous-trng",
+ "dabaoski-crypto",
+ "dabaoski-store",
+ "dabaoski-xous-keystore",
+ "dabaoski-xous-sha2",
+ "dabaoski-xous-trng",
  "log",
  "utralib",
  "xous",
@@ -226,22 +226,22 @@ dependencies = [
 ]
 
 [[package]]
-name = "baosk-ctap-svc"
+name = "dabaoski-ctap-svc"
 version = "0.1.0"
 dependencies = [
  "bao1x-api",
  "bao1x-hal",
  "bao1x-hal-service",
- "baosk-crypto",
- "baosk-crypto-svc",
- "baosk-env",
- "baosk-hid-keepalive",
- "baosk-hid-svc",
- "baosk-pqc-svc",
- "baosk-presence",
- "baosk-presence-svc",
- "baosk-store-svc",
- "baosk-usb",
+ "dabaoski-crypto",
+ "dabaoski-crypto-svc",
+ "dabaoski-env",
+ "dabaoski-hid-keepalive",
+ "dabaoski-hid-svc",
+ "dabaoski-pqc-svc",
+ "dabaoski-presence",
+ "dabaoski-presence-svc",
+ "dabaoski-store-svc",
+ "dabaoski-usb",
  "dabao-ctl-svc",
  "getrandom 0.2.12",
  "log",
@@ -257,7 +257,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "baosk-ctap22"
+name = "dabaoski-ctap22"
 version = "0.1.0"
 dependencies = [
  "opensk",
@@ -266,32 +266,32 @@ dependencies = [
 ]
 
 [[package]]
-name = "baosk-env"
+name = "dabaoski-env"
 version = "0.1.0"
 dependencies = [
- "baosk-crypto",
- "baosk-ctap22",
- "baosk-presence",
- "baosk-store",
- "baosk-usb",
- "baosk-vendor",
+ "dabaoski-crypto",
+ "dabaoski-ctap22",
+ "dabaoski-presence",
+ "dabaoski-store",
+ "dabaoski-usb",
+ "dabaoski-vendor",
  "opensk",
  "sk-cbor",
 ]
 
 [[package]]
-name = "baosk-hid-keepalive"
+name = "dabaoski-hid-keepalive"
 version = "0.1.0"
 dependencies = [
- "baosk-usb",
+ "dabaoski-usb",
 ]
 
 [[package]]
-name = "baosk-hid-svc"
+name = "dabaoski-hid-svc"
 version = "0.1.0"
 dependencies = [
- "baosk-hid-keepalive",
- "baosk-usb",
+ "dabaoski-hid-keepalive",
+ "dabaoski-usb",
  "dabao-ctl-svc",
  "log",
  "usb-bao1x",
@@ -302,12 +302,12 @@ dependencies = [
 ]
 
 [[package]]
-name = "baosk-piv"
+name = "dabaoski-piv"
 version = "0.1.0"
 dependencies = [
- "baosk-crypto",
- "baosk-presence",
- "baosk-store",
+ "dabaoski-crypto",
+ "dabaoski-presence",
+ "dabaoski-store",
  "chacha20poly1305",
  "digest 0.11.3",
  "ecdsa",
@@ -320,17 +320,17 @@ dependencies = [
 ]
 
 [[package]]
-name = "baosk-piv-svc"
+name = "dabaoski-piv-svc"
 version = "0.1.0"
 dependencies = [
  "aes 0.8.4 (git+https://github.com/betrusted-io/xous-core?rev=ce9a96e16c18aaff69a3a17635c177c3e4026df6)",
- "baosk-crypto",
- "baosk-piv",
- "baosk-presence",
- "baosk-presence-svc",
- "baosk-store",
- "baosk-xous-keystore",
- "baosk-xous-trng",
+ "dabaoski-crypto",
+ "dabaoski-piv",
+ "dabaoski-presence",
+ "dabaoski-presence-svc",
+ "dabaoski-store",
+ "dabaoski-xous-keystore",
+ "dabaoski-xous-trng",
  "dabao-ctl-svc",
  "dabao-indicator-svc",
  "keystore",
@@ -345,13 +345,13 @@ dependencies = [
 ]
 
 [[package]]
-name = "baosk-pqc-svc"
+name = "dabaoski-pqc-svc"
 version = "0.1.0"
 dependencies = [
- "baosk-crypto",
- "baosk-store",
- "baosk-xous-keystore",
- "baosk-xous-trng",
+ "dabaoski-crypto",
+ "dabaoski-store",
+ "dabaoski-xous-keystore",
+ "dabaoski-xous-trng",
  "dabao-ctl-svc",
  "log",
  "xous",
@@ -361,17 +361,17 @@ dependencies = [
 ]
 
 [[package]]
-name = "baosk-presence"
+name = "dabaoski-presence"
 version = "0.1.0"
 
 [[package]]
-name = "baosk-presence-svc"
+name = "dabaoski-presence-svc"
 version = "0.1.0"
 dependencies = [
  "bao1x-api",
  "bao1x-hal",
- "baosk-presence",
- "baosk-signal",
+ "dabaoski-presence",
+ "dabaoski-signal",
  "bio-lib",
  "dabao-ctl-svc",
  "dabao-indicator-svc",
@@ -387,7 +387,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "baosk-signal"
+name = "dabaoski-signal"
 version = "0.1.0"
 dependencies = [
  "postcard",
@@ -395,10 +395,10 @@ dependencies = [
 ]
 
 [[package]]
-name = "baosk-store"
+name = "dabaoski-store"
 version = "0.1.0"
 dependencies = [
- "baosk-crypto",
+ "dabaoski-crypto",
  "chacha20poly1305",
  "opensk",
  "wasefire-store",
@@ -406,13 +406,13 @@ dependencies = [
 ]
 
 [[package]]
-name = "baosk-store-svc"
+name = "dabaoski-store-svc"
 version = "0.1.0"
 dependencies = [
- "baosk-crypto",
- "baosk-store",
- "baosk-xous-keystore",
- "baosk-xous-trng",
+ "dabaoski-crypto",
+ "dabaoski-store",
+ "dabaoski-xous-keystore",
+ "dabaoski-xous-trng",
  "log",
  "utralib",
  "xous",
@@ -422,11 +422,11 @@ dependencies = [
 ]
 
 [[package]]
-name = "baosk-usb"
+name = "dabaoski-usb"
 version = "0.1.0"
 
 [[package]]
-name = "baosk-vendor"
+name = "dabaoski-vendor"
 version = "0.1.0"
 dependencies = [
  "opensk",
@@ -435,16 +435,16 @@ dependencies = [
 ]
 
 [[package]]
-name = "baosk-xous-keystore"
+name = "dabaoski-xous-keystore"
 version = "0.1.0"
 dependencies = [
- "baosk-store",
+ "dabaoski-store",
  "keystore",
  "xous-api-names",
 ]
 
 [[package]]
-name = "baosk-xous-sha2"
+name = "dabaoski-xous-sha2"
 version = "0.1.0"
 dependencies = [
  "bao1x-api",
@@ -456,10 +456,10 @@ dependencies = [
 ]
 
 [[package]]
-name = "baosk-xous-trng"
+name = "dabaoski-xous-trng"
 version = "0.1.0"
 dependencies = [
- "baosk-crypto",
+ "dabaoski-crypto",
  "xous",
  "xous-api-names",
 ]
@@ -869,7 +869,7 @@ dependencies = [
 name = "dabao-ctl-svc"
 version = "0.1.0"
 dependencies = [
- "baosk-signal",
+ "dabaoski-signal",
  "dabao-platform-ipc",
  "keystore",
  "log",

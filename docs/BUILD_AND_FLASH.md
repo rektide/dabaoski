@@ -1,6 +1,6 @@
-# Building, Packaging, Flashing, and Verifying `le-baoski` on Dabao
+# Building, Packaging, Flashing, and Verifying `Dabaoski` on Dabao
 
-This runbook covers the complete end-to-end workflow for building all three `le-baoski` Xous microkernel services (`baosk-store-svc`, `baosk-presence-svc`, `baosk-ctap-svc`) for **Baochip Dabao (Baochip-1x / RV32IMAC)**, packaging them into a multi-ELF `apps.uf2`, flashing a Dabao board, and verifying USB CTAPHID / CTAP2.1 operation from Linux.
+This runbook covers the complete end-to-end workflow for building all three `Dabaoski` Xous microkernel services (`dabaoski-store-svc`, `dabaoski-presence-svc`, `dabaoski-ctap-svc`) for **Baochip Dabao (Baochip-1x / RV32IMAC)**, packaging them into a multi-ELF `apps.uf2`, flashing a Dabao board, and verifying USB CTAPHID / CTAP2.1 operation from Linux.
 
 > **Hardware Safety & Developer Mode Warning**
 >
@@ -41,10 +41,10 @@ cargo +1.100.1 install xous-tools
 
 You have two options:
 
-**Option A — Automatic (via `services/baosk-ctap-svc/build.rs`):**
+**Option A — Automatic (via `services/dabaoski-ctap-svc/build.rs`):**
 Running `cargo +1.100.1 build` on `services/` automatically queries `https://api.github.com/repos/betrusted-io/rust/releases`, downloads `riscv32imac-unknown-xous_1.100.1.zip`, and extracts it into your `1.100.1` toolchain sysroot.
 
-Useful environment variables honored by [`services/baosk-ctap-svc/build.rs`](../services/baosk-ctap-svc/build.rs):
+Useful environment variables honored by [`services/dabaoski-ctap-svc/build.rs`](../services/dabaoski-ctap-svc/build.rs):
 - `SKIP_TOOLKIT_INSTALL=1` — skip all sysroot/target checks (for offline or air-gapped builds once installed).
 - `REINSTALL_TOOLKIT=1` — delete the existing `riscv32imac-unknown-xous-elf` sysroot directory and re-download a fresh copy.
 
@@ -104,25 +104,25 @@ Expected outputs in `xous-core/target/riscv32imac-unknown-xous-elf/release/`:
 
 ---
 
-## 3. Building the Three `le-baoski` Xous Services
+## 3. Building the Three `Dabaoski` Xous Services
 
 All three isolated Xous services live in the dedicated [`services/`](../services/) workspace and share `opt-level = "z"`, `lto = true`, and `codegen-units = 1` in [`services/Cargo.toml`](../services/Cargo.toml).
 
 ### Mode A — Milestone 1 Bring-Up (`ctap-bringup`: `CTAPHID_INIT` + `CTAPHID_PING`)
 
-Use this lightweight build first on a fresh board to validate multi-service boot, `xous-names` registration, `baosk-store-svc` initialization, and raw 64-byte `usb-bao1x` FIDO HID packet framing:
+Use this lightweight build first on a fresh board to validate multi-service boot, `xous-names` registration, `dabaoski-store-svc` initialization, and raw 64-byte `usb-bao1x` FIDO HID packet framing:
 
 ```bash
 cargo +1.100.1 build \
   --manifest-path services/Cargo.toml \
   --release \
   --target riscv32imac-unknown-xous-elf \
-  --features baosk-ctap-svc/bao1x,baosk-ctap-svc/board-dabao,baosk-ctap-svc/ctap-bringup,baosk-store-svc/board-dabao,baosk-presence-svc/board-dabao
+  --features dabaoski-ctap-svc/bao1x,dabaoski-ctap-svc/board-dabao,dabaoski-ctap-svc/ctap-bringup,dabaoski-store-svc/board-dabao,dabaoski-presence-svc/board-dabao
 ```
 
 ### Mode B — Full OpenSK CTAP2.1 + ES256 + ES384 (P-384)
 
-Passing `--no-default-features` disables `baosk-ctap-svc`'s default `ctap-bringup` feature and links the full `opensk::Ctap<BaoskEnv<...>>` stack (`es384` + `software_crypto` + `config_command`) backed by `baosk-store-svc`, `baosk-presence-svc`, `usb-bao1x`, `ticktimer`, and Dabao's hardware TRNG:
+Passing `--no-default-features` disables `dabaoski-ctap-svc`'s default `ctap-bringup` feature and links the full `opensk::Ctap<DabaoskiEnv<...>>` stack (`es384` + `software_crypto` + `config_command`) backed by `dabaoski-store-svc`, `dabaoski-presence-svc`, `usb-bao1x`, `ticktimer`, and Dabao's hardware TRNG:
 
 ```bash
 cargo +1.100.1 build \
@@ -130,13 +130,13 @@ cargo +1.100.1 build \
   --release \
   --target riscv32imac-unknown-xous-elf \
   --no-default-features \
-  --features baosk-ctap-svc/bao1x,baosk-ctap-svc/board-dabao,baosk-store-svc/board-dabao,baosk-presence-svc/board-dabao
+  --features dabaoski-ctap-svc/bao1x,dabaoski-ctap-svc/board-dabao,dabaoski-store-svc/board-dabao,dabaoski-presence-svc/board-dabao
 ```
 
 Both modes produce three RV32IMAC Xous ELFs in `services/target/riscv32imac-unknown-xous-elf/release/`:
-- `baosk-store-svc`
-- `baosk-presence-svc`
-- `baosk-ctap-svc`
+- `dabaoski-store-svc`
+- `dabaoski-presence-svc`
+- `dabaoski-ctap-svc`
 
 ---
 
@@ -159,16 +159,16 @@ Optional compact software crypto flags (`RUSTFLAGS='--cfg aes_backend_soft="comp
 
 | Service & Build Flags | Raw ELF on Disk | `llvm-size` `text` | `.data` | `.bss` | `xous-app-uf2` MiniELF (`IniF`) | Delta vs. Default |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| `baosk-store-svc` (default `unwind`) | 345,864 B | 161,136 B | 556 B | 136 B | 161,832 B (158 KiB) | — |
-| `baosk-store-svc` (`panic = "abort"`) | 304,408 B | 135,998 B | 484 B | 136 B | 136,624 B (133 KiB) | **−25,208 B (−24.6 KiB)** |
-| `baosk-presence-svc` (default `unwind`) | 201,884 B | 100,330 B | 556 B | 136 B | 101,032 B (98 KiB) | — |
-| `baosk-presence-svc` (`panic = "abort"`) | 176,216 B | 86,486 B | 484 B | 136 B | 87,112 B (85 KiB) | **−13,920 B (−13.6 KiB)** |
-| `baosk-ctap-svc` (`ctap-bringup`, default `unwind`) | 220,864 B | 108,060 B | 556 B | 136 B | 108,756 B (106 KiB) | — |
-| `baosk-ctap-svc` (`ctap-bringup`, `panic = "abort"`) | — | 93,212 B | 484 B | 144 B | 93,840 B (91 KiB) | **−14,916 B (−14.6 KiB)** |
-| `baosk-ctap-svc` (**full OpenSK `es384`**, default `unwind`) | 971,132 B | 502,938 B | 652 B | 152 B | 503,756 B (491 KiB) | — |
-| `baosk-ctap-svc` (**full OpenSK `es384`**, `unwind` + compact AES/SHA-2) | 918,168 B | 452,024 B | 652 B | 152 B | 452,836 B (442 KiB) | **−50,920 B (−49.7 KiB)** |
-| `baosk-ctap-svc` (**full OpenSK `es384`**, `panic = "abort"`) | 815,592 B | 399,680 B | 576 B | 152 B | 400,408 B (391 KiB) | **−103,348 B (−100.9 KiB)** |
-| `baosk-ctap-svc` (**full OpenSK `es384`**, `panic = "abort"` + compact AES/SHA-2) | 763,668 B | 349,222 B | 576 B | 152 B | 349,952 B (341 KiB) | **−153,804 B (−150.2 KiB)** |
+| `dabaoski-store-svc` (default `unwind`) | 345,864 B | 161,136 B | 556 B | 136 B | 161,832 B (158 KiB) | — |
+| `dabaoski-store-svc` (`panic = "abort"`) | 304,408 B | 135,998 B | 484 B | 136 B | 136,624 B (133 KiB) | **−25,208 B (−24.6 KiB)** |
+| `dabaoski-presence-svc` (default `unwind`) | 201,884 B | 100,330 B | 556 B | 136 B | 101,032 B (98 KiB) | — |
+| `dabaoski-presence-svc` (`panic = "abort"`) | 176,216 B | 86,486 B | 484 B | 136 B | 87,112 B (85 KiB) | **−13,920 B (−13.6 KiB)** |
+| `dabaoski-ctap-svc` (`ctap-bringup`, default `unwind`) | 220,864 B | 108,060 B | 556 B | 136 B | 108,756 B (106 KiB) | — |
+| `dabaoski-ctap-svc` (`ctap-bringup`, `panic = "abort"`) | — | 93,212 B | 484 B | 144 B | 93,840 B (91 KiB) | **−14,916 B (−14.6 KiB)** |
+| `dabaoski-ctap-svc` (**full OpenSK `es384`**, default `unwind`) | 971,132 B | 502,938 B | 652 B | 152 B | 503,756 B (491 KiB) | — |
+| `dabaoski-ctap-svc` (**full OpenSK `es384`**, `unwind` + compact AES/SHA-2) | 918,168 B | 452,024 B | 652 B | 152 B | 452,836 B (442 KiB) | **−50,920 B (−49.7 KiB)** |
+| `dabaoski-ctap-svc` (**full OpenSK `es384`**, `panic = "abort"`) | 815,592 B | 399,680 B | 576 B | 152 B | 400,408 B (391 KiB) | **−103,348 B (−100.9 KiB)** |
+| `dabaoski-ctap-svc` (**full OpenSK `es384`**, `panic = "abort"` + compact AES/SHA-2) | 763,668 B | 349,222 B | 576 B | 152 B | 349,952 B (341 KiB) | **−153,804 B (−150.2 KiB)** |
 
 #### Combined Multi-ELF `apps.uf2` Footprint vs. `APP_RRAM_LEN` (893,696 B)
 
@@ -187,11 +187,11 @@ Target RRAM write ranges verified from UF2 headers (limit: `0x603da000`):
 
 #### 4-Service Isolated Crypto Vault + Hardware ComboHash SHA-2 Spike (`baosk-uyc.4`)
 
-With `baosk-crypto-svc` added as the 4th isolated service (`baosk-store-svc`, `baosk-presence-svc`, `baosk-crypto-svc`, `baosk-ctap-svc`), `baosk-crypto-svc` **defaults on `board-dabao` to Baochip-1x SCE ComboHash hardware SHA-2** (`services/baosk-xous-sha2`: `HwSha256` + `HwSha384`) for both ES256/ES384 message hashing and RFC 6979 deterministic nonce generation (running a startup NIST FIPS 180-4 KAT self-test before serving IPC). Passing `--features baosk-crypto-svc/software-sha2` (OFF by default) swaps back to RustCrypto software `sha2 0.11` for A/B benchmarking or bring-up fallback.
+With `dabaoski-crypto-svc` added as the 4th isolated service (`dabaoski-store-svc`, `dabaoski-presence-svc`, `dabaoski-crypto-svc`, `dabaoski-ctap-svc`), `dabaoski-crypto-svc` **defaults on `board-dabao` to Baochip-1x SCE ComboHash hardware SHA-2** (`services/dabaoski-xous-sha2`: `HwSha256` + `HwSha384`) for both ES256/ES384 message hashing and RFC 6979 deterministic nonce generation (running a startup NIST FIPS 180-4 KAT self-test before serving IPC). Passing `--features dabaoski-crypto-svc/software-sha2` (OFF by default) swaps back to RustCrypto software `sha2 0.11` for A/B benchmarking or bring-up fallback.
 
-`baosk-ctap-svc` intentionally retains `LocalSha256` for small 32-byte CTAP2/HMAC/HKDF hashes to avoid per-hash IPC round-trips and preserve **single-process MMIO ownership** of ComboHash (`0x4002_b000` + `0x4002_0000`) inside `baosk-crypto-svc`.
+`dabaoski-ctap-svc` intentionally retains `LocalSha256` for small 32-byte CTAP2/HMAC/HKDF hashes to avoid per-hash IPC round-trips and preserve **single-process MMIO ownership** of ComboHash (`0x4002_b000` + `0x4002_0000`) inside `dabaoski-crypto-svc`.
 
-| `baosk-crypto-svc` Configuration (`rustc 1.100.1`, `opt-level = "z"`, `lto = true`, `cgu = 1`) | Raw ELF | `llvm-size` `text` (`.text`) | `.data` | `.bss` | `baosk-crypto-svc` MiniELF (`IniF`) | 4-ELF `apps.uf2` (RRAM Payload) | With SLH-DSA Sig (+3,856 B) | Budget Used (`872.75 KiB`) | Remaining Headroom | Delta vs. `software-sha2` |
+| `dabaoski-crypto-svc` Configuration (`rustc 1.100.1`, `opt-level = "z"`, `lto = true`, `cgu = 1`) | Raw ELF | `llvm-size` `text` (`.text`) | `.data` | `.bss` | `dabaoski-crypto-svc` MiniELF (`IniF`) | 4-ELF `apps.uf2` (RRAM Payload) | With SLH-DSA Sig (+3,856 B) | Budget Used (`872.75 KiB`) | Remaining Headroom | Delta vs. `software-sha2` |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | **Default HW ComboHash (`panic = "unwind"`)** | 455,844 B | 215,068 B | 592 B | 136 B | **215,804 B (210 KiB)** | **873,216 B (852.75 KiB)** | 877,072 B (856.52 KiB) | **98.1%** | **+16.2 KiB** (+20.0 KiB raw) | **−40.0 KiB (−40,960 B)** |
 | Opt-in `software-sha2` (`panic = "unwind"`) | — | 256,232 B | 556 B | 136 B | 256,932 B (250 KiB) | 914,176 B (892.75 KiB) | 918,032 B (896.52 KiB) | 102.3% | *−20.0 KiB (over)* | — |
@@ -199,8 +199,8 @@ With `baosk-crypto-svc` added as the 4th isolated service (`baosk-store-svc`, `b
 | Opt-in `software-sha2` (`panic = "abort"`) | 432,300 B | 222,666 B (183,732 B) | 484 B | 136 B | 223,288 B (218 KiB) | 746,240 B (728.75 KiB) | 750,096 B (732.52 KiB) | 83.9% | +140.2 KiB (+144.0 KiB raw) | — |
 
 **LTO & Hardware Symbol Verification (`llvm-nm` / `llvm-objdump`):**
-- **Default HW ComboHash `baosk-crypto-svc`:** **0** `sha2::` symbols (`sha2::sha256::compress256`, `sha2::sha512::compress512`, and `sha2::consts::SHA256_RK` are 100% dead-code-eliminated by LTO; `baosk-crypto` no longer enables `p256/sha256` or `p384/sha384`). Instead, LTO links `baosk_xous_sha2::device::{compress256, compress512}`, `ComboHashDriver<XousComboHashRegs>::run_batch`, `rfc6979::hmac_drbg::HmacDrbg<HwSha256>`, and `HmacDrbg<HwSha384>`, alongside all **112** hardware RISC-V `Zkn` `aes32*` instructions.
-- **Result:** Replacing software SHA-256 + SHA-384 with SCE ComboHash reclaims **42,640 B (41.6 KiB)** from `baosk-crypto-svc`'s MiniELF (**40,960 B / 40.0 KiB / 160 UF2 blocks** from `apps.uf2`), bringing the 4-service `panic = "abort"` footprint down to **688.75 KiB** and even allowing all 4 isolated services to fit inside stock Dabao's 872.75 KiB `APP_RRAM_LEN` under default `panic = "unwind"` (**852.75 KiB**, +20.0 KiB raw headroom).
+- **Default HW ComboHash `dabaoski-crypto-svc`:** **0** `sha2::` symbols (`sha2::sha256::compress256`, `sha2::sha512::compress512`, and `sha2::consts::SHA256_RK` are 100% dead-code-eliminated by LTO; `dabaoski-crypto` no longer enables `p256/sha256` or `p384/sha384`). Instead, LTO links `dabaoski_xous_sha2::device::{compress256, compress512}`, `ComboHashDriver<XousComboHashRegs>::run_batch`, `rfc6979::hmac_drbg::HmacDrbg<HwSha256>`, and `HmacDrbg<HwSha384>`, alongside all **112** hardware RISC-V `Zkn` `aes32*` instructions.
+- **Result:** Replacing software SHA-256 + SHA-384 with SCE ComboHash reclaims **42,640 B (41.6 KiB)** from `dabaoski-crypto-svc`'s MiniELF (**40,960 B / 40.0 KiB / 160 UF2 blocks** from `apps.uf2`), bringing the 4-service `panic = "abort"` footprint down to **688.75 KiB** and even allowing all 4 isolated services to fit inside stock Dabao's 872.75 KiB `APP_RRAM_LEN` under default `panic = "unwind"` (**852.75 KiB**, +20.0 KiB raw headroom).
 
 #### Reproducing the 4-Service Builds (HW ComboHash Default vs. Opt-In `software-sha2`)
 
@@ -212,16 +212,16 @@ cargo +1.100.1 build \
   --release \
   --target riscv32imac-unknown-xous-elf \
   --no-default-features \
-  --features baosk-ctap-svc/bao1x,baosk-ctap-svc/board-dabao,baosk-store-svc/board-dabao,baosk-presence-svc/board-dabao,baosk-crypto-svc/bao1x,baosk-crypto-svc/board-dabao
+  --features dabaoski-ctap-svc/bao1x,dabaoski-ctap-svc/board-dabao,dabaoski-store-svc/board-dabao,dabaoski-presence-svc/board-dabao,dabaoski-crypto-svc/bao1x,dabaoski-crypto-svc/board-dabao
 
-# Opt-in A/B fallback: swap baosk-crypto-svc back to RustCrypto software sha2 0.11
+# Opt-in A/B fallback: swap dabaoski-crypto-svc back to RustCrypto software sha2 0.11
 CARGO_PROFILE_RELEASE_PANIC=abort \
 cargo +1.100.1 build \
   --manifest-path services/Cargo.toml \
   --release \
   --target riscv32imac-unknown-xous-elf \
   --no-default-features \
-  --features baosk-ctap-svc/bao1x,baosk-ctap-svc/board-dabao,baosk-store-svc/board-dabao,baosk-presence-svc/board-dabao,baosk-crypto-svc/bao1x,baosk-crypto-svc/board-dabao,baosk-crypto-svc/software-sha2
+  --features dabaoski-ctap-svc/bao1x,dabaoski-ctap-svc/board-dabao,dabaoski-store-svc/board-dabao,dabaoski-presence-svc/board-dabao,dabaoski-crypto-svc/bao1x,dabaoski-crypto-svc/board-dabao,dabaoski-crypto-svc/software-sha2
 ```
 
 #### Reproducing the 3-Service Size-Optimized Build (Without Editing `services/Cargo.toml`)
@@ -234,14 +234,14 @@ cargo +1.100.1 build \
   --release \
   --target riscv32imac-unknown-xous-elf \
   --no-default-features \
-  --features baosk-ctap-svc/bao1x,baosk-ctap-svc/board-dabao,baosk-store-svc/board-dabao,baosk-presence-svc/board-dabao
+  --features dabaoski-ctap-svc/bao1x,dabaoski-ctap-svc/board-dabao,dabaoski-store-svc/board-dabao,dabaoski-presence-svc/board-dabao
 ```
 
 ### Budget Takeaways & When to Use a Custom `xous-core` Image (`baosk-kg6`)
 
 1. **All 3 isolated Xous services with full OpenSK CTAP2.1 + ES256 + ES384 (including the event-driven presence SID + USB RX multiplexer) fit inside stock Dabao's 872 KiB `APP_RRAM_LEN` with 104.2 KiB of headroom** — even with default `panic = "unwind"` left enabled so Xous prints stack backtraces on serial console.
 2. **Verified `panic = "abort"` savings (−140.0 KiB, zero `-Zbuild-std` needed):** Because `betrusted-io/rust`'s prebuilt `1.100.1` sysroot includes `libpanic_abort`, passing `CARGO_PROFILE_RELEASE_PANIC=abort` reclaims **143,360 B (140.0 KiB)** across the 3 services (removing both user-crate unwind tables and `.text` landing-pad cleanup code, raising headroom from 104.2 KiB to **244.2 KiB**). A small residual `.eh_frame`/`.gcc_except_table` (~13.5 KiB / ~9.9 KiB / ~28.8 KiB) remains from prebuilt `libstd` itself.
-3. **Verified compact AES/SHA-2 savings (−48.0 KiB additional):** Adding `RUSTFLAGS='--cfg aes_backend_soft="compact" --cfg sha2_backend_soft="compact"'` trims another **49,152 B (48.0 KiB)** from `baosk-ctap-svc` (`aes 0.9.4` + `sha2 0.11.3`), bringing combined full OpenSK `es384` RRAM usage down to **576.75 KiB (66.5% with SLH-DSA sig) and 292.2 KiB of free headroom** — enough room to add a 4th isolated `std` service (`baosk-crypto-svc`) inside stock upstream-signed Dabao firmware.
+3. **Verified compact AES/SHA-2 savings (−48.0 KiB additional):** Adding `RUSTFLAGS='--cfg aes_backend_soft="compact" --cfg sha2_backend_soft="compact"'` trims another **49,152 B (48.0 KiB)** from `dabaoski-ctap-svc` (`aes 0.9.4` + `sha2 0.11.3`), bringing combined full OpenSK `es384` RRAM usage down to **576.75 KiB (66.5% with SLH-DSA sig) and 292.2 KiB of free headroom** — enough room to add a 4th isolated `std` service (`dabaoski-crypto-svc`) inside stock upstream-signed Dabao firmware.
 4. **Custom `xous-core` Dabao image (`baosk-kg6`) is NOT required for M1–M4.** Defer `baosk-kg6` to Milestone 5 — you only need it when adding post-quantum **ML-DSA** (`fips204`/`ml-dsa`) if the combined footprint exceeds 872 KiB, or when building a production-signed image with kernel-bound anti-rollback.
 
 ---
@@ -262,18 +262,19 @@ scripts/package_apps.sh --xous-core /path/to/xous-core
 Equivalent manual commands from your matching `xous-core@ce9a96e16` checkout:
 
 ```bash
-mkdir -p "$LE_BAOSKI/.test-agent/hil"
-./target/release/xous-create-detached-app "$LE_BAOSKI/.test-agent/hil/apps-presign.img" \
+DABAOSKI=/path/to/dabaoski
+mkdir -p "$DABAOSKI/.test-agent/hil"
+./target/release/xous-create-detached-app "$DABAOSKI/.test-agent/hil/apps-presign.img" \
   --detached-offset 2494464 \
-  --inif "$LE_BAOSKI/services/target/riscv32imac-unknown-xous-elf/release/baosk-store-svc" \
-  --inif "$LE_BAOSKI/services/target/riscv32imac-unknown-xous-elf/release/baosk-presence-svc" \
-  --inif "$LE_BAOSKI/services/target/riscv32imac-unknown-xous-elf/release/baosk-crypto-svc" \
-  --inif "$LE_BAOSKI/services/target/riscv32imac-unknown-xous-elf/release/baosk-ctap-svc"
+  --inif "$DABAOSKI/services/target/riscv32imac-unknown-xous-elf/release/dabaoski-store-svc" \
+  --inif "$DABAOSKI/services/target/riscv32imac-unknown-xous-elf/release/dabaoski-presence-svc" \
+  --inif "$DABAOSKI/services/target/riscv32imac-unknown-xous-elf/release/dabaoski-crypto-svc" \
+  --inif "$DABAOSKI/services/target/riscv32imac-unknown-xous-elf/release/dabaoski-ctap-svc"
 
 ./target/release/xous-sign-image \
-  --kernel-image "$LE_BAOSKI/.test-agent/hil/apps-presign.img" \
+  --kernel-image "$DABAOSKI/.test-agent/hil/apps-presign.img" \
   --kernel-key devkey/dev.key \
-  --kernel-output "$LE_BAOSKI/.test-agent/hil/apps.img" \
+  --kernel-output "$DABAOSKI/.test-agent/hil/apps.img" \
   --min-xous-ver v0.9.8-791 \
   --sig-length 768 \
   --with-jump \
@@ -282,15 +283,15 @@ mkdir -p "$LE_BAOSKI/.test-agent/hil"
   --pq-key devkey/dev-pq.key \
   --pq-key-cache devkey/dev-pq.cache
 
-python3 "$LE_BAOSKI/scripts/dabao_flash.py" verify "$LE_BAOSKI/.test-agent/hil/apps.uf2"
-ls -lh "$LE_BAOSKI/.test-agent/hil/apps.uf2"
+python3 "$DABAOSKI/scripts/dabao_flash.py" verify "$DABAOSKI/.test-agent/hil/apps.uf2"
+ls -lh "$DABAOSKI/.test-agent/hil/apps.uf2"
 ```
 
 Verify the `Arguments:` summary printed by `xous-create-detached-app`:
-- PID 1: `baosk-store-svc` (`loaded from 00261114` / `00261118` -> physical `0x6030_1114` / `0x6030_1118`)
-- PID 2: `baosk-presence-svc`
-- PID 3: `baosk-crypto-svc`
-- PID 4: `baosk-ctap-svc`
+- PID 1: `dabaoski-store-svc` (`loaded from 00261114` / `00261118` -> physical `0x6030_1114` / `0x6030_1118`)
+- PID 2: `dabaoski-presence-svc`
+- PID 3: `dabaoski-crypto-svc`
+- PID 4: `dabaoski-ctap-svc`
 
 > *(For single-ELF test builds only, standalone `xous-app-uf2 --elf ...` continues to work.)*
 
@@ -323,12 +324,12 @@ sync
 
 # (Re-enter UF2 bootloader if Dabao rebooted)
 
-# Step 3: le-baoski detached multi-service app image
-cp /tmp/le-baoski-out/apps.uf2 "$UF2_MNT/"
+# Step 3: Dabaoski detached multi-service app image
+cp /tmp/Dabaoski-out/apps.uf2 "$UF2_MNT/"
 sync
 ```
 
-For day-to-day `le-baoski` iteration (once matching `loader.uf2` and `xous.uf2` are already flashed), **you only need Step 3 (`apps.uf2`)**.
+For day-to-day `Dabaoski` iteration (once matching `loader.uf2` and `xous.uf2` are already flashed), **you only need Step 3 (`apps.uf2`)**.
 
 ### Expected USB Re-Enumeration
 
@@ -385,13 +386,13 @@ Expected startup log sequence:
    - `*** Detached app signature check by key @ ... OK ***`
    - `Developer key detected on detached app. Proceeding in developer mode!`
 2. Service startup messages:
-   - `baosk-store-svc starting (PID ..., reserved app slots 128..1536, 44 KiB)`
-   - `baosk-presence-svc starting (PID ...)`
-   - `baosk-ctap-svc starting (PID ...)`
-   - `baosk-ctap-svc reset_reason: ResetReason { ... }`
-   - `baosk-store-svc: Init -> Ok`
-   - Mode A: `baosk-ctap-svc CTAPHID bring-up worker started`
-   - Mode B: `baosk-ctap-svc OpenSK CTAP2.1 (ES256+ES384) worker started`
+   - `dabaoski-store-svc starting (PID ..., reserved app slots 128..1536, 44 KiB)`
+   - `dabaoski-presence-svc starting (PID ...)`
+   - `dabaoski-ctap-svc starting (PID ...)`
+   - `dabaoski-ctap-svc reset_reason: ResetReason { ... }`
+   - `dabaoski-store-svc: Init -> Ok`
+   - Mode A: `dabaoski-ctap-svc CTAPHID bring-up worker started`
+   - Mode B: `dabaoski-ctap-svc OpenSK CTAP2.1 (ES256+ES384) worker started`
 
 ### 7.3 Identify the FIDO `hidraw` Node
 
@@ -440,7 +441,7 @@ caps = init_resp[23]
 print(f"CTAPHID_INIT OK: CID={cid.hex()} proto={init_resp[19]} caps=0x{caps:02x}")
 
 # 2. CTAPHID_PING (allocated CID, cmd 0x81, 20-byte payload)
-payload = b"le-baoski-dabao-ping"
+payload = b"Dabaoski-dabao-ping"
 ping_req = cid + struct.pack(">BH", 0x81, len(payload)) + payload
 send_pkt(ping_req.ljust(64, b"\x00"))
 ping_resp = recv_pkt()
@@ -469,7 +470,7 @@ Expected `fido2-token -I` output highlights (verified on Dabao `X6PKYD`):
 - `proto: 0x02`, `caps: 0x0d (wink, cbor, nomsg)`
 - `version strings: FIDO_2_0, FIDO_2_1`
 - `extension strings: hmac-secret, credProtect, minPinLength, credBlob`
-- `aaguid: f9ecb29aecd3412ea212a7b62eb18a83` (`DEFAULT_DABAO_AAGUID` from `BaoskCustomization::dabao_default()`)
+- `aaguid: f9ecb29aecd3412ea212a7b62eb18a83` (`DEFAULT_DABAO_AAGUID` from `DabaoskiCustomization::dabao_default()`)
 - `algorithms: es256 (public-key), es384 (public-key)`
 
 Verified real-silicon timings (4 isolated services, HW ComboHash SHA-2 + Zkn AES-256 + ChaCha20-Poly1305 encrypted 44 KiB RRAM):
@@ -485,7 +486,7 @@ Verified real-silicon timings (4 isolated services, HW ComboHash SHA-2 + Zkn AES
 In `xous-core@ce9a96e16` (`services/usb-bao1x/src/main.rs:204`), `usb_bao1x::UsbHid::u2f_wait_incoming_timeout(ms)` has an **inverted timeout comparison**:
 - `U2fRxDeferred` sets `target = tt.elapsed_ms() + to`, and the timeout thread checks `if tt_lsb >= (now as u32)` — which is immediately true!
 - Verified empirically on Dabao `X6PKYD` with `hw-timeout-verify` (`req = 250 ms`): all 3 probes returned `Err(xous::Error::Timeout)` in **`0–1 ms`**.
-- **Mitigation in `baosk-ctap-svc`:** Full OpenSK mode spawns a dedicated blocking USB RX reader thread calling `usb.u2f_wait_incoming()` and multiplexes HID packets with `baosk-presence-svc` local-SID events via `mpsc::Receiver::recv_timeout`, completely avoiding `u2f_wait_incoming_timeout`.
+- **Mitigation in `dabaoski-ctap-svc`:** Full OpenSK mode spawns a dedicated blocking USB RX reader thread calling `usb.u2f_wait_incoming()` and multiplexes HID packets with `dabaoski-presence-svc` local-SID events via `mpsc::Receiver::recv_timeout`, completely avoiding `u2f_wait_incoming_timeout`.
 
 ---
 
@@ -501,5 +502,5 @@ In `xous-core@ce9a96e16` (`services/usb-bao1x/src/main.rs:204`), `usb_bao1x::Usb
 | `Permission denied` on `/dev/hidrawX` or `/dev/ttyACM0` | Missing udev rule or board not replugged after reload | Install `70-baochip-dabao.rules`, run `udevadm control --reload-rules && udevadm trigger`, and replug Dabao. |
 | `fido2-token -L` shows nothing in Mode A (`ctap-bringup`) | Bring-up responder only implements `CTAPHID_INIT`/`PING` (`caps = 0x00`, no CBOR) | Verify with the Python `INIT`/`PING` script in §7.4, or build Mode B (`--no-default-features`) for full CTAP2.1. |
 | `xous-app-uf2` output exceeds 872 KiB (`APP_RRAM_LEN`) | Extra crates or unwind tables pushed RRAM footprint past `0xDA000` | Check `llvm-size` on the 3 ELFs; build with `CARGO_PROFILE_RELEASE_PANIC=abort` (−140.0 KiB verified) and/or `RUSTFLAGS='--cfg aes_backend_soft="compact" --cfg sha2_backend_soft="compact"'` (−48.0 KiB additional), or migrate to an integrated `xous-core` build (`baosk-kg6`). |
-| `usb.u2f_send` returns `AccessDenied` | Another Xous process already claimed the FIDO HID interface | Ensure stock `dabao-console` is not bundled in `apps.uf2` alongside `baosk-ctap-svc`. |
+| `usb.u2f_send` returns `AccessDenied` | Another Xous process already claimed the FIDO HID interface | Ensure stock `dabao-console` is not bundled in `apps.uf2` alongside `dabaoski-ctap-svc`. |
 | Building `xous-sign-image` from `xous-core@ce9a96e16` hangs or fails inside `libc 0.2.174` `build.rs` on `emcc -dumpversion` | `libc 0.2.174`'s `build.rs` unconditionally probes `emcc -dumpversion` even on Linux host builds; a lazy `emcc` wrapper (e.g. `/usr/local/bin/emcc` invoking `mise x emsdk@latest -- emcc` or `~/.local/share/mise/shims/emcc`) triggers a network install or fails offline | Use [`scripts/package_apps.sh`](../scripts/package_apps.sh) (`--build-tools`), which automatically strips any `PATH` directory containing an `emcc` shim before building `xous-sign-image` and fails fast if `xous-sign-image` lacks `--pq-key`. |

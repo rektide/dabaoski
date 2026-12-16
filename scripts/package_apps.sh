@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Package le-baoski RV32IMAC Xous services into a signed, verified
+# Package Dabaoski RV32IMAC Xous services into a signed, verified
 # multi-ELF detached `apps.uf2` for Baochip Dabao (`xous-core@ce9a96e16`).
 #
 # Key safeguards built into this wrapper:
@@ -39,9 +39,9 @@ multi-ELF Dabao apps.uf2 (automatically sorted by ascending ELF align_off).
 
 Options:
   --topology <4elf|opt3|opt3-pqc>  Service topology to package (default: 4elf)
-                                     4elf:     baosk-store-svc, baosk-presence-svc, baosk-crypto-svc, baosk-ctap-svc
-                                     opt3:     7 Option 3 services (+ dabao-ctl, dabao-indicator, baosk-hid)
-                                     opt3-pqc: 8 Option 3 services (+ isolated baosk-pqc-svc ML-DSA vault)
+                                     4elf:     dabaoski-store-svc, dabaoski-presence-svc, dabaoski-crypto-svc, dabaoski-ctap-svc
+                                     opt3:     7 Option 3 services (+ dabao-ctl, dabao-indicator, dabaoski-hid)
+                                     opt3-pqc: 8 Option 3 services (+ isolated dabaoski-pqc-svc ML-DSA vault)
   --services <CSV>                 Explicit comma-separated ELF names (overrides --topology)
   --xous-core <DIR>                Path to matching xous-core@ce9a96e16 checkout
   --elf-dir <DIR>                  Directory containing built RV32IMAC service ELFs
@@ -205,33 +205,33 @@ else
     case "$TOPOLOGY" in
         4elf)
             SERVICES=(
-                baosk-store-svc
-                baosk-presence-svc
-                baosk-crypto-svc
-                baosk-ctap-svc
+                dabaoski-store-svc
+                dabaoski-presence-svc
+                dabaoski-crypto-svc
+                dabaoski-ctap-svc
             )
             ;;
         opt3)
             SERVICES=(
                 dabao-ctl-svc
                 dabao-indicator-svc
-                baosk-hid-svc
-                baosk-presence-svc
-                baosk-store-svc
-                baosk-crypto-svc
-                baosk-ctap-svc
+                dabaoski-hid-svc
+                dabaoski-presence-svc
+                dabaoski-store-svc
+                dabaoski-crypto-svc
+                dabaoski-ctap-svc
             )
             ;;
         opt3-pqc)
             SERVICES=(
                 dabao-ctl-svc
                 dabao-indicator-svc
-                baosk-hid-svc
-                baosk-presence-svc
-                baosk-store-svc
-                baosk-crypto-svc
-                baosk-pqc-svc
-                baosk-ctap-svc
+                dabaoski-hid-svc
+                dabaoski-presence-svc
+                dabaoski-store-svc
+                dabaoski-crypto-svc
+                dabaoski-pqc-svc
+                dabaoski-ctap-svc
             )
             ;;
         *)

@@ -1,3 +1,3 @@
 fn main() {
-    baosk_omni::run();
+    dabaoski_omni::run();
 }

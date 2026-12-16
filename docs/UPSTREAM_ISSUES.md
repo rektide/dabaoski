@@ -1,6 +1,6 @@
 # Upstream Issues & Candidate Fixes
 
-Living tracker of bugs, footguns, and enhancement candidates discovered in upstream dependencies (`betrusted-io/xous-core`, `xous-tools`, `xous-ipc`) during `le-baoski` development, code audits, and physical Baochip-1x **Dabao** (`X6PKYD`) hardware verification.
+Living tracker of bugs, footguns, and enhancement candidates discovered in upstream dependencies (`betrusted-io/xous-core`, `xous-tools`, `xous-ipc`) during `Dabaoski` development, code audits, and physical Baochip-1x **Dabao** (`X6PKYD`) hardware verification.
 
 **Pinned baseline:** `betrusted-io/xous-core @ ce9a96e16c18aaff69a3a17635c177c3e4026df6` (`xous-tools 0.1.2` crates.io / `0.1.3` in-tree, `xous-ipc 0.10.12`).
 
@@ -8,18 +8,18 @@ Living tracker of bugs, footguns, and enhancement candidates discovered in upstr
 
 ## Summary Table
 
-| ID | Upstream Repo / Crate | Severity | Status | Verified On | `le-baoski` Workaround |
+| ID | Upstream Repo / Crate | Severity | Status | Verified On | `Dabaoski` Workaround |
 | --- | --- | :---: | --- | --- | --- |
 | **UP-1** | `xous-core` (`tools`: `xous-app-uf2`, `xous-create-detached-app`, `xous_arguments`) | **Critical** | Open upstream | Dabao `X6PKYD` | Pass `--detached-offset 2494464` (`+0x1000`) to `xous-create-detached-app` + `xous-sign-image` |
 | **UP-2** | `xous-core` (`tools/src/bin/xous-app-uf2.rs`) | High | Open upstream | Host build (`1.100.1`) | Use `xous-create-detached-app` + `xous-sign-image` instead of in-tree `xous-app-uf2 0.1.3` |
-| **UP-3** | `xous-core` (`services/usb-bao1x`) | **High** | Open upstream | Dabao `X6PKYD` | Dedicated blocking `u2f_wait_incoming()` RX thread + `mpsc::recv_timeout` (`baosk-ctap-svc`) |
+| **UP-3** | `xous-core` (`services/usb-bao1x`) | **High** | Open upstream | Dabao `X6PKYD` | Dedicated blocking `u2f_wait_incoming()` RX thread + `mpsc::recv_timeout` (`dabaoski-ctap-svc`) |
 | **UP-4** | `xous-core` (`services/keystore`) | **High** | Open upstream | Code audit + Dabao `X6PKYD` | Use `AesBlockType::ParBlock` (`encrypt_blocks`) + runtime `ZeroKey`/`IdentityOracle`/`DegenerateOutput` checks |
 | **UP-5** | `xous-core` (`services/keystore` `aes_kwp`) | Medium | Open upstream | Code audit | Avoid `aes_kwp` for multi-domain isolation; derive per-domain keys via `ParBlock` `AesOracle` |
 | **UP-6** | `xous-core` (`services/bao1x-hal-service` Dabao TRNG) | Medium | Open upstream | Code audit + Dabao `X6PKYD` | Wrap OS `"_TRNG manager_"` IPC in `CheckedEntropy` (32 B FIPS-style CRNGT) + startup probes |
 | **UP-7** | `xous-core` (`xous-ipc 0.10.12` `Buffer::new`) | Medium | Open upstream | Dabao `X6PKYD` | Use direct page-aligned `xous::MemoryRange` buffers with volatile-scrub on drop |
 | **UP-8** | `xous-core` (`tools/src/sign_image.rs`) | Low | Open upstream | Host build (`1.100.1`) | Create local annotated tag (e.g. `git tag -a v0.10.2`) or set `CI=1` when building from tagless checkouts |
-| **UP-9** | `xous-core` (`services/usb-bao1x` / `xous-log` / Dabao UX) | Enhancement | Open upstream | Dabao `X6PKYD` | Opt-in `hw-serial-ctl` USB CDC-ACM diagnostic & software-reboot helper in `baosk-ctap-svc` |
-| **UP-10** | `xous-core` (`services/usb-bao1x`, `services/usb-device-xous`) | **High** | Open upstream | Code audit (`ce9a96e16`) | `signal-scroll-lock` OFF by default with startup warning; host-side `baosk-monitor watch --scroll-lock` drives Linux sysfs Scroll Lock LEDs over serial on stock `xous.uf2` |
+| **UP-9** | `xous-core` (`services/usb-bao1x` / `xous-log` / Dabao UX) | Enhancement | Open upstream | Dabao `X6PKYD` | Opt-in `hw-serial-ctl` USB CDC-ACM diagnostic & software-reboot helper in `dabaoski-ctap-svc` |
+| **UP-10** | `xous-core` (`services/usb-bao1x`, `services/usb-device-xous`) | **High** | Open upstream | Code audit (`ce9a96e16`) | `signal-scroll-lock` OFF by default with startup warning; host-side `dabaoski-monitor watch --scroll-lock` drives Linux sysfs Scroll Lock LEDs over serial on stock `xous.uf2` |
 
 ---
 
@@ -32,7 +32,7 @@ Living tracker of bugs, footguns, and enhancement candidates discovered in upstr
   - `tools/src/bin/xous-app-uf2.rs:130–132` (`xous-tools 0.1.2`: `:87–89`)
   - `tools/src/bin/xous-create-detached-app.rs:51–56`
 - **Symptom (verified on Dabao `X6PKYD`):**
-  - When bundling 4 ELFs (`baosk-store-svc`, `baosk-presence-svc`, `baosk-crypto-svc`, `baosk-ctap-svc`) into `apps.uf2` with `xous-app-uf2`, the image passes signature verification and Xous boots cleanly, **but none of the 4 detached services execute**.
+  - When bundling 4 ELFs (`dabaoski-store-svc`, `dabaoski-presence-svc`, `dabaoski-crypto-svc`, `dabaoski-ctap-svc`) into `apps.uf2` with `xous-app-uf2`, the image passes signature verification and Xous boots cleanly, **but none of the 4 detached services execute**.
 - **Root Cause:**
   1. `XousArguments::finalize()` initializes `running_offset` using `align_size_up(self.len(), 0) + detached_offset` — rounding the `XArg` header size up to `0x1000` (page 1) unconditionally.
   2. `XousArguments::write()`, however, starts payload padding from the actual stream position `pos = self.len()` (NOT `align_size_up(self.len(), 0)`):
@@ -150,7 +150,7 @@ Living tracker of bugs, footguns, and enhancement candidates discovered in upstr
 - **Symptom (caught on Dabao `X6PKYD`):**
   - Calling `let mut buf = xous_ipc::Buffer::new(N); buf.as_mut()` without going through `rkyv::replace()` yields a **0-length slice `&mut []`** even though a full 4 KiB page was mapped, because `Buffer::new` initializes `used: 0` and `AsMut<[u8]>` / `DerefMut` slice `&mut self.slice[..self.used]`.
   - Any service using fixed-layout binary codecs (avoiding `rkyv` code-size overhead) silently gets an empty slice from `buf.as_mut()`.
-- **`le-baoski` approach:** `baosk-store-svc` and `baosk-crypto-svc` still use native Xous OS IPC (`xous::send_message` with `Message::MutableBorrow(MemoryMessage)` — the exact same kernel syscall `xous_ipc::Buffer::lend_mut` uses), backed by a minimal page-aligned `xous::MemoryRange` wrapper that exposes `&mut [u8]` of length `len` and volatile-scrubs the page on `Drop`.
+- **`Dabaoski` approach:** `dabaoski-store-svc` and `dabaoski-crypto-svc` still use native Xous OS IPC (`xous::send_message` with `Message::MutableBorrow(MemoryMessage)` — the exact same kernel syscall `xous_ipc::Buffer::lend_mut` uses), backed by a minimal page-aligned `xous::MemoryRange` wrapper that exposes `&mut [u8]` of length `len` and volatile-scrubs the page on `Drop`.
 - **Candidate Upstream Fixes:**
   - **Option A:** Add an explicit `Buffer::new_raw(len: usize)` (setting `used = len`) or `set_used(&mut self, used: usize)` / `as_capacity_mut(&mut self) -> &mut [u8]` API for non-`rkyv` binary IPC callers.
   - **Option B:** Document clearly on `Buffer::new` and `AsMut<[u8]>` that `used` starts at `0` until `replace()` is called (and that `as_mut()` returns `&mut []` immediately after `Buffer::new`).
@@ -200,9 +200,9 @@ Observed while running automated hardware-in-the-loop (HIL) verification over US
   - `Opcode::SendKeyCode` (`services/usb-bao1x/src/main.rs:510,517`) sleeps `autotype_delay_ms` (default 30 ms) synchronously after key-down and again after `auto_keyup` (60 ms blocking IPC per toggle).
 - **What Works on Stock `xous.uf2`:**
   - `UsbHid::status()` (`Opcode::LinkStatus` -> `UsbDeviceState::Configured`) and `UsbHid::get_led_state()` (`Opcode::GetLedState` -> `KeyboardLedsReport { num_lock, caps_lock, scroll_lock, .. }`, updated in `hw.rs:340–343`) work cleanly.
-- **`le-baoski` Workaround:**
-  - `signal-scroll-lock` in `baosk-presence-svc` is **OFF by default** and logs a startup `UP-10` warning when enabled so it is only flashed with a patched `xous.uf2`.
-  - On stock `xous.uf2`, use `baosk-monitor watch --scroll-lock` over `signal-serial-status` to drive host Linux `/sys/class/leds/*::scrolllock/brightness` LEDs directly using the same `baosk_presence::ScrollLockBlinker` engine.
+- **`Dabaoski` Workaround:**
+  - `signal-scroll-lock` in `dabaoski-presence-svc` is **OFF by default** and logs a startup `UP-10` warning when enabled so it is only flashed with a patched `xous.uf2`.
+  - On stock `xous.uf2`, use `dabaoski-monitor watch --scroll-lock` over `signal-serial-status` to drive host Linux `/sys/class/leds/*::scrolllock/brightness` LEDs directly using the same `dabaoski_presence::ScrollLockBlinker` engine.
 - **Candidate Upstream Fix (3 lines in `usb-bao1x/src/main.rs:489–506` and `usb-device-xous/src/main_hw.rs:1224–1247`):**
   `xous_usb_hid::page::Keyboard` already derives `num_enum::FromPrimitive` with `#[num_enum(default)] NoEventIndicated = 0x00`:
   ```rust
@@ -222,4 +222,4 @@ Observed while running automated hardware-in-the-loop (HIL) verification over US
 ## Maintenance Notes
 
 - Update this document whenever a new upstream discrepancy is found, a workaround changes, or an upstream PR/issue link is filed or merged.
-- Keep `le-baoski` workarounds self-contained in `services/` so they can be cleanly removed once upstream fixes land and `services/Cargo.toml` bumps its pinned `xous-core` revision.
+- Keep `Dabaoski` workarounds self-contained in `services/` so they can be cleanly removed once upstream fixes land and `services/Cargo.toml` bumps its pinned `xous-core` revision.

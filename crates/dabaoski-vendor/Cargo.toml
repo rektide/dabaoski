@@ -1,0 +1,35 @@
+[package]
+name = "dabaoski-vendor"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Isolated no_std + alloc vendor CTAP2 commands (0x40 Telemetry, 0x41 ProvisionAttestation, 0x42 RawSign) for Dabaoski"
+
+[dependencies]
+opensk.workspace = true
+sk-cbor.workspace = true
+zeroize = { version = "1", default-features = false, optional = true }
+
+[dev-dependencies]
+opensk = { workspace = true, features = ["software_crypto"] }
+p256 = { version = "0.14.0", default-features = false, features = ["ecdsa"] }
+p384 = { version = "0.14.0", default-features = false, features = ["ecdsa"] }
+rand_core = { version = "0.10.1", default-features = false }
+
+[features]
+default = ["std"]
+std = []
+
+# Vendor command 0x40 (`VENDOR_CMD_TELEMETRY`): read-only non-secret device info & storage counters.
+telemetry = []
+
+# Vendor command 0x41 (`VENDOR_CMD_PROVISION_ATTESTATION`): lock-once provisioning of OpenSK persistent keys 1..=4.
+provisioning = ["dep:zeroize"]
+# Development-only opt-in allowing 0x41 to overwrite already-provisioned attestation keys (NEVER enable in production).
+provisioning-dev-unlock = ["provisioning"]
+
+# Vendor command 0x42 (`VENDOR_CMD_RAW_SIGN`): UP-gated, domain-separated ES256/ES384 signing via `opensk::api::crypto::Crypto`.
+raw-sign = ["dep:zeroize"]
+
+# Convenience bundle enabling all three production vendor commands (intentionally excludes `provisioning-dev-unlock`).
+all-vendor = ["telemetry", "provisioning", "raw-sign"]

@@ -1,0 +1,11 @@
+[package]
+name = "dabaoski-presence"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "User presence (UP), LED wink state machine, and Xous IPC API for Dabaoski"
+
+[features]
+default = ["std"]
+std = []
+xous = []

@@ -1,7 +1,7 @@
-//! Micro-App 3: **CTAP 2.1/2.2 `GetInfo` & Baochip Vendor `0x40`/`0x42` Diagnostics** (`baosk-app-info`).
+//! Micro-App 3: **CTAP 2.1/2.2 `GetInfo` & Baochip Vendor `0x40`/`0x42` Diagnostics** (`dabaoski-app-info`).
 
-use baosk_assets::{BaoskPalette, Persona, type_};
-use baosk_vendor::raw_sign::RawSignAlgorithm;
+use dabaoski_assets::{DabaoskiPalette, Persona, type_};
+use dabaoski_vendor::raw_sign::RawSignAlgorithm;
 use rune::{El, col, el, row, text};
 
 use crate::UiShellState;
@@ -16,7 +16,7 @@ pub fn view_card_meta(s: &UiShellState) -> CardMeta {
         .vendor_telemetry
         .as_ref()
         .map(|v| v.report.firmware_version.as_str())
-        .unwrap_or("baosk-0.1.0");
+        .unwrap_or("dabaoski-0.1.0");
     CardMeta {
         card_key: "card-ctap-info",
         title: "CTAP2 & Vendor 0x40 RRAM",
@@ -40,7 +40,7 @@ pub fn view_card_body<S: 'static>(
     s: &UiShellState,
     lens: fn(&mut S) -> &mut UiShellState,
 ) -> El {
-    let p = BaoskPalette::dark();
+    let p = DabaoskiPalette::dark();
     let snap = &s.session.snapshot;
     let total_rks = (snap.existing_rk_count + snap.remaining_rk_count).max(1);
     let rk_frac = (snap.existing_rk_count as f32) / (total_rks as f32);
@@ -123,7 +123,7 @@ pub fn view_full<S: 'static>(
     s: &UiShellState,
     lens: fn(&mut S) -> &mut UiShellState,
 ) -> El {
-    let p = BaoskPalette::dark();
+    let p = DabaoskiPalette::dark();
     let snap = &s.session.snapshot;
     let total_rks = (snap.existing_rk_count + snap.remaining_rk_count).max(1);
     let rk_frac = (snap.existing_rk_count as f32) / (total_rks as f32);

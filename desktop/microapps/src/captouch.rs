@@ -1,4 +1,4 @@
-//! Micro-App 2: **PB12 Capacitive Touch Live Oscilloscope & Signal Level Tuner** (`baosk-app-captouch`).
+//! Micro-App 2: **PB12 Capacitive Touch Live Oscilloscope & Signal Level Tuner** (`dabaoski-app-captouch`).
 //!
 //! Guided by **Walter Sobchak** (`walter.svg` holding the Baochip-1x): plots rolling
 //! `PB12` RC rise-time counts (`raw`, `baseline`, `baseline + threshold`), dials runtime
@@ -7,8 +7,8 @@
 
 use std::collections::VecDeque;
 
-use baosk_assets::{BaoskPalette, Persona, type_};
-use baosk_signal::{HostCmd, SignalLevel};
+use dabaoski_assets::{DabaoskiPalette, Persona, type_};
+use dabaoski_signal::{HostCmd, SignalLevel};
 use rune::{El, LineCap, Shape, canvas_with, col, el, row, text};
 
 use crate::UiShellState;
@@ -23,7 +23,7 @@ fn build_captouch_scope(
     touched: bool,
     height: f32,
 ) -> El {
-    let p = BaoskPalette::dark();
+    let p = DabaoskiPalette::dark();
     el().key("captouch-scope-box")
         .w_full()
         .h(height)
@@ -113,7 +113,7 @@ pub fn view_card_body<S: 'static>(
     s: &UiShellState,
     lens: fn(&mut S) -> &mut UiShellState,
 ) -> El {
-    let p = BaoskPalette::dark();
+    let p = DabaoskiPalette::dark();
     let snap = &s.session.snapshot;
     let frac = (snap.cap_delta as f32) / ((snap.cap_threshold.max(1) * 4) as f32);
 
@@ -209,7 +209,7 @@ pub fn view_full<S: 'static>(
     s: &UiShellState,
     lens: fn(&mut S) -> &mut UiShellState,
 ) -> El {
-    let p = BaoskPalette::dark();
+    let p = DabaoskiPalette::dark();
     let snap = &s.session.snapshot;
     let frac = (snap.cap_delta as f32) / ((snap.cap_threshold.max(1) * 4) as f32);
 

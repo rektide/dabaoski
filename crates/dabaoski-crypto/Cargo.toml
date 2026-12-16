@@ -1,0 +1,57 @@
+[package]
+name = "dabaoski-crypto"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Cryptography, TRNG entropy bridge, isolated key-handle vault, wire IPC protocol, and ES384 (P-384) support for Dabaoski"
+
+[dependencies]
+zeroize = { version = "1", default-features = false }
+
+# Optional OpenSK Crypto trait bridge + local SHA-256 / HMAC-256 / HKDF-256 (no ECC/AES).
+opensk = { workspace = true, optional = true }
+sha2 = { version = "0.11", default-features = false, optional = true }
+subtle = { version = "2.2", default-features = false, optional = true }
+
+# Optional isolated CryptoVault engine (used only by dabaoski-crypto-svc server and host tests).
+chacha20poly1305 = { version = "0.11", default-features = false, features = ["alloc", "zeroize"], optional = true }
+digest = { version = "0.11", default-features = false, features = ["block-api"], optional = true }
+ecdsa = { version = "0.17", default-features = false, features = ["algorithm", "der"], optional = true }
+p256 = { version = "0.14.0", default-features = false, features = ["alloc", "arithmetic", "ecdh", "ecdsa-core"], optional = true }
+p384 = { version = "0.14.0", default-features = false, features = ["arithmetic", "ecdsa-core"], optional = true }
+rand_core = { version = "0.10.1", default-features = false, optional = true }
+
+# Optional software AES-256 block cipher for host CryptoVault (Dabao uses HW Zkn AES-256).
+aes = { version = "0.9", default-features = false, optional = true }
+
+# Optional post-quantum FIPS 204 ML-DSA-44 / ML-DSA-65 prototype (OFF by default).
+# `alloc` enables `module-lattice::MaybeBox` heap offloading for large polynomial vectors/keys;
+# `rand_core` enables FIPS 204 hedged signing via `CryptoVault`'s `CheckedEntropy` TRNG;
+# `zeroize` scrubs seeds and expanded secret key polynomials on drop.
+ml-dsa = { version = "0.1", default-features = false, features = ["alloc", "rand_core", "zeroize"], optional = true }
+
+# Optional Ed25519 (RFC 8032 / COSE alg -8) signing backend for CryptoVault (OFF by default).
+# Pure-Rust no_std, zero transitive dependencies (~12-18 KiB on RV32IMAC); matches OpenSK's
+# `software_crypto_ed25519` crate choice without pulling a duplicate `digest 0.10` tree.
+ed25519-compact = { version = "1", default-features = false, optional = true }
+
+[dev-dependencies]
+# Full p256/p384 ECDSA VerifyingKey + reference RFC 6979 SigningKey for host unit tests only.
+p256 = { version = "0.14.0", default-features = false, features = ["ecdsa"] }
+p384 = { version = "0.14.0", default-features = false, features = ["ecdsa"] }
+
+[features]
+default = ["std", "es384", "opensk-crypto", "vault", "soft-aes", "soft-sha2"]
+std = []
+es384 = []
+ed25519 = ["opensk?/ed25519", "dep:ed25519-compact"]
+hw-aes = []
+xous = []
+opensk-crypto = ["dep:opensk", "soft-sha2", "dep:subtle"]
+vault = ["dep:chacha20poly1305", "dep:digest", "dep:ecdsa", "dep:p256", "dep:p384", "dep:rand_core"]
+soft-aes = ["dep:aes"]
+soft-sha2 = ["dep:sha2"]
+# Opt-in FIPS 204 ML-DSA-44 / ML-DSA-65 prototype (requires `vault` for CryptoVault seed handles).
+ml-dsa = ["dep:ml-dsa"]
+# Standalone isolated PQC vault (for `dabaoski-pqc-svc`) — ZERO p256/p384/ecdsa/aes/digest!
+pqc-vault = ["dep:chacha20poly1305", "dep:ml-dsa", "dep:rand_core"]

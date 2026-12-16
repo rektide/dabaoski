@@ -1,0 +1,29 @@
+[package]
+name = "dabaoski-store"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "RRAM/ReRAM persistent key-value storage backend for Dabaoski on Dabao (Baochip-1x)"
+
+[dependencies]
+dabaoski-crypto = { workspace = true, default-features = false }
+chacha20poly1305 = { version = "0.11", default-features = false, features = ["alloc", "zeroize"] }
+opensk.workspace = true
+wasefire-store = { version = "0.2.4", default-features = false }
+zeroize = { version = "1", default-features = false }
+
+# `wasefire-store` gates `pub type Nat = u32` on `any(target_pointer_width = "32", feature = "std")`.
+# Keep `wasefire-store` strictly `no_std` on 32-bit targets (Dabao RV32IMAC, wasm32) while
+# allowing `--no-default-features` checks on 64-bit host machines.
+[target.'cfg(not(target_pointer_width = "32"))'.dependencies]
+wasefire-store = { version = "0.2.4", default-features = false, features = ["std"] }
+
+[features]
+default = ["std"]
+std = ["dabaoski-crypto/std"]
+xous = ["dabaoski-crypto/xous"]
+# Opt-in 256 KiB extended RRAM partition (`slots 1536..9728`, 64 x 4 KiB pages = 64,003 usable words).
+# OFF by default so stock upstream-signed `xous.uf2` (44 KiB, `slots 128..1536`) builds 100% unchanged.
+# Requires `xous.uf2` from `xous-core-keysize` (bookmark `keysize`, commit `9479ef27`); on stock
+# `xous.uf2`, any slot `>= 1536` fails closed with `AccessDenied` without touching `0..1536`.
+keysize-256k = []

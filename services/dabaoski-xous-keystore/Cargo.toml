@@ -1,0 +1,18 @@
+[package]
+name = "dabaoski-xous-keystore"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Dabao Xous keystore AES ParBlock oracle and RRAM slot backend for Dabaoski services"
+
+[dependencies]
+dabaoski-store.workspace = true
+xous-names.workspace = true
+keystore.workspace = true
+
+[features]
+default = []
+# Opt-in 256 KiB extended RRAM partition (`dabaoski-store/keysize-256k`, slots `1536..9728`;
+# OFF by default). Allows toggling 256 KiB directly in standalone `dabaoski-store-svc` or full
+# workspace builds without modifying `services/dabaoski-store-svc`.
+keysize-256k = ["dabaoski-store/keysize-256k"]

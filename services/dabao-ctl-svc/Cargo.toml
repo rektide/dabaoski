@@ -20,7 +20,7 @@ xous.workspace = true
 xous-names.workspace = true
 
 # Server-only dependencies (excluded when peer services import client lib with default-features = false)
-baosk-signal = { workspace = true, optional = true }
+dabaoski-signal = { workspace = true, optional = true }
 usb-bao1x = { workspace = true, optional = true }
 ticktimer = { workspace = true, optional = true }
 log-server = { workspace = true, optional = true }
@@ -30,9 +30,9 @@ keystore = { workspace = true, optional = true }
 [features]
 default = ["server"]
 server = [
-    "dep:baosk-signal",
-    "baosk-signal/level-status",
-    "baosk-signal/wire-jsonl",
+    "dep:dabaoski-signal",
+    "dabaoski-signal/level-status",
+    "dabaoski-signal/wire-jsonl",
     "dep:usb-bao1x",
     "dep:ticktimer",
     "dep:log-server",
@@ -46,14 +46,14 @@ board-dabao = [
 ]
 
 # Compile-time telemetry verbosity ceilings
-level-status = ["baosk-signal?/level-status"]
-level-telemetry = ["level-status", "baosk-signal?/level-telemetry"]
-level-tuning = ["level-telemetry", "baosk-signal?/level-tuning"]
+level-status = ["dabaoski-signal?/level-status"]
+level-telemetry = ["level-status", "dabaoski-signal?/level-telemetry"]
+level-tuning = ["level-telemetry", "dabaoski-signal?/level-tuning"]
 
 # Compile-time wire codec selection (precedence: postcard > kv > jsonl)
-wire-jsonl = ["baosk-signal?/wire-jsonl"]
-wire-kv = ["baosk-signal?/wire-kv"]
-wire-postcard = ["baosk-signal?/wire-postcard"]
+wire-jsonl = ["dabaoski-signal?/wire-jsonl"]
+wire-kv = ["dabaoski-signal?/wire-kv"]
+wire-postcard = ["dabaoski-signal?/wire-postcard"]
 
 # Opt-in inbound USB CDC-ACM host command RX thread
 serial-rx = ["server"]

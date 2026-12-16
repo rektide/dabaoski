@@ -1,37 +1,39 @@
 ---
 type: guide
-title: "NIST SP 800-73 ECC PIV Smartcard Support (`baosk-piv` & `baosk-piv-svc`)"
+title: "NIST SP 800-73 ECC PIV Smartcard Support (`dabaoski-piv` & `dabaoski-piv-svc`)"
 description: "Architecture, RRAM isolation, RV32IMAC C3/C2 size breakdown, USB CCID pairing, and host OpenSC / yubico-piv-tool / pkcs11-tool / ssh -I / age workflows for opt-in ECC PIV (P-256 & P-384) on Baochip Dabao."
 resource: "/docs/PIV_SMARTCARD.md"
 status: active
 date: 2026-12-16
 sources:
+  - resource: "opencode://ses_d82e1c7bcffeKrGhIMlV8BmaGg"
+    title: "Dabaoski naming migration and local link updates"
   - resource: "agy://62da5e67-8b7e-4b4d-8f08-5e91ad11bba9"
     title: "Parent session commissioning ECC PIV (P-256 & P-384) smartcard support for le-baoski"
   - resource: "agy://ef6559b9-df7f-44ce-9392-0b98bf7a0dd9"
     title: "Implementation session building crates/baosk-piv, services/baosk-piv-svc, host verification suite, and RV32IMAC C3/C2 size measurements"
-  - resource: "/crates/baosk-piv/README.md"
-    title: "Crate overview and module layout for baosk-piv"
-  - resource: "/crates/baosk-piv/src/applet.rs"
+  - resource: "/crates/dabaoski-piv/README.md"
+    title: "Crate overview and module layout for dabaoski-piv"
+  - resource: "/crates/dabaoski-piv/src/applet.rs"
     title: "NIST SP 800-73-4 + Yubico-compatible PivApplet command dispatcher"
-  - resource: "/crates/baosk-piv/src/storage.rs"
+  - resource: "/crates/dabaoski-piv/src/storage.rs"
     title: "Second 256 KiB RRAM bank geometry (slots 9,728..17,920) and 995 B certificate sharding"
-  - resource: "/crates/baosk-piv/tests/piv_workflow.rs"
+  - resource: "/crates/dabaoski-piv/tests/piv_workflow.rs"
     title: "Host integration suite verifying full OpenSC/yubico-piv-tool workflows and 17,920-slot RRAM reboot persistence"
-  - resource: "/services/baosk-piv-svc/Cargo.toml"
-    title: "Opt-in baosk-piv-svc Cargo feature flags and transport separation"
-  - resource: "/services/baosk-piv-svc/src/main.rs"
+  - resource: "/services/dabaoski-piv-svc/Cargo.toml"
+    title: "Opt-in dabaoski-piv-svc Cargo feature flags and transport separation"
+  - resource: "/services/dabaoski-piv-svc/src/main.rs"
     title: "Isolated Xous PIV service using Zkn AES-256, keystore domain baosk-piv-v1, and optional USB CCID WTX loop"
   - resource: "/docs/FEATURES.md"
-    title: "le-baoski opt-in feature catalog and keysize-256k RRAM bank map"
+    title: "Dabaoski opt-in feature catalog and keysize-256k RRAM bank map"
 ---
 
-# NIST SP 800-73 ECC PIV Smartcard Support (`baosk-piv` & `baosk-piv-svc`)
+# NIST SP 800-73 ECC PIV Smartcard Support (`dabaoski-piv` & `dabaoski-piv-svc`)
 
-`le-baoski` includes opt-in **NIST SP 800-73-4 ECC PIV (NIST P-256 & NIST P-384)** smartcard support built as two clean, decoupled layers:
+`Dabaoski` includes opt-in **NIST SP 800-73-4 ECC PIV (NIST P-256 & NIST P-384)** smartcard support built as two clean, decoupled layers:
 
-1. **[`crates/baosk-piv`](../crates/baosk-piv/README.md)** — `#![no_std]` (+ `alloc`), 100% host-testable ISO 7816-4 APDU + BER-TLV + ECC PIV state machine with zero `trussed` bloat.
-2. **[`services/baosk-piv-svc`](../services/baosk-piv-svc/Cargo.toml)** — opt-in, standalone MMU-isolated Xous service (**OFF by default** so stock FIDO2 `xous.uf2` / `apps.uf2` builds remain 100% unchanged).
+1. **[`crates/dabaoski-piv`](../crates/dabaoski-piv/README.md)** — `#![no_std]` (+ `alloc`), 100% host-testable ISO 7816-4 APDU + BER-TLV + ECC PIV state machine with zero `trussed` bloat.
+2. **[`services/dabaoski-piv-svc`](../services/dabaoski-piv-svc/Cargo.toml)** — opt-in, standalone MMU-isolated Xous service (**OFF by default** so stock FIDO2 `xous.uf2` / `apps.uf2` builds remain 100% unchanged).
 
 ---
 
@@ -45,9 +47,9 @@ flowchart LR
     Pcscd["pcscd (PC/SC daemon)"]
     Ccid["USB CCID Transport (xous-core-ccid usb-bao1x)"]
     Ipc["Xous 4 KiB Single-Page IPC (_baosk piv applet_)"]
-    Svc["baosk-piv-svc (Isolated Xous PID)"]
+    Svc["dabaoski-piv-svc (Isolated Xous PID)"]
     Store["Second 256 KiB RRAM Bank (slots 9,728..17,920)"]
-    Touch["baosk-presence-svc (PB12 Capacitive Touch)"]
+    Touch["dabaoski-presence-svc (PB12 Capacitive Touch)"]
 
     Host --> Pcscd --> Ccid --> Svc
     Ipc --> Svc
@@ -55,9 +57,9 @@ flowchart LR
     Svc --> Touch
 ```
 
-- **USB CCID (USB Class `0x0B`)** carries raw ISO 7816-4 Command/Response APDUs, power/ATR control, and **WTX (Waiting Time Extension)** keepalives over USB bulk endpoints. Because `usb-bao1x` owns the Baochip-1x USB device controller inside the base Xous kernel image (`xous.uf2`), enabling native USB CCID requires pairing `baosk-piv-svc --features usb-ccid` with a CCID-enabled `xous.uf2` (such as `/home/rektide/src/xous-core-ccid`).
+- **USB CCID (USB Class `0x0B`)** carries raw ISO 7816-4 Command/Response APDUs, power/ATR control, and **WTX (Waiting Time Extension)** keepalives over USB bulk endpoints. Because `usb-bao1x` owns the Baochip-1x USB device controller inside the base Xous kernel image (`xous.uf2`), enabling native USB CCID requires pairing `dabaoski-piv-svc --features usb-ccid` with a CCID-enabled `xous.uf2` (such as `/home/rektide/src/xous-core-ccid`).
 - **PIV (NIST SP 800-73-4)** is the smartcard applet speaking ISO 7816-4 APDUs (`SELECT`, `VERIFY`, `GENERAL AUTHENTICATE`, `GENERATE ASYMMETRIC KEY PAIR`, `GET DATA`, `PUT DATA`, …).
-- **Default transport (`not(feature = "usb-ccid")`)**: `baosk-piv-svc` compiles cleanly against stock upstream `xous-core@ce9a96e16` with **zero `usb-bao1x` symbols**, exposing a zero-`rkyv` single-page (`4,096 B`) Xous IPC APDU interface on `"_baosk piv applet_"` (`max_conns = Some(1)`) for test harnesses or an external bridge.
+- **Default transport (`not(feature = "usb-ccid")`)**: `dabaoski-piv-svc` compiles cleanly against stock upstream `xous-core@ce9a96e16` with **zero `usb-bao1x` symbols**, exposing a zero-`rkyv` single-page (`4,096 B`) Xous IPC APDU interface on `"_baosk piv applet_"` (`max_conns = Some(1)`) for test harnesses or an external bridge.
 - **Opt-in `--features usb-ccid`**: connects directly to `usb_bao1x::UsbHid` (`ccid_wait_incoming()` / `ccid_send()` / `ccid_send_wtx()`), automatically emitting a CCID WTX keepalive every **500 ms** while waiting for physical `PB12` user touch so `pcscd` never times out.
 
 ---
@@ -92,7 +94,7 @@ Per-slot Yubico-compatible policy override tags (`0xAA` PIN policy: `Default`/`N
 - `RESET RETRY COUNTER` (`0x2C`, `P2=0x80`): unblocks a locked PIN using the PUK (3 PUK retries).
 - `GENERAL AUTHENTICATE` (`0x87`):
   - Slot `9B` (`0x0C`): supports both NIST witness mutual auth (`7C [80]`) and challenge-response (`7C [81]`/`[82]`) with optional mutual host challenge (`81 <16B>`).
-  - Slots `9A`/`9C`/`9D`/`9E` (`0x11` / `0x14`): enforces `PinPolicy` + `TouchPolicy` (`baosk-presence-svc` `PB12` touch), performs ECDSA prehash signing (`81`) or ECDH (`85`).
+  - Slots `9A`/`9C`/`9D`/`9E` (`0x11` / `0x14`): enforces `PinPolicy` + `TouchPolicy` (`dabaoski-presence-svc` `PB12` touch), performs ECDSA prehash signing (`81`) or ECDH (`85`).
 - `GENERATE ASYMMETRIC KEY PAIR` (`0x47`, `P2=slot`): requires `9B` auth, accepts `AC [80 alg, AA? pin_policy, AB? touch_policy]`, persists AEAD-wrapped opaque scalar handle (`60 B` P-256 / `76 B` P-384), returns `7F49 [86 <04||X||Y>]`.
 - `GET DATA` (`0xCB`) / `PUT DATA` (`0xDB`) / `GET RESPONSE` (`0xC0`): reads/writes CHUID (`5FC102`), CCC (`5FC107`), Discovery (`7E`), Key History (`5FC10C`), Printed Info (`5FC109`), and X.509 certificates (`5FC105`/`5FC10A`/`5FC10B`/`5FC101`) with command chaining (`CLA=0x10`, up to 4 KiB) and `61 XX` + `GET RESPONSE` response chaining.
 - Yubico management extensions: `GET VERSION` (`0xFD` → `5.4.3`), `GET SERIAL` (`0xF8` → 4-byte serial), `SET MGMT KEY` (`0xFF` → AES-256 `9B` rotation), `RESET` (`0xFB` → wipes PIV store & restores defaults **only** when both PIN and PUK retries are `0`).
@@ -104,17 +106,17 @@ Per-slot Yubico-compatible policy override tags (`0xAA` PIN policy: `Default`/`N
 | RRAM Region (`keystore` App Slots) | Size | Owner | Notes |
 | --- | :---: | --- | --- |
 | `0..123` | `3.84 KiB` | Dabao BIO loader | Hardware reserved |
-| `128..1,536` | `44 KiB` | Stock FIDO2 (`baosk-store-svc`) | Default upstream-signed `xous.uf2` |
+| `128..1,536` | `44 KiB` | Stock FIDO2 (`dabaoski-store-svc`) | Default upstream-signed `xous.uf2` |
 | `1,536..9,728` | `256 KiB` | Opt-in FIDO2 (`keysize-256k`) | `xous-core-keysize` Bank 1 (`64 × 4,096 B`) |
-| **`9,728..17,920`** | **`256 KiB`** | **Opt-in PIV (`baosk-piv-svc`)** | **`xous-core-keysize` Bank 2 (`64 × 4,096 B`, `64,003` usable words)** |
+| **`9,728..17,920`** | **`256 KiB`** | **Opt-in PIV (`dabaoski-piv-svc`)** | **`xous-core-keysize` Bank 2 (`64 × 4,096 B`, `64,003` usable words)** |
 
-- **Zero overlap & fail-closed**: `baosk-piv-svc` maps relative slots `0..8,192` strictly onto `9,728..17,920`. `RramKvStore::open_with_page_size(..., 4096)` probes the partition bounds before touching `wasefire-store`; booting `baosk-piv-svc` on stock 1,536-slot `xous.uf2` fails closed with `StoreError::AccessDenied` without modifying a single byte of `0..9,728`.
+- **Zero overlap & fail-closed**: `dabaoski-piv-svc` maps relative slots `0..8,192` strictly onto `9,728..17,920`. `RramKvStore::open_with_page_size(..., 4096)` probes the partition bounds before touching `wasefire-store`; booting `dabaoski-piv-svc` on stock 1,536-slot `xous.uf2` fails closed with `StoreError::AccessDenied` without modifying a single byte of `0..9,728`.
 - **Independent keystore domain (`"baosk-piv-v1"`)**: derives two independent 256-bit keys via `DabaoKeystoreOracle` `ParBlock` KDF — one for `RramPivStore` ChaCha20-Poly1305 encryption at rest (`995 B` plaintext ceiling per shard; 4 shards = `3,980 B` per X.509 certificate), and one for `SoftwarePivCrypto` opaque ECC private-key handles (`baosk-piv-key-v1` + algorithm-bound AAD).
-- **Zero MMIO contention**: `baosk-piv-svc` executes AES-256 via user-mode RISC-V `Zkn` ISA instructions and uses software `sha2 0.11`, never touching `baosk-crypto-svc`'s exclusive ComboHash MMIO (`0x4002_b000`).
+- **Zero MMIO contention**: `dabaoski-piv-svc` executes AES-256 via user-mode RISC-V `Zkn` ISA instructions and uses software `sha2 0.11`, never touching `dabaoski-crypto-svc`'s exclusive ComboHash MMIO (`0x4002_b000`).
 
 ---
 
-## 4. Measured RV32IMAC Binary Sizes (`baosk-piv-svc`)
+## 4. Measured RV32IMAC Binary Sizes (`dabaoski-piv-svc`)
 
 Measured with `board-dabao,bao1x,delegated-ctl,delegated-indicator` targeting `riscv32imac-unknown-xous-elf`:
 
@@ -123,25 +125,25 @@ Measured with `board-dabao,bao1x,delegated-ctl,delegated-indicator` targeting `r
 | **C3** (`-Z build-std` + `panic-immediate-abort`) | `152,838 B` | `5,093 B` | `472 B` | `80 B` | **`158,651 B` (`154.93 KiB`)** | `158,735 B` (`155.01 KiB`) | **64** `Zkn` `aes32*` insns; **0** `trussed` / `usb_bao1x` / `opensk::ctap` symbols |
 | **C2** (`-Z build-std` + `panic=abort`) | `182,434 B` | `28,188 B` | `492 B` | `124 B` | **`211,362 B` (`206.41 KiB`)** | `211,490 B` (`206.53 KiB`) | Full panic messages retained (`+51.48 KiB` vs C3) |
 
-Under **C3**, `baosk-piv-svc` (`154.93 KiB`) plus the full 4-ELF FIDO2 stack (`344.3 KiB`) totals **`~499.2 KiB`** — leaving **`>373 KiB`** of free headroom inside Dabao's `872.75 KiB` `APP_RRAM_LEN`!
+Under **C3**, `dabaoski-piv-svc` (`154.93 KiB`) plus the full 4-ELF FIDO2 stack (`344.3 KiB`) totals **`~499.2 KiB`** — leaving **`>373 KiB`** of free headroom inside Dabao's `872.75 KiB` `APP_RRAM_LEN`!
 
 ---
 
 ## 5. Pairing with `/home/rektide/src/xous-core-ccid` & Building
 
 1. Flash a `xous.uf2` containing both the `keysize` extended RRAM map (`slots 0..17,920`) and the USB CCID interface from `/home/rektide/src/xous-core-ccid`.
-2. Build `baosk-piv-svc` (default Xous IPC mode against stock `xous-core`, or add `,baosk-piv-svc/usb-ccid` when pointing `services/Cargo.toml`'s `usb-bao1x` at `xous-core-ccid`):
+2. Build `dabaoski-piv-svc` (default Xous IPC mode against stock `xous-core`, or add `,dabaoski-piv-svc/usb-ccid` when pointing `services/Cargo.toml`'s `usb-bao1x` at `xous-core-ccid`):
 
 ```bash
 # Host test suite (no Xous toolchain required):
-cargo test --offline -p baosk-piv
+cargo test --offline -p dabaoski-piv
 
 # RV32IMAC C3 build (isolated IPC mode, compiles cleanly against stock xous-core):
 CARGO_PROFILE_RELEASE_PANIC=immediate-abort cargo +nightly build \
   --manifest-path services/Cargo.toml --release \
-  --target riscv32imac-unknown-xous-elf -p baosk-piv-svc \
+  --target riscv32imac-unknown-xous-elf -p dabaoski-piv-svc \
   --no-default-features \
-  --features baosk-piv-svc/bao1x,baosk-piv-svc/board-dabao,baosk-piv-svc/delegated-ctl,baosk-piv-svc/delegated-indicator \
+  --features dabaoski-piv-svc/bao1x,dabaoski-piv-svc/board-dabao,dabaoski-piv-svc/delegated-ctl,dabaoski-piv-svc/delegated-indicator \
   -Z build-std=std,panic_abort -Z build-std-features=optimize_for_size -Z panic-immediate-abort
 ```
 
@@ -169,11 +171,11 @@ yubico-piv-tool -s 9c -a generate -A ECCP384 --pin-policy always --touch-policy 
 yubico-piv-tool -s 9d -a generate -A ECCP384 --pin-policy once   --touch-policy cached -o 9d.pub
 
 # Issue self-signed X.509 certificates and write them via chained PUT DATA
-yubico-piv-tool -s 9a -a verify-pin -a selfsign-certificate -S "/CN=baosk-ssh/"  -i 9a.pub -o 9a.crt
+yubico-piv-tool -s 9a -a verify-pin -a selfsign-certificate -S "/CN=dabaoski-ssh/"  -i 9a.pub -o 9a.crt
 yubico-piv-tool -s 9a -a import-certificate -i 9a.crt
-yubico-piv-tool -s 9c -a verify-pin -a selfsign-certificate -S "/CN=baosk-sign/" -i 9c.pub -o 9c.crt
+yubico-piv-tool -s 9c -a verify-pin -a selfsign-certificate -S "/CN=dabaoski-sign/" -i 9c.pub -o 9c.crt
 yubico-piv-tool -s 9c -a import-certificate -i 9c.crt
-yubico-piv-tool -s 9d -a verify-pin -a selfsign-certificate -S "/CN=baosk-ecdh/" -i 9d.pub -o 9d.crt
+yubico-piv-tool -s 9d -a verify-pin -a selfsign-certificate -S "/CN=dabaoski-ecdh/" -i 9d.pub -o 9d.crt
 yubico-piv-tool -s 9d -a import-certificate -i 9d.crt
 ```
 

@@ -4,11 +4,11 @@
 
 use std::time::Instant;
 
-use baosk_signal::HostCmd;
-use baosk_vendor::raw_sign::RawSignAlgorithm;
+use dabaoski_signal::HostCmd;
+use dabaoski_vendor::raw_sign::RawSignAlgorithm;
 use opensk::ctap::status_code::Ctap2StatusCode;
 
-use crate::BaoskSession;
+use crate::DabaoskiSession;
 use crate::ctap::{COSE_ALG_ES256, COSE_ALG_ES384};
 
 /// Identifier for each of the 6 whole test-flows.
@@ -129,7 +129,8 @@ fn run_step<T>(
 }
 
 /// Execute one complete multi-step test-flow against `session` (updating live wire logs & state).
-pub fn execute_test_flow(session: &mut BaoskSession, flow: TestFlowId) -> FlowRunReport {
+/// Keep the test RP IDs stable: these flows can create resident credentials on a physical key.
+pub fn execute_test_flow(session: &mut DabaoskiSession, flow: TestFlowId) -> FlowRunReport {
     let t_flow = Instant::now();
     let mut steps = Vec::new();
 
@@ -156,9 +157,9 @@ pub fn execute_test_flow(session: &mut BaoskSession, flow: TestFlowId) -> FlowRu
             });
             let _ = run_step(&mut steps, "CTAPHID INIT + 3× PING", || {
                 let init = session.ctaphid_init()?;
-                let r0 = session.ctaphid_ping(b"le-baoski-flow-0")?;
-                let r1 = session.ctaphid_ping(b"le-baoski-flow-1")?;
-                let r2 = session.ctaphid_ping(b"le-baoski-flow-2")?;
+                let r0 = session.ctaphid_ping(b"Dabaoski-flow-0")?;
+                let r1 = session.ctaphid_ping(b"Dabaoski-flow-1")?;
+                let r2 = session.ctaphid_ping(b"Dabaoski-flow-2")?;
                 Ok((
                     (),
                     format!(
@@ -355,7 +356,7 @@ pub fn execute_test_flow(session: &mut BaoskSession, flow: TestFlowId) -> FlowRu
                 let p = session.ensure_demo_pin("123456")?;
                 Ok((p, "PIN v2 ready".to_string()))
             });
-            let blob_expected = b"le-baoski-rug-ties-room-32bytes!";
+            let blob_expected = b"dabaoski-rug-ties-room-32-bytes!";
             if let Some(pin) = pin
                 && let Some(prf_cred) =
                     run_step(&mut steps, "Enroll ES384 RK w/ hmac-secret + credBlob", || {

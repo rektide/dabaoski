@@ -1,4 +1,4 @@
-//! Atomic, flock-serialized `$XDG_STATE_HOME/baosk/state.toml` UI state persistence
+//! Atomic, flock-serialized `$XDG_STATE_HOME/dabaoski/state.toml` UI state persistence
 //! backed by `figment2`, `toml_edit`, and `tempfile`.
 //!
 //! Never stores CTAP2 PINs, private keys, or credential secrets. Automatically
@@ -8,14 +8,14 @@ use std::collections::HashSet;
 use std::fs::{self, OpenOptions};
 use std::io::Write;
 use std::os::fd::AsRawFd;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use figment2::Figment;
 use figment2::providers::{Env, Format, Serialized, Toml};
 use serde::{Deserialize, Serialize};
 use tempfile::NamedTempFile;
 
-/// Canonical `baosk-omni` capability block string IDs.
+/// Canonical `dabaoski-omni` capability block string IDs.
 pub const OMNI_BLOCK_IDS: [&str; 6] = [
     "presence",
     "captouch",
@@ -25,7 +25,7 @@ pub const OMNI_BLOCK_IDS: [&str; 6] = [
     "wire",
 ];
 
-/// Default 3×2 column arrangement for `baosk-omni`.
+/// Default 3×2 column arrangement for `dabaoski-omni`.
 pub fn default_omni_columns() -> Vec<Vec<String>> {
     vec![
         vec!["presence".to_string(), "captouch".to_string()],
@@ -50,18 +50,18 @@ pub struct UiPrefs {
     pub wire_mode: String,
     /// Preferred portrait cut (`"league"` or `"raster"`).
     pub cut_style: String,
-    /// Active tab index in `baosk-workbench`.
+    /// Active tab index in `dabaoski-workbench`.
     pub workbench_tab: usize,
-    /// Saved logical window size for `baosk-omni`.
+    /// Saved logical window size for `dabaoski-omni`.
     pub omni_size: (f32, f32),
-    /// Saved logical window size for `baosk-workbench`.
+    /// Saved logical window size for `dabaoski-workbench`.
     pub workbench_size: (f32, f32),
     /// Whether simulated Dabao auto-confirms User Presence touches (`true`) or waits for UI click (`false`).
     pub sim_auto_touch: bool,
-    /// Persisted 3-column block order for `baosk-omni`.
+    /// Persisted 3-column block order for `dabaoski-omni`.
     #[serde(default = "default_omni_columns")]
     pub omni_columns: Vec<Vec<String>>,
-    /// Persisted list of rolled-up (collapsed) block IDs in `baosk-omni`.
+    /// Persisted list of rolled-up (collapsed) block IDs in `dabaoski-omni`.
     #[serde(default)]
     pub omni_collapsed: Vec<String>,
 }
@@ -124,6 +124,7 @@ impl UiPrefs {
 pub struct PrefsStore {
     path: Option<PathBuf>,
     lock_path: Option<PathBuf>,
+    legacy_path: Option<PathBuf>,
 }
 
 impl PrefsStore {
@@ -133,6 +134,7 @@ impl PrefsStore {
                 Self {
                     path: None,
                     lock_path: None,
+                    legacy_path: None,
                 },
                 UiPrefs::default(),
             );
@@ -142,27 +144,34 @@ impl PrefsStore {
             .map(PathBuf::from)
             .or_else(|| std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".local/state")))
             .unwrap_or_else(|| PathBuf::from("."));
-        let dir = state_root.join("baosk");
-        let file_name = if std::env::var_os("BAOSK_DEMO").is_some() {
+        let file_name = if std::env::var_os("DABAOSKI_DEMO").is_some() {
             "demo-state.toml"
         } else {
             "state.toml"
         };
-        Self::open_at(dir.join(file_name))
+        Self::open_with_legacy(
+            state_root.join("dabaoski").join(file_name),
+            Some(state_root.join("baosk").join(file_name)),
+        )
     }
 
     /// Opens a persistent `PrefsStore` backed by an explicit TOML file path.
     pub fn open_at(path: PathBuf) -> (Self, UiPrefs) {
+        Self::open_with_legacy(path, None)
+    }
+
+    fn open_with_legacy(path: PathBuf, legacy_path: Option<PathBuf>) -> (Self, UiPrefs) {
         let lock_path = path
             .parent()
             .map(|p| p.join("state.lock"))
             .unwrap_or_else(|| PathBuf::from("state.lock"));
+        let load_path = Self::load_path(&path, legacy_path.as_deref());
 
         let mut fig = Figment::from(Serialized::defaults(UiPrefs::default()));
-        if path.exists() {
-            fig = fig.merge(Toml::file(&path));
+        if load_path.exists() {
+            fig = fig.merge(Toml::file(load_path));
         }
-        fig = fig.merge(Env::prefixed("BAOSK_UI_"));
+        fig = fig.merge(Env::prefixed("DABAOSKI_UI_"));
 
         let mut prefs = fig.extract::<UiPrefs>().unwrap_or_default();
         prefs.sanitize();
@@ -170,13 +179,21 @@ impl PrefsStore {
             Self {
                 path: Some(path),
                 lock_path: Some(lock_path),
+                legacy_path,
             },
             prefs,
         )
     }
 
+    fn load_path<'a>(path: &'a Path, legacy_path: Option<&'a Path>) -> &'a Path {
+        match legacy_path {
+            Some(legacy_path) if !path.exists() => legacy_path,
+            _ => path,
+        }
+    }
+
     /// Atomically update a field slice in `state.toml` under `flock` without clobbering
-    /// concurrent edits from sibling micro-apps, `baosk-omni`, or `baosk-workbench`.
+    /// concurrent edits from sibling micro-apps, `dabaoski-omni`, or `dabaoski-workbench`.
     pub fn update(&self, mutate: impl FnOnce(&mut UiPrefs)) -> Result<(), String> {
         let (Some(path), Some(lock_path)) = (&self.path, &self.lock_path) else {
             return Ok(());
@@ -200,11 +217,15 @@ impl PrefsStore {
             return Err("flock(state.lock) failed".to_string());
         }
 
-        let mut current = if path.exists() {
+        // Read the legacy file only until a new file has been atomically written.
+        let load_path = Self::load_path(path, self.legacy_path.as_deref());
+        let mut current = if load_path.exists() {
             Figment::from(Serialized::defaults(UiPrefs::default()))
-                .merge(Toml::file(path))
+                .merge(Toml::file(load_path))
                 .extract::<UiPrefs>()
-                .map_err(|e| format!("refusing to overwrite malformed {}: {e}", path.display()))?
+                .map_err(|e| {
+                    format!("cannot load preferences from {}: {e}", load_path.display())
+                })?
         } else {
             UiPrefs::default()
         };
@@ -232,6 +253,32 @@ impl PrefsStore {
 mod tests {
     use super::*;
     use tempfile::TempDir;
+
+    #[test]
+    fn first_write_carries_legacy_preferences_into_the_new_directory() {
+        let dir = TempDir::new().expect("tempdir");
+        let legacy_path = dir.path().join("baosk/state.toml");
+        let path = dir.path().join("dabaoski/state.toml");
+        let (legacy_store, _) = PrefsStore::open_at(legacy_path.clone());
+        legacy_store
+            .update(|prefs| prefs.workbench_tab = 4)
+            .expect("save legacy preferences");
+
+        let (store, initial) =
+            PrefsStore::open_with_legacy(path.clone(), Some(legacy_path.clone()));
+        assert_eq!(initial.workbench_tab, 4);
+        assert!(!path.exists());
+        store
+            .update(|prefs| prefs.omni_collapsed.push("wire".into()))
+            .expect("save migrated preferences");
+        legacy_store
+            .update(|prefs| prefs.workbench_tab = 1)
+            .expect("edit the legacy file");
+
+        let (_, reloaded) = PrefsStore::open_with_legacy(path, Some(legacy_path));
+        assert_eq!(reloaded.workbench_tab, 4);
+        assert_eq!(reloaded.omni_collapsed, ["wire"]);
+    }
 
     #[test]
     fn omni_layout_and_collapsed_roundtrip_via_toml() {

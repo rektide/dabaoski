@@ -90,7 +90,7 @@ impl TryFrom<usize> for CtlOpcode {
 }
 
 /// Scalar callback opcodes pushed by `dabao-ctl-svc` to registered local
-/// listener SIDs in peer services (`dabao-indicator-svc`, `baosk-presence-svc`).
+/// listener SIDs in peer services (`dabao-indicator-svc`, `dabaoski-presence-svc`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[repr(usize)]
 pub enum CtlCallbackOpcode {
@@ -104,7 +104,7 @@ pub enum CtlCallbackOpcode {
     SampleCapNow = 0xDC04,
     /// Update live captouch threshold and debounce ticks (`arg1` = threshold, `arg2` = debounce_ticks).
     ///
-    /// Security: `baosk-presence-svc` independently enforces hard clamps
+    /// Security: `dabaoski-presence-svc` independently enforces hard clamps
     /// (`threshold.clamp(2, 200)`, `debounce_ticks.clamp(1, 25)`).
     SetCaptouchConfig = 0xDC05,
 }
@@ -125,7 +125,7 @@ impl TryFrom<usize> for CtlCallbackOpcode {
 }
 
 /// Typed scalar helper for unprivileged captouch tuning callbacks pushed from
-/// `dabao-ctl-svc` to `baosk-presence-svc`'s isolated `tuning_sid`.
+/// `dabao-ctl-svc` to `dabaoski-presence-svc`'s isolated `tuning_sid`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum TuningCmd {
     /// Enable or disable periodic captouch tuning stream (`arg1` = `0 | 1`).

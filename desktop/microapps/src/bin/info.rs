@@ -1,3 +1,3 @@
 fn main() {
-    baosk_microapps::run_standalone_microapp(baosk_microapps::MicroAppKind::Info);
+    dabaoski_microapps::run_standalone_microapp(dabaoski_microapps::MicroAppKind::Info);
 }

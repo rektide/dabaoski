@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build le-baoski RV32IMAC Xous services using one of 3 size profiles and
+# Build Dabaoski RV32IMAC Xous services using one of 3 size profiles and
 # selectable service topologies:
 #   --profile c0  Pinned 1.100.1 prebuilt sysroot + panic=abort (~733 KiB 4-ELF)
 #   --profile c2  -Z build-std=std,panic_abort + optimize_for_size (~513 KiB 4-ELF, full panic msgs)
@@ -7,9 +7,9 @@
 #
 #   --topology 4elf      Classic 4-service topology (store, presence, crypto, ctap)
 #   --topology opt3      Option 3 7-service max-isolation + reusable Dabao platform
-#                        (dabao-ctl, dabao-indicator, baosk-hid, baosk-presence,
-#                         baosk-store, baosk-crypto, baosk-ctap)
-#   --topology opt3-pqc  Option 3 8-service topology (+ isolated baosk-pqc-svc ML-DSA vault)
+#                        (dabao-ctl, dabao-indicator, dabaoski-hid, dabaoski-presence,
+#                         dabaoski-store, dabaoski-crypto, dabaoski-ctap)
+#   --topology opt3-pqc  Option 3 8-service topology (+ isolated dabaoski-pqc-svc ML-DSA vault)
 #
 # Automatically strips lazy `emcc` shims from PATH and resolves rust-src vendor
 # crates offline when building with -Z build-std.
@@ -30,7 +30,7 @@ usage() {
   cat <<'EOF'
 Usage: scripts/build_services.sh [OPTIONS] [-- EXTRA_CARGO_ARGS...]
 
-Builds le-baoski RV32IMAC Xous services for Baochip Dabao.
+Builds Dabaoski RV32IMAC Xous services for Baochip Dabao.
 
 Options:
   --profile <c0|c2|c3>             Size/panic profile (default: c3)
@@ -39,8 +39,8 @@ Options:
                                      c3: C2 + -Z panic-immediate-abort (16 KiB service floor)
   --topology <4elf|opt3|opt3-pqc>  Service topology (default: 4elf)
                                      4elf:     4 classic services (store, presence, crypto, ctap)
-                                     opt3:     7 Option 3 services (+ dabao-ctl, dabao-indicator, baosk-hid)
-                                     opt3-pqc: 8 Option 3 services (+ isolated baosk-pqc-svc ML-DSA vault)
+                                     opt3:     7 Option 3 services (+ dabao-ctl, dabao-indicator, dabaoski-hid)
+                                     opt3-pqc: 8 Option 3 services (+ isolated dabaoski-pqc-svc ML-DSA vault)
   --toolchain <TC>                 Rustup toolchain override (default: 1.100.1 for c0, nightly for c2/c3)
   --features <LIST>                Override comma-separated Cargo features for services/Cargo.toml
   --keysize                        Opt-in 256 KiB RRAM partition (slots 1536..9728; requires xous-core-keysize xous.uf2; default: OFF)
@@ -76,37 +76,37 @@ DEFAULT_FEATURES=""
 case "$TOPOLOGY" in
   4elf)
     PACKAGES=(
-      baosk-store-svc
-      baosk-presence-svc
-      baosk-crypto-svc
-      baosk-ctap-svc
+      dabaoski-store-svc
+      dabaoski-presence-svc
+      dabaoski-crypto-svc
+      dabaoski-ctap-svc
     )
-    DEFAULT_FEATURES="baosk-ctap-svc/bao1x,baosk-ctap-svc/board-dabao,baosk-crypto-svc/bao1x,baosk-crypto-svc/board-dabao,baosk-store-svc/board-dabao,baosk-presence-svc/board-dabao"
+    DEFAULT_FEATURES="dabaoski-ctap-svc/bao1x,dabaoski-ctap-svc/board-dabao,dabaoski-crypto-svc/bao1x,dabaoski-crypto-svc/board-dabao,dabaoski-store-svc/board-dabao,dabaoski-presence-svc/board-dabao"
     ;;
   opt3)
     PACKAGES=(
       dabao-ctl-svc
       dabao-indicator-svc
-      baosk-hid-svc
-      baosk-presence-svc
-      baosk-store-svc
-      baosk-crypto-svc
-      baosk-ctap-svc
+      dabaoski-hid-svc
+      dabaoski-presence-svc
+      dabaoski-store-svc
+      dabaoski-crypto-svc
+      dabaoski-ctap-svc
     )
-    DEFAULT_FEATURES="dabao-ctl-svc/board-dabao,dabao-ctl-svc/level-tuning,dabao-ctl-svc/wire-postcard,dabao-ctl-svc/serial-rx,dabao-ctl-svc/serial-reboot,dabao-indicator-svc/indicator-ctl-mirror,baosk-hid-svc/board-dabao,baosk-hid-svc/signal-hid-keepalive,baosk-hid-svc/delegated-ctl,baosk-presence-svc/board-dabao,baosk-presence-svc/delegated-tuning,baosk-store-svc/board-dabao,baosk-crypto-svc/bao1x,baosk-crypto-svc/board-dabao,baosk-ctap-svc/bao1x,baosk-ctap-svc/board-dabao-opt3"
+    DEFAULT_FEATURES="dabao-ctl-svc/board-dabao,dabao-ctl-svc/level-tuning,dabao-ctl-svc/wire-postcard,dabao-ctl-svc/serial-rx,dabao-ctl-svc/serial-reboot,dabao-indicator-svc/indicator-ctl-mirror,dabaoski-hid-svc/board-dabao,dabaoski-hid-svc/signal-hid-keepalive,dabaoski-hid-svc/delegated-ctl,dabaoski-presence-svc/board-dabao,dabaoski-presence-svc/delegated-tuning,dabaoski-store-svc/board-dabao,dabaoski-crypto-svc/bao1x,dabaoski-crypto-svc/board-dabao,dabaoski-ctap-svc/bao1x,dabaoski-ctap-svc/board-dabao-opt3"
     ;;
   opt3-pqc)
     PACKAGES=(
       dabao-ctl-svc
       dabao-indicator-svc
-      baosk-hid-svc
-      baosk-presence-svc
-      baosk-store-svc
-      baosk-crypto-svc
-      baosk-pqc-svc
-      baosk-ctap-svc
+      dabaoski-hid-svc
+      dabaoski-presence-svc
+      dabaoski-store-svc
+      dabaoski-crypto-svc
+      dabaoski-pqc-svc
+      dabaoski-ctap-svc
     )
-    DEFAULT_FEATURES="dabao-ctl-svc/board-dabao,dabao-ctl-svc/level-tuning,dabao-ctl-svc/wire-postcard,dabao-ctl-svc/serial-rx,dabao-ctl-svc/serial-reboot,dabao-indicator-svc/indicator-ctl-mirror,baosk-hid-svc/board-dabao,baosk-hid-svc/signal-hid-keepalive,baosk-hid-svc/delegated-ctl,baosk-presence-svc/board-dabao,baosk-presence-svc/delegated-tuning,baosk-store-svc/board-dabao,baosk-crypto-svc/bao1x,baosk-crypto-svc/board-dabao,baosk-pqc-svc/board-dabao,baosk-pqc-svc/delegated-ctl,baosk-ctap-svc/bao1x,baosk-ctap-svc/board-dabao-opt3,baosk-ctap-svc/pqc-vault"
+    DEFAULT_FEATURES="dabao-ctl-svc/board-dabao,dabao-ctl-svc/level-tuning,dabao-ctl-svc/wire-postcard,dabao-ctl-svc/serial-rx,dabao-ctl-svc/serial-reboot,dabao-indicator-svc/indicator-ctl-mirror,dabaoski-hid-svc/board-dabao,dabaoski-hid-svc/signal-hid-keepalive,dabaoski-hid-svc/delegated-ctl,dabaoski-presence-svc/board-dabao,dabaoski-presence-svc/delegated-tuning,dabaoski-store-svc/board-dabao,dabaoski-crypto-svc/bao1x,dabaoski-crypto-svc/board-dabao,dabaoski-pqc-svc/board-dabao,dabaoski-pqc-svc/delegated-ctl,dabaoski-ctap-svc/bao1x,dabaoski-ctap-svc/board-dabao-opt3,dabaoski-ctap-svc/pqc-vault"
     ;;
   *)
     echo "error: invalid --topology '$TOPOLOGY' (expected 4elf, opt3, or opt3-pqc)" >&2
@@ -119,7 +119,7 @@ if [[ -z "$FEATURES" ]]; then
 fi
 
 if [[ "$KEYSIZE" -eq 1 ]]; then
-  FEATURES="${FEATURES},baosk-xous-keystore/keysize-256k,baosk-ctap-svc/keysize-256k"
+  FEATURES="${FEATURES},dabaoski-xous-keystore/keysize-256k,dabaoski-ctap-svc/keysize-256k"
 fi
 
 # Filter any PATH entry containing an `emcc` executable (prevents libc <= 0.2.174

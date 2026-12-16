@@ -2,7 +2,7 @@
 //! Baochip Dabao platform services (`dabao-ctl-svc` and `dabao-indicator-svc`).
 //!
 //! Design principles:
-//! - **Zero `baosk-*` CTAP coupling:** Any Dabao Xous application (authenticator,
+//! - **Zero `dabaoski-*` CTAP coupling:** Any Dabao Xous application (authenticator,
 //!   wallet, SSH agent, sensor logger) can link this crate to talk to
 //!   `dabao-ctl-svc` and `dabao-indicator-svc`.
 //! - **Zero `rkyv` / zero heap allocation:** Every IPC message fits in Xous's

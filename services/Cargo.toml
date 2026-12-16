@@ -1,18 +1,18 @@
 [workspace]
 resolver = "2"
 members = [
-    "baosk-xous-trng",
-    "baosk-xous-keystore",
-    "baosk-xous-sha2",
+    "dabaoski-xous-trng",
+    "dabaoski-xous-keystore",
+    "dabaoski-xous-sha2",
     "dabao-ctl-svc",
     "dabao-indicator-svc",
-    "baosk-hid-svc",
-    "baosk-pqc-svc",
-    "baosk-store-svc",
-    "baosk-presence-svc",
-    "baosk-crypto-svc",
-    "baosk-ctap-svc",
-    "baosk-piv-svc",
+    "dabaoski-hid-svc",
+    "dabaoski-pqc-svc",
+    "dabaoski-store-svc",
+    "dabaoski-presence-svc",
+    "dabaoski-crypto-svc",
+    "dabaoski-ctap-svc",
+    "dabaoski-piv-svc",
 ]
 
 [workspace.package]
@@ -22,29 +22,29 @@ license = "Apache-2.0 OR MIT"
 
 [workspace.dependencies]
 # Host-testable core crates from repo root
-baosk-store = { path = "../crates/baosk-store", features = ["xous"] }
-baosk-usb = { path = "../crates/baosk-usb", features = ["xous"] }
-baosk-hid-keepalive = { path = "../crates/baosk-hid-keepalive", default-features = false }
-baosk-signal = { path = "../crates/baosk-signal", default-features = false }
-baosk-crypto = { path = "../crates/baosk-crypto", default-features = false, features = ["std", "xous", "es384"] }
-baosk-presence = { path = "../crates/baosk-presence", features = ["xous"] }
-baosk-env = { path = "../crates/baosk-env", default-features = false, features = ["std", "xous"] }
-baosk-piv = { path = "../crates/baosk-piv", default-features = false }
+dabaoski-store = { path = "../crates/dabaoski-store", features = ["xous"] }
+dabaoski-usb = { path = "../crates/dabaoski-usb", features = ["xous"] }
+dabaoski-hid-keepalive = { path = "../crates/dabaoski-hid-keepalive", default-features = false }
+dabaoski-signal = { path = "../crates/dabaoski-signal", default-features = false }
+dabaoski-crypto = { path = "../crates/dabaoski-crypto", default-features = false, features = ["std", "xous", "es384"] }
+dabaoski-presence = { path = "../crates/dabaoski-presence", features = ["xous"] }
+dabaoski-env = { path = "../crates/dabaoski-env", default-features = false, features = ["std", "xous"] }
+dabaoski-piv = { path = "../crates/dabaoski-piv", default-features = false }
 dabao-platform-ipc = { path = "../crates/dabao-platform-ipc", default-features = false }
 
 # Shared Xous hardware root-of-trust library crates (0 extra processes)
-baosk-xous-trng = { path = "baosk-xous-trng" }
-baosk-xous-keystore = { path = "baosk-xous-keystore" }
-baosk-xous-sha2 = { path = "baosk-xous-sha2" }
+dabaoski-xous-trng = { path = "dabaoski-xous-trng" }
+dabaoski-xous-keystore = { path = "dabaoski-xous-keystore" }
+dabaoski-xous-sha2 = { path = "dabaoski-xous-sha2" }
 
 # Inter-service client libraries (lib targets of sibling Xous service crates)
 dabao-ctl-svc = { path = "dabao-ctl-svc", default-features = false }
 dabao-indicator-svc = { path = "dabao-indicator-svc", default-features = false }
-baosk-hid-svc = { path = "baosk-hid-svc", default-features = false }
-baosk-pqc-svc = { path = "baosk-pqc-svc", default-features = false }
-baosk-store-svc = { path = "baosk-store-svc" }
-baosk-presence-svc = { path = "baosk-presence-svc" }
-baosk-crypto-svc = { path = "baosk-crypto-svc", default-features = false }
+dabaoski-hid-svc = { path = "dabaoski-hid-svc", default-features = false }
+dabaoski-pqc-svc = { path = "dabaoski-pqc-svc", default-features = false }
+dabaoski-store-svc = { path = "dabaoski-store-svc" }
+dabaoski-presence-svc = { path = "dabaoski-presence-svc" }
+dabaoski-crypto-svc = { path = "dabaoski-crypto-svc", default-features = false }
 
 # Xous OS & Dabao services pinned to xous-core origin/dev@ce9a96e16
 utralib = { version = "0.1.27", default-features = false }
@@ -64,8 +64,8 @@ keystore = { features = ["board-dabao"], git = "https://github.com/betrusted-io/
 bio-lib = { git = "https://github.com/betrusted-io/xous-core", rev = "ce9a96e16c18aaff69a3a17635c177c3e4026df6" }
 aes = { default-features = false, git = "https://github.com/betrusted-io/xous-core", rev = "ce9a96e16c18aaff69a3a17635c177c3e4026df6" }
 
-# Upstream OpenSK (`djmdjm/OpenSK@es384`, rev 46a7593d) is inherited via `baosk-env`
-# and `baosk-store` from the root workspace Cargo.toml.
+# Upstream OpenSK (`djmdjm/OpenSK@es384`, rev 46a7593d) is inherited via `dabaoski-env`
+# and `dabaoski-store` from the root workspace Cargo.toml.
 
 [patch.crates-io.xous]
 git = "https://github.com/betrusted-io/xous-core"

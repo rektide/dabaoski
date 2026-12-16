@@ -1,14 +1,14 @@
-//! CLI entrypoint for `baosk-wink`: minimal backgrounded invisible Dude wink overlay.
+//! CLI entrypoint for `dabaoski-wink`: minimal backgrounded invisible Dude wink overlay.
 
 use std::path::PathBuf;
 use std::process::ExitCode;
 use std::time::Duration;
 
-use baosk_assets::CutStyle;
-use baosk_monitor::WireMode;
-use baosk_signal::HostCmd;
-use baosk_wink::mux::{MuxPaths, SEQ_LOCAL_HIDE, SEQ_LOCAL_STOP, send_ipc_command};
-use baosk_wink::{DEFAULT_OVERLAY_WINK_MS, WinkDaemonConfig, clamp_wink_duration, run_daemon};
+use dabaoski_assets::CutStyle;
+use dabaoski_monitor::WireMode;
+use dabaoski_signal::HostCmd;
+use dabaoski_wink::mux::{MuxPaths, SEQ_LOCAL_HIDE, SEQ_LOCAL_STOP, send_ipc_command};
+use dabaoski_wink::{DEFAULT_OVERLAY_WINK_MS, WinkDaemonConfig, clamp_wink_duration, run_daemon};
 use clap::{Parser, Subcommand, ValueEnum};
 use rune::{Align, ScreenEdge};
 
@@ -80,7 +80,7 @@ impl From<AlignCli> for Align {
 
 #[derive(Parser, Debug)]
 #[command(
-    name = "baosk-wink",
+    name = "dabaoski-wink",
     version,
     about = "Backgrounded invisible Rune overlay that pops up The Dude (dude.svg + pixel raster) when a Postcard+COBS wink occurs"
 )]
@@ -97,7 +97,7 @@ struct Cli {
     #[arg(long, value_enum, default_value_t = CutCli::League, global = true)]
     style: CutCli,
 
-    /// Visual wink overlay duration in seconds (default: 20, clamped 1..=120; also reads BAOSK_WINK_DURATION_SECS).
+    /// Visual wink overlay duration in seconds (default: 20, clamped 1..=120; also reads DABAOSKI_WINK_DURATION_SECS).
     #[arg(long = "duration-secs", value_name = "SECS", global = true)]
     duration_secs: Option<u64>,
 
@@ -131,7 +131,7 @@ enum Command {
     Status,
     /// Immediately hide the visual wink overlay if currently visible.
     Hide,
-    /// Cleanly stop the running backgrounded `baosk-wink` resident.
+    /// Cleanly stop the running backgrounded `dabaoski-wink` resident.
     Stop,
 }
 
@@ -168,7 +168,7 @@ fn main() -> ExitCode {
         return match run_daemon(cfg) {
             Ok(()) => ExitCode::SUCCESS,
             Err(e) => {
-                eprintln!("baosk-wink: {e}");
+                eprintln!("dabaoski-wink: {e}");
                 ExitCode::FAILURE
             }
         };
@@ -183,7 +183,7 @@ fn main() -> ExitCode {
             let secs = cli
                 .duration_secs
                 .or_else(|| {
-                    std::env::var("BAOSK_WINK_DURATION_SECS")
+                    std::env::var("DABAOSKI_WINK_DURATION_SECS")
                         .ok()
                         .and_then(|v| v.trim().parse::<u64>().ok())
                 })
@@ -200,19 +200,19 @@ fn main() -> ExitCode {
             })
         }
         Command::Trigger => send_ipc_command(&paths, 1, HostCmd::Wink, timeout).map(|(up, ev)| {
-            println!("baosk-wink: triggered Postcard+COBS wink -> {ev:?} (uptime={up}ms)");
+            println!("dabaoski-wink: triggered Postcard+COBS wink -> {ev:?} (uptime={up}ms)");
         }),
         Command::Status => send_ipc_command(&paths, 2, HostCmd::Ping, timeout).map(|(up, ev)| {
-            println!("baosk-wink: resident online -> {ev:?} (uptime={up}ms)");
+            println!("dabaoski-wink: resident online -> {ev:?} (uptime={up}ms)");
         }),
         Command::Hide => {
             send_ipc_command(&paths, SEQ_LOCAL_HIDE, HostCmd::Ping, timeout).map(|_| {
-                println!("baosk-wink: hidden");
+                println!("dabaoski-wink: hidden");
             })
         }
         Command::Stop => {
             send_ipc_command(&paths, SEQ_LOCAL_STOP, HostCmd::Ping, timeout).map(|_| {
-                println!("baosk-wink: stopped");
+                println!("dabaoski-wink: stopped");
             })
         }
     };
@@ -220,7 +220,7 @@ fn main() -> ExitCode {
     match res {
         Ok(()) => ExitCode::SUCCESS,
         Err(msg) => {
-            eprintln!("baosk-wink: {msg}");
+            eprintln!("dabaoski-wink: {msg}");
             ExitCode::FAILURE
         }
     }

@@ -1,0 +1,94 @@
+[package]
+name = "dabaoski-env"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "OpenSK Env implementation wiring dabaoski-usb, dabaoski-crypto, dabaoski-presence, and persistent storage"
+
+[dependencies]
+dabaoski-usb.workspace = true
+dabaoski-crypto = { workspace = true, default-features = false }
+dabaoski-presence.workspace = true
+dabaoski-store = { path = "../dabaoski-store", default-features = false, optional = true }
+dabaoski-ctap22 = { workspace = true, default-features = false, optional = true }
+dabaoski-vendor = { workspace = true, default-features = false, optional = true }
+opensk.workspace = true
+sk-cbor.workspace = true
+
+[dev-dependencies]
+dabaoski-crypto = { path = "../dabaoski-crypto" }
+dabaoski-store = { path = "../dabaoski-store" }
+ed25519-compact = { version = "1", default-features = false }
+p256 = { version = "0.14.0", default-features = false, features = ["ecdsa"] }
+p384 = { version = "0.14.0", default-features = false, features = ["ecdsa"] }
+
+[features]
+default = ["std", "software-crypto"]
+std = [
+    "dabaoski-usb/std",
+    "dabaoski-crypto/std",
+    "dabaoski-presence/std",
+    "dabaoski-ctap22?/std",
+    "dabaoski-vendor?/std",
+]
+software-crypto = ["opensk/software_crypto"]
+ed25519 = ["opensk/ed25519", "opensk/ed25519-compact", "dabaoski-crypto/ed25519"]
+software-crypto-ed25519 = ["software-crypto", "ed25519", "opensk/software_crypto_ed25519"]
+xous = [
+    "dabaoski-usb/xous",
+    "dabaoski-crypto/xous",
+    "dabaoski-presence/xous",
+]
+opensk = []
+
+# Composable CTAP 2.1 policy subfeatures (all OFF by default so baseline defaults stay unchanged).
+# - `strict-pin-v2`: disables legacy PIN/UV Auth Protocol v1 (`allows_pin_protocol_v1 = false`).
+# - `enforce-always-uv`: unconditionally enforces `alwaysUv = true` (cannot be toggled off).
+# - `min-pin-6`: raises initial minimum PIN length from 4 to 6 code points (NIST SP 800-63B).
+# - `cred-protect-strict`: defaults new credentials to credProtect level 3 (`UserVerificationRequired`).
+# - `rk-budget-64` / `rk-budget-128` / `rk-budget-256` / `rk-budget-300`:
+#   raises Dabao's resident-key cap from 32 up to OpenSK's `keys::CREDENTIALS` (`1700..2000`) ceiling of 300
+#   (highest enabled wins; `256` and `300` are intended for `keysize-256k` 256 KiB builds, since stock 44 KiB
+#   physically fits at most 215 encrypted ES384 RKs).
+# - `keysize-256k`: opt-in 256 KiB extended RRAM partition (`dabaoski-store/keysize-256k`, slots `1536..9728`;
+#   OFF by default so stock upstream-signed `xous.uf2` builds stay 100% unchanged).
+strict-pin-v2 = []
+enforce-always-uv = []
+min-pin-6 = []
+cred-protect-strict = []
+rk-budget-64 = []
+rk-budget-128 = []
+rk-budget-256 = []
+rk-budget-300 = []
+keysize-256k = ["dep:dabaoski-store", "dabaoski-store/keysize-256k"]
+
+# Opt-in CTAP 2.1 `largeBlobs` (`largeBlobKey` + `authenticatorLargeBlobs` 0x0C), OFF by default.
+# Under `EncryptedPersist` (ChaCha20-Poly1305: 28 B AEAD overhead per 1023 B `wasefire-store` entry),
+# OpenSK's 4 `LARGE_BLOB_SHARDS` keys (`2000..2004`) hold at most `4 * 995 = 3,980` bytes.
+# - `large-blobs`: alias for `large-blobs-2k` (2048 B array; 3 encrypted shards).
+# - `large-blobs-2k`: enables `largeBlobs` with `max_large_blob_array_size = 2048`.
+# - `large-blobs-4k`: enables `largeBlobs` with `max_large_blob_array_size = 3980`
+#   (exact 4-shard encrypted ceiling; takes precedence over `large-blobs-2k` if both enabled).
+large-blobs = ["large-blobs-2k"]
+large-blobs-2k = []
+large-blobs-4k = []
+
+# Opt-in CTAP 2.2 capabilities via isolated `dabaoski-ctap22` crate (all OFF by default).
+ctap22 = ["dep:dabaoski-ctap22"]
+ctap22-hmac-secret-mc = ["ctap22", "dabaoski-ctap22/hmac-secret-mc"]
+ctap22-pin-complexity = ["ctap22", "dabaoski-ctap22/pin-complexity"]
+ctap22-pin-min-classes-2 = ["ctap22-pin-complexity", "dabaoski-ctap22/pin-min-classes-2"]
+ctap22-pin-forbid-trivial = ["ctap22-pin-complexity", "dabaoski-ctap22/pin-forbid-trivial"]
+ctap22-third-party-payment = ["ctap22", "dabaoski-ctap22/third-party-payment"]
+
+# Opt-in batch attestation mode (OFF by default: default = privacy-preserving self-attestation).
+# When enabled, `DabaoskiCustomization::dabao_default()` sets `use_batch_attestation = true`,
+# using the attestation key and X.509 certificate provisioned in OpenSK persistent keys 1..=4.
+attestation-batch = []
+
+# Opt-in vendor CTAP2 commands (0x40..=0x7F) via isolated `dabaoski-vendor` crate (all OFF by default).
+vendor-commands = ["dep:dabaoski-vendor"]
+vendor-telemetry = ["vendor-commands", "dabaoski-vendor/telemetry"]
+vendor-provisioning = ["vendor-commands", "dabaoski-vendor/provisioning"]
+vendor-provisioning-dev-unlock = ["vendor-provisioning", "dabaoski-vendor/provisioning-dev-unlock"]
+vendor-raw-sign = ["vendor-commands", "dabaoski-vendor/raw-sign"]

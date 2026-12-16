@@ -1,9 +1,9 @@
-//! Minimal invisible backgrounded Rune overlay tool (`baosk-wink`) for `le-baoski`.
+//! Minimal invisible backgrounded Rune overlay tool (`dabaoski-wink`) for `Dabaoski`.
 //!
 //! Stays completely invisible at 0 Hz CPU in the background, listening for
-//! Postcard+COBS (`0x00`-delimited `baosk_signal::wire::PostcardCodec`) device frames
+//! Postcard+COBS (`0x00`-delimited `dabaoski_signal::wire::PostcardCodec`) device frames
 //! over USB CDC-ACM (`/dev/serial/by-id/*Baochip*` or `/dev/ttyACM0`) and mirroring
-//! them over a local Postcard+COBS fan-out Unix domain socket (`$XDG_RUNTIME_DIR/baosk/postcard-mux.sock`)
+//! them over a local Postcard+COBS fan-out Unix domain socket (`$XDG_RUNTIME_DIR/dabaoski/postcard-mux.sock`)
 //! so management/debug tools can run simultaneously without serial TTY contention.
 //!
 //! When a `SignalEvent::Wink` arrives, pops up a non-focus-stealing Wayland layer-shell
@@ -19,9 +19,9 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use baosk_assets::{BaoskPalette, CutStyle, WinkArt, type_};
-use baosk_monitor::WireMode;
-use baosk_signal::{AckKind, BlinkConfig, SignalEvent};
+use dabaoski_assets::{DabaoskiPalette, CutStyle, WinkArt, type_};
+use dabaoski_monitor::WireMode;
+use dabaoski_signal::{AckKind, BlinkConfig, SignalEvent};
 use rune::tok::motion;
 use rune::{
     Align, App, AppSpec, Color, Cursor, Cx, El, KeyPolicy, OverlayHandle, OverlayInput,
@@ -58,7 +58,7 @@ pub const fn clamp_wink_duration(secs: u64) -> Duration {
     Duration::from_secs(clamped)
 }
 
-/// Options controlling how `baosk-wink` runs.
+/// Options controlling how `dabaoski-wink` runs.
 #[derive(Clone, Debug)]
 pub struct WinkDaemonConfig {
     /// Explicit serial port override (auto-discovers Baochip CDC-ACM when `None`).
@@ -241,7 +241,7 @@ impl BlinkBurst {
     }
 }
 
-/// Overlay state for `baosk-wink`.
+/// Overlay state for `dabaoski-wink`.
 pub struct WinkState {
     pub art: Option<WinkArt>,
     pub primary_cut: CutStyle,
@@ -287,7 +287,7 @@ impl WinkState {
         }
     }
 
-    /// Immediately dismiss the overlay (used by pointer click-to-dismiss and `baosk-wink hide`).
+    /// Immediately dismiss the overlay (used by pointer click-to-dismiss and `dabaoski-wink hide`).
     pub fn dismiss(&mut self) {
         self.burst = None;
         self.up_active = false;
@@ -324,7 +324,7 @@ impl WinkState {
             SignalEvent::Wink { active: false } => {
                 // Firmware may finish a shorter onboard blink before the 20s desktop visual
                 // wink completes; keep the desktop overlay visible until its own timer expires,
-                // the user clicks it away, or `baosk-wink hide` (`SEQ_LOCAL_HIDE`) runs.
+                // the user clicks it away, or `dabaoski-wink hide` (`SEQ_LOCAL_HIDE`) runs.
                 (false, None, None)
             }
             SignalEvent::UpPrompt if also_up_prompt => {
@@ -371,7 +371,7 @@ pub fn poll_overlay(s: &mut WinkState, _t: f64, tx: &mut Tx) -> bool {
 /// Visual Dude + pixel-raster wink card: click anywhere on the card to dismiss immediately
 /// without stealing keyboard focus (`KeyPolicy::None`, `OverlayInput::Regions`).
 pub fn view_wink(s: &WinkState, _cx: &mut Cx<WinkState>) -> El {
-    let p = BaoskPalette::dark();
+    let p = DabaoskiPalette::dark();
     let lit = s.burst.is_some_and(|b| b.lit);
     let accent = if s.up_active {
         p.up_teal
@@ -655,7 +655,7 @@ pub fn is_headless_cli() -> bool {
         })
 }
 
-/// Run the backgrounded windowless `baosk-wink` resident overlay daemon.
+/// Run the backgrounded windowless `dabaoski-wink` resident overlay daemon.
 pub fn run_daemon(cfg: WinkDaemonConfig) -> Result<(), String> {
     let headless = is_headless_cli();
     let paths = mux::MuxPaths::resolve();
@@ -674,7 +674,7 @@ pub fn run_daemon(cfg: WinkDaemonConfig) -> Result<(), String> {
         poll: Some(poll_overlay),
         scenes: WINK_SCENES,
         ..AppSpec::new(
-            "baosk-wink",
+            "dabaoski-wink",
             WINK_OVERLAY_SIZE,
             || WinkState::new(CutStyle::League),
             view_wink,
@@ -687,7 +687,7 @@ pub fn run_daemon(cfg: WinkDaemonConfig) -> Result<(), String> {
         app = app.windowless().keep_running();
     }
 
-    let overlay_spec = OverlaySpec::new("baosk-wink", WINK_OVERLAY_SIZE, view_wink)
+    let overlay_spec = OverlaySpec::new("dabaoski-wink", WINK_OVERLAY_SIZE, view_wink)
         .edge(cfg.edge)
         .align(cfg.align)
         .margin(20.0)

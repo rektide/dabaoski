@@ -1,0 +1,45 @@
+[package]
+name = "dabaoski-piv"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Host-testable no_std (+alloc) NIST SP 800-73 ECC PIV (P-256 & P-384) smartcard engine for Dabaoski"
+
+[dependencies]
+dabaoski-crypto = { workspace = true, default-features = false }
+dabaoski-presence = { workspace = true, default-features = false }
+dabaoski-store = { path = "../dabaoski-store", default-features = false, optional = true }
+subtle = { version = "2.2", default-features = false }
+zeroize = { version = "1", default-features = false }
+
+# Optional software ECC + AEAD handle wrapping engine (P-256, P-384, ChaCha20-Poly1305)
+chacha20poly1305 = { version = "0.11", default-features = false, features = ["alloc", "zeroize"], optional = true }
+digest = { version = "0.11", default-features = false, features = ["block-api"], optional = true }
+ecdsa = { version = "0.17", default-features = false, features = ["algorithm", "der"], optional = true }
+p256 = { version = "0.14.0", default-features = false, features = ["alloc", "arithmetic", "ecdh", "ecdsa-core"], optional = true }
+p384 = { version = "0.14.0", default-features = false, features = ["alloc", "arithmetic", "ecdh", "ecdsa-core"], optional = true }
+rand_core = { version = "0.10.1", default-features = false, optional = true }
+
+# Optional host software AES-256 & SHA-2 (Dabao dabaoski-piv-svc plugs in Zkn HW AES-256)
+aes = { version = "0.9", default-features = false, optional = true }
+sha2 = { version = "0.11", default-features = false, optional = true }
+
+[dev-dependencies]
+p256 = { version = "0.14.0", default-features = false, features = ["ecdsa", "ecdh"] }
+p384 = { version = "0.14.0", default-features = false, features = ["ecdsa", "ecdh"] }
+
+[features]
+default = ["std", "sw-crypto", "soft-aes", "soft-sha2", "rram-store"]
+std = ["dabaoski-crypto/std", "dabaoski-presence/std", "dabaoski-store?/std"]
+xous = ["dabaoski-crypto/xous", "dabaoski-presence/xous", "dabaoski-store?/xous"]
+sw-crypto = [
+    "dep:chacha20poly1305",
+    "dep:digest",
+    "dep:ecdsa",
+    "dep:p256",
+    "dep:p384",
+    "dep:rand_core",
+]
+soft-aes = ["dep:aes"]
+soft-sha2 = ["dep:sha2"]
+rram-store = ["dep:dabaoski-store"]

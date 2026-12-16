@@ -1,0 +1,18 @@
+[package]
+name = "dabaoski-monitor"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Host Rust USB CDC-ACM serial reader, virtual-LED monitor, captouch tuner, and control CLI for Dabaoski"
+
+[dependencies]
+dabaoski-presence.workspace = true
+dabaoski-signal = { path = "../dabaoski-signal", default-features = false, features = ["std", "level-tuning"] }
+clap = { version = "4.5", features = ["derive"] }
+libc = "0.2"
+
+[features]
+default = ["wire-jsonl", "wire-kv", "wire-postcard"]
+wire-jsonl = ["dabaoski-signal/wire-jsonl"]
+wire-kv = ["dabaoski-signal/wire-kv"]
+wire-postcard = ["dabaoski-signal/wire-postcard"]

@@ -1,18 +1,18 @@
-//! Spin 2 (`baosk-workbench`): Multi-tabbed management, verification & debug workbench.
+//! Spin 2 (`dabaoski-workbench`): Multi-tabbed management, verification & debug workbench.
 //!
-//! Assembles the full-depth `baosk-microapps` capability modules into a cohesive
+//! Assembles the full-depth `dabaoski-microapps` capability modules into a cohesive
 //! 7-tabbed Rune desktop application with keyboard tab switching (`1..7` / `Ctrl+1..7`),
 //! Lebowski crew overview (`Dude` / `Walter` / `Donny`), persistent `figment2`
-//! `$XDG_STATE_HOME/baosk/state.toml` tab state, and a live telemetry footer.
+//! `$XDG_STATE_HOME/dabaoski/state.toml` tab state, and a live telemetry footer.
 
 use std::sync::Arc;
 
-use baosk_assets::{BaoskPalette, CutStyle, Persona, type_};
-use baosk_microapps::widgets::{Tone, badge, btn, kv_pill};
-use baosk_microapps::{
+use dabaoski_assets::{DabaoskiPalette, CutStyle, Persona, type_};
+use dabaoski_microapps::widgets::{Tone, badge, btn, kv_pill};
+use dabaoski_microapps::{
     UiShellState, captouch, creds, flows, info, presence, top_command_bar, wire,
 };
-use baosk_signal::HostCmd;
+use dabaoski_signal::HostCmd;
 use rune::tok::motion;
 use rune::{
     App, AppSpec, Cursor, Cx, El, Key, KeyEvent, ScrollSpec, Tx, WindowOptions, col, el, row,
@@ -92,7 +92,7 @@ impl WorkbenchApp {
 }
 
 fn tab_strip(s: &WorkbenchApp) -> El {
-    let p = BaoskPalette::dark();
+    let p = DabaoskiPalette::dark();
     let mut bar = row()
         .key("workbench-tab-strip")
         .role("tablist")
@@ -154,7 +154,7 @@ fn tab_strip(s: &WorkbenchApp) -> El {
 }
 
 fn view_overview(s: &WorkbenchApp) -> El {
-    let p = BaoskPalette::dark();
+    let p = DabaoskiPalette::dark();
     let snap = &s.shell.session.snapshot;
     let passed_flows = snap.flow_reports.iter().filter(|r| r.passed).count();
 
@@ -296,7 +296,7 @@ fn view_overview(s: &WorkbenchApp) -> El {
                     "crew-dude",
                     Persona::Dude,
                     "Presence, Virtual-LED & Wink",
-                    "Bare Dabao has no onboard LED. The Dude drives Postcard+COBS virtual-LED states, runtime blink cadences, and shares the serial stream cleanly with baosk-wink.",
+                    "Bare Dabao has no onboard LED. The Dude drives Postcard+COBS virtual-LED states, runtime blink cadences, and shares the serial stream cleanly with dabaoski-wink.",
                     WorkbenchTab::Presence,
                     WorkbenchTab::Captouch,
                 ))
@@ -336,7 +336,7 @@ fn view_overview(s: &WorkbenchApp) -> El {
 }
 
 fn footer_bar(s: &WorkbenchApp) -> El {
-    let p = BaoskPalette::dark();
+    let p = DabaoskiPalette::dark();
     let snap = &s.shell.session.snapshot;
     row()
         .key("workbench-footer")
@@ -356,7 +356,7 @@ fn footer_bar(s: &WorkbenchApp) -> El {
         .child(spacer())
         .child(
             text(format!(
-                "Standalone micro-apps: baosk-micro <presence|captouch|info|creds|flows|wire> · Uptime {} ms",
+                "Standalone micro-apps: dabaoski-micro <presence|captouch|info|creds|flows|wire> · Uptime {} ms",
                 snap.uptime_ms
             ))
             .font(type_::CAPTION)
@@ -365,7 +365,7 @@ fn footer_bar(s: &WorkbenchApp) -> El {
 }
 
 pub fn view_workbench(s: &WorkbenchApp, _cx: &mut Cx<WorkbenchApp>) -> El {
-    let p = BaoskPalette::dark();
+    let p = DabaoskiPalette::dark();
     let active_panel = match s.tab {
         WorkbenchTab::Overview => view_overview(s),
         WorkbenchTab::Presence => presence::view_full::<WorkbenchApp>(&s.shell, WorkbenchApp::lens),
@@ -383,7 +383,7 @@ pub fn view_workbench(s: &WorkbenchApp, _cx: &mut Cx<WorkbenchApp>) -> El {
         .fill(p.bg_deep)
         .child(top_command_bar::<WorkbenchApp>(
             &s.shell,
-            "le-baoski Workbench · Multi-Tab Authenticator Management & Debug",
+            "Dabaoski Workbench · Multi-Tab Authenticator Management & Debug",
             WorkbenchApp::lens,
         ))
         .child(tab_strip(s))
@@ -470,7 +470,7 @@ pub const WORKBENCH_SCENES: &[(&str, fn(&mut WorkbenchApp))] = &[
 ];
 
 /// Detect Rune headless tooling flags before `App::new` so `--snap` / `--tree` runs
-/// always select `persist = false` (`BaoskSession::deterministic_demo()`).
+/// always select `persist = false` (`DabaoskiSession::deterministic_demo()`).
 pub fn is_headless_cli() -> bool {
     rune::is_headless()
         || std::env::args().any(|a| {
@@ -491,10 +491,10 @@ pub fn is_headless_cli() -> bool {
 
 pub fn run() {
     #[cfg(target_os = "linux")]
-    rune::set_app_id("org.rektide.Baosk.Workbench");
+    rune::set_app_id("org.rektide.Dabaoski.Workbench");
 
     let persist = !is_headless_cli();
-    let (_, initial_prefs) = baosk_client::prefs::PrefsStore::open(persist);
+    let (_, initial_prefs) = dabaoski_client::prefs::PrefsStore::open(persist);
 
     let app = App::new(AppSpec::<WorkbenchApp> {
         setup: Some(|s, waker| s.shell.ensure_art(waker)),
@@ -502,7 +502,7 @@ pub fn run() {
         min_size: Some((900.0, 620.0)),
         scenes: WORKBENCH_SCENES,
         ..AppSpec::new(
-            "le-baoski Workbench",
+            "Dabaoski Workbench",
             initial_prefs.workbench_size,
             || WorkbenchApp::open(false),
             view_workbench,
@@ -519,7 +519,7 @@ pub fn run() {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use baosk_client::ctap::{COSE_ALG_ES256, COSE_ALG_ES384};
+    use dabaoski_client::ctap::{COSE_ALG_ES256, COSE_ALG_ES384};
     use rune::{Env, Runtime, TextEdit};
 
     fn subtree_text(rt: &Runtime<WorkbenchApp>, root_key: &str) -> String {

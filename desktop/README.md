@@ -7,6 +7,8 @@ status: active
 generated: { by: "model:openai/gpt-6.2-sol#high", at: 2026-12-16 }
 updated: { by: "model:openai/gpt-6.3-astra", at: 2026-12-16 }
 sources:
+  - resource: "opencode://ses_d82e1c7bcffeKrGhIMlV8BmaGg"
+    title: "Dabaoski naming migration and local link updates"
   - resource: "opencode://ses_d834a553bffe1w5VSOd8WfoQIm"
     title: "Desktop guide authoring, source and CLI verification, and host workspace checks"
   - resource: "opencode://ses_d834a88f1ffeJYlFQWxldy38OI"
@@ -55,10 +57,10 @@ threshold. Roll up a block to leave just its status visible.
 
 | App | Use it to |
 | --- | --- |
-| `baosk-omni` | Arrange all six views on one dashboard. Drag a handle to move a block or click its chevron to fold it. **Roll Up All**, **Expand All**, and **Reset Layout** act on the whole dashboard. |
-| `baosk-workbench` | Open a full view of each capability from seven tabs (Overview plus the six views below). Click a tab or use `Ctrl+1`–`Ctrl+7`; bare digits also work outside text fields. |
-| `baosk-micro <view>` or `baosk-app-<view>` | Open one full view in its own window. |
-| `baosk-wink` | Leave a windowless companion running. It briefly shows the Dude when the key winks, can show touch prompts with `--also-up`, and shares the device's serial stream with the other apps. |
+| `dabaoski-omni` | Arrange all six views on one dashboard. Drag a handle to move a block or click its chevron to fold it. **Roll Up All**, **Expand All**, and **Reset Layout** act on the whole dashboard. |
+| `dabaoski-workbench` | Open a full view of each capability from seven tabs (Overview plus the six views below). Click a tab or use `Ctrl+1`–`Ctrl+7`; bare digits also work outside text fields. |
+| `dabaoski-micro <view>` or `dabaoski-app-<view>` | Open one full view in its own window. |
+| `dabaoski-wink` | Leave a windowless companion running. It briefly shows the Dude when the key winks, can show touch prompts with `--also-up`, and shares the device's serial stream with the other apps. |
 
 | Standalone view | What you can do |
 | --- | --- |
@@ -77,14 +79,14 @@ From the repository root:
 
 ```sh
 cargo build --locked --manifest-path desktop/Cargo.toml --workspace --bins
-BAOSK_UI_TARGET_MODE=sim ./desktop/target/debug/baosk-omni
-BAOSK_UI_TARGET_MODE=sim ./desktop/target/debug/baosk-workbench
-BAOSK_UI_TARGET_MODE=sim ./desktop/target/debug/baosk-micro captouch
+DABAOSKI_UI_TARGET_MODE=sim ./desktop/target/debug/dabaoski-omni
+DABAOSKI_UI_TARGET_MODE=sim ./desktop/target/debug/dabaoski-workbench
+DABAOSKI_UI_TARGET_MODE=sim ./desktop/target/debug/dabaoski-micro captouch
 ```
 
-Click **Run 6 Flows** in Omni or open the Workbench flow tab to see the per-step results. In Captouch, the simulated touch control toggles a sample between idle and touched. The simulator runs OpenSK with in-process credential storage and emulates a reboot within that session. Switching targets starts a new session and discards the previous simulator state. For a fully disconnected demo, unplug the board: simulated wink requests can still be mirrored through a running `baosk-wink`.
+Click **Run 6 Flows** in Omni or open the Workbench flow tab to see the per-step results. In Captouch, the simulated touch control toggles a sample between idle and touched. The simulator runs OpenSK with in-process credential storage and emulates a reboot within that session. Switching targets starts a new session and discards the previous simulator state. For a fully disconnected demo, unplug the board: simulated wink requests can still be mirrored through a running `dabaoski-wink`.
 
-Regular launches remember host UI preferences, including the target, Omni layout, and Workbench tab, in `$XDG_STATE_HOME/baosk/state.toml` (default `~/.local/state/baosk/state.toml`). The file does not store PINs or credential secrets. [Device settings](../docs/SETTINGS.md) have their own live and persistent controls.
+Regular launches remember host UI preferences, including the target, Omni layout, and Workbench tab, in `$XDG_STATE_HOME/dabaoski/state.toml` (default `~/.local/state/dabaoski/state.toml`). If the new file does not exist, the apps read the old `baosk/state.toml` and carry those preferences over on the next save. The file does not store PINs or credential secrets. [Device settings](../docs/SETTINGS.md) have their own live and persistent controls.
 
 ## Connect a Dabao
 
@@ -92,11 +94,11 @@ Plug in with a data-capable USB-C cable and boot **Xous with Dabaoski firmware**
 
 | Path | Features needed on the board |
 | --- | --- |
-| FIDO HID (`/dev/hidraw*`) | Full Dabaoski CTAP firmware for `GetInfo` and credential operations. Enable `baosk-ctap-svc/vendor-telemetry` for `0x40` and `baosk-ctap-svc/vendor-raw-sign` for `0x42`; both are opt-in. Other extensions depend on the [firmware feature set](../docs/FEATURES.md). |
-| CDC-ACM (`/dev/ttyACM*`) | Postcard+COBS signalling for the windowed apps. `baosk-wink` can watch unsolicited wink events on a TX-only image. For host requests and live sampling, enable serial RX and a `tuning` ceiling. The four-service walkthrough enables `signal-wire-postcard`, `signal-serial-rx`, and `signal-serial-tuning` on `baosk-presence-svc`; Option 3 enables the equivalent on `dabao-ctl-svc` by default. |
+| FIDO HID (`/dev/hidraw*`) | Full Dabaoski CTAP firmware for `GetInfo` and credential operations. Enable `dabaoski-ctap-svc/vendor-telemetry` for `0x40` and `dabaoski-ctap-svc/vendor-raw-sign` for `0x42`; both are opt-in. Other extensions depend on the [firmware feature set](../docs/FEATURES.md). |
+| CDC-ACM (`/dev/ttyACM*`) | Postcard+COBS signalling for the windowed apps. `dabaoski-wink` can watch unsolicited wink events on a TX-only image. For host requests and live sampling, enable serial RX and a `tuning` ceiling. The four-service walkthrough enables `signal-wire-postcard`, `signal-serial-rx`, and `signal-serial-tuning` on `dabaoski-presence-svc`; Option 3 enables the equivalent on `dabao-ctl-svc` by default. |
 | Bare-board touch | When prompted, touch [PB12 and GND together](../docs/dabao-touch.svg). The bare board has no LED; the virtual LED shows device feedback on the host. |
 
-1. Launch an app with **Target: Auto** (click the target button if it says **Target: Sim**). Start `baosk-wink` first if you want to share the serial port between apps.
+1. Launch an app with **Target: Auto** (click the target button if it says **Target: Sim**). Start `dabaoski-wink` first if you want to share the serial port between apps.
 2. In **Info**, check the CTAP transport and refresh `GetInfo`. In **Captouch**, check the serial source, select **Level: tuning**, and look for readings that change when you touch the pad. You can also try a wink without enrolling a credential.
 3. If a link is missing, check the cable, boot mode, permissions, and firmware features. Toggle **Auto → Sim → Auto** to reopen the connections after a board or port change.
 
@@ -107,12 +109,12 @@ Plug in with a data-capable USB-C cable and boot **Xous with Dabaoski firmware**
 Run `serve` in a terminal in your desktop session. It stays running without a normal window. `--preview` shows one burst immediately, and `--also-up` includes device touch prompts. Placement depends on Rune and the compositor (Wayland layer-shell where available, with fallback paths).
 
 ```sh
-./desktop/target/debug/baosk-wink serve --preview --also-up
+./desktop/target/debug/dabaoski-wink serve --preview --also-up
 ```
 
-From another terminal, use `baosk-wink trigger` to display a wink, `status` to ping the resident, `hide` to dismiss the overlay, or `stop` to exit it. Use the `./desktop/target/debug/` prefix if the binary is not on your `PATH`. **Trigger** and **status** also work with no board. To choose a serial port, pass `--port` with your board's `/dev/serial/by-id/` path. `serve --help` lists the portrait, placement, and wire options.
+From another terminal, use `dabaoski-wink trigger` to display a wink, `status` to ping the resident, `hide` to dismiss the overlay, or `stop` to exit it. Use the `./desktop/target/debug/` prefix if the binary is not on your `PATH`. **Trigger** and **status** also work with no board. To choose a serial port, pass `--port` with your board's `/dev/serial/by-id/` path. `serve --help` lists the portrait, placement, and wire options.
 
-With the resident running, windowed apps connect to `$XDG_RUNTIME_DIR/baosk/postcard-mux.sock` in Auto mode. Keep one reader on the actual serial port: close direct serial readers (including `baosk-monitor watch`) before using the resident. Without it, use one windowed app at a time for direct serial. HID is a separate USB interface.
+With the resident running, windowed apps connect to `$XDG_RUNTIME_DIR/dabaoski/postcard-mux.sock` in Auto mode. Keep one reader on the actual serial port: close direct serial readers (including `dabaoski-monitor watch`) before using the resident. Without it, use one windowed app at a time for direct serial. HID is a separate USB interface.
 
 ## What to expect on hardware
 
@@ -125,7 +127,7 @@ With the resident running, windowed apps connect to `$XDG_RUNTIME_DIR/baosk/post
 
 | Area | Where to look |
 | --- | --- |
-| Shared device state and connections | [`client/src/lib.rs`](client/src/lib.rs) (`BaoskSession`, `DeviceSnapshot`); [`signal_link.rs`](client/src/signal_link.rs) (serial, socket, and simulated wire); [`ctap.rs`](client/src/ctap.rs) (Linux HID, CTAP commands, OpenSK simulator). |
+| Shared device state and connections | [`client/src/lib.rs`](client/src/lib.rs) (`DabaoskiSession`, `DeviceSnapshot`); [`signal_link.rs`](client/src/signal_link.rs) (serial, socket, and simulated wire); [`ctap.rs`](client/src/ctap.rs) (Linux HID, CTAP commands, OpenSK simulator). |
 | Tests and settings | [`client/src/flows.rs`](client/src/flows.rs) for the six end-to-end flows; [`prefs.rs`](client/src/prefs.rs) for host preference loading, layout validation, and atomic writes. |
 | Reusable views and controls | [`microapps/src/lib.rs`](microapps/src/lib.rs) wires the shared shell and standalone entry points. Each capability module supplies a compact card and a full view. [`widgets.rs`](microapps/src/widgets.rs) has the shared UI controls. |
 | Dashboard and tab shell | [`omni/src/lib.rs`](omni/src/lib.rs) owns block layout, drag-and-drop, and roll-up. [`workbench/src/lib.rs`](workbench/src/lib.rs) owns tab navigation and the overview. |
@@ -135,9 +137,9 @@ The root Cargo workspace excludes `desktop/`; run the desktop tests explicitly. 
 
 ```sh
 cargo test --locked --manifest-path desktop/Cargo.toml --workspace
-./desktop/target/debug/baosk-omni --list-scenes
+./desktop/target/debug/dabaoski-omni --list-scenes
 mkdir -p .test-agent/rune
-./desktop/target/debug/baosk-omni --scene rollup-demo --snap .test-agent/rune/omni-rollup.png
+./desktop/target/debug/dabaoski-omni --scene rollup-demo --snap .test-agent/rune/omni-rollup.png
 ```
 
 For design context, see the [desktop check-in](../design/rune/checkin-handoff0.gem4cm.md), which records the original architecture, and the [Phase 2 audit](../design/rune/phase2-audit-and-plan0.gem4nh.md) for historical findings and proposed extensions.

@@ -1,7 +1,7 @@
-//! Shared UI primitives (`widgets`) styled with [`BaoskPalette`] and `rune::tok`.
+//! Shared UI primitives (`widgets`) styled with [`DabaoskiPalette`] and `rune::tok`.
 
-use baosk_assets::{BaoskArt, BaoskPalette, CutStyle, Persona, type_};
-use baosk_client::VirtualLedState;
+use dabaoski_assets::{DabaoskiArt, DabaoskiPalette, CutStyle, Persona, type_};
+use dabaoski_client::VirtualLedState;
 use rune::tok::{motion, radius, space};
 use rune::{Align, Color, Cursor, El, TextEdit, col, el, hairline, row, spacer, text, text_input};
 
@@ -15,7 +15,7 @@ pub enum Tone {
     Danger,
 }
 
-pub fn tone_colors(p: &BaoskPalette, tone: Tone) -> (Color, Color, Color) {
+pub fn tone_colors(p: &DabaoskiPalette, tone: Tone) -> (Color, Color, Color) {
     match tone {
         Tone::Neutral => (p.bg_elevated, p.border, p.text),
         Tone::Primary => (p.wink_vermilion.alpha(0.24), p.wink_vermilion, p.cream),
@@ -26,7 +26,7 @@ pub fn tone_colors(p: &BaoskPalette, tone: Tone) -> (Color, Color, Color) {
     }
 }
 
-pub fn led_color(p: &BaoskPalette, led: VirtualLedState) -> Color {
+pub fn led_color(p: &DabaoskiPalette, led: VirtualLedState) -> Color {
     match led {
         VirtualLedState::IdleReady => p.ok_green,
         VirtualLedState::UpPrompt => p.up_teal,
@@ -48,7 +48,7 @@ pub fn led_tone(led: VirtualLedState) -> Tone {
 }
 
 pub fn badge(key: impl Into<String>, label: impl Into<String>, tone: Tone) -> El {
-    let p = BaoskPalette::dark();
+    let p = DabaoskiPalette::dark();
     let (bg, border, fg) = tone_colors(&p, tone);
     let label_str = label.into();
     row()
@@ -69,7 +69,7 @@ pub fn btn<S: 'static>(
     compact: bool,
     on_press: impl Fn(&mut S) + 'static,
 ) -> El {
-    let p = BaoskPalette::dark();
+    let p = DabaoskiPalette::dark();
     let (bg, border, fg) = tone_colors(&p, tone);
     let label_str = label.into();
     row()
@@ -96,7 +96,7 @@ pub fn btn<S: 'static>(
 }
 
 /// Live header metadata for a capability card, shared between standalone compact cards
-/// (`view_card`) and `baosk-omni`'s drag-and-drop / roll-up block chrome.
+/// (`view_card`) and `dabaoski-omni`'s drag-and-drop / roll-up block chrome.
 #[derive(Clone, Debug)]
 pub struct CardMeta {
     pub card_key: &'static str,
@@ -126,7 +126,7 @@ impl CardMeta {
 
 pub fn card_shell_from_meta(
     meta: &CardMeta,
-    art: Option<&BaoskArt>,
+    art: Option<&DabaoskiArt>,
     cut: CutStyle,
     compact: bool,
     body: El,
@@ -148,14 +148,14 @@ pub fn card_shell(
     key: impl Into<String>,
     title: &'static str,
     subtitle: impl Into<String>,
-    art: Option<&BaoskArt>,
+    art: Option<&DabaoskiArt>,
     persona: Persona,
     cut: CutStyle,
     compact: bool,
     header_right: Option<El>,
     body: El,
 ) -> El {
-    let p = BaoskPalette::dark();
+    let p = DabaoskiPalette::dark();
     let avatar_size = if compact { 32.0 } else { 44.0 };
     let key_str = key.into();
     let avatar = if let Some(a) = art {
@@ -230,7 +230,7 @@ pub fn card_shell(
 }
 
 pub fn kv_pill(label: &'static str, value: impl Into<String>) -> El {
-    let p = BaoskPalette::dark();
+    let p = DabaoskiPalette::dark();
     row()
         .px(8.0)
         .py(4.0)
@@ -244,7 +244,7 @@ pub fn kv_pill(label: &'static str, value: impl Into<String>) -> El {
 }
 
 pub fn kv_pill_mono(label: &'static str, value: impl Into<String>) -> El {
-    let p = BaoskPalette::dark();
+    let p = DabaoskiPalette::dark();
     row()
         .px(8.0)
         .py(4.0)
@@ -264,7 +264,7 @@ pub fn text_field<S: 'static>(
     width: f32,
     lens: impl Fn(&mut S) -> &mut TextEdit + 'static,
 ) -> El {
-    let p = BaoskPalette::dark();
+    let p = DabaoskiPalette::dark();
     col()
         .key(format!("{key}-wrap"))
         .w(width)
@@ -289,7 +289,7 @@ pub fn text_field<S: 'static>(
 }
 
 pub fn meter_bar(key: impl Into<String>, frac: f32, fill_color: Color, height: f32) -> El {
-    let p = BaoskPalette::dark();
+    let p = DabaoskiPalette::dark();
     let clamped = frac.clamp(0.0, 1.0);
     row()
         .key(key.into())

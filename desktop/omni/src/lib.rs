@@ -1,6 +1,6 @@
-//! Spin 1 (`baosk-omni`): Single-screen "at-a-glance Omni" Rune application.
+//! Spin 1 (`dabaoski-omni`): Single-screen "at-a-glance Omni" Rune application.
 //!
-//! Packs all six `le-baoski` capabilities (Presence & Dude Wink, `PB12` Captouch
+//! Packs all six `Dabaoski` capabilities (Presence & Dude Wink, `PB12` Captouch
 //! Oscilloscope, CTAP 2.1/2.2 & Vendor `0x40` RRAM Diagnostics, Passkey & PIN v2
 //! Vault, all 6 Whole Test-Flows, and the Postcard+COBS + CTAPHID Wire Ticker)
 //! plus a Quick-Fire Action Ribbon onto one dense bento screen with zero tabs.
@@ -12,12 +12,12 @@
 use std::collections::HashSet;
 use std::sync::Arc;
 
-use baosk_assets::{BaoskPalette, CutStyle, Persona, type_};
-use baosk_microapps::widgets::{CardMeta, Tone, btn};
-use baosk_microapps::{
+use dabaoski_assets::{DabaoskiPalette, CutStyle, Persona, type_};
+use dabaoski_microapps::widgets::{CardMeta, Tone, btn};
+use dabaoski_microapps::{
     UiShellState, captouch, creds, flows, info, presence, top_command_bar, wire,
 };
-use baosk_signal::{HostCmd, SignalLevel};
+use dabaoski_signal::{HostCmd, SignalLevel};
 use rune::tok::{motion, space};
 use rune::{
     App, AppSpec, Cursor, Cx, El, Key, KeyEvent, PayloadHover, PointerEvent, ScrollSpec, Tx,
@@ -29,7 +29,7 @@ const COL_GROW: [f32; 3] = [1.0, 1.05, 1.15];
 const COL_MIN_W: [f32; 3] = [280.0, 280.0, 290.0];
 const DRAG_THRESHOLD_PT: f32 = 5.0;
 
-/// Stable identifier for each of the 6 capability blocks in `baosk-omni`.
+/// Stable identifier for each of the 6 capability blocks in `dabaoski-omni`.
 #[derive(Copy, Clone, Debug, PartialEq, Eq, Hash)]
 pub enum OmniBlockId {
     Presence,
@@ -295,7 +295,7 @@ fn parse_columns(raw: &[Vec<String>]) -> [Vec<OmniBlockId>; 3] {
 }
 
 fn quick_ribbon(s: &OmniApp) -> El {
-    let p = BaoskPalette::dark();
+    let p = DabaoskiPalette::dark();
     let snap = &s.shell.session.snapshot;
     let all_rolled = s.all_collapsed();
 
@@ -386,7 +386,7 @@ fn quick_ribbon(s: &OmniApp) -> El {
 }
 
 fn drag_preview_pill(id: OmniBlockId) -> El {
-    let p = BaoskPalette::dark();
+    let p = DabaoskiPalette::dark();
     row()
         .key(format!("omni-drag-preview-{}", id.slug()))
         .px(12.0)
@@ -436,7 +436,7 @@ fn attach_block_drag(el_in: El, id: OmniBlockId, is_dragging: bool) -> El {
 }
 
 fn drop_indicator(col_idx: usize, slot_idx: usize) -> El {
-    let p = BaoskPalette::dark();
+    let p = DabaoskiPalette::dark();
     row()
         .key(format!("omni-drop-bar-{col_idx}-{slot_idx}"))
         .w_full()
@@ -462,7 +462,7 @@ fn show_drop_indicator(s: &OmniApp, slot: DropSlot) -> bool {
 }
 
 fn omni_block_chrome(s: &OmniApp, id: OmniBlockId, col_idx: usize, block_idx: usize) -> El {
-    let p = BaoskPalette::dark();
+    let p = DabaoskiPalette::dark();
     let meta = id.meta(&s.shell);
     let collapsed = s.is_collapsed(id);
     let is_dragging = s.dragging == Some(id);
@@ -698,7 +698,7 @@ fn omni_block_chrome(s: &OmniApp, id: OmniBlockId, col_idx: usize, block_idx: us
 }
 
 fn omni_column(s: &OmniApp, col_idx: usize) -> El {
-    let p = BaoskPalette::dark();
+    let p = DabaoskiPalette::dark();
     let blocks = &s.columns[col_idx];
     let col_len = blocks.len();
     let end_slot = DropSlot {
@@ -880,7 +880,7 @@ fn omni_column(s: &OmniApp, col_idx: usize) -> El {
 }
 
 pub fn view_omni(s: &OmniApp, _cx: &mut Cx<OmniApp>) -> El {
-    let p = BaoskPalette::dark();
+    let p = DabaoskiPalette::dark();
 
     col()
         .key("omni-root")
@@ -889,7 +889,7 @@ pub fn view_omni(s: &OmniApp, _cx: &mut Cx<OmniApp>) -> El {
         .fill(p.bg_deep)
         .child(top_command_bar::<OmniApp>(
             &s.shell,
-            "le-baoski Omni · At-a-Glance Authenticator Cockpit",
+            "Dabaoski Omni · At-a-Glance Authenticator Cockpit",
             OmniApp::lens,
         ))
         .child(quick_ribbon(s))
@@ -972,7 +972,7 @@ pub const OMNI_SCENES: &[(&str, fn(&mut OmniApp))] = &[
 ];
 
 /// Detect Rune headless tooling flags before `App::new` so `--snap` / `--tree` runs
-/// always select `persist = false` (`BaoskSession::deterministic_demo()`).
+/// always select `persist = false` (`DabaoskiSession::deterministic_demo()`).
 pub fn is_headless_cli() -> bool {
     rune::is_headless()
         || std::env::args().any(|a| {
@@ -993,10 +993,10 @@ pub fn is_headless_cli() -> bool {
 
 pub fn run() {
     #[cfg(target_os = "linux")]
-    rune::set_app_id("org.rektide.Baosk.Omni");
+    rune::set_app_id("org.rektide.Dabaoski.Omni");
 
     let persist = !is_headless_cli();
-    let (_, initial_prefs) = baosk_client::prefs::PrefsStore::open(persist);
+    let (_, initial_prefs) = dabaoski_client::prefs::PrefsStore::open(persist);
 
     let app = App::new(AppSpec::<OmniApp> {
         setup: Some(|s, waker| s.shell.ensure_art(waker)),
@@ -1004,7 +1004,7 @@ pub fn run() {
         min_size: Some((960.0, 640.0)),
         scenes: OMNI_SCENES,
         ..AppSpec::new(
-            "le-baoski Omni",
+            "Dabaoski Omni",
             initial_prefs.omni_size,
             || OmniApp::open(false),
             view_omni,
@@ -1440,19 +1440,19 @@ mod tests {
             for k in 0..n {
                 let id = base + k as u64;
                 app.shell.session.wire_logs.push(
-                    baosk_client::signal_link::WireFrameLog {
+                    dabaoski_client::signal_link::WireFrameLog {
                         id,
                         uptime_ms: (id as u32) * 120,
-                        dir: baosk_client::signal_link::WireDir::Rx,
-                        channel: baosk_client::signal_link::WireChannel::PostcardCobs,
+                        dir: dabaoski_client::signal_link::WireDir::Rx,
+                        channel: dabaoski_client::signal_link::WireChannel::PostcardCobs,
                         summary: format!("CapSample raw={}", 55 + (id % 5)),
                         raw_hex: "01 02 03 04 00".to_string(),
                         byte_len: 5,
                     },
                 );
             }
-            if app.shell.session.wire_logs.len() > baosk_client::MAX_WIRE_LOGS {
-                let drain = app.shell.session.wire_logs.len() - baosk_client::MAX_WIRE_LOGS;
+            if app.shell.session.wire_logs.len() > dabaoski_client::MAX_WIRE_LOGS {
+                let drain = app.shell.session.wire_logs.len() - dabaoski_client::MAX_WIRE_LOGS;
                 app.shell.session.wire_logs.drain(0..drain);
             }
         };

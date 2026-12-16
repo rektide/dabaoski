@@ -1,48 +1,50 @@
 ---
 type: guide
 title: "Device Settings & Persistent Preference Store (`DevicePrefs`)"
-description: "User guide and complete desktop-app developer specification for le-baoski's power-cut-safe A/B RRAM Device Preference Store (slots 124/125), live captouch sensitivity tuning, blink cadence, and multi-codec serial wire protocol."
+description: "User guide and complete desktop-app developer specification for Dabaoski's power-cut-safe A/B RRAM Device Preference Store (slots 124/125), live captouch sensitivity tuning, blink cadence, and multi-codec serial wire protocol."
 resource: "/docs/SETTINGS.md"
 status: active
 date: 2026-12-16
 sources:
+  - resource: "opencode://ses_d82e1c7bcffeKrGhIMlV8BmaGg"
+    title: "Dabaoski naming migration and local link updates"
   - resource: "agy://62da5e67-8b7e-4b4d-8f08-5e91ad11bba9"
     title: "Parent session commissioning the persistent A/B RRAM Device Preference Store, live captouch tuning, and desktop-app settings specification"
   - resource: "agy://58942c56-3351-440c-9efc-42a9efd1d757"
     title: "Implementation session building DevicePrefs, A/B RRAM codec, wire protocol support, live captouch tuning IPC, baosk-monitor prefs CLI, and docs/SETTINGS.md"
-  - resource: "/crates/baosk-signal/src/prefs.rs"
+  - resource: "/crates/dabaoski-signal/src/prefs.rs"
     title: "32-byte A/B RRAM DevicePrefs layout, IEEE 802.3 CRC-32, bounds clamping, and PrefKey registry"
-  - resource: "/crates/baosk-signal/src/lib.rs"
+  - resource: "/crates/dabaoski-signal/src/lib.rs"
     title: "HostCmd, SignalEvent, AckKind, SignalLevel, and BlinkConfig protocol types"
-  - resource: "/crates/baosk-signal/src/wire/postcard.rs"
+  - resource: "/crates/dabaoski-signal/src/wire/postcard.rs"
     title: "Postcard+COBS binary wire framing and envelope types"
-  - resource: "/crates/baosk-signal/src/wire/jsonl.rs"
+  - resource: "/crates/dabaoski-signal/src/wire/jsonl.rs"
     title: "Compact zero-alloc JSONL wire encoder and decoder"
-  - resource: "/crates/baosk-signal/src/wire/kv.rs"
+  - resource: "/crates/dabaoski-signal/src/wire/kv.rs"
     title: "Symmetric key=value text wire encoder and decoder"
-  - resource: "/crates/baosk-signal/src/wire/text_cmd.rs"
+  - resource: "/crates/dabaoski-signal/src/wire/text_cmd.rs"
     title: "Shared ASCII command parser and encoder for JSONL and KV codecs"
-  - resource: "/crates/baosk-presence/src/logic.rs"
+  - resource: "/crates/dabaoski-presence/src/logic.rs"
     title: "Live CaptouchFilter threshold/debounce tuning and LedStateMachine dim support"
   - resource: "/crates/dabao-platform-ipc/src/ctl.rs"
     title: "Unprivileged TuningCmd::SetCaptouchConfig scalar Xous IPC contract"
-  - resource: "/crates/baosk-store/src/layout.rs"
+  - resource: "/crates/dabaoski-store/src/layout.rs"
     title: "Dabao RRAM application slot map (BIO 0..123, FIDO2 128..1536 / 1536..9728, PIV 9728..17920)"
   - resource: "/services/dabao-ctl-svc/src/main.rs"
     title: "Option 3 persistent DevicePrefs owner over keystore slots 124/125 and live IPC push"
-  - resource: "/services/baosk-presence-svc/src/hardware.rs"
+  - resource: "/services/dabaoski-presence-svc/src/hardware.rs"
     title: "Trusted UP hard security clamps (threshold 2..=200, debounce 1..=25) and live hardware apply"
-  - resource: "/services/baosk-presence-svc/src/delegated.rs"
+  - resource: "/services/dabaoski-presence-svc/src/delegated.rs"
     title: "Isolated unprivileged tuning_sid callback bridge in Option 3 topology"
-  - resource: "/services/baosk-presence-svc/src/signal.rs"
+  - resource: "/services/dabaoski-presence-svc/src/signal.rs"
     title: "Classic 4-ELF DevicePrefs command handlers and A/B RRAM persistence"
-  - resource: "/crates/baosk-monitor/src/main.rs"
-    title: "Host CLI baosk-monitor prefs subcommand implementation"
+  - resource: "/crates/dabaoski-monitor/src/main.rs"
+    title: "Host CLI dabaoski-monitor prefs subcommand implementation"
 ---
 
 # Device Settings & Persistent Preference Store (`DevicePrefs`)
 
-`le-baoski` includes a **power-cut-safe, persistent Device Preference Store** stored directly in Baochip Dabao's on-chip RRAM (`slots 124/125`). It lets you tune capacitive-touch sensitivity, touch debounce duration, blink cadence, boot serial telemetry verbosity, and LED dimming **live in RAM** before committing your chosen values to non-volatile RRAM.
+`Dabaoski` includes a **power-cut-safe, persistent Device Preference Store** stored directly in Baochip Dabao's on-chip RRAM (`slots 124/125`). It lets you tune capacitive-touch sensitivity, touch debounce duration, blink cadence, boot serial telemetry verbosity, and LED dimming **live in RAM** before committing your chosen values to non-volatile RRAM.
 
 ---
 
@@ -66,36 +68,36 @@ sources:
 
 1. **Adjust freely (`prefs set` / dragging sliders):** Every update takes effect immediately in RAM and pushes live to the capacitive-touch sensor or indicator service with **zero RRAM writes**. You can test dozens of sensitivity thresholds or blink timings without touching non-volatile memory.
 2. **Save when it feels right (`prefs save` / "Save to Device"):** Writes a single 32-byte CRC-32-protected record to the alternate A/B RRAM slot (`124` ↔ `125`) and increments the monotonic sequence counter (`seq`). Even if USB power is yanked mid-write, the previous slot remains intact and loads cleanly on next boot.
-3. **Survives reboots, firmware updates, and FIDO2 `Reset`:** Because slots `124/125` sit outside `baosk-store`'s encrypted credential partition (`128..1536` stock / `1536..9728` `--keysize`), resetting FIDO2 credentials or flashing a new `apps.uf2` never wipes your touch sensitivity or blink preferences.
+3. **Survives reboots, firmware updates, and FIDO2 `Reset`:** Because slots `124/125` sit outside `dabaoski-store`'s encrypted credential partition (`128..1536` stock / `1536..9728` `--keysize`), resetting FIDO2 credentials or flashing a new `apps.uf2` never wipes your touch sensitivity or blink preferences.
 4. **Factory defaults (`prefs reset`):** Restores every preference to its factory default, applies it live immediately, and commits the reset record to the next A/B RRAM slot.
 
-### Quick `baosk-monitor prefs` CLI Examples
+### Quick `dabaoski-monitor prefs` CLI Examples
 
 ```bash
 # 1. Inspect current RAM and persisted preferences
-baosk-monitor prefs
+dabaoski-monitor prefs
 
 # 2. Live-tune captouch threshold and debounce in RAM (zero RRAM writes)
-baosk-monitor prefs set cap_threshold 8
-baosk-monitor prefs set cap_debounce 4
+dabaoski-monitor prefs set cap_threshold 8
+dabaoski-monitor prefs set cap_debounce 4
 
 # 3. Customize asymmetric blink cadence (continuous, 120 ms ON / 400 ms OFF)
-baosk-monitor prefs set blink_count 0
-baosk-monitor prefs set blink_on_ms 120
-baosk-monitor prefs set blink_off_ms 400
+dabaoski-monitor prefs set blink_count 0
+dabaoski-monitor prefs set blink_on_ms 120
+dabaoski-monitor prefs set blink_off_ms 400
 
 # 4. Change boot-time serial telemetry tier or dim WS2812 RGB LED
-baosk-monitor prefs set boot_level telemetry
-baosk-monitor prefs set led_dim true
+dabaoski-monitor prefs set boot_level telemetry
+dabaoski-monitor prefs set led_dim true
 
 # 5. Commit current RAM settings atomically to RRAM (slots 124/125)
-baosk-monitor prefs save
+dabaoski-monitor prefs save
 
 # 6. Restore factory defaults (applies live + saves to RRAM)
-baosk-monitor prefs reset
+dabaoski-monitor prefs reset
 ```
 
-Typical output from `baosk-monitor prefs`:
+Typical output from `dabaoski-monitor prefs`:
 
 ```text
 [PREFS]      cap_threshold=8 cap_debounce=4(80ms) blink=0x120/400ms boot_level=telemetry led_dim=true saved=true seq=2
@@ -105,23 +107,23 @@ Typical output from `baosk-monitor prefs`:
 
 1. Open a second terminal and enable live captouch streaming:
    ```bash
-   baosk-monitor level tuning
-   baosk-monitor watch
+   dabaoski-monitor level tuning
+   dabaoski-monitor watch
    ```
 2. Watch the idle `delta` values while your hand is away from the board (typically `+0..+2`), then touch the SE-corner `PB12` pad (bridging lightly toward `GND` right beside it) and note the touched `delta` (typically `+8..+30` depending on enclosure or grounding).
 3. Choose `cap_threshold` roughly **halfway** between idle peak noise and your lightest deliberate touch (never lower than `2`; firmware hard-clamps `2..=200`).
 4. If brief electrostatic spikes cause false touches, raise `cap_debounce` from `3` (`60 ms`) to `4..=6` (`80..=120 ms`). If touch feels sluggish, lower it to `2` (`40 ms`).
-5. Trigger a real FIDO2 touch prompt (e.g. `ssh-keygen -t ecdsa-sk` or `baosk-monitor wink` + FIDO2 test) to verify the feel, then run `baosk-monitor prefs save` and restore `baosk-monitor level status`.
+5. Trigger a real FIDO2 touch prompt (e.g. `ssh-keygen -t ecdsa-sk` or `dabaoski-monitor wink` + FIDO2 test) to verify the feel, then run `dabaoski-monitor prefs save` and restore `dabaoski-monitor level status`.
 
 ---
 
 ## Part 2 — Desktop App Developer Technical Reference
 
-This section specifies every byte, enum discriminant, wire frame, state transition, and security invariant needed to integrate `DevicePrefs` into the `le-baoski` desktop application (or any third-party host client).
+This section specifies every byte, enum discriminant, wire frame, state transition, and security invariant needed to integrate `DevicePrefs` into the `Dabaoski` desktop application (or any third-party host client).
 
 ### 1. RRAM Slot Map & Non-Overlap Guarantee
 
-Baochip Dabao exposes 32-byte application slots via `keystore::Keystore::{read_app_key, write_app_key}` (`services/keystore`). `DevicePrefs` occupies two slots (`124` and `125`) inside the 5-slot alignment gap between Dabao's BIO loader (`0..123`) and `baosk-store`'s 4 KiB-aligned start (`128`):
+Baochip Dabao exposes 32-byte application slots via `keystore::Keystore::{read_app_key, write_app_key}` (`services/keystore`). `DevicePrefs` occupies two slots (`124` and `125`) inside the 5-slot alignment gap between Dabao's BIO loader (`0..123`) and `dabaoski-store`'s 4 KiB-aligned start (`128`):
 
 | Relative Slot Range | Size | Owner | Notes |
 |---------------------|------|-------|-------|
@@ -130,15 +132,15 @@ Baochip Dabao exposes 32-byte application slots via `keystore::Keystore::{read_a
 | **`124`** (`PREFS_SLOT_A`) | **32 B** | **`DevicePrefs` A** | First A/B double-buffered preference slot |
 | **`125`** (`PREFS_SLOT_B`) | **32 B** | **`DevicePrefs` B** | Second A/B double-buffered preference slot |
 | `126..128` | 64 B | Unused guard | Alignment padding to 4 KiB boundary (`128 × 32 B = 4,096 B`) |
-| `128..1536` | 44 KiB | `baosk-store` (stock) | Stock `xous.uf2` encrypted FIDO2 credential store |
-| `1536..9728` | 256 KiB | `baosk-store` (`--keysize`) | Extended FIDO2 store on `xous-core-keysize` (`9479ef27`) |
-| `9728..17920` | 256 KiB | `baosk-piv` (`--keysize`) | Optional NIST SP 800-73 ECC PIV smartcard bank |
+| `128..1536` | 44 KiB | `dabaoski-store` (stock) | Stock `xous.uf2` encrypted FIDO2 credential store |
+| `1536..9728` | 256 KiB | `dabaoski-store` (`--keysize`) | Extended FIDO2 store on `xous-core-keysize` (`9479ef27`) |
+| `9728..17920` | 256 KiB | `dabaoski-piv` (`--keysize`) | Optional NIST SP 800-73 ECC PIV smartcard bank |
 
 Because slots `124` and `125` fall strictly inside `0..1536` and outside `0..123` and `128..17920`, `DevicePrefs` works identically on both stock `44 KiB` `xous.uf2` and `--keysize` `256 KiB` firmware, and is untouched by `CTAP2 Reset`.
 
 ### 2. Fixed 32-Byte Little-Endian RRAM Record Layout
 
-Defined in [`crates/baosk-signal/src/prefs.rs`](../crates/baosk-signal/src/prefs.rs) (`PREFS_RECORD_LEN = 32`):
+Defined in [`crates/dabaoski-signal/src/prefs.rs`](../crates/dabaoski-signal/src/prefs.rs) (`PREFS_RECORD_LEN = 32`):
 
 | Byte Offset | Length | Type | Field | Encoding & Validation |
 |-------------|--------|------|-------|-----------------------|
@@ -221,7 +223,7 @@ Frames are `postcard` binary payloads COBS-encoded and terminated with a single 
 | `HostCmd::SavePrefs` (`seq = 3`) | `03 0b` | `03 03 0b 00` |
 | `HostCmd::ResetPrefs` (`seq = 4`) | `04 0c` | `03 04 0c 00` |
 
-> **Rust desktop apps:** Link `crates/baosk-signal` (`wire-postcard`) directly rather than hand-rolling Postcard encoders so wire framing stays compile-time synchronized with firmware.
+> **Rust desktop apps:** Link `crates/dabaoski-signal` (`wire-postcard`) directly rather than hand-rolling Postcard encoders so wire framing stays compile-time synchronized with firmware.
 
 #### 4.2 JSONL (`wire-jsonl`, `MAX_JSONL_FRAME_LEN = 256`)
 
@@ -266,7 +268,7 @@ sequenceDiagram
     participant UI as Desktop App UI
     participant Bus as Serial Transport
     participant Ctl as dabao-ctl-svc
-    participant Pres as baosk-presence-svc
+    participant Pres as dabaoski-presence-svc
     participant RRAM as Keystore RRAM (124/125)
 
     UI->>Bus: Connect / BootReady -> GetPrefs
@@ -300,12 +302,12 @@ Follow these five state-machine rules in the desktop app:
 
 Physical User Presence (UP) is a critical FIDO2 security invariant: an untrusted USB host must **never** be able to turn touch sensitivity down to `0` or `1` (where baseline noise would auto-confirm UP without a finger).
 
-`le-baoski` enforces defense-in-depth across three layers:
+`Dabaoski` enforces defense-in-depth across three layers:
 
-1. **Protocol & RRAM codec (`crates/baosk-signal/src/prefs.rs`):** `DevicePrefs::apply_pref`, `encode_prefs_record`, and `decode_prefs_record` all clamp `captouch_threshold` into `2..=200` and `captouch_debounce_ticks` into `1..=25`. Even a forged valid-CRC RRAM slot containing `0` is clamped on load.
-2. **Process isolation (`dabao-ctl-svc` vs. `baosk-presence-svc`):** In Option 3 (`opt3` / `opt3-pqc`), `dabao-ctl-svc` owns USB serial parsing and RRAM slots `124/125`, while `baosk-presence-svc` owns the physical BIO captouch hardware and `"_baosk user presence_"` (`max_conns = Some(1)`, exclusively for `baosk-ctap-svc`). `dabao-ctl-svc` holds **only** an unprivileged `tuning_sid` callback whose bridge thread (`services/baosk-presence-svc/src/delegated.rs`) accepts strictly `TuningCmd::{SetTuningStream, SampleCapNow, SetCaptouchConfig}` — it has no opcode to forge `PresenceOutcome::Confirmed`, arm checks, or bypass debounce.
-3. **Trusted UP hard clamps (`services/baosk-presence-svc/src/hardware.rs`):** Both the `tuning_sid` bridge and `hardware::set_captouch_config` independently enforce `clamp_captouch_config`:
-   - `threshold.clamp(2, 200)` — `0` and `1` are physically unreachable inside `baosk-presence-svc`.
+1. **Protocol & RRAM codec (`crates/dabaoski-signal/src/prefs.rs`):** `DevicePrefs::apply_pref`, `encode_prefs_record`, and `decode_prefs_record` all clamp `captouch_threshold` into `2..=200` and `captouch_debounce_ticks` into `1..=25`. Even a forged valid-CRC RRAM slot containing `0` is clamped on load.
+2. **Process isolation (`dabao-ctl-svc` vs. `dabaoski-presence-svc`):** In Option 3 (`opt3` / `opt3-pqc`), `dabao-ctl-svc` owns USB serial parsing and RRAM slots `124/125`, while `dabaoski-presence-svc` owns the physical BIO captouch hardware and `"_baosk user presence_"` (`max_conns = Some(1)`, exclusively for `dabaoski-ctap-svc`). `dabao-ctl-svc` holds **only** an unprivileged `tuning_sid` callback whose bridge thread (`services/dabaoski-presence-svc/src/delegated.rs`) accepts strictly `TuningCmd::{SetTuningStream, SampleCapNow, SetCaptouchConfig}` — it has no opcode to forge `PresenceOutcome::Confirmed`, arm checks, or bypass debounce.
+3. **Trusted UP hard clamps (`services/dabaoski-presence-svc/src/hardware.rs`):** Both the `tuning_sid` bridge and `hardware::set_captouch_config` independently enforce `clamp_captouch_config`:
+   - `threshold.clamp(2, 200)` — `0` and `1` are physically unreachable inside `dabaoski-presence-svc`.
    - `debounce_ticks.clamp(1, 25)` — `0` is physically unreachable; at least one full 20 ms tick is always required.
    - Live updates never reset `CaptouchFilter`'s calibrated baseline or `DebounceFilter`'s `awaiting_release` pre-held finger guard.
 
@@ -316,6 +318,6 @@ Measured with `scripts/build_services.sh --profile c3` (`opt-level = "z"`, LTO, 
 | Service & Topology | `text` | `data` | `bss` | Total (`dec`) | Delta vs. Pre-`DevicePrefs` Baseline |
 |--------------------|--------|--------|-------|---------------|--------------------------------------|
 | `dabao-ctl-svc` (`opt3-pqc`: postcard + RX + tuning + reboot + A/B `keystore`) | `31,658 B` | `472 B` | `88 B` | `32,218 B` (`31.5 KiB`) | `+5,718 B` (`+5.6 KiB`) |
-| `baosk-presence-svc` (`opt3-pqc`: `PB12` + `delegated-tuning`, 0 `keystore`) | `47,416 B` | `472 B` | `80 B` | `47,968 B` (`46.8 KiB`) | `+404 B` (`+0.4 KiB`) |
-| `baosk-presence-svc` (`4elf`: `PB12` + `signal-serial-rx` + `signal-serial-tuning` + postcard + A/B `keystore`) | `57,412 B` | `472 B` | `88 B` | `57,972 B` (`56.6 KiB`) | — |
+| `dabaoski-presence-svc` (`opt3-pqc`: `PB12` + `delegated-tuning`, 0 `keystore`) | `47,416 B` | `472 B` | `80 B` | `47,968 B` (`46.8 KiB`) | `+404 B` (`+0.4 KiB`) |
+| `dabaoski-presence-svc` (`4elf`: `PB12` + `signal-serial-rx` + `signal-serial-tuning` + postcard + A/B `keystore`) | `57,412 B` | `472 B` | `88 B` | `57,972 B` (`56.6 KiB`) | — |
 

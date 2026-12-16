@@ -1,6 +1,6 @@
 //! Lightweight scalar Xous IPC client for `dabao-indicator-svc` (`_dabao indicator_`).
 //!
-//! Zero `baosk-*` coupling, zero `rkyv`, zero `usb-bao1x`, zero `bio-lib` in
+//! Zero `dabaoski-*` coupling, zero `rkyv`, zero `usb-bao1x`, zero `bio-lib` in
 //! callers when imported with `default-features = false`. All sends are
 //! non-blocking and lazily connected so a missing or busy indicator service
 //! never stalls security-critical callers.

@@ -1,0 +1,57 @@
+[package]
+name = "dabaoski-crypto-svc"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Xous isolated cryptographic vault service (opaque ES256/ES384/ECDH key handles, HW Zkn AES-256, HW SCE ComboHash SHA-2) for Dabaoski on Dabao"
+
+[lib]
+name = "dabaoski_crypto_svc"
+path = "src/lib.rs"
+
+[[bin]]
+name = "dabaoski-crypto-svc"
+path = "src/main.rs"
+required-features = ["server"]
+
+[dependencies]
+dabaoski-crypto = { workspace = true, features = ["opensk-crypto"] }
+xous.workspace = true
+xous-names.workspace = true
+
+# Server-only dependencies (excluded when dabaoski-ctap-svc imports client lib with default-features = false)
+dabaoski-store = { workspace = true, optional = true }
+aes = { workspace = true, optional = true }
+log-server = { workspace = true, optional = true }
+log = { workspace = true, optional = true }
+utralib = { workspace = true, optional = true }
+dabaoski-xous-trng = { workspace = true, optional = true }
+dabaoski-xous-keystore = { workspace = true, optional = true }
+dabaoski-xous-sha2 = { workspace = true, optional = true }
+
+[features]
+default = ["server"]
+server = [
+    "dabaoski-crypto/vault",
+    "dep:dabaoski-store",
+    "dep:aes",
+    "dep:log-server",
+    "dep:log",
+]
+bao1x = ["aes?/bao1x", "dabaoski-xous-sha2?/bao1x"]
+board-dabao = [
+    "server",
+    "dep:utralib",
+    "utralib/bao1x",
+    "utralib/std",
+    "dep:dabaoski-xous-trng",
+    "dep:dabaoski-xous-keystore",
+    "dep:dabaoski-xous-sha2",
+]
+# Opt-in fallback to RustCrypto software SHA-2 (`sha2 0.11`) for A/B benchmarking or bring-up fallback.
+# OFF by default: Dabao (`board-dabao`) uses Baochip-1x SCE ComboHash hardware SHA-2 via `dabaoski-xous-sha2`.
+software-sha2 = ["dabaoski-crypto/soft-sha2"]
+# Opt-in FIPS 204 ML-DSA-44 / ML-DSA-65 prototype (OFF by default so default ES256/ES384 firmware stays lean).
+ml-dsa = ["dabaoski-crypto/ml-dsa"]
+# Opt-in Ed25519 (COSE -8) vault signing & opaque 60-byte seed handles (OFF by default).
+ed25519 = ["dabaoski-crypto/ed25519"]

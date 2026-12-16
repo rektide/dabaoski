@@ -1,20 +1,20 @@
 [package]
-name = "baosk-client"
+name = "dabaoski-client"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "Postcard+COBS serial/mux RPC client, pure-Rust CTAPHID + CTAP2.1/2.2/Vendor engine, simulated Dabao authenticator, atomic figment2 prefs, and whole FIDO2 test-flows for le-baoski desktop tools"
+description = "Postcard+COBS serial/mux RPC client, pure-Rust CTAPHID + CTAP2.1/2.2/Vendor engine, simulated Dabao authenticator, atomic figment2 prefs, and whole FIDO2 test-flows for Dabaoski desktop tools"
 
 [dependencies]
-baosk-crypto.workspace = true
-baosk-ctap22.workspace = true
-baosk-env.workspace = true
-baosk-monitor.workspace = true
-baosk-presence.workspace = true
-baosk-signal.workspace = true
-baosk-store.workspace = true
-baosk-usb.workspace = true
-baosk-vendor.workspace = true
+dabaoski-crypto.workspace = true
+dabaoski-ctap22.workspace = true
+dabaoski-env.workspace = true
+dabaoski-monitor.workspace = true
+dabaoski-presence.workspace = true
+dabaoski-signal.workspace = true
+dabaoski-store.workspace = true
+dabaoski-usb.workspace = true
+dabaoski-vendor.workspace = true
 figment2.workspace = true
 libc.workspace = true
 opensk.workspace = true

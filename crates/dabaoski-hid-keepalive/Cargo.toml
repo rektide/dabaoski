@@ -1,0 +1,13 @@
+[package]
+name = "dabaoski-hid-keepalive"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Opt-in, zero-alloc FIDO CTAPHID_KEEPALIVE observer and emitter wrapper at the 64-byte FidoTransport boundary"
+
+[dependencies]
+dabaoski-usb = { workspace = true, default-features = false }
+
+[features]
+default = ["std"]
+std = ["dabaoski-usb/std"]

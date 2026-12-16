@@ -1,11 +1,11 @@
-//! Micro-App 6: **Postcard+COBS & CTAPHID Live Wire Frame Inspector** (`baosk-app-wire`).
+//! Micro-App 6: **Postcard+COBS & CTAPHID Live Wire Frame Inspector** (`dabaoski-app-wire`).
 //!
 //! Guided by **Walter Sobchak**: correlates raw `0x00`-delimited Postcard+COBS serial/mux
 //! frames with 64-byte CTAPHID / CBOR packets in one chronological trace stream.
 
-use baosk_assets::{BaoskPalette, Persona, type_};
-use baosk_client::signal_link::{WireChannel, WireDir};
-use baosk_signal::HostCmd;
+use dabaoski_assets::{DabaoskiPalette, Persona, type_};
+use dabaoski_client::signal_link::{WireChannel, WireDir};
+use dabaoski_signal::HostCmd;
 use rune::{El, ScrollSpec, col, row, spacer, text};
 
 use crate::{UiShellState, WireFilter};
@@ -28,7 +28,7 @@ pub fn view_card_body<S: 'static>(
     s: &UiShellState,
     lens: fn(&mut S) -> &mut UiShellState,
 ) -> El {
-    let p = BaoskPalette::dark();
+    let p = DabaoskiPalette::dark();
     let filtered: Vec<_> = s
         .session
         .wire_logs
@@ -129,7 +129,7 @@ pub fn view_full<S: 'static>(
     s: &UiShellState,
     lens: fn(&mut S) -> &mut UiShellState,
 ) -> El {
-    let p = BaoskPalette::dark();
+    let p = DabaoskiPalette::dark();
     let entries: Vec<_> = s
         .session
         .wire_logs

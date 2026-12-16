@@ -1,4 +1,4 @@
-//! Postcard+COBS (`0x00`-delimited `baosk_signal::wire::PostcardCodec`) serial,
+//! Postcard+COBS (`0x00`-delimited `dabaoski_signal::wire::PostcardCodec`) serial,
 //! Unix mux socket, and simulated Dabao signalling link.
 //!
 //! Ensures every outbound [`HostCmd`] and inbound [`SignalEvent`] — even against
@@ -10,13 +10,13 @@ use std::os::unix::net::UnixStream;
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
-use baosk_monitor::serial::{SerialPort, discover_port};
-use baosk_monitor::{DecodedFrame, StreamDecoder, WireMode, encode_host_command_for_tx};
+use dabaoski_monitor::serial::{SerialPort, discover_port};
+use dabaoski_monitor::{DecodedFrame, StreamDecoder, WireMode, encode_host_command_for_tx};
 
-/// Type alias for a decoded `baosk-signal` wire frame.
+/// Type alias for a decoded `dabaoski-signal` wire frame.
 pub type SignalFrameRecord = DecodedFrame;
-use baosk_signal::wire::{FrameAccumulator, PostcardCodec, WireCodec};
-use baosk_signal::{
+use dabaoski_signal::wire::{FrameAccumulator, PostcardCodec, WireCodec};
+use dabaoski_signal::{
     AckKind, BlinkConfig, CmdError, HostCmd, PresenceMode, RuntimeSignalConfig, SignalEvent,
     SignalLevel, WireFormat,
 };
@@ -24,7 +24,7 @@ use baosk_signal::{
 /// Active transport backing the Postcard+COBS signalling link.
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
 pub enum SignalBackendKind {
-    /// Connected to a running `baosk-wink` Postcard+COBS fan-out Unix socket.
+    /// Connected to a running `dabaoski-wink` Postcard+COBS fan-out Unix socket.
     WinkMuxSocket,
     /// Connected directly to Baochip USB CDC-ACM `/dev/ttyACM*`.
     UsbSerial,
@@ -92,7 +92,7 @@ pub fn bytes_to_hex(bytes: &[u8], max_bytes: usize) -> String {
     s
 }
 
-/// In-process simulated `baosk-presence-svc` speaking real `PostcardCodec` COBS bytes!
+/// In-process simulated `dabaoski-presence-svc` speaking real `PostcardCodec` COBS bytes!
 pub struct SimulatedPresenceWire {
     boot: Instant,
     pub cfg: RuntimeSignalConfig,
@@ -280,14 +280,14 @@ impl SimulatedPresenceWire {
             }
             HostCmd::GetPrefs => {
                 self.emit_event(SignalEvent::PrefsSnapshot {
-                    prefs: baosk_signal::DevicePrefs::default(),
+                    prefs: dabaoski_signal::DevicePrefs::default(),
                     persisted: true,
                     seq: 0,
                 });
             }
             HostCmd::SetPref { .. } => {
                 self.emit_event(SignalEvent::PrefsSnapshot {
-                    prefs: baosk_signal::DevicePrefs::default(),
+                    prefs: dabaoski_signal::DevicePrefs::default(),
                     persisted: false,
                     seq: 1,
                 });
@@ -392,7 +392,7 @@ impl SignalLink {
                     seq: 1,
                 };
 
-                // Quick non-blocking Postcard+COBS handshake so a silent/non-baosk-signal
+                // Quick non-blocking Postcard+COBS handshake so a silent/non-dabaoski-signal
                 // Baochip CDC-ACM port (e.g. standard Xous serial/vdisk 1d50:6196) falls
                 // back cleanly to SimulatedPostcard instead of dead-ending the UI.
                 let mut handshake_frames = candidate.poll_frames();
@@ -417,7 +417,7 @@ impl SignalLink {
                 // Explicitly drop candidate to close the silent serial fd before falling back.
                 drop(candidate);
                 fallback_note = Some(format!(
-                    "Simulated Postcard+COBS (USB {} had no baosk-signal reply)",
+                    "Simulated Postcard+COBS (USB {} had no dabaoski-signal reply)",
                     display_port.display()
                 ));
             }
@@ -474,7 +474,7 @@ impl SignalLink {
             }
             ActivePipe::Sim => {
                 self.sim.feed_host_tx_bytes(&bytes);
-                // Also mirror `HostCmd::Wink` to a running `baosk-wink` overlay if present!
+                // Also mirror `HostCmd::Wink` to a running `dabaoski-wink` overlay if present!
                 if cmd == HostCmd::Wink
                     && let Some(mux_sock) = discover_wink_mux_socket()
                     && let Ok(mut s) = UnixStream::connect(mux_sock)
@@ -538,7 +538,7 @@ pub fn discover_wink_mux_socket() -> Option<PathBuf> {
             let uid = unsafe { libc::geteuid() };
             PathBuf::from(format!("/run/user/{uid}"))
         });
-    let canonical = base.join("baosk").join("postcard-mux.sock");
+    let canonical = base.join("dabaoski").join("postcard-mux.sock");
     if canonical.exists() {
         Some(canonical)
     } else {

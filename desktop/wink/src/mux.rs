@@ -1,9 +1,9 @@
-//! Postcard+COBS (`0x00`-delimited `baosk_signal::wire::PostcardCodec`) serial
+//! Postcard+COBS (`0x00`-delimited `dabaoski_signal::wire::PostcardCodec`) serial
 //! reader, runtime session lease, and local Unix domain socket fan-out hub.
 //!
-//! Ensures `baosk-wink` can stay invisibly resident 24/7 owning `/dev/ttyACM*`
-//! while `baosk-omni`, `baosk-workbench`, or standalone micro-apps attach to
-//! `$XDG_RUNTIME_DIR/baosk/postcard-mux.sock` concurrently without corrupting
+//! Ensures `dabaoski-wink` can stay invisibly resident 24/7 owning `/dev/ttyACM*`
+//! while `dabaoski-omni`, `dabaoski-workbench`, or standalone micro-apps attach to
+//! `$XDG_RUNTIME_DIR/dabaoski/postcard-mux.sock` concurrently without corrupting
 //! COBS framing on the underlying POSIX TTY.
 
 use std::fs::{self, File, OpenOptions};
@@ -17,10 +17,10 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, mpsc};
 use std::time::{Duration, Instant};
 
-use baosk_monitor::serial::{SerialPort, discover_port};
-use baosk_monitor::{StreamDecoder, WireMode, encode_host_command_for_tx};
-use baosk_signal::wire::{FrameAccumulator, PostcardCodec, WireCodec};
-use baosk_signal::{
+use dabaoski_monitor::serial::{SerialPort, discover_port};
+use dabaoski_monitor::{StreamDecoder, WireMode, encode_host_command_for_tx};
+use dabaoski_signal::wire::{FrameAccumulator, PostcardCodec, WireCodec};
+use dabaoski_signal::{
     AckKind, BlinkConfig, HostCmd, PresenceMode, SignalEvent, SignalLevel, WireFormat,
 };
 use rune::{AppHandle, OverlayHandle};
@@ -28,14 +28,14 @@ use rune::{AppHandle, OverlayHandle};
 use crate::WinkState;
 
 /// Sentinel sequence number on `PostcardCodec::encode_cmd(SEQ_LOCAL_HIDE, HostCmd::Ping)`
-/// requesting the resident `baosk-wink` daemon to hide its overlay immediately.
+/// requesting the resident `dabaoski-wink` daemon to hide its overlay immediately.
 pub const SEQ_LOCAL_HIDE: u16 = 0xFFFE;
 
 /// Sentinel sequence number on `PostcardCodec::encode_cmd(SEQ_LOCAL_STOP, HostCmd::Ping)`
-/// requesting the resident `baosk-wink` daemon to shut down cleanly.
+/// requesting the resident `dabaoski-wink` daemon to shut down cleanly.
 pub const SEQ_LOCAL_STOP: u16 = 0xFFFF;
 
-/// Resolved runtime paths under `$XDG_RUNTIME_DIR/baosk/`.
+/// Resolved runtime paths under `$XDG_RUNTIME_DIR/dabaoski/`.
 #[derive(Clone, Debug)]
 pub struct MuxPaths {
     pub dir: PathBuf,
@@ -52,7 +52,7 @@ impl MuxPaths {
                 let uid = unsafe { libc::geteuid() };
                 PathBuf::from(format!("/run/user/{uid}"))
             });
-        let dir = base.join("baosk");
+        let dir = base.join("dabaoski");
         let session_tag = std::env::var_os("WAYLAND_DISPLAY")
             .and_then(|disp| {
                 let p = PathBuf::from(&disp);
@@ -94,7 +94,7 @@ pub fn bind_exclusive(paths: &MuxPaths) -> Result<BoundMux, String> {
     let rc = unsafe { libc::flock(lock_file.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) };
     if rc != 0 {
         return Err(format!(
-            "baosk-wink is already running for this session (lock held: {})",
+            "dabaoski-wink is already running for this session (lock held: {})",
             paths.lock.display()
         ));
     }
@@ -107,7 +107,7 @@ pub fn bind_exclusive(paths: &MuxPaths) -> Result<BoundMux, String> {
         .map_err(|e| format!("failed to set nonblocking listener: {e}"))?;
 
     // Maintain `postcard-mux.sock` symlink pointing at the active session socket so
-    // `baosk-omni` / `baosk-workbench` / `baosk-client` discover it automatically.
+    // `dabaoski-omni` / `dabaoski-workbench` / `dabaoski-client` discover it automatically.
     let _ = fs::remove_file(&paths.canonical_sock);
     let _ = std::os::unix::fs::symlink(&paths.sock, &paths.canonical_sock);
 
@@ -117,7 +117,7 @@ pub fn bind_exclusive(paths: &MuxPaths) -> Result<BoundMux, String> {
     })
 }
 
-/// Send a single Postcard+COBS `(seq, cmd)` frame to a running `baosk-wink` daemon
+/// Send a single Postcard+COBS `(seq, cmd)` frame to a running `dabaoski-wink` daemon
 /// and wait up to `timeout` for the first Postcard+COBS `SignalEvent` reply.
 pub fn send_ipc_command(
     paths: &MuxPaths,
@@ -132,7 +132,7 @@ pub fn send_ipc_command(
     };
     let mut stream = UnixStream::connect(target).map_err(|e| {
         format!(
-            "baosk-wink resident is not running at {} ({e})",
+            "dabaoski-wink resident is not running at {} ({e})",
             target.display()
         )
     })?;
@@ -173,7 +173,7 @@ pub fn send_ipc_command(
         }
     }
 
-    decoded.ok_or_else(|| "timed out waiting for Postcard+COBS reply from baosk-wink".to_string())
+    decoded.ok_or_else(|| "timed out waiting for Postcard+COBS reply from dabaoski-wink".to_string())
 }
 
 fn dispatch_to_overlay(
@@ -234,7 +234,7 @@ pub fn spawn_serial_and_mux_workers(
         let paths_cleanup = paths.clone();
 
         std::thread::Builder::new()
-            .name("baosk-wink-mux".into())
+            .name("dabaoski-wink-mux".into())
             .spawn(move || {
                 let _keep_lock = bound_mux._lock_file;
                 let listener = bound_mux.listener;
@@ -282,12 +282,12 @@ pub fn spawn_serial_and_mux_workers(
                     }
                 }
             })
-            .expect("spawn baosk-wink-mux thread");
+            .expect("spawn dabaoski-wink-mux thread");
     }
 
     // 2. Blocking kernel-poll serial reader & outbound command writer thread
     std::thread::Builder::new()
-        .name("baosk-wink-serial".into())
+        .name("dabaoski-wink-serial".into())
         .spawn(move || {
             let mut backoff_secs = 1u64;
             let mut active_wire: Option<WireFormat> = match wire_mode {
@@ -318,15 +318,15 @@ pub fn spawn_serial_and_mux_workers(
                 };
 
                 // Mark port open for background reading, but keep `serial_verified == false`
-                // until at least one valid `baosk-signal` frame is decoded so a silent
-                // non-`baosk-signal` CDC-ACM port never stalls `baosk-wink status` or mux clients.
+                // until at least one valid `dabaoski-signal` frame is decoded so a silent
+                // non-`dabaoski-signal` CDC-ACM port never stalls `dabaoski-wink status` or mux clients.
                 serial_verified.store(false, Ordering::Release);
                 serial_open.store(true, Ordering::Release);
                 backoff_secs = 1;
                 let mut decoder = StreamDecoder::new(wire_mode);
 
                 // Send a quick non-blocking probe `HostCmd::Ping`; if the attached device
-                // speaks `baosk-signal`, its reply below auto-promotes `serial_verified = true`.
+                // speaks `dabaoski-signal`, its reply below auto-promotes `serial_verified = true`.
                 let probe_wire = wire_mode
                     .outbound_format(active_wire.or(Some(WireFormat::Postcard)));
                 if let Ok(probe_bytes) = encode_host_command_for_tx(probe_wire, 1, HostCmd::Ping) {
@@ -351,8 +351,8 @@ pub fn spawn_serial_and_mux_workers(
                                 port_broken = true;
                                 break;
                             }
-                            // Write TimedOut on a silent non-`baosk-signal` port: stay open
-                            // and keep reading so flashing/booting `baosk-signal` later
+                            // Write TimedOut on a silent non-`dabaoski-signal` port: stay open
+                            // and keep reading so flashing/booting `dabaoski-signal` later
                             // auto-promotes `serial_verified = true`.
                         }
                     }
@@ -381,7 +381,7 @@ pub fn spawn_serial_and_mux_workers(
                 std::thread::sleep(Duration::from_millis(500));
             }
         })
-        .expect("spawn baosk-wink-serial thread");
+        .expect("spawn dabaoski-wink-serial thread");
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -438,7 +438,7 @@ fn handle_mux_client(
                     if serial_verified.load(Ordering::Acquire) {
                         let _ = tx_cmd.send((seq, cmd));
                         // Trigger immediate local visual feedback AND broadcast to connected
-                        // mux subscribers (`baosk-omni` / `baosk-workbench`) on `HostCmd::Wink`.
+                        // mux subscribers (`dabaoski-omni` / `dabaoski-workbench`) on `HostCmd::Wink`.
                         if cmd == HostCmd::Wink {
                             let ev = SignalEvent::Wink { active: true };
                             dispatch_to_overlay(&overlay, also_up_prompt, ev);
@@ -446,15 +446,15 @@ fn handle_mux_client(
                         }
                     } else {
                         // Still forward Wink/Ping to an open serial port so a newly booted
-                        // `baosk-signal` firmware can reply and auto-promote `serial_verified`.
+                        // `dabaoski-signal` firmware can reply and auto-promote `serial_verified`.
                         if serial_open.load(Ordering::Acquire)
                             && matches!(cmd, HostCmd::Wink | HostCmd::Ping)
                         {
                             let _ = tx_cmd.send((seq, cmd));
                         }
-                        // Local fallback so `baosk-wink status`, `baosk-wink trigger`, and
+                        // Local fallback so `dabaoski-wink status`, `dabaoski-wink trigger`, and
                         // mux clients work immediately when unplugged or when `/dev/ttyACM*`
-                        // is a silent non-`baosk-signal` serial port.
+                        // is a silent non-`dabaoski-signal` serial port.
                         let synthetic = match cmd {
                             HostCmd::Wink => SignalEvent::Wink { active: true },
                             HostCmd::Ping => SignalEvent::Pong { uptime_ms },
@@ -494,7 +494,7 @@ fn handle_mux_client(
                             },
                             HostCmd::GetPrefs | HostCmd::SetPref { .. } => {
                                 SignalEvent::PrefsSnapshot {
-                                    prefs: baosk_signal::DevicePrefs::default(),
+                                    prefs: dabaoski_signal::DevicePrefs::default(),
                                     persisted: true,
                                     seq: 0,
                                 }

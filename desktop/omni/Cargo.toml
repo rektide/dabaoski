@@ -1,21 +1,21 @@
 [package]
-name = "baosk-omni"
+name = "dabaoski-omni"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 description = "Spin 1: Single-screen at-a-glance Omni Rune app cramming Presence/Wink, PB12 Captouch Scope, CTAP/Vendor RRAM, Passkey Vault, 6 Whole Test-Flows, and Postcard+COBS Wire Inspector onto one mission-control view"
 
 [lib]
-name = "baosk_omni"
+name = "dabaoski_omni"
 path = "src/lib.rs"
 
 [[bin]]
-name = "baosk-omni"
+name = "dabaoski-omni"
 path = "src/main.rs"
 
 [dependencies]
-baosk-assets.workspace = true
-baosk-client = { path = "../client" }
-baosk-microapps = { path = "../microapps" }
-baosk-signal.workspace = true
+dabaoski-assets.workspace = true
+dabaoski-client = { path = "../client" }
+dabaoski-microapps = { path = "../microapps" }
+dabaoski-signal.workspace = true
 rune.workspace = true

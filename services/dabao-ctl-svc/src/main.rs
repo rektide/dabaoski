@@ -3,20 +3,20 @@
 //! Sole owner of `usb-bao1x` CDC-ACM serial TX/RX and optional dev-only software
 //! reboot (`_Suspend/resume manager_`). Isolates all untrusted host serial byte
 //! parsing (`FrameAccumulator` + `WireCodec`) completely outside physical
-//! user-presence (`baosk-presence-svc`) and CTAP2 (`baosk-ctap-svc`).
+//! user-presence (`dabaoski-presence-svc`) and CTAP2 (`dabaoski-ctap-svc`).
 
 #[cfg(feature = "serial-rx")]
-use baosk_signal::wire::FrameAccumulator;
-use baosk_signal::wire::WireCodec;
+use dabaoski_signal::wire::FrameAccumulator;
+use dabaoski_signal::wire::WireCodec;
 #[cfg(feature = "serial-rx")]
-use baosk_signal::{AckKind, BlinkConfig, HostCmd, MAX_LEVEL, PrefKey};
+use dabaoski_signal::{AckKind, BlinkConfig, HostCmd, MAX_LEVEL, PrefKey};
 #[cfg(any(feature = "serial-rx", feature = "level-tuning"))]
-use baosk_signal::{CmdError, SignalLevel};
+use dabaoski_signal::{CmdError, SignalLevel};
 #[cfg(feature = "board-dabao")]
-use baosk_signal::{PREFS_RECORD_LEN, PREFS_SLOT_A, PREFS_SLOT_B, load_ab_prefs};
+use dabaoski_signal::{PREFS_RECORD_LEN, PREFS_SLOT_A, PREFS_SLOT_B, load_ab_prefs};
 #[cfg(all(feature = "board-dabao", feature = "serial-rx"))]
-use baosk_signal::{encode_prefs_record, next_write_slot};
-use baosk_signal::{
+use dabaoski_signal::{encode_prefs_record, next_write_slot};
+use dabaoski_signal::{
     DevicePrefs, FaultCode, PrefsAbState, PresenceMode, RuntimeSignalConfig, SignalEvent,
 };
 use dabao_platform_ipc::TuningCmd;
@@ -29,11 +29,11 @@ use usb_bao1x::UsbHid;
 use xous::{CID, Message, SID};
 
 #[cfg(feature = "wire-postcard")]
-type ActiveCodec = baosk_signal::wire::PostcardCodec;
+type ActiveCodec = dabaoski_signal::wire::PostcardCodec;
 #[cfg(all(feature = "wire-kv", not(feature = "wire-postcard")))]
-type ActiveCodec = baosk_signal::wire::KvCodec;
+type ActiveCodec = dabaoski_signal::wire::KvCodec;
 #[cfg(not(any(feature = "wire-postcard", feature = "wire-kv")))]
-type ActiveCodec = baosk_signal::wire::JsonlCodec;
+type ActiveCodec = dabaoski_signal::wire::JsonlCodec;
 
 /// Internal scalar opcode posted from the serial RX reader thread to this
 /// service's own server SID (never touches any peer service's privileged SID).

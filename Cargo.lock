@@ -86,7 +86,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f2032f911046de80f0a198e0901378627c33f59ea0ac00e363d481118bd70a53"
 
 [[package]]
-name = "baosk-crypto"
+name = "dabaoski-crypto"
 version = "0.1.0"
 dependencies = [
  "aes",
@@ -105,7 +105,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "baosk-ctap22"
+name = "dabaoski-ctap22"
 version = "0.1.0"
 dependencies = [
  "opensk",
@@ -114,15 +114,15 @@ dependencies = [
 ]
 
 [[package]]
-name = "baosk-env"
+name = "dabaoski-env"
 version = "0.1.0"
 dependencies = [
- "baosk-crypto",
- "baosk-ctap22",
- "baosk-presence",
- "baosk-store",
- "baosk-usb",
- "baosk-vendor",
+ "dabaoski-crypto",
+ "dabaoski-ctap22",
+ "dabaoski-presence",
+ "dabaoski-store",
+ "dabaoski-usb",
+ "dabaoski-vendor",
  "ed25519-compact",
  "opensk",
  "p256",
@@ -131,30 +131,30 @@ dependencies = [
 ]
 
 [[package]]
-name = "baosk-hid-keepalive"
+name = "dabaoski-hid-keepalive"
 version = "0.1.0"
 dependencies = [
- "baosk-usb",
+ "dabaoski-usb",
 ]
 
 [[package]]
-name = "baosk-monitor"
+name = "dabaoski-monitor"
 version = "0.1.0"
 dependencies = [
- "baosk-presence",
- "baosk-signal",
+ "dabaoski-presence",
+ "dabaoski-signal",
  "clap",
  "libc",
 ]
 
 [[package]]
-name = "baosk-piv"
+name = "dabaoski-piv"
 version = "0.1.0"
 dependencies = [
  "aes",
- "baosk-crypto",
- "baosk-presence",
- "baosk-store",
+ "dabaoski-crypto",
+ "dabaoski-presence",
+ "dabaoski-store",
  "chacha20poly1305",
  "digest",
  "ecdsa",
@@ -167,11 +167,11 @@ dependencies = [
 ]
 
 [[package]]
-name = "baosk-presence"
+name = "dabaoski-presence"
 version = "0.1.0"
 
 [[package]]
-name = "baosk-signal"
+name = "dabaoski-signal"
 version = "0.1.0"
 dependencies = [
  "postcard",
@@ -179,10 +179,10 @@ dependencies = [
 ]
 
 [[package]]
-name = "baosk-store"
+name = "dabaoski-store"
 version = "0.1.0"
 dependencies = [
- "baosk-crypto",
+ "dabaoski-crypto",
  "chacha20poly1305",
  "opensk",
  "wasefire-store",
@@ -190,11 +190,11 @@ dependencies = [
 ]
 
 [[package]]
-name = "baosk-usb"
+name = "dabaoski-usb"
 version = "0.1.0"
 
 [[package]]
-name = "baosk-vendor"
+name = "dabaoski-vendor"
 version = "0.1.0"
 dependencies = [
  "opensk",

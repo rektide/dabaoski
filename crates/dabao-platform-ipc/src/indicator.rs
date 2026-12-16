@@ -3,7 +3,7 @@
 //!
 //! Decouples human visual/virtual feedback (WS2812 RGB, plain GPIO LED,
 //! USB HID Keyboard Scroll Lock virtual-LED, and serial virtual-LED mirroring)
-//! from physical input sensing (`baosk-presence-svc`) and application logic.
+//! from physical input sensing (`dabaoski-presence-svc`) and application logic.
 
 /// XousNames server registration name for the Dabao human-feedback indicator service.
 pub const SERVER_NAME_DABAO_INDICATOR: &str = "_dabao indicator_";
