@@ -4,10 +4,15 @@ members = [
     "baosk-xous-trng",
     "baosk-xous-keystore",
     "baosk-xous-sha2",
+    "dabao-ctl-svc",
+    "dabao-indicator-svc",
+    "baosk-hid-svc",
+    "baosk-pqc-svc",
     "baosk-store-svc",
     "baosk-presence-svc",
     "baosk-crypto-svc",
     "baosk-ctap-svc",
+    "baosk-piv-svc",
 ]
 
 [workspace.package]
@@ -19,9 +24,13 @@ license = "Apache-2.0 OR MIT"
 # Host-testable core crates from repo root
 baosk-store = { path = "../crates/baosk-store", features = ["xous"] }
 baosk-usb = { path = "../crates/baosk-usb", features = ["xous"] }
+baosk-hid-keepalive = { path = "../crates/baosk-hid-keepalive", default-features = false }
+baosk-signal = { path = "../crates/baosk-signal", default-features = false }
 baosk-crypto = { path = "../crates/baosk-crypto", default-features = false, features = ["std", "xous", "es384"] }
 baosk-presence = { path = "../crates/baosk-presence", features = ["xous"] }
 baosk-env = { path = "../crates/baosk-env", default-features = false, features = ["std", "xous"] }
+baosk-piv = { path = "../crates/baosk-piv", default-features = false }
+dabao-platform-ipc = { path = "../crates/dabao-platform-ipc", default-features = false }
 
 # Shared Xous hardware root-of-trust library crates (0 extra processes)
 baosk-xous-trng = { path = "baosk-xous-trng" }
@@ -29,6 +38,10 @@ baosk-xous-keystore = { path = "baosk-xous-keystore" }
 baosk-xous-sha2 = { path = "baosk-xous-sha2" }
 
 # Inter-service client libraries (lib targets of sibling Xous service crates)
+dabao-ctl-svc = { path = "dabao-ctl-svc", default-features = false }
+dabao-indicator-svc = { path = "dabao-indicator-svc", default-features = false }
+baosk-hid-svc = { path = "baosk-hid-svc", default-features = false }
+baosk-pqc-svc = { path = "baosk-pqc-svc", default-features = false }
 baosk-store-svc = { path = "baosk-store-svc" }
 baosk-presence-svc = { path = "baosk-presence-svc" }
 baosk-crypto-svc = { path = "baosk-crypto-svc", default-features = false }
@@ -47,7 +60,7 @@ bao1x-hal = { features = ["std"], git = "https://github.com/betrusted-io/xous-co
 bao1x-hal-service = { git = "https://github.com/betrusted-io/xous-core", rev = "ce9a96e16c18aaff69a3a17635c177c3e4026df6" }
 usb-bao1x = { git = "https://github.com/betrusted-io/xous-core", rev = "ce9a96e16c18aaff69a3a17635c177c3e4026df6" }
 keystore = { features = ["board-dabao"], git = "https://github.com/betrusted-io/xous-core", rev = "ce9a96e16c18aaff69a3a17635c177c3e4026df6" }
-bio-lib = { features = ["ws2812", "captouch"], git = "https://github.com/betrusted-io/xous-core", rev = "ce9a96e16c18aaff69a3a17635c177c3e4026df6" }
+bio-lib = { git = "https://github.com/betrusted-io/xous-core", rev = "ce9a96e16c18aaff69a3a17635c177c3e4026df6" }
 aes = { default-features = false, git = "https://github.com/betrusted-io/xous-core", rev = "ce9a96e16c18aaff69a3a17635c177c3e4026df6" }
 
 # Upstream OpenSK (`djmdjm/OpenSK@es384`, rev 46a7593d) is inherited via `baosk-env`
