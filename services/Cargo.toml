@@ -54,6 +54,7 @@ xous = "0.9.71"
 log-server = { package = "xous-api-log", version = "0.1.71" }
 log = "0.4.14"
 getrandom = "=0.2.12"
+zeroize = { version = "1", default-features = false }
 
 bao1x-api = { git = "https://github.com/betrusted-io/xous-core", rev = "ce9a96e16c18aaff69a3a17635c177c3e4026df6" }
 bao1x-hal = { features = ["std"], git = "https://github.com/betrusted-io/xous-core", rev = "ce9a96e16c18aaff69a3a17635c177c3e4026df6" }
