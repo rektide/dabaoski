@@ -80,35 +80,43 @@ footer nav, .binding, .repository { font-size: .95rem }
 footer a { color: inherit; padding-block: .55rem }
 footer a:is(:hover,:focus-visible) { color: var(--sun) }
 
-/* The camera plate stays at 2:1. Its shadow and both transparent layers
-   share that coordinate system, even when the chair is cropped. */
+/* Keep the lamp behind the glass as the room widens. The models and shadow
+   are registered to the opening, independent of the background crop. */
 main { display: grid; grid-template-columns: minmax(0, 1fr); font-size: clamp(1.04rem, .88rem + .32vw, 1.2rem) }
+@media screen { main { margin-block-start: calc(-1 * var(--head-height)) } }
 .room, .introduction { grid-area: 1 / 1 }
 .room {
-  min-block-size: min(46vw, 710px);
+  --center: 40%;
+  min-block-size: min(54vw, 848px);
   position: relative;
   overflow: hidden;
-  container-type: size;
   background: #451d10;
 }
 .set {
   position: absolute;
-  inset-block-start: 0;
-  inset-inline-start: 10%;
-  transform: translateX(-10%);
-  inline-size: 100%;
-  inline-size: max(100%, 200cqh);
-  aspect-ratio: 2;
+  inset: 0;
 }
+.backdrop { block-size: 100%; object-fit: cover; object-position: 27.5% center }
 .set::after {
   content: "";
   position: absolute;
-  inset: 68% 48% 9% 8%;
-  background: radial-gradient(closest-side, #21020ae6, #2b071099 47%, transparent);
+  left: var(--center);
+  top: 85%;
+  width: 53%;
+  height: 20%;
+  background: radial-gradient(closest-side, #160611ea, #23050ead 41%, transparent);
   mix-blend-mode: multiply;
-  transform: rotate(-4deg);
+  transform: translate(-50%, -50%) rotate(-4deg);
 }
-.turn { position: absolute; width: 56%; aspect-ratio: 1.5; left: 1%; top: 13%; z-index: 1 }
+.turn {
+  position: absolute;
+  left: var(--center);
+  top: 48.5%;
+  width: 75%;
+  aspect-ratio: 1.5;
+  transform: translate(-50%, -54%);
+  z-index: 1;
+}
 .object, .object canvas { position: absolute; inset: 0; width: 100%; height: 100% }
 .object[data-model="lock"], .live img { opacity: 0 }
 .controls {
@@ -126,7 +134,9 @@ main { display: grid; grid-template-columns: minmax(0, 1fr); font-size: clamp(1.
   align-items: center;
   gap: .48em;
   padding: .4em .84em;
-  background: #19080cdb;
+  background: #18071180;
+  backdrop-filter: blur(3px);
+  text-shadow: 0 1px 3px #19080c;
   border-radius: 2rem;
   color: inherit;
   font: inherit;
@@ -153,13 +163,14 @@ main { display: grid; grid-template-columns: minmax(0, 1fr); font-size: clamp(1.
   position: relative;
   z-index: 2;
   inline-size: clamp(26rem, 45%, 42rem);
-  margin: clamp(2rem, 4vw, 4rem) clamp(2rem, 4vw, 4rem) clamp(2rem, 4vw, 4rem) 0;
+  margin: calc(var(--head-height) + 2rem) clamp(2rem, 4vw, 4rem) 2rem 0;
   padding: clamp(1.6rem, 3vw, 3.25rem);
   color: var(--paper);
-  background: linear-gradient(120deg, #4c1216d6, #270d19bf), url("../tailwind/grain.svg");
-  border: 1px solid #ffdeab80;
-  backdrop-filter: blur(5px);
-  box-shadow: 0 .6rem 2.2rem #18081254;
+  background: linear-gradient(115deg, #2f091156, #260a166e);
+  border: 1px solid #fff0cc7a;
+  backdrop-filter: blur(2px) brightness(.78);
+  text-shadow: 0 1px 3px #17050ad9, 0 0 .75em #21040c9e;
+  box-shadow: 0 .6rem 2.2rem #18081228;
 }
 .eyebrow {
   font-size: .86rem;
@@ -264,8 +275,8 @@ footer h2 { font-size: 1.44rem; margin: 0 auto 0 0; color: var(--sun) }
 .reading, footer { position: relative }
 
 @container edition (width <= 65rem) {
-  .introduction { margin: 1.8rem; inline-size: 48% }
-  .turn { width: 48%; top: 16% }
+  .introduction { margin: calc(var(--head-height) + 1.8rem) 1.8rem 1.8rem 0; inline-size: 48% }
+  .turn { top: 50%; width: 80% }
   .print img { object-position: 18% center }
   .reading-list a { grid-template-columns: 22% 1fr auto; column-gap: 1rem }
   .reading-list img { grid-row: span 2 }
@@ -274,18 +285,17 @@ footer h2 { font-size: 1.44rem; margin: 0 auto 0 0; color: var(--sun) }
 @container edition (width <= 48rem) {
   /* Extend the carpet behind the copy, keeping the glass and both models
      in the undistorted part of the shot above it. */
-  main { --aperture: min(70cqw, 26rem) }
-  .room { background: linear-gradient(#41100d55, #330c16aa), url("../rug/pile.webp") center bottom / cover }
+  main { --aperture: clamp(19rem, 85cqw + 1.25rem, 34rem) }
+  .room { --center: 51.5%; background: linear-gradient(#41100d55, #330c16aa), url("../rug/pile.webp") center bottom / cover }
   .set {
-    inline-size: min(178%, 68rem);
-    inset-inline-start: 50%;
-    transform: translateX(-38%);
-    mask-image: linear-gradient(black 78%, transparent);
+    height: calc(1.32 * var(--aperture));
+    mask-image: linear-gradient(black 80%, transparent);
   }
-  .turn { left: 10%; top: 12%; width: 55% }
-  .set::after { inset: 62% 40% 11% 18% }
+  .backdrop { object-position: 30% center }
+  .turn { top: 49%; width: min(114%, 44rem) }
+  .set::after { width: 85%; top: 76%; height: 14% }
   .controls { inset: var(--aperture) 0 auto; padding: 0 .75rem; justify-content: space-between; font-size: .78rem }
-  .introduction { margin: calc(var(--aperture) + 3.45rem) .75rem 1rem; inline-size: auto; padding: clamp(1rem, 4.4vw, 2rem) }
+  .introduction { margin: calc(var(--aperture) + 3.45rem) .75rem 1rem; inline-size: auto; padding: clamp(1rem, 4.4vw, 2rem); backdrop-filter: blur(3px) brightness(.68) }
   h1 { font-size: clamp(2rem, .71rem + 7.1vw, 3.5rem) }
   .reading, .engineering, .diagrams { grid-template-columns: minmax(0,1fr); max-inline-size: 43rem }
   .proof { max-width: 35rem; margin-inline: auto }
