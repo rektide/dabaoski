@@ -3,46 +3,52 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Where do I touch? — le Baoski · Pinout</title>
+  <title>Where do I touch? — Da Baoski</title>
   <meta name="description" content="Find PB12 on a bare Dabao, follow a touch through the filter, and see how Linux can lend the board a light.">
-  <link rel="icon" href="../logos/day-trip/day-trip-micro.svg">
+  <meta name="theme-color" content="#351319">
+  <link rel="icon" href="../personas/league/dude.svg">
   <link rel="stylesheet" href="../diagrams/plate.css">
   <link rel="stylesheet" href="print.css">
   <link rel="stylesheet" href="pile.css">
+  <link rel="stylesheet" href="../afterglow/navigation.css">
 </head>
 <body id="top" class="presence">
-  <header class="mast">
-    <a class="skip" href="#where-do-i-touch">Skip to the article</a>
-    <div class="measure">
-      <a class="brand" href="index.html">
-        <img src="../logos/day-trip/day-trip-cruise-reverse.svg" alt="le Baoski" width="640" height="128">
-      </a>
-      <div class="edition">
-        <span>Pinout</span>
-        <a href="#articles">Articles <span aria-hidden="true">↓</span></a>
-      </div>
-      <nav class="series" aria-label="Pinout topics">
-        <a href="index.html"><span>01</span> Reboot</a>
-        <a href="presence.html" aria-current="page"><span>02</span> Touch</a>
-        <a href="sign-in.html"><span>03</span> Accounts</a>
-        <a href="waiting.html"><span>04</span> Waiting</a>
-        <a href="wrapped.html"><span>05</span> Storage</a>
-      </nav>
-      <img class="plate" src="../rug/dabao-pile.webp" width="640" height="320" alt="Dabao v3c on a wool carpet · studio render of the development board">
-    </div>
-  </header>
+<header class="site-head">
+  <a class="skip" href="#where-do-i-touch">Skip to article</a>
+  <a class="home" href="../afterglow/index.html" aria-label="Da Baoski home">
+    <img src="../personas/league/dude.svg" alt="" width="64" height="64">
+    <span>Da Baoski</span>
+  </a>
+  <nav aria-label="Main">
+    <a href="../afterglow/index.html#sign-in">Sign-in</a>
+    <a href="../afterglow/index.html#firmware">Firmware</a>
+    <a href="../afterglow/index.html#articles">Articles</a>
+  </nav>
+</header>
   <main>
+    <div class="mast">
+      <div class="measure">
+        <nav class="series" aria-label="Articles by topic">
+          <a href="index.html"><span>01</span> Reboot</a>
+          <a href="presence.html" aria-current="page"><span>02</span> Touch</a>
+          <a href="sign-in.html"><span>03</span> Accounts</a>
+          <a href="waiting.html"><span>04</span> Waiting</a>
+          <a href="wrapped.html"><span>05</span> Storage</a>
+        </nav>
+        <img class="plate" src="../rug/dabao-pile.webp" width="640" height="320" alt="Dabao v3c on a wool carpet · studio render of the development board">
+      </div>
+    </div>
     <article class="measure">
       <div class="opening">
         <header>
           <div class="folio">
-            Baochip-1x <span>Field notes</span> <span>№ 02 / 05</span>
+            <a href="#articles">Articles</a> <span>02 / 05</span>
             <a href="sign-in.html">Next: Accounts <span aria-hidden="true">→</span></a>
           </div>
           <h1 id="where-do-i-touch" tabindex="-1">Where do I <em>touch?</em></h1>
         </header>
         <div id="dude" class="lead">
-        <p>Look at the Dabao v3c on the rug. The two gold buttons are an excellent distraction. On a bare board running le Baoski’s <code>board-dabao</code> presence profile, the sign-in input is one of the little gold holes along the edge. The Baochip-1x can sense a change in capacitance there.</p>
+        <p>Look at the Dabao v3c on the rug. The two gold buttons are an excellent distraction. On a bare board running Da Baoski’s <code>board-dabao</code> presence profile, the sign-in input is one of the little gold holes along the edge. The Baochip-1x can sense a change in capacitance there.</p>
         </div>
         <div id="donny" class="reader-note donny">
         <p><strong>Donny.</strong> Wait for a prompt you started, then touch <strong>PB12</strong> beside ground. If your finger was already there, lift it and touch again.</p>
@@ -162,7 +168,7 @@ streak         1     2     0     1     2     3
         <p>One development option beats them all: <code>dev-auto-presence</code> confirms after two active ticks <strong>without a person</strong>. It can be paired with the full OpenSK worker. That’s why a signed <a href="sign-in.html">user-presence bit</a> alone can’t tell you which pad somebody touched.</p>
         <h2 id="borrow-the-keyboard-light">Borrow the keyboard light</h2>
         <p>On the bare board, watch the computer’s prompt. A FIDO <code>WINK</code> asks the key to identify itself; the bare driver’s <code>set_wink_led</code> does nothing. The separate CTAP <code>Selection</code> command actually asks for presence. Neither signs you into a site.</p>
-        <p>There’s a third way to see the wait. An image with <code>signal-serial-status</code> can send presence events over USB serial, alongside the FIDO interface. From the le Baoski checkout on Linux, choose one of these views:</p>
+        <p>There’s a third way to see the wait. An image with <code>signal-serial-status</code> can send presence events over USB serial, alongside the FIDO interface. From the Da Baoski checkout on Linux, choose one of these views:</p>
         <pre class="sh" tabindex="0"><code>cargo run -p baosk-monitor -- watch
 cargo run -p baosk-monitor -- --raw watch
 cargo run -p baosk-monitor -- watch --scroll-lock</code></pre>
@@ -191,6 +197,7 @@ cargo run -p baosk-monitor -- watch --scroll-lock</code></pre>
         <li><a href="wrapped.html"><span>05</span>What left the chip?</a></li>
       </ol>
       <div>
+        <a href="../afterglow/index.html">Da Baoski home</a>
         <a href="#top">Back to top <span aria-hidden="true">↑</span></a>
         <a href="../diagrams/index.html">Diagram book <span aria-hidden="true">↗</span></a>
         <a href="../index.html#artwork">Art gallery <span aria-hidden="true">↗</span></a>

@@ -5,9 +5,10 @@ description: "Inside a 241-byte credential ID: an encrypted signing key, a trip 
 resource: /pinout/wrapped.md
 status: draft
 generated: { by: "model:openai/gpt-6.3-astra", at: "2026-12-15" }
-updated: { by: "model:openai/gpt-6.2-sol#high", at: "2026-12-15" }
+updated: { by: "model:openai/gpt-6.3-astra", at: "2026-12-16" }
 sources:
-  - { resource: "opencode://ses_d842897e6ffeWI65qNXu4gvfum", title: "Linked the returning credential’s signing call to Switchyard’s drawing of the Xous page loan" }
+  - { resource: "opencode://ses_d83a81695ffeXDqQlTD50rfIJ6", title: "Updated Da Baoski naming and identified the Xous diagram by its signing request" }
+  - { resource: "opencode://ses_d842897e6ffeWI65qNXu4gvfum", title: "Linked the returning credential’s signing call to the drawing of the Xous page loan" }
   - { resource: /xous-diagrams/README.md, title: "Pinned fixed-layout signing exchange, page mappings and the later codec boundary" }
   - { resource: "opencode://ses_d842ba293ffeIV8KhXpw81jMFT", title: "Replaced the packing slip with the nested drawing, linked the storage page lens and contrasted signature sizes" }
   - { resource: /diagrams/F1.svg, title: "The two envelopes in the ES256 example" }
@@ -38,7 +39,7 @@ sources:
 
 # What left the chip?
 
-For one kind of credential, le Baoski sends an encrypted copy of the signing key all the way to the website. The site keeps it. Next time you sign in, the site sends it back. Why does it still need the Dabao?
+For one kind of credential, Da Baoski sends an encrypted copy of the signing key all the way to the website. The site keeps it. Next time you sign in, the site sends it back. Why does it still need the Dabao?
 
 > **Donny.** The site has a package it can’t open. It can check the board’s signatures, but the package alone won’t make another one.
 
@@ -68,7 +69,7 @@ Look at `DelegatedEcdsaSecretKey` in `crates/baosk-crypto/src/opensk_impl.rs`. T
 
 The split is precise. CTAP handles protocol secrets and does hashing and message authentication locally. The vault handles the raw signing number. Its signing call takes a handle and a message, with no separate proof that someone touched PB12 or saw a particular site. OpenSK still has to decide when to ask.
 
-In Switchyard’s `GetAssertion` reconstruction, follow [CTAP’s signing send](../xous-diagrams/index.html#sign) into [the 4 KiB mutable page loan](../xous-diagrams/index.html#lend). The page-table view shows the same frame moving between the two mappings. The byte view separates the fixed-layout request and reply from the extent of the mapped page.
+In the interactive `GetAssertion` diagram, follow [CTAP’s signing send](../xous-diagrams/index.html#sign) into [the 4 KiB mutable page loan](../xous-diagrams/index.html#lend). The page-table view shows the same frame moving between the two mappings. The byte view separates the fixed-layout request and reply from the extent of the mapped page.
 
 > **Walter.** Suppose the vault rewrapped the very same number with a fresh nonce every time CTAP called `export()`. Signatures would still verify. But OpenSK [hashes the exported representation](https://github.com/djmdjm/OpenSK/blob/46a7593d853eb9c31f2380a177610bac229c27b6/libraries/opensk/src/ctap/mod.rs#L1187-L1200) when deriving `credRandom` for `hmac-secret`. The same input could stop unlocking the same data. That’s why [the trait requires a stable export](https://github.com/djmdjm/OpenSK/blob/46a7593d853eb9c31f2380a177610bac229c27b6/libraries/opensk/src/api/crypto/ec_signing.rs#L56-L72). The vault randomizes the wrap once; the adapter returns those same bytes again.
 
@@ -82,7 +83,7 @@ Could you get those bytes at registration, saving a second operation? That’s t
 
 Even the credential stored at the website depends on local state. The store and vault derive different wrapping keys through the Xous keystore, under `baosk-store-v1` and `baosk-crypto-v1`. The store encrypts each value with ChaCha20-Poly1305 and authenticates its logical index. This protects values on an open application partition. It doesn’t make an old, authentic value distinguishable from the latest one.
 
-In `crates/baosk-store/src/layout.rs`, application slots 0–122 belong to BIO. After five spare slots, le Baoski gets 128–1535: **1,408 × 32 bytes = 44 KiB** of on-chip resistive memory. The `wasefire-store` library sees 22 virtual pages of 2 KiB each. Its log and compaction reserve leave 10,411 four-byte words for entries.
+In `crates/baosk-store/src/layout.rs`, application slots 0–122 belong to BIO. After five spare slots, Da Baoski gets 128–1535: **1,408 × 32 bytes = 44 KiB** of on-chip resistive memory. The `wasefire-store` library sees 22 virtual pages of 2 KiB each. Its log and compaction reserve leave 10,411 four-byte words for entries.
 
 ![Count from the start of the application range. Slot 128 is the first storage slot; 1536 marks the end, just beyond the last slot.](../diagrams/G1.svg)
 

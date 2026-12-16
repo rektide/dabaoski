@@ -1,12 +1,16 @@
 ---
 type: Guide
-title: "le Baoski · Pinout"
+title: "Da Baoski · Pinout"
 description: "Five technical field notes for Baochip-1x, their Markdown originals, reader routes, illustrated plates and static publishing recipe."
 resource: /pinout/README.md
 status: draft
 generated: { by: "model:openai/gpt-6.3-astra", at: "2026-12-15" }
-updated: { by: "model:openai/gpt-6.2-sol", at: "2026-12-15" }
+updated: { by: "model:openai/gpt-6.3-astra", at: "2026-12-16" }
 sources:
+  - { resource: "opencode://ses_d83a81695ffeXDqQlTD50rfIJ6", title: "Integrated the Da Baoski home page with all five articles, checked navigation and updated the publishing recipe" }
+  - { resource: /afterglow/index.md, title: "Project introduction and ordered article links" }
+  - { resource: /afterglow/navigation.template, title: "Shared navigation partial" }
+  - { resource: /afterglow/navigation.css, title: "Shared header and sticky offsets" }
   - resource: "opencode://ses_d842ba293ffeIV8KhXpw81jMFT"
     title: "Designed and implemented Pinout, set the five manuscripts with the carpet and eleven diagram plates, and checked the generated edition on disk and HTTP"
   - resource: "opencode://ses_d840eb35effewz5gjrGGWNol90"
@@ -31,7 +35,13 @@ sources:
   - { resource: "file:///home/rektide/archive/GoogleChrome/modern-web-guidance/skills/modern-web-guidance/SKILL.md", title: "Modern Web Guidance on layout, tables, type, navigation and accessibility" }
 ---
 
-# le Baoski · Pinout
+# Da Baoski · Pinout
+
+The [introduction](../afterglow/index.html) explains the USB key and
+[links to these five articles in order](../afterglow/index.html#articles).
+The League Dude and live name in the sticky header link home. **Sign-in**
+and **Firmware** go to the two overview sections. The numbered **Articles**
+link beside each title goes to that page’s footer index.
 
 **[What survived the reboot?](index.html)** starts at a Linux terminal.
 The simplest firmware can answer a ping. A different build on the same kind
@@ -75,7 +85,7 @@ and [what Cancel means for you](waiting.html#donny).
 On a phone the answer precedes the compact key. On a wide screen the key
 and section links follow the reader down the page. The numbered topics at
 the top and the full titles at the bottom use the same order. **Next** on
-the last article returns to the first.
+the fourth article leads to the fifth, which links back home.
 
 ## From wool to wiring
 
@@ -89,7 +99,7 @@ The circuit flowers of [Royal Bus](../rug/loom-royal-bus.svg) open the
 series. The [star-and-diamond border](../carpet/README.md#the-carpet-under-dabao)
 on every page comes from the actual rug under [Dabao v3c](../rug/dabao-pile.webp).
 On the touch page, [pile.css](pile.css) brings the wool up behind the
-nameplate and [binding.svg](binding.svg) runs copper traces down the edges.
+topic links and [binding.svg](binding.svg) runs copper traces down the edges.
 The angled board is a studio render. Use the [component-side drawing](../dabao/README.md#presence-contacts)
 to locate a pad.
 
@@ -117,7 +127,11 @@ Linked CSS and external images are read directly by the browser.
 - [render.lua](render.lua) sets reading order, short topic names, the number
   of closing headline words in italic, each upper print and any wordless
   break before a named `##` heading. A missing cut target stops the build.
-  [page.template](page.template) holds the shared chrome and reader links.
+  [page.template](page.template) holds the article layout and reader links.
+  Both editions include [navigation.template](../afterglow/navigation.template)
+  and [navigation.css](../afterglow/navigation.css). A shared header edit
+  needs [both builds](../afterglow/README.md#compare-and-edit). If you change
+  the order, art or titles, update [the landing list](../afterglow/index.md) too.
   [print.css](print.css) sets the type, paper, column widths and figure inks.
 - Supply OKF `title` and `description`, one `#` title, a short opening
   paragraph, then `> **Donny.**` and the practical answer. Use
@@ -138,7 +152,16 @@ Linked CSS and external images are read directly by the browser.
   for the seven color properties. Wide layouts set captions beside the
   drawing; narrow layouts put them below.
 
-## Browser checks · 2026-12-15
+## Browser checks
+
+On 2026-12-16, checked the new shared header, keyboard skips, plate
+anchors, reader margin clearance, mobile links and the final route home
+in Chromium and Firefox. The five pages remained editable with undo on
+disk and HTTP. HTML passed strict html5lib parsing; local references
+resolved, including the gallery’s print identifier. Axe reported no
+violations on the six HTTP pages at 390 and 1440 pixels in Chromium.
+
+### Previous edition · 2026-12-15
 
 Chromium via Playwright, with scripts disabled in the articles, on `file:`
 and `http://127.0.0.1:8000/`: checked all five pages at 320, 390, 768, 912,

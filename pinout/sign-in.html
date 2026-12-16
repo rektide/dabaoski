@@ -3,39 +3,45 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>One site, three accounts, one match — le Baoski · Pinout</title>
+  <title>One site, three accounts, one match — Da Baoski</title>
   <meta name="description" content="How a PIN or a username changes which passkeys OpenSK can find, what a site verifies, and why unplugging a key leaves you signed in.">
-  <link rel="icon" href="../logos/day-trip/day-trip-micro.svg">
+  <meta name="theme-color" content="#351319">
+  <link rel="icon" href="../personas/league/dude.svg">
   <link rel="stylesheet" href="../diagrams/plate.css">
   <link rel="stylesheet" href="print.css">
+  <link rel="stylesheet" href="../afterglow/navigation.css">
 </head>
 <body id="top" class="sign-in">
-  <header class="mast">
-    <a class="skip" href="#one-site-three-accounts-one-match">Skip to the article</a>
-    <div class="measure">
-      <a class="brand" href="index.html">
-        <img src="../logos/day-trip/day-trip-cruise.svg" alt="le Baoski" width="640" height="128">
-      </a>
-      <div class="edition">
-        <span>Pinout</span>
-        <a href="#articles">Articles <span aria-hidden="true">↓</span></a>
-      </div>
-      <nav class="series" aria-label="Pinout topics">
-        <a href="index.html"><span>01</span> Reboot</a>
-        <a href="presence.html"><span>02</span> Touch</a>
-        <a href="sign-in.html" aria-current="page"><span>03</span> Accounts</a>
-        <a href="waiting.html"><span>04</span> Waiting</a>
-        <a href="wrapped.html"><span>05</span> Storage</a>
-      </nav>
-      <img class="plate" src="../white-russian/dusk-bside.webp" width="640" height="320" alt="">
-    </div>
-  </header>
+<header class="site-head">
+  <a class="skip" href="#one-site-three-accounts-one-match">Skip to article</a>
+  <a class="home" href="../afterglow/index.html" aria-label="Da Baoski home">
+    <img src="../personas/league/dude.svg" alt="" width="64" height="64">
+    <span>Da Baoski</span>
+  </a>
+  <nav aria-label="Main">
+    <a href="../afterglow/index.html#sign-in">Sign-in</a>
+    <a href="../afterglow/index.html#firmware">Firmware</a>
+    <a href="../afterglow/index.html#articles">Articles</a>
+  </nav>
+</header>
   <main>
+    <div class="mast">
+      <div class="measure">
+        <nav class="series" aria-label="Articles by topic">
+          <a href="index.html"><span>01</span> Reboot</a>
+          <a href="presence.html"><span>02</span> Touch</a>
+          <a href="sign-in.html" aria-current="page"><span>03</span> Accounts</a>
+          <a href="waiting.html"><span>04</span> Waiting</a>
+          <a href="wrapped.html"><span>05</span> Storage</a>
+        </nav>
+        <img class="plate" src="../white-russian/dusk-bside.webp" width="640" height="320" alt="">
+      </div>
+    </div>
     <article class="measure">
       <div class="opening">
         <header>
           <div class="folio">
-            Baochip-1x <span>Field notes</span> <span>№ 03 / 05</span>
+            <a href="#articles">Articles</a> <span>03 / 05</span>
             <a href="waiting.html">Next: Waiting <span aria-hidden="true">→</span></a>
           </div>
           <h1 id="one-site-three-accounts-one-match" tabindex="-1">One site, three accounts, <em>one match</em></h1>
@@ -75,7 +81,7 @@
       </aside>
       <div class="story">
         <h2 id="two-ways-back-in">Two ways back in</h2>
-        <p>In a le Baoski host test, OpenSK finds one credential, then finds three. Nothing gets added in between. The difference is what the computer can tell the key about you.</p>
+        <p>In a Da Baoski host test, OpenSK finds one credential, then finds three. Nothing gets added in between. The difference is what the computer can tell the key about you.</p>
         <p>Suppose the calendar uses a password and a key for two-factor authentication. You enter a username and password. Now the site knows which account you mean. It can hand the browser a list of credential IDs it registered for that account and ask for a signed answer from one of them.</p>
         <p>Or the site offers <strong>Sign in with a passkey</strong> before you’ve typed a thing. The client can ask the key what it has for this site, leaving out the list. That takes a <em>discoverable</em> credential, also called a resident key. With verification and the right site policy, this can be the whole sign-in, without a site password.</p>
         <p>Either way, the site talks to the browser through <strong>WebAuthn</strong>. The computer talks to the USB key through <strong>CTAP</strong>. When the site registered the credential, it kept a public key and a <a href="wrapped.html">credential ID</a>. This time it supplies a fresh challenge. The signed response is called an <em>assertion</em>.</p>
@@ -222,6 +228,7 @@
         <li><a href="wrapped.html"><span>05</span>What left the chip?</a></li>
       </ol>
       <div>
+        <a href="../afterglow/index.html">Da Baoski home</a>
         <a href="#top">Back to top <span aria-hidden="true">↑</span></a>
         <a href="../diagrams/index.html">Diagram book <span aria-hidden="true">↗</span></a>
         <a href="../index.html#artwork">Art gallery <span aria-hidden="true">↗</span></a>

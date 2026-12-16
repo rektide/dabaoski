@@ -3,45 +3,51 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>What survived the reboot? — le Baoski · Pinout</title>
+  <title>What survived the reboot? — Da Baoski</title>
   <meta name="description" content="A Linux query that tells a USB echo from OpenSK, and two signatures a Dabao made after restarting.">
-  <link rel="icon" href="../logos/day-trip/day-trip-micro.svg">
+  <meta name="theme-color" content="#351319">
+  <link rel="icon" href="../personas/league/dude.svg">
   <link rel="stylesheet" href="../diagrams/plate.css">
   <link rel="stylesheet" href="print.css">
+  <link rel="stylesheet" href="../afterglow/navigation.css">
 </head>
 <body id="top" class="index">
-  <header class="mast">
-    <a class="skip" href="#what-survived-the-reboot">Skip to the article</a>
-    <div class="measure">
-      <a class="brand" href="index.html">
-        <img src="../logos/day-trip/day-trip-cruise.svg" alt="le Baoski" width="640" height="128">
-      </a>
-      <div class="edition">
-        <span>Pinout</span>
-        <a href="#articles">Articles <span aria-hidden="true">↓</span></a>
-      </div>
-      <nav class="series" aria-label="Pinout topics">
-        <a href="index.html" aria-current="page"><span>01</span> Reboot</a>
-        <a href="presence.html"><span>02</span> Touch</a>
-        <a href="sign-in.html"><span>03</span> Accounts</a>
-        <a href="waiting.html"><span>04</span> Waiting</a>
-        <a href="wrapped.html"><span>05</span> Storage</a>
-      </nav>
-      <img class="plate" src="../rug/loom-royal-bus.svg" width="640" height="320" alt="">
-    </div>
-  </header>
+<header class="site-head">
+  <a class="skip" href="#what-survived-the-reboot">Skip to article</a>
+  <a class="home" href="../afterglow/index.html" aria-label="Da Baoski home">
+    <img src="../personas/league/dude.svg" alt="" width="64" height="64">
+    <span>Da Baoski</span>
+  </a>
+  <nav aria-label="Main">
+    <a href="../afterglow/index.html#sign-in">Sign-in</a>
+    <a href="../afterglow/index.html#firmware">Firmware</a>
+    <a href="../afterglow/index.html#articles">Articles</a>
+  </nav>
+</header>
   <main>
+    <div class="mast">
+      <div class="measure">
+        <nav class="series" aria-label="Articles by topic">
+          <a href="index.html" aria-current="page"><span>01</span> Reboot</a>
+          <a href="presence.html"><span>02</span> Touch</a>
+          <a href="sign-in.html"><span>03</span> Accounts</a>
+          <a href="waiting.html"><span>04</span> Waiting</a>
+          <a href="wrapped.html"><span>05</span> Storage</a>
+        </nav>
+        <img class="plate" src="../rug/loom-royal-bus.svg" width="640" height="320" alt="">
+      </div>
+    </div>
     <article class="measure">
       <div class="opening">
         <header>
           <div class="folio">
-            Baochip-1x <span>Field notes</span> <span>№ 01 / 05</span>
+            <a href="#articles">Articles</a> <span>01 / 05</span>
             <a href="presence.html">Next: Touch <span aria-hidden="true">→</span></a>
           </div>
           <h1 id="what-survived-the-reboot" tabindex="-1">What survived <em>the reboot?</em></h1>
         </header>
         <div id="dude" class="lead">
-        <p>On a Dabao, le Baoski’s experimental FIDO2 firmware can answer a USB ping without even running OpenSK. With OpenSK running on Xous, the Baochip-1x did something better: after a reboot, the board signed two fresh requests. Both signatures checked out against public keys saved <strong>before</strong> the reboot.</p>
+        <p>On a Dabao, Da Baoski’s experimental FIDO2 firmware can answer a USB ping without even running OpenSK. With OpenSK running on Xous, the Baochip-1x did something better: after a reboot, the board signed two fresh requests. Both signatures checked out against public keys saved <strong>before</strong> the reboot.</p>
         </div>
         <div id="donny" class="reader-note donny">
         <p><strong>Donny.</strong> A ping tells you the board can hear you. Ask for <code>GetInfo</code> to see which security key requests it says it understands.</p>
@@ -139,7 +145,7 @@ fido2-token -I /dev/hidrawX</code></pre>
 channel        CBOR     length    GetInfo</code></pre>
         <p>The four <code>cc</code> bytes stand for the assigned channel. The payload is one byte. A successful reply starts its payload with <code>00</code>, then a map of capabilities encoded in CBOR. That’s the answer the echo program can’t give.</p>
         <div id="walter" class="reader-note walter">
-        <p><strong>Walter.</strong> Even seeing all four le Baoski processes start isn’t decisive. In <code>services/baosk-ctap-svc/src/main.rs</code>, the service connects to storage, presence and crypto <strong>before</strong> the choice of responder. With <code>ctap-bringup</code> disabled, <code>run_opensk_service</code> hands a <code>BaoskEnv</code> to <code>Ctap::new</code>. Now the <a href="https://github.com/djmdjm/OpenSK/blob/46a7593d853eb9c31f2380a177610bac229c27b6/libraries/opensk/src/ctap/mod.rs#L1476-L1569">OpenSK command engine</a> gets a vote.</p>
+        <p><strong>Walter.</strong> Even seeing all four Da Baoski processes start isn’t decisive. In <code>services/baosk-ctap-svc/src/main.rs</code>, the service connects to storage, presence and crypto <strong>before</strong> the choice of responder. With <code>ctap-bringup</code> disabled, <code>run_opensk_service</code> hands a <code>BaoskEnv</code> to <code>Ctap::new</code>. Now the <a href="https://github.com/djmdjm/OpenSK/blob/46a7593d853eb9c31f2380a177610bac229c27b6/libraries/opensk/src/ctap/mod.rs#L1476-L1569">OpenSK command engine</a> gets a vote.</p>
         <p>So does the adapter. In <code>crates/baosk-env/src/lib.rs</code>, <code>poll_hid_once</code> recognizes those eight bytes. It can reassemble OpenSK’s reply, adjust the large-blob fields to match the store’s budget and split it into reports again. Reading the library’s list of extensions alone can give you a different answer from Linux.</p>
         </div>
         <h3 id="would-ssh-use-both-curves">Would SSH use both curves?</h3>
@@ -213,6 +219,7 @@ channel        CBOR     length    GetInfo</code></pre>
         <li><a href="wrapped.html"><span>05</span>What left the chip?</a></li>
       </ol>
       <div>
+        <a href="../afterglow/index.html">Da Baoski home</a>
         <a href="#top">Back to top <span aria-hidden="true">↑</span></a>
         <a href="../diagrams/index.html">Diagram book <span aria-hidden="true">↗</span></a>
         <a href="../index.html#artwork">Art gallery <span aria-hidden="true">↗</span></a>

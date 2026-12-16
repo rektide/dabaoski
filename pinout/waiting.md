@@ -5,9 +5,10 @@ description: "Follow a registration into four Xous processes and see why a touch
 resource: /pinout/waiting.md
 status: draft
 generated: { by: "model:openai/gpt-6.3-astra", at: "2026-12-15" }
-updated: { by: "model:openai/gpt-6.2-sol#high", at: "2026-12-15" }
+updated: { by: "model:openai/gpt-6.3-astra", at: "2026-12-16" }
 sources:
-  - { resource: "opencode://ses_d842897e6ffeWI65qNXu4gvfum", title: "Linked the registration fixture to Switchyard and distinguished the evidence for each operation" }
+  - { resource: "opencode://ses_d83a81695ffeXDqQlTD50rfIJ6", title: "Updated Da Baoski naming and described the linked execution diagrams by operation" }
+  - { resource: "opencode://ses_d842897e6ffeWI65qNXu4gvfum", title: "Linked the registration fixture to the Xous diagrams and distinguished the evidence for each operation" }
   - { resource: /xous-diagrams/README.md, title: "Reconstructed GetAssertion schedules with the first worker poll before or inside receive" }
   - { resource: "opencode://ses_d842ba293ffeIV8KhXpw81jMFT", title: "Set the three return paths, worker inbox and cancellation exchange beside their explanations" }
   - { resource: /diagrams/A2.svg, title: "What the peer processes give CTAP" }
@@ -40,7 +41,7 @@ OpenSK gives away the answer in its [Rust interface for user presence](https://g
 
 ## Four programs on one chip
 
-Here’s the path through le Baoski’s full firmware, as laid out in the source. Xous gives the four application processes separate memory maps on the Baochip-1x. To get work done across those lines they send messages. The USB driver itself belongs to the operating system.
+Here’s the path through Da Baoski’s full firmware, as laid out in the source. Xous gives the four application processes separate memory maps on the Baochip-1x. To get work done across those lines they send messages. The USB driver itself belongs to the operating system.
 
 | Process | Its part in adding a discoverable credential |
 | --- | --- |
@@ -49,7 +50,7 @@ Here’s the path through le Baoski’s full firmware, as laid out in the source
 | `baosk-crypto-svc` | Generates the signing key, returns a handle and public key, and signs on request. |
 | `baosk-store-svc` | Persists the credential record in encrypted storage. |
 
-OpenSK has run on Xous before. The [Vault app records the January 2023 merge](https://github.com/betrusted-io/xous-core/blob/ce9a96e16c18aaff69a3a17635c177c3e4026df6/apps/vault/src/main.rs#L43-L46). On Dabao, le Baoski takes a pinned Rust library and supplies its [environment](https://github.com/djmdjm/OpenSK/blob/46a7593d853eb9c31f2380a177610bac229c27b6/libraries/opensk/src/env/mod.rs#L62-L97). Look just above `Ctap::new(env)` in `services/baosk-ctap-svc/src/main.rs`. Where a desktop test can put a simulated clock and a queue of packets, this program puts Xous’s timer and a live USB connection.
+OpenSK has run on Xous before. The [Vault app records the January 2023 merge](https://github.com/betrusted-io/xous-core/blob/ce9a96e16c18aaff69a3a17635c177c3e4026df6/apps/vault/src/main.rs#L43-L46). On Dabao, Da Baoski takes a pinned Rust library and supplies its [environment](https://github.com/djmdjm/OpenSK/blob/46a7593d853eb9c31f2380a177610bac229c27b6/libraries/opensk/src/env/mod.rs#L62-L97). Look just above `Ctap::new(env)` in `services/baosk-ctap-svc/src/main.rs`. Where a desktop test can put a simulated clock and a queue of packets, this program puts Xous’s timer and a live USB connection.
 
 ![Three exchanges with CTAP, not a timeline. Store returns a value and Crypto returns a signature. The event from Presence travels separately from the reply that starts the check.](../diagrams/A2.svg)
 
@@ -98,7 +99,7 @@ When the client sends `CTAPHID_CANCEL` on the waiting channel, the worker can re
 
 ![Follow the bracket back to the request that owns the error. The host test simulates both commands on one channel.](../diagrams/E3.svg)
 
-There’s a focused test for this in the le Baoski host workspace:
+There’s a focused test for this in the Da Baoski host workspace:
 
 ```sh
 cargo test --locked -p baosk-env --lib \
@@ -107,7 +108,7 @@ cargo test --locked -p baosk-env --lib \
 
 The test queues registration and cancellation on the same channel and supplies a person who will never confirm. It checks that the wait began and ended, then finds `0x2D` at offset seven in the first reply. It exercises OpenSK and the adapter with simulated USB. It doesn’t settle which event wins if a real touch and a cancel arrive together.
 
-For the sign-in case, compare [both inputs before the worker’s first poll](../xous-diagrams/index.html#early) and [both inside receive](../xous-diagrams/index.html#race). Switchyard reconstructs `GetAssertion` from source. Touch and Cancel keep their order, but moving the first poll changes whether OpenSK gets a USB packet to inspect before it accepts the touch. The test here exercises `MakeCredential` with no touch.
+For the sign-in case, compare [both inputs before the worker’s first poll](../xous-diagrams/index.html#early) and [both inside receive](../xous-diagrams/index.html#race). The diagrams reconstruct `GetAssertion` from source. Touch and Cancel keep their order, but moving the first poll changes whether OpenSK gets a USB packet to inspect before it accepts the touch. The test here exercises `MakeCredential` with no touch.
 
 ### If the touch gets through
 

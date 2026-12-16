@@ -3,45 +3,51 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>What left the chip? — le Baoski · Pinout</title>
+  <title>What left the chip? — Da Baoski</title>
   <meta name="description" content="Inside a 241-byte credential ID: an encrypted signing key, a trip back through Xous, and what the Dabao still has to remember.">
-  <link rel="icon" href="../logos/day-trip/day-trip-micro.svg">
+  <meta name="theme-color" content="#351319">
+  <link rel="icon" href="../personas/league/dude.svg">
   <link rel="stylesheet" href="../diagrams/plate.css">
   <link rel="stylesheet" href="print.css">
+  <link rel="stylesheet" href="../afterglow/navigation.css">
 </head>
 <body id="top" class="wrapped">
-  <header class="mast">
-    <a class="skip" href="#what-left-the-chip">Skip to the article</a>
-    <div class="measure">
-      <a class="brand" href="index.html">
-        <img src="../logos/day-trip/day-trip-cruise.svg" alt="le Baoski" width="640" height="128">
-      </a>
-      <div class="edition">
-        <span>Pinout</span>
-        <a href="#articles">Articles <span aria-hidden="true">↓</span></a>
-      </div>
-      <nav class="series" aria-label="Pinout topics">
-        <a href="index.html"><span>01</span> Reboot</a>
-        <a href="presence.html"><span>02</span> Touch</a>
-        <a href="sign-in.html"><span>03</span> Accounts</a>
-        <a href="waiting.html"><span>04</span> Waiting</a>
-        <a href="wrapped.html" aria-current="page"><span>05</span> Storage</a>
-      </nav>
-      <img class="plate" src="../rug/foil-kilim.webp" width="640" height="320" alt="">
-    </div>
-  </header>
+<header class="site-head">
+  <a class="skip" href="#what-left-the-chip">Skip to article</a>
+  <a class="home" href="../afterglow/index.html" aria-label="Da Baoski home">
+    <img src="../personas/league/dude.svg" alt="" width="64" height="64">
+    <span>Da Baoski</span>
+  </a>
+  <nav aria-label="Main">
+    <a href="../afterglow/index.html#sign-in">Sign-in</a>
+    <a href="../afterglow/index.html#firmware">Firmware</a>
+    <a href="../afterglow/index.html#articles">Articles</a>
+  </nav>
+</header>
   <main>
+    <div class="mast">
+      <div class="measure">
+        <nav class="series" aria-label="Articles by topic">
+          <a href="index.html"><span>01</span> Reboot</a>
+          <a href="presence.html"><span>02</span> Touch</a>
+          <a href="sign-in.html"><span>03</span> Accounts</a>
+          <a href="waiting.html"><span>04</span> Waiting</a>
+          <a href="wrapped.html" aria-current="page"><span>05</span> Storage</a>
+        </nav>
+        <img class="plate" src="../rug/foil-kilim.webp" width="640" height="320" alt="">
+      </div>
+    </div>
     <article class="measure">
       <div class="opening">
         <header>
           <div class="folio">
-            Baochip-1x <span>Field notes</span> <span>№ 05 / 05</span>
-            <a href="index.html">Next: Reboot <span aria-hidden="true">→</span></a>
+            <a href="#articles">Articles</a> <span>05 / 05</span>
+            <a href="../afterglow/index.html">Home <span aria-hidden="true">→</span></a>
           </div>
           <h1 id="what-left-the-chip" tabindex="-1">What left <em>the chip?</em></h1>
         </header>
         <div id="dude" class="lead">
-        <p>For one kind of credential, le Baoski sends an encrypted copy of the signing key all the way to the website. The site keeps it. Next time you sign in, the site sends it back. Why does it still need the Dabao?</p>
+        <p>For one kind of credential, Da Baoski sends an encrypted copy of the signing key all the way to the website. The site keeps it. Next time you sign in, the site sends it back. Why does it still need the Dabao?</p>
         </div>
         <div id="donny" class="reader-note donny">
         <p><strong>Donny.</strong> The site has a package it can’t open. It can check the board’s signatures, but the package alone won’t make another one.</p>
@@ -111,7 +117,7 @@
         <p>OpenSK checks the HMAC, opens the AES-256-CBC envelope and compares the enclosed site hash to the one for this request. It now has a handle. The raw P-256 signing number is still inside the inner wrapping.</p>
         <p>Look at <code>DelegatedEcdsaSecretKey</code> in <code>crates/baosk-crypto/src/opensk_impl.rs</code>. The handle goes to the vault <strong>twice</strong>. On import the vault checks it and returns public coordinates. To sign, CTAP sends the handle again with the message. Back comes a DER-encoded signature.</p>
         <p>The split is precise. CTAP handles protocol secrets and does hashing and message authentication locally. The vault handles the raw signing number. Its signing call takes a handle and a message, with no separate proof that someone touched PB12 or saw a particular site. OpenSK still has to decide when to ask.</p>
-        <p>In Switchyard’s <code>GetAssertion</code> reconstruction, follow <a href="../xous-diagrams/index.html#sign">CTAP’s signing send</a> into <a href="../xous-diagrams/index.html#lend">the 4 KiB mutable page loan</a>. The page-table view shows the same frame moving between the two mappings. The byte view separates the fixed-layout request and reply from the extent of the mapped page.</p>
+        <p>In the interactive <code>GetAssertion</code> diagram, follow <a href="../xous-diagrams/index.html#sign">CTAP’s signing send</a> into <a href="../xous-diagrams/index.html#lend">the 4 KiB mutable page loan</a>. The page-table view shows the same frame moving between the two mappings. The byte view separates the fixed-layout request and reply from the extent of the mapped page.</p>
         <div id="walter" class="reader-note walter">
         <p><strong>Walter.</strong> Suppose the vault rewrapped the very same number with a fresh nonce every time CTAP called <code>export()</code>. Signatures would still verify. But OpenSK <a href="https://github.com/djmdjm/OpenSK/blob/46a7593d853eb9c31f2380a177610bac229c27b6/libraries/opensk/src/ctap/mod.rs#L1187-L1200">hashes the exported representation</a> when deriving <code>credRandom</code> for <code>hmac-secret</code>. The same input could stop unlocking the same data. That’s why <a href="https://github.com/djmdjm/OpenSK/blob/46a7593d853eb9c31f2380a177610bac229c27b6/libraries/opensk/src/api/crypto/ec_signing.rs#L56-L72">the trait requires a stable export</a>. The vault randomizes the wrap once; the adapter returns those same bytes again.</p>
         </div>
@@ -120,7 +126,7 @@
         <p>Could you get those bytes at registration, saving a second operation? That’s the attraction of CTAP 2.2’s <code>hmac-secret-mc</code>. A host test in <code>crates/baosk-env/src/lib.rs</code> calls <code>evaluate_hmac_secret_mc</code> <strong>directly</strong> and compares its output with OpenSK assertions. It gets a match. The helper isn’t wired into this <code>MakeCredential</code> path. The <a href="index.html">board reported 2.0 and 2.1</a>.</p>
         <h2 id="what-the-board-remembers">What the board remembers</h2>
         <p>Even the credential stored at the website depends on local state. The store and vault derive different wrapping keys through the Xous keystore, under <code>baosk-store-v1</code> and <code>baosk-crypto-v1</code>. The store encrypts each value with ChaCha20-Poly1305 and authenticates its logical index. This protects values on an open application partition. It doesn’t make an old, authentic value distinguishable from the latest one.</p>
-        <p>In <code>crates/baosk-store/src/layout.rs</code>, application slots 0–122 belong to BIO. After five spare slots, le Baoski gets 128–1535: <strong>1,408 × 32 bytes = 44 KiB</strong> of on-chip resistive memory. The <code>wasefire-store</code> library sees 22 virtual pages of 2 KiB each. Its log and compaction reserve leave 10,411 four-byte words for entries.</p>
+        <p>In <code>crates/baosk-store/src/layout.rs</code>, application slots 0–122 belong to BIO. After five spare slots, Da Baoski gets 128–1535: <strong>1,408 × 32 bytes = 44 KiB</strong> of on-chip resistive memory. The <code>wasefire-store</code> library sees 22 virtual pages of 2 KiB each. Its log and compaction reserve leave 10,411 four-byte words for entries.</p>
         <figure id="G1" class="diagram">
         <a href="../diagrams/G1.svg"><svg xmlns="http://www.w3.org/2000/svg" class="lb-plate" viewBox="0 0 460 312" role="img">
         <title>Where the 44 KiB starts</title>
@@ -184,9 +190,9 @@
         <p>In the host test <code>end_to_end_ctap21_es256_and_es384_over_isolated_vault_crypto</code>, the old ES256 ID works after a simulated restart with the saved store and original vault wrapping key. Keep the store, change the vault key and the request fails. The host still has all 241 bytes.</p>
         <p>A reboot and a CTAP Reset are different operations. <a href="https://github.com/djmdjm/OpenSK/blob/46a7593d853eb9c31f2380a177610bac229c27b6/libraries/opensk/src/ctap/mod.rs#L1572-L1583">Reset requires permission and presence</a>. OpenSK grants that permission for at most ten seconds after a qualifying start. Reset clears resident credentials and the master record that opens the site’s envelope, while preserving attestation material.</p>
         <p>Even on an ordinary boot, <code>services/baosk-store-svc/src/main.rs</code> can reformat its range if opening the store fails. The <a href="index.html">successful physical reboot</a> demonstrated persistence on that run. It didn’t turn the website’s copy into a backup.</p>
-        <a class="next" href="index.html">
-          <span>Next · 01</span>
-          <em>What survived the reboot?</em>
+        <a class="next" href="../afterglow/index.html">
+          <span>Home</span>
+          <em>Back to Da Baoski</em>
           <span aria-hidden="true">→</span>
         </a>
       </div>
@@ -203,6 +209,7 @@
         <li><a href="wrapped.html" aria-current="page"><span>05</span>What left the chip?</a></li>
       </ol>
       <div>
+        <a href="../afterglow/index.html">Da Baoski home</a>
         <a href="#top">Back to top <span aria-hidden="true">↑</span></a>
         <a href="../diagrams/index.html">Diagram book <span aria-hidden="true">↗</span></a>
         <a href="../index.html#artwork">Art gallery <span aria-hidden="true">↗</span></a>

@@ -1,12 +1,15 @@
 ---
 type: Article
-title: "le Baoski · A security key, inside out"
-description: "Experimental FIDO2 firmware for Dabao. Follow OpenSK through four Xous processes on Baochip-1x, or start at a Linux prompt."
+title: "Da Baoski · A USB security key for Dabao"
+description: "Turn a Dabao into a FIDO2 security key. How second factors and passkeys work, what ran on the board, and what you can build with OpenSK on Xous."
 resource: /afterglow/index.md
 status: draft
 generated: { by: "model:openai/gpt-6.3-astra", at: "2026-12-15" }
+updated: { by: "model:openai/gpt-6.3-astra", at: "2026-12-16" }
 sources:
-  - { resource: "opencode://ses_d83f0ab2cffec6YmyLdkk0N7BC", title: "Afterglow introduction: paired the two Switchyard schedules and selected routes into the board and host results" }
+  - { resource: "opencode://ses_d83a81695ffeXDqQlTD50rfIJ6", title: "New Da Baoski introduction: mistaken identity, sign-in, build choices, evidence, article sequence and Xous diagrams" }
+  - { resource: "opencode://ses_d83f0ab2cffec6YmyLdkk0N7BC", title: "Earlier introduction: paired the two Xous schedules and selected routes into the board and host results" }
+  - { resource: /design/afterglow/content0.gpt63a.md, title: "Map of the articles, hardware and diagrams" }
   - { resource: /design/pinout/README.md, title: "Linux reader, evidence in context and an introduction beyond the short plates" }
   - { resource: /design/pinout/features0.gpt63a.md, title: "Firmware inventory, experiments, hardware observations and build boundaries" }
   - { resource: /xous-diagrams/flow.ts, title: "The early and late schedules of a GetAssertion, including the worker’s first poll" }
@@ -17,6 +20,10 @@ sources:
   - { resource: /pinout/waiting.md, title: "OpenSK environment, Xous threads and the separate registration fixture" }
   - { resource: /pinout/wrapped.md, title: "Wrapped signing keys, credential IDs and development experiments" }
   - { resource: /diagrams/README.md, title: "Individual plate choices and scope" }
+  - { resource: "file:///home/rektide/src/le-baoski/services/baosk-ctap-svc/Cargo.toml", title: "Bring-up default, alternate HID service and CTAP feature selection" }
+  - { resource: "file:///home/rektide/src/le-baoski/services/baosk-ctap-svc/src/main.rs", title: "Direct and delegated HID workers and presence listener" }
+  - { resource: "file:///home/rektide/src/le-baoski/docs/BUILD_AND_FLASH.md", title: "Section 7.5: observed GetInfo and board reboot" }
+  - { resource: "file:///home/rektide/src/le-baoski/docs/FEATURES.md", title: "Full Dabao recipe, optional inputs, algorithms and profiles" }
   - { resource: "file:///home/rektide/src/le-baoski/blog/wave0/system0.gpt63a.mdx", title: "The Env trait and the different representations of a signing key" }
   - { resource: "file:///home/rektide/src/le-baoski/blog/wave0/using-a-key0.gpt63a.mdx", title: "The ordinary sign-in and what the browser remembers" }
   - { resource: "file:///home/rektide/r/le-baoski/campaign/README.md", title: "Earlier technical series; checked the scope of the Linux and extension examples against the later evidence inventory" }
@@ -27,44 +34,34 @@ sources:
 OpenSK on Xous
 :::
 
-# A security key, *inside out.* {#intro tabindex="-1"}
+# It really ties the *identity together.* {#intro tabindex="-1"}
 
-**le Baoski** is experimental FIDO2 firmware for Dabao, a little RISC‑V development board built around the Baochip‑1x.
+**Da Baoski** is experimental firmware that turns a Dabao development board into a **FIDO2 USB security key**. Use it alongside your password or carry your passkeys from one computer to another.
 
-Your laptop sees one USB security key. Inside, four programs work together. The one that handles sign‑in requests can ask for a signature without ever seeing the raw signing key.
+In *The Big Lebowski*, two guys come to collect a debt. Right name. Wrong Jeffrey Lebowski. And it’s the Dude’s rug that pays the price.
 :::
 
-::: {.feature}
+::: {.reading}
 ::: {.copy}
-::: {.eyebrow}
-[Switchyard](../xous-diagrams/index.html) / Interactive diagrams
+## A name isn’t *proof.* {#sign-in}
+
+Say both Jeffrey Lebowskis join the same bowling league. How does the league’s website tell them apart?
+
+When the Dude registers his USB key, it creates a **credential** just for his account at that site. The league gets a public key. The board uses the matching private key to sign. Even if both Jeffreys use exactly the same display name, each gets a different pair.
+
+Next time, the league sends a fresh challenge. The USB key signs an answer tied to the site and the challenge. The league checks it against the public key on file. **The other Jeffrey’s signature won’t fit.** Neither will the Dude’s answer from last Thursday.
 :::
 
-## Can you take back *a touch?* {#switchyard}
+::: {.copy}
+## How do I *sign in?* {#using-the-key}
 
-You’re signing in. You touch the board, then click **Cancel**. Both messages reach the key’s inbox, in that order. Is it going to sign?
+In your account’s security settings, choose **Add a security key** or **Add a passkey**. When the browser asks where to save it, pick the USB key. What happens on your next visit depends on the site.
 
-Look at [the wiring inside the key](../xous-diagrams/index.html#wiring). One process runs OpenSK, the Rust library that speaks the key’s side of the USB conversation. We give it an [environment](https://github.com/djmdjm/OpenSK/blob/46a7593d853eb9c31f2380a177610bac229c27b6/libraries/opensk/src/env/mod.rs#L62-L97) that turns ordinary function calls into messages. Xous, the operating system, delivers them to three other processes: one watches for a touch, one stores records and one signs.
+**Password plus key (2FA).** Enter your password as usual. The site asks for the key you registered as a second factor.
 
-Follow [the touch on its way back](../xous-diagrams/index.html#reverse). A different thread takes Cancel from USB. Now move the moment the OpenSK worker first checks their shared inbox:
-:::
+**Passkey.** The key can look up accounts for this site. You may be able to choose yours and sign in without typing a username or password.
 
-::: {.proof}
-[![Switchyard execution detail. The red touch path reaches the worker at step 25, the green Cancel path at 28. In this schedule the worker takes the packet at 31 and aborts at 32.](switchyard.webp){width=1496 height=1030}](../xous-diagrams/index.html#race)
-
-::: {.caption}
-**GetAssertion** / Two paths into the worker. [Inspect step 31 →](../xous-diagrams/index.html#race)
-:::
-:::
-
-::: {.choices}
-[**Both arrive before the check.** The worker sees the touch and goes on to sign. Cancel stays in the queue.](../xous-diagrams/index.html#early)
-
-[**Both arrive while it waits for USB.** The first check found nothing. This time OpenSK examines Cancel first and stops.](../xous-diagrams/index.html#race)
-:::
-
-::: {.coda}
-Switchyard reconstructs five paths through the code. These are possible orders of events, not measurements. Follow [a successful request](../xous-diagrams/index.html#sign) down to [the page of memory Xous lends to the signer](../xous-diagrams/index.html#lend). The signer gets an encrypted key handle and the message. It’s still up to OpenSK to decide when to ask.
+**PIN and touch.** Enter the key’s PIN in the browser or system prompt if asked. The key checks it locally. A touch tells the key someone is there. It can’t tell one Jeffrey from another.
 :::
 :::
 
@@ -75,37 +72,84 @@ Switchyard reconstructs five paths through the code. These are possible orders o
 
 ::: {.copy}
 ::: {.eyebrow}
-Pinout / Five field notes
+On the board
 :::
 
-## At a Linux *prompt* {#pinout}
+## What’s working *on Dabao?* {#linux}
 
-If you have a Dabao already running le Baoski, [ask it what it speaks](../pinout/index.html). Use `fido2-token -L` to find its FIDO device, then `fido2-token -I` followed by that path. Even a stripped-down build can echo a ping. Only the full one answers `GetInfo` with the algorithms it supports.
+On Linux, `fido2-token -L` lists connected keys. Run `fido2-token -I` with the Dabao’s device path to ask what it supports. The USB test build can echo a ping. Only the full OpenSK build answers `GetInfo` with its capabilities.
 
-On a developer-mode Dabao, the project made two discoverable credentials, one ES256 and one ES384. After a reboot the host sent back their IDs with fresh requests. **Both signatures verified against the original public keys.** Finding a credential *without* its ID after a restart was [a different experiment](../diagrams/index.html#J2), with simulated storage.
+The project’s development board reported **FIDO 2.0 and 2.1**. It made two discoverable credentials, one ES256 and one ES384. After a reboot the computer supplied their IDs and asked for fresh signatures. **Both checked out against the original public keys.**
+
+That test used a host program, not a website. The bare-board touch input came later.
 :::
 :::
 
-::: {.reading}
+::: {.engineering}
 ::: {.copy}
-## Which button *do I press?* {#touch}
+::: {.eyebrow}
+Inside the firmware
+:::
 
-Neither one. The newer bare-board firmware watches for a change in capacitance at [PB12, next to ground](../pinout/presence.html). That came after the reboot test. There’s no sign-in light on the board, but with the optional serial feed, Linux can even [borrow the Scroll Lock light](../pinout/presence.html#borrow-the-keyboard-light).
+## One chip, *four programs.* {#firmware}
 
-If you enter a username and password first, the site can ask for a particular credential as your second factor. Start with a passkey instead and the computer may ask the key which accounts it can offer.
+Your browser gives websites a standard way to ask for a credential: **WebAuthn**. Your computer talks to a USB key using **CTAP**. **OpenSK** is the Rust library that handles the key’s half of that conversation.
 
-Touch tells the key someone is there. A PIN lets it check something you know. In a host test with [three accounts at one site](../pinout/sign-in.html), verifying with the PIN changes how many matches the key reports, from one to three.
+Can the program that reads USB packets get a signature without ever seeing the raw signing key? On Dabao’s **Baochip-1x** RISC-V chip, the **Xous** operating system gives four programs separate address spaces. Da Baoski turns OpenSK’s calls into messages between them:
 
-When you add a key, you can also change your mind halfway through. [Try cancelling a registration](../tailwind/side-b.html#pause), then see [who’s still listening](../pinout/waiting.html) while OpenSK waits for you.
+- **CTAP** runs OpenSK and decides when to sign.
+- **Presence** watches for a touch and reports it.
+- **Storage** saves encrypted records in 44 KiB of on-chip resistive memory.
+- **Crypto** makes signing keys. CTAP sends this service an encrypted handle and the message to sign. It gets a signature back.
+
+The crypto service can use the chip’s AES instructions and SHA-2 engine. OpenSK still decides which requests to accept.
 :::
 
 ::: {.copy}
-## What goes *home with you?* {#storage}
+::: {.eyebrow}
+Build choices
+:::
 
-When you add a key to an account, the site keeps a public key and a credential ID. Next time, it can [check a fresh signature](../diagrams/index.html#D4) against that public key. After that you can usually unplug the key and [stay signed in](../pinout/sign-in.html#can-i-unplug-it-now).
+## What can I *change?* {#builds}
 
-Here’s the odd part. For one kind of credential, that ID contains an encrypted copy of the signing key. [Open the 241-byte example](../pinout/wrapped.html) to see why the site still needs your Dabao, and [look inside its storage](../diagrams/index.html#G2) to see what fits in 44 KiB of resistive memory.
+### The controls {#touch}
 
-Could a credential also unlock an encrypted notebook? There’s [experimental code to derive a secret at registration](../diagrams/index.html#I2). That part of CTAP 2.2, the protocol between computer and key, works in a host test. The registration command doesn’t call it yet. The board reported FIDO 2.0 and 2.1.
+The bare build senses a touch at **PB12**, next to ground. Neither gold button is for sign-in. There’s no onboard prompt light. Fit an external button and LED, or a touch electrode and RGB light, and select the matching driver. With optional serial status, a Linux monitor can even blink your keyboard’s Scroll Lock light.
+
+### The credentials {#storage}
+
+The full build supports PINs and lets clients list and delete stored credentials. Build options include a six-character PIN minimum, mandatory verification, Ed25519 signatures and storage for larger application data blobs.
+
+### The services {#services}
+
+An alternative build moves USB reports into a separate service. You can also run OpenSK on a development computer with simulated inputs. In one such test, verifying the PIN changed the number of visible accounts at a single site from one to three.
+:::
+:::
+
+::: {#pinout .reading-list}
+## Five looks at *the key* {#articles}
+
+1. [![](../rug/loom-royal-bus.svg){alt="" width=640 height=320 loading=lazy} **What survived the reboot?** [Start at a Linux terminal. Compare two builds that can ping and two ways to find a credential after a restart.]{.teaser}](../pinout/index.html)
+2. [![](../rug/dabao-pile.webp){alt="" width=640 height=320 loading=lazy} **Where do I touch?** [Find the contact on the board and see why a finger already resting there doesn’t count.]{.teaser}](../pinout/presence.html)
+3. [![](../white-russian/dusk-bside.webp){alt="" width=640 height=320 loading=lazy} **One site, three accounts, one match** [See what a PIN reveals, what the site checks and why unplugging doesn’t sign you out.]{.teaser}](../pinout/sign-in.html)
+4. [![](../dark-frames/tailwind.webp){alt="" width=640 height=320 loading=lazy} **Who’s listening while the key waits?** [Follow a registration through Xous and find out who can still hear you click Cancel.]{.teaser}](../pinout/waiting.html)
+5. [![](../rug/foil-kilim.webp){alt="" width=640 height=320 loading=lazy} **What left the chip?** [Unpack a 241-byte credential ID. The site has an encrypted copy of a signing key. Why does it still need your board?]{.teaser}](../pinout/wrapped.html)
+:::
+
+::: {.diagrams}
+::: {.copy}
+::: {.eyebrow}
+[Interactive diagrams](../xous-diagrams/index.html)
+:::
+
+## What runs *on Xous?* {#xous}
+
+Follow one sign-in through [the four programs](../xous-diagrams/index.html#wiring). Trace [the touch on its way back](../xous-diagrams/index.html#reverse), then [the request to sign](../xous-diagrams/index.html#sign) and [the page of memory Xous lends the signer](../xous-diagrams/index.html#lend).
+
+Try changing just the timing. Touch arrives first, Cancel second. If [both arrive before OpenSK checks](../xous-diagrams/index.html#early), it takes the touch. If [both arrive while it waits for USB](../xous-diagrams/index.html#race), it sees Cancel in time to stop. These are possible paths through the code, reconstructed from source.
+:::
+
+::: {.proof}
+[![At step 25 the touch reaches the worker. Cancel arrives at 28. Open the diagram at step 31, where the worker takes Cancel.](xous-flow.webp){width=1496 height=1030 loading=lazy}](../xous-diagrams/index.html#race)
 :::
 :::

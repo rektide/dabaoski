@@ -3,39 +3,45 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Who’s listening while the key waits? — le Baoski · Pinout</title>
+  <title>Who’s listening while the key waits? — Da Baoski</title>
   <meta name="description" content="Follow a registration into four Xous processes and see why a touch can wake the worker with a timeout, and Cancel gets no reply of its own.">
-  <link rel="icon" href="../logos/day-trip/day-trip-micro.svg">
+  <meta name="theme-color" content="#351319">
+  <link rel="icon" href="../personas/league/dude.svg">
   <link rel="stylesheet" href="../diagrams/plate.css">
   <link rel="stylesheet" href="print.css">
+  <link rel="stylesheet" href="../afterglow/navigation.css">
 </head>
 <body id="top" class="waiting">
-  <header class="mast">
-    <a class="skip" href="#whos-listening-while-the-key-waits">Skip to the article</a>
-    <div class="measure">
-      <a class="brand" href="index.html">
-        <img src="../logos/day-trip/day-trip-cruise.svg" alt="le Baoski" width="640" height="128">
-      </a>
-      <div class="edition">
-        <span>Pinout</span>
-        <a href="#articles">Articles <span aria-hidden="true">↓</span></a>
-      </div>
-      <nav class="series" aria-label="Pinout topics">
-        <a href="index.html"><span>01</span> Reboot</a>
-        <a href="presence.html"><span>02</span> Touch</a>
-        <a href="sign-in.html"><span>03</span> Accounts</a>
-        <a href="waiting.html" aria-current="page"><span>04</span> Waiting</a>
-        <a href="wrapped.html"><span>05</span> Storage</a>
-      </nav>
-      <img class="plate" src="../dark-frames/tailwind.webp" width="640" height="320" alt="">
-    </div>
-  </header>
+<header class="site-head">
+  <a class="skip" href="#whos-listening-while-the-key-waits">Skip to article</a>
+  <a class="home" href="../afterglow/index.html" aria-label="Da Baoski home">
+    <img src="../personas/league/dude.svg" alt="" width="64" height="64">
+    <span>Da Baoski</span>
+  </a>
+  <nav aria-label="Main">
+    <a href="../afterglow/index.html#sign-in">Sign-in</a>
+    <a href="../afterglow/index.html#firmware">Firmware</a>
+    <a href="../afterglow/index.html#articles">Articles</a>
+  </nav>
+</header>
   <main>
+    <div class="mast">
+      <div class="measure">
+        <nav class="series" aria-label="Articles by topic">
+          <a href="index.html"><span>01</span> Reboot</a>
+          <a href="presence.html"><span>02</span> Touch</a>
+          <a href="sign-in.html"><span>03</span> Accounts</a>
+          <a href="waiting.html" aria-current="page"><span>04</span> Waiting</a>
+          <a href="wrapped.html"><span>05</span> Storage</a>
+        </nav>
+        <img class="plate" src="../dark-frames/tailwind.webp" width="640" height="320" alt="">
+      </div>
+    </div>
     <article class="measure">
       <div class="opening">
         <header>
           <div class="folio">
-            Baochip-1x <span>Field notes</span> <span>№ 04 / 05</span>
+            <a href="#articles">Articles</a> <span>04 / 05</span>
             <a href="wrapped.html">Next: Storage <span aria-hidden="true">→</span></a>
           </div>
           <h1 id="whos-listening-while-the-key-waits" tabindex="-1">Who’s listening while <em>the key waits?</em></h1>
@@ -76,7 +82,7 @@
       <div class="story">
         <p>OpenSK gives away the answer in its <a href="https://github.com/djmdjm/OpenSK/blob/46a7593d853eb9c31f2380a177610bac229c27b6/libraries/opensk/src/api/user_presence.rs#L29-L46">Rust interface for user presence</a>. Along with a time limit, the function that waits for a touch takes a <strong>64-byte USB packet buffer</strong>.</p>
         <h2 id="four-programs-on-one-chip">Four programs on one chip</h2>
-        <p>Here’s the path through le Baoski’s full firmware, as laid out in the source. Xous gives the four application processes separate memory maps on the Baochip-1x. To get work done across those lines they send messages. The USB driver itself belongs to the operating system.</p>
+        <p>Here’s the path through Da Baoski’s full firmware, as laid out in the source. Xous gives the four application processes separate memory maps on the Baochip-1x. To get work done across those lines they send messages. The USB driver itself belongs to the operating system.</p>
         <div class="table-wrap" tabindex="0" role="region" aria-label="Process, Its part in adding a discoverable credential">
         <table>
         <colgroup>
@@ -109,7 +115,7 @@
         </tbody>
         </table>
         </div>
-        <p>OpenSK has run on Xous before. The <a href="https://github.com/betrusted-io/xous-core/blob/ce9a96e16c18aaff69a3a17635c177c3e4026df6/apps/vault/src/main.rs#L43-L46">Vault app records the January 2023 merge</a>. On Dabao, le Baoski takes a pinned Rust library and supplies its <a href="https://github.com/djmdjm/OpenSK/blob/46a7593d853eb9c31f2380a177610bac229c27b6/libraries/opensk/src/env/mod.rs#L62-L97">environment</a>. Look just above <code>Ctap::new(env)</code> in <code>services/baosk-ctap-svc/src/main.rs</code>. Where a desktop test can put a simulated clock and a queue of packets, this program puts Xous’s timer and a live USB connection.</p>
+        <p>OpenSK has run on Xous before. The <a href="https://github.com/betrusted-io/xous-core/blob/ce9a96e16c18aaff69a3a17635c177c3e4026df6/apps/vault/src/main.rs#L43-L46">Vault app records the January 2023 merge</a>. On Dabao, Da Baoski takes a pinned Rust library and supplies its <a href="https://github.com/djmdjm/OpenSK/blob/46a7593d853eb9c31f2380a177610bac229c27b6/libraries/opensk/src/env/mod.rs#L62-L97">environment</a>. Look just above <code>Ctap::new(env)</code> in <code>services/baosk-ctap-svc/src/main.rs</code>. Where a desktop test can put a simulated clock and a queue of packets, this program puts Xous’s timer and a live USB connection.</p>
         <figure id="A2" class="diagram">
         <a href="../diagrams/A2.svg"><svg xmlns="http://www.w3.org/2000/svg" class="lb-plate" viewBox="0 0 460 312" role="img">
         <title>What comes back?</title>
@@ -198,11 +204,11 @@ CTAP ← Presence    reply         0</code></pre>
         </a>
         <figcaption><a href="../diagrams/index.html#E3" class="plate-code" aria-label="Plate E3 in the diagram book: text, sources and alternatives">Plate E3</a> Follow the bracket back to the request that owns the error. The host test simulates both commands on one channel.</figcaption>
         </figure>
-        <p>There’s a focused test for this in the le Baoski host workspace:</p>
+        <p>There’s a focused test for this in the Da Baoski host workspace:</p>
         <pre class="sh" tabindex="0"><code>cargo test --locked -p baosk-env --lib \
   user_presence_can_be_canceled_via_ctaphid_cancel</code></pre>
         <p>The test queues registration and cancellation on the same channel and supplies a person who will never confirm. It checks that the wait began and ended, then finds <code>0x2D</code> at offset seven in the first reply. It exercises OpenSK and the adapter with simulated USB. It doesn’t settle which event wins if a real touch and a cancel arrive together.</p>
-        <p>For the sign-in case, compare <a href="../xous-diagrams/index.html#early">both inputs before the worker’s first poll</a> and <a href="../xous-diagrams/index.html#race">both inside receive</a>. Switchyard reconstructs <code>GetAssertion</code> from source. Touch and Cancel keep their order, but moving the first poll changes whether OpenSK gets a USB packet to inspect before it accepts the touch. The test here exercises <code>MakeCredential</code> with no touch.</p>
+        <p>For the sign-in case, compare <a href="../xous-diagrams/index.html#early">both inputs before the worker’s first poll</a> and <a href="../xous-diagrams/index.html#race">both inside receive</a>. The diagrams reconstruct <code>GetAssertion</code> from source. Touch and Cancel keep their order, but moving the first poll changes whether OpenSK gets a USB packet to inspect before it accepts the touch. The test here exercises <code>MakeCredential</code> with no touch.</p>
         <h3 id="if-the-touch-gets-through">If the touch gets through</h3>
         <p>On the ordinary successful registration path, the worker can now ask the vault to make a key and the store to save a record. For the default self-attestation, the new credential key signs the registration data. The optional batch path uses separately provisioned signing material and a certificate. Neither tells the site whose finger landed on the pad.</p>
         <p>You can see the difference in <code>crates/baosk-env/tests/vendor_commands.rs</code>. The host test for self-attestation checks that the certificate array <code>x5c</code> is absent. The batch test checks the returned certificate bytes and verifies the signature with the test public key. Whether a site trusts that certificate is another question.</p>
@@ -228,6 +234,7 @@ CTAP ← Presence    reply         0</code></pre>
         <li><a href="wrapped.html"><span>05</span>What left the chip?</a></li>
       </ol>
       <div>
+        <a href="../afterglow/index.html">Da Baoski home</a>
         <a href="#top">Back to top <span aria-hidden="true">↑</span></a>
         <a href="../diagrams/index.html">Diagram book <span aria-hidden="true">↗</span></a>
         <a href="../index.html#artwork">Art gallery <span aria-hidden="true">↗</span></a>

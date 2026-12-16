@@ -1,0 +1,83 @@
+/* Both templates use navigation.template. Keep the same clearance when
+   landing on a figure, tabbing backwards or reading the sticky margin. */
+:root {
+  --head-height: 4.35rem;
+  --clearance: calc(var(--head-height) + 1rem);
+  scroll-padding-block-start: var(--clearance);
+}
+.site-head, .site-head .home, .site-head nav {
+  display: flex;
+  align-items: center;
+}
+.site-head {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 10;
+  min-block-size: var(--head-height);
+  padding-inline: clamp(.65rem, 3.7vw, 3.5rem);
+  gap: .65rem;
+  justify-content: space-between;
+  background: #2a0d17db;
+  backdrop-filter: blur(13px);
+  color: #fff2d8;
+  box-shadow: inset 0 -1px #ffdeaa52, 0 2px 12px #24060a24;
+  font-size-adjust: none;
+}
+.site-head a {
+  color: inherit;
+  text-decoration: none;
+  text-underline-offset: .23em;
+}
+.site-head .home {
+  gap: .55rem;
+  font: italic 810 2.03rem/1 Fraunces, Georgia, serif;
+  letter-spacing: -.055em;
+  font-variation-settings: "SOFT" 85, "WONK" 1;
+  white-space: nowrap;
+}
+.site-head img { inline-size: 3.45rem; block-size: auto }
+.site-head nav {
+  flex-wrap: wrap;
+  justify-content: end;
+  gap: 0 clamp(.8rem, 3.3vw, 3rem);
+  font: 735 1rem/1.2 "DM Sans", sans-serif;
+}
+.site-head nav a { display: grid; align-items: center; min-block-size: 2.75rem }
+.site-head a:is(:hover,:focus-visible) { color: #ffcf7b }
+.site-head nav a:is(:hover,:focus-visible) { text-decoration: underline }
+.site-head .skip {
+  position: absolute;
+  inset: .5rem auto auto .5rem;
+  z-index: 1;
+  background: #2a0d17;
+  padding: .5rem 1rem;
+}
+.skip:not(:focus) { clip-path: inset(50%); inline-size: 1px; block-size: 1px; overflow: hidden }
+@media (max-width: 39rem) {
+  :root { --head-height: 3.5rem }
+  .site-head { padding-inline: .6rem .85rem; gap: .4rem }
+  .site-head .home { gap: .32rem; font-size: clamp(1.08rem, 5.4vw, 1.6rem) }
+  .site-head img { inline-size: 2.65rem }
+  .site-head nav { font-size: .84rem; column-gap: clamp(.55rem, 2.6vw, 1rem) }
+}
+@media (max-width: 24rem) {
+  .site-head { padding-inline: .45rem .55rem }
+  .site-head .home { font-size: 1.05rem; gap: .2rem }
+  .site-head img { inline-size: 2.25rem }
+  .site-head nav { font-size: .8rem; column-gap: .48rem }
+}
+@media (max-width: 21.5rem) {
+  .site-head .home span { inline-size: 3.25em; white-space: normal; overflow-wrap: normal }
+}
+@media (max-width: 19.75rem) {
+  .site-head .home span { display: none }
+  .site-head nav { flex: 1; justify-content: space-evenly }
+}
+@media (max-height: 22rem), (max-width: 17rem), print {
+  :root { --clearance: 1rem }
+  .site-head { position: static }
+}
+@media print {
+  .site-head { background: white; color: black; box-shadow: none }
+  .site-head nav { display: none }
+}

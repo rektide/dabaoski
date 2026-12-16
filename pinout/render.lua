@@ -145,7 +145,9 @@ local function render(page, position, template)
     heading = pandoc.MetaBlocks { heading }, start = heading.identifier,
     opening = pandoc.MetaBlocks(opening), sections = sections, articles = articles,
     number = page.number, total = string.format("%02d", #articles),
-    following = articles[position + 1] or articles[1],
+    following = articles[position + 1] or {
+      href = "../afterglow/index.html", topic = "Home", title = "Back to Da Baoski"
+    },
     slug = page.slug, plate = page.plate, theme = page.theme, alt = page.alt
   })
   return pandoc.write(result, "html5", {
@@ -154,7 +156,7 @@ local function render(page, position, template)
 end
 
 pandoc.system.with_working_directory(path.directory(arg[0]), function()
-  local template = pandoc.template.compile(read("page.template"))
+  local template = pandoc.template.compile(read("page.template"), "page.template")
   for i, page in ipairs(edition) do
     local file = page.slug .. ".md"
     page.doc = pandoc.read(read(file), "markdown+gfm_auto_identifiers-raw_html")

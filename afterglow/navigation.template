@@ -1,0 +1,12 @@
+<header class="site-head">
+  <a class="skip" href="#$if(start)$$start$$else$intro$endif$">Skip to $if(start)$article$else$introduction$endif$</a>
+  <a class="home" href="$if(start)$../afterglow/index.html$else$#top$endif$" aria-label="Da Baoski home"$if(start)$$else$ aria-current="page"$endif$>
+    <img src="../personas/league/dude.svg" alt="" width="64" height="64">
+    <span>Da Baoski</span>
+  </a>
+  <nav aria-label="Main">
+    <a href="$if(start)$../afterglow/index.html$endif$#sign-in">Sign-in</a>
+    <a href="$if(start)$../afterglow/index.html$endif$#firmware">Firmware</a>
+    <a href="$if(start)$../afterglow/index.html$endif$#articles">Articles</a>
+  </nav>
+</header>

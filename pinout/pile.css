@@ -19,9 +19,7 @@
       linear-gradient(90deg, #100e1de6, #100e1dbd 62%, #100e1d66),
       url("../rug/pile.webp") center 38% / cover;
   }
-  .edition > span, .series span { color: var(--gold) }
-  .series { border-color: #ffefce70 }
-  .skip { color: var(--ink) }
+  .series span { color: var(--gold) }
   figure {
     --lb-paper: #fff3d6;
     --lb-signal: #98292e;
@@ -37,46 +35,17 @@
     object-position: 95% center;
     transform: rotate(1.2deg);
   }
-  .margin { margin-block-start: calc(var(--rail) / 1.16 - 7.75rem) }
+  .margin { margin-block-start: calc(var(--rail) / 1.16 - 4.6rem) }
   .story > figure { margin-inline: 0 }
 }
 @media screen and (width <= 57rem) {
-  .mast .measure {
-    isolation: isolate;
-    min-block-size: min(41vw, 14rem);
-    inline-size: 100%;
-    max-inline-size: 32rem;
-    padding-inline-start: var(--gutter);
-    grid-template-columns: 45% 1fr;
-  }
-  .mast .measure::before, .plate {
-    position: absolute;
-    grid-area: auto;
-    inset: 0;
-    z-index: -1;
-  }
-  .mast .measure::before {
-    content: "";
-    background: linear-gradient(90deg, #100e1ddb, #100e1dc9 45%, transparent 54%);
-  }
   .plate {
-    z-index: -2;
-    inline-size: 100%;
-    block-size: 100%;
-    object-fit: cover;
-    transform: none;
-    box-shadow: none;
-    border: 0;
-    outline: 0;
+    block-size: min(39vw, 13rem);
+    inline-size: min(100%, 26rem);
+    margin-inline: auto;
+    object-position: right 56%;
   }
-  .edition { grid-column: 1 }
 }
 @media screen and (32rem < width <= 57rem) {
   .plate { mask-image: linear-gradient(90deg, transparent, black 14% 94%, transparent) }
-}
-@media screen and (width < 23rem) {
-  .edition a span { display: none }
-}
-@media print {
-  .brand { filter: brightness(0) }
 }

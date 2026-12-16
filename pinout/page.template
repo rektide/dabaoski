@@ -3,41 +3,37 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>$pagetitle$ — le Baoski · Pinout</title>
+  <title>$pagetitle$ — Da Baoski</title>
   <meta name="description" content="$description-meta$">
-  <link rel="icon" href="../logos/day-trip/day-trip-micro.svg">
+  <meta name="theme-color" content="#351319">
+  <link rel="icon" href="../personas/league/dude.svg">
   <link rel="stylesheet" href="../diagrams/plate.css">
   <link rel="stylesheet" href="print.css">
 $if(theme)$
   <link rel="stylesheet" href="$theme$.css">
 $endif$
+  <link rel="stylesheet" href="../afterglow/navigation.css">
 </head>
 <body id="top" class="$slug$">
-  <header class="mast">
-    <a class="skip" href="#$start$">Skip to the article</a>
-    <div class="measure">
-      <a class="brand" href="index.html">
-        <img src="../logos/day-trip/day-trip-cruise$if(theme)$-reverse$endif$.svg" alt="le Baoski" width="640" height="128">
-      </a>
-      <div class="edition">
-        <span>Pinout</span>
-        <a href="#articles">Articles <span aria-hidden="true">↓</span></a>
-      </div>
-      <nav class="series" aria-label="Pinout topics">
-$for(articles)$
-        <a href="$articles.href$"$if(articles.current)$ aria-current="page"$endif$><span>$articles.number$</span> $articles.topic$</a>
-$endfor$
-      </nav>
-      <img class="plate" src="../$plate$" width="640" height="320" alt="$alt$">
-    </div>
-  </header>
+$../afterglow/navigation()$
+
   <main>
+    <div class="mast">
+      <div class="measure">
+        <nav class="series" aria-label="Articles by topic">
+$for(articles)$
+          <a href="$articles.href$"$if(articles.current)$ aria-current="page"$endif$><span>$articles.number$</span> $articles.topic$</a>
+$endfor$
+        </nav>
+        <img class="plate" src="../$plate$" width="640" height="320" alt="$alt$">
+      </div>
+    </div>
     <article class="measure">
       <div class="opening">
         <header>
           <div class="folio">
-            Baochip-1x <span>Field notes</span> <span>№ $number$ / $total$</span>
-            <a href="$following.href$">Next: $following.topic$ <span aria-hidden="true">→</span></a>
+            <a href="#articles">Articles</a> <span>$number$ / $total$</span>
+            <a href="$following.href$">$if(following.number)$Next: $endif$$following.topic$ <span aria-hidden="true">→</span></a>
           </div>
           $heading$
         </header>
@@ -73,7 +69,7 @@ $endif$
       <div class="story">
         $body$
         <a class="next" href="$following.href$">
-          <span>Next · $following.number$</span>
+          <span>$if(following.number)$Next · $following.number$$else$Home$endif$</span>
           <em>$following.title$</em>
           <span aria-hidden="true">→</span>
         </a>
@@ -89,6 +85,7 @@ $for(articles)$
 $endfor$
       </ol>
       <div>
+        <a href="../afterglow/index.html">Da Baoski home</a>
         <a href="#top">Back to top <span aria-hidden="true">↑</span></a>
         <a href="../diagrams/index.html">Diagram book <span aria-hidden="true">↗</span></a>
         <a href="../index.html#artwork">Art gallery <span aria-hidden="true">↗</span></a>

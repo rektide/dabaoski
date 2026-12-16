@@ -5,8 +5,9 @@ description: "Find PB12 on a bare Dabao, follow a touch through the filter, and 
 resource: /pinout/presence.md
 status: draft
 generated: { by: "model:openai/gpt-6.3-astra", at: "2026-12-15" }
-updated: { by: "model:openai/gpt-6.3-astra", at: "2026-12-15" }
+updated: { by: "model:openai/gpt-6.3-astra", at: "2026-12-16" }
 sources:
+  - { resource: "opencode://ses_d83a81695ffeXDqQlTD50rfIJ6", title: "Updated the project name in the touch and monitor article for the shared Da Baoski site" }
   - { resource: "opencode://ses_d842ba293ffeIV8KhXpw81jMFT", title: "Paired the filter’s glitch example with the pre-held input drawing" }
   - { resource: /diagrams/B4.svg, title: "Release and a new streak after arming while held" }
   - { resource: "opencode://ses_d84265ef5ffeqUWxcTeBVlOR1Y", title: "Reconciled the contact plate with the hardware choices, filter, monitor and feedback paths" }
@@ -25,7 +26,7 @@ sources:
 
 # Where do I touch?
 
-Look at the Dabao v3c on the rug. The two gold buttons are an excellent distraction. On a bare board running le Baoski’s `board-dabao` presence profile, the sign-in input is one of the little gold holes along the edge. The Baochip-1x can sense a change in capacitance there.
+Look at the Dabao v3c on the rug. The two gold buttons are an excellent distraction. On a bare board running Da Baoski’s `board-dabao` presence profile, the sign-in input is one of the little gold holes along the edge. The Baochip-1x can sense a change in capacitance there.
 
 > **Donny.** Wait for a prompt you started, then touch **PB12** beside ground. If your finger was already there, lift it and touch again.
 
@@ -73,7 +74,7 @@ One development option beats them all: `dev-auto-presence` confirms after two ac
 
 On the bare board, watch the computer’s prompt. A FIDO `WINK` asks the key to identify itself; the bare driver’s `set_wink_led` does nothing. The separate CTAP `Selection` command actually asks for presence. Neither signs you into a site.
 
-There’s a third way to see the wait. An image with `signal-serial-status` can send presence events over USB serial, alongside the FIDO interface. From the le Baoski checkout on Linux, choose one of these views:
+There’s a third way to see the wait. An image with `signal-serial-status` can send presence events over USB serial, alongside the FIDO interface. From the Da Baoski checkout on Linux, choose one of these views:
 
 ```sh
 cargo run -p baosk-monitor -- watch

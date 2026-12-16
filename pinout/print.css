@@ -44,8 +44,6 @@ a { color: inherit; text-underline-offset: .18em; text-decoration-thickness: .08
 a:hover { text-decoration-style: double }
 :focus-visible { outline: 3px solid currentColor; outline-offset: 4px }
 ::selection { color: white; background: #6d2046 }
-.skip { position: absolute; z-index: 1; inset: .6rem auto auto 1rem; background: var(--paper); padding: .5rem }
-.skip:not(:focus) { clip-path: inset(50%); inline-size: 1px; block-size: 1px; overflow: hidden }
 .measure {
   inline-size: min(100% - 2 * var(--gutter), var(--line) + var(--gap) + var(--rail));
   margin-inline: auto;
@@ -61,31 +59,16 @@ a:hover { text-decoration-style: double }
 }
 .mast .measure {
   position: relative;
-  display: grid;
-  grid-template-columns: auto 1fr;
-  align-items: center;
-  gap: .4rem 1.4rem;
-  padding-block: .7rem .25rem;
+  padding-block: .35rem;
   padding-inline-end: calc(var(--rail) + var(--gap));
 }
-.brand img { inline-size: 13.5rem }
-.edition { display: flex; align-items: center; justify-content: space-between; gap: .5rem }
-.edition > span {
-  color: var(--red);
-  font: italic 820 1.6rem/1 var(--display);
-  letter-spacing: -.04em;
-  padding-inline-start: 1.3rem;
-  border-inline-start: 1px solid;
-}
-.edition a, footer a { font-weight: 800; text-decoration: none; display: flex; align-items: center; gap: .4em; min-block-size: 2.75rem }
-.edition a:hover, footer a:hover, nav a:hover b, .sections a:hover { text-decoration: underline }
+footer a { font-weight: 800; text-decoration: none; display: flex; align-items: center; gap: .4em; min-block-size: 2.75rem }
+footer a:hover, nav a:hover b, .sections a:hover { text-decoration: underline }
 .series {
-  grid-column: 1 / -1;
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 0 .45rem;
-  border-block-start: 1px solid #281d2566;
   font-size: .95rem;
 }
 .series a { padding-block: .55rem; font-weight: 750; text-decoration: none }
@@ -114,7 +97,7 @@ article {
 .opening, .story { grid-column: 1 }
 .margin {
   grid-area: 1 / 2 / 3 / 3;
-  margin-block-start: calc(var(--rail) / 2 - 7.75rem);
+  margin-block-start: calc(var(--rail) / 2 - 4.6rem);
   align-self: start;
   font-size: .94rem;
   line-height: 1.35;
@@ -130,9 +113,9 @@ article {
 }
 .folio { flex-wrap: wrap; gap: .25rem .7rem }
 .folio > span { display: inline-flex; align-items: center; gap: .7rem }
-.folio > span:first-child::before { content: "/" }
-.folio > span:nth-child(2)::before { content: ""; inline-size: 2.4rem; border-block: 2px solid; block-size: 3px }
-.folio a { display: none }
+.folio > span::before { content: ""; inline-size: 2.4rem; border-block: 2px solid; block-size: 3px }
+.folio a:first-child { color: inherit; font-weight: inherit }
+.folio a:last-child { display: none }
 h1, h2, h3 {
   font: 800 1em/1.08 var(--display);
   font-variation-settings: "SOFT" 64, "WONK" 1, "opsz" 75;
@@ -321,7 +304,7 @@ figcaption { border-block-end: 1px solid var(--rule) }
 .next span:last-child { font-size: 1.7rem; line-height: 1 }
 .next:hover em { text-decoration: underline }
 
-footer { background: var(--ink) url("../tailwind/grain.svg"); color: var(--paper) }
+footer { background: #2d1017 url("../tailwind/grain.svg"); color: var(--paper) }
 footer::before { block-size: 35px }
 footer nav { padding-block: 2rem; display: grid; grid-template-columns: auto 1fr auto; gap: 2rem; align-items: start }
 footer h2 { font-style: italic }
@@ -336,8 +319,8 @@ footer [aria-current] { text-decoration: underline }
   .interlude { inline-size: calc(100% + .72 * var(--gap)) }
   .margin {
     position: sticky;
-    inset-block-start: 1.5rem;
-    max-block-size: calc(100dvh - 3rem);
+    inset-block-start: var(--clearance);
+    max-block-size: calc(100dvh - var(--clearance) - 1rem);
     padding: .4rem;
     margin-inline: -.4rem;
     overflow: auto;
@@ -346,17 +329,18 @@ footer [aria-current] { text-decoration: underline }
 @media (max-width: 57rem) {
   .measure { max-inline-size: var(--line) }
   .mast::after { block-size: 21px }
-  .mast .measure {
-    grid-template-columns: 1fr min(44%, 13rem);
-    gap: 0 4%;
-    padding: .5rem 0;
+  .mast .measure { padding: 0; inline-size: 100%; max-inline-size: none }
+  .plate {
+    position: static;
+    inline-size: 100%;
+    block-size: clamp(4.5rem, 20vw, 8rem);
+    object-fit: cover;
+    object-position: center 41%;
+    border: 0;
+    outline: 0;
+    box-shadow: none;
   }
-  .brand { align-self: end }
-  .brand img { inline-size: min(100%, 12rem) }
-  .edition { align-self: start; max-inline-size: 12rem; flex-wrap: wrap; gap: 0 .5rem }
-  .edition > span { font-size: 1.22rem; border: 0; padding: 0 }
-  .edition a { font-size: .9rem; min-block-size: 2.25rem }
-  .plate { position: static; grid-area: 1 / 2 / 3 / 3; border-width: .2rem }
+  .mast .plate { transform: none }
   article { display: block; padding-block-start: .65rem; font-size: 1.04rem }
   .lead { font-size: 1em; line-height: 1.45 }
   .margin { margin-block: .85rem; font-size: .82rem; line-height: 1.2 }
@@ -365,10 +349,10 @@ footer [aria-current] { text-decoration: underline }
   .readers a { display: block; text-align: center; text-wrap: balance; padding-block: .1rem .55rem }
   .readers img { inline-size: 2.25rem; margin-inline: auto }
   .readers b { font-size: 1rem; line-height: 1.1; margin-block: .15em .22em }
-  .series, .sections, .readers .long, .folio > span:first-child { display: none }
+  .series, .sections, .readers .long { display: none }
   .folio { font-size: .75rem; letter-spacing: .085em }
-  .folio > span:nth-child(2)::before { inline-size: 1.3rem }
-  .folio a { display: flex; align-items: center; gap: .3em; min-block-size: 2rem; margin-inline-start: auto; letter-spacing: 0; text-transform: none; font-size: .9rem }
+  .folio > span::before { inline-size: 1.3rem }
+  .folio a:last-child { display: flex; align-items: center; gap: .3em; min-block-size: 2rem; margin-inline-start: auto; letter-spacing: 0; text-transform: none; font-size: .9rem }
   .reader-note { padding: .65em; line-height: 1.42 }
   .story > :first-child { margin-block-start: .85rem }
   .story > h2:first-child { margin-block-start: .62em }
@@ -380,7 +364,7 @@ footer [aria-current] { text-decoration: underline }
 }
 @media (max-width: 23rem) {
   .folio { gap: .2rem .5rem; font-size: .72rem }
-  .folio > span:nth-child(2)::before { display: none }
+  .folio > span::before { display: none }
   .folio a { font-size: .82rem }
   h1 { font-size: 2rem }
   .readers { display: block }
@@ -397,7 +381,7 @@ footer [aria-current] { text-decoration: underline }
 }
 @media print {
   :root, .mast, footer, pre { color: black; background: white }
-  .margin, .series, .edition a, .folio a, .story .next, .mast::after, footer { display: none }
+  .margin, .series, .folio a, .story .next, .mast::after, footer { display: none }
   article { display: block; font-size: 11pt }
   .measure { inline-size: 100% }
   .plate { display: none }

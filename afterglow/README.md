@@ -1,11 +1,16 @@
 ---
 type: Guide
-title: "Afterglow · A security key, inside out"
-description: "Reading routes through the introduction, live and offline lighting, border comparisons and publishing the Markdown source."
+title: "Afterglow · Da Baoski introduction"
+description: "The landing page and five articles, shared navigation, live and offline lighting, border comparisons and publishing the Markdown source."
 resource: /afterglow/README.md
 status: draft
 generated: { by: "model:openai/gpt-6.3-astra", at: "2026-12-15" }
+updated: { by: "model:openai/gpt-6.3-astra", at: "2026-12-16" }
 sources:
+  - { resource: "opencode://ses_d83a81695ffeXDqQlTD50rfIJ6", title: "Rebuilt the introduction and shared reading navigation, reviewed browser proofs and documented the six-page build" }
+  - { resource: /afterglow/navigation.template, title: "Shared Pandoc header for the landing page and five articles" }
+  - { resource: /afterglow/navigation.css, title: "Brand, sticky treatment and target clearance" }
+  - { resource: /afterglow/room.css, title: "Camera framing, overlay and article list" }
   - { resource: "opencode://ses_d83f0ab2cffec6YmyLdkk0N7BC", title: "Composed Afterglow, staged the room and execution detail, and checked local-file and HTTP reading and playback" }
   - { resource: /afterglow/index.md, title: "Copy, source notes and reader destinations" }
   - { resource: /afterglow/art/README.md, title: "Nightcap framing and the Oxblood print" }
@@ -13,7 +18,7 @@ sources:
   - { resource: /design/pinout/README.md, title: "Reader context and why the short plates need a running-system view" }
   - { resource: /pinout/README.md, title: "Articles, editable preview and Pandoc publishing precedent" }
   - { resource: /diagrams/README.md, title: "Plate addresses, G2 lens and evidence" }
-  - { resource: /xous-diagrams/README.md, title: "Switchyard addresses, scope and route comparison" }
+  - { resource: /xous-diagrams/README.md, title: "Xous diagram addresses, scope and route comparison" }
   - { resource: /xous-diagrams/flow.ts, title: "The two arrival schedules and exact step identities" }
   - { resource: /use-gpu/webgl.ts, title: "Turntable studio, draw interface and GLB grouping" }
   - { resource: /use-gpu/scenes/layers.ts, title: "Key change: one transparent canvas and one still per model" }
@@ -32,29 +37,41 @@ without JavaScript it opens on the board and all the reading links work.
 
 ## Reading routes
 
-- **One USB key, four programs.** The room opens on the Dabao. The
-  [turntable](../use-gpu/index.html) takes the board out of the dissolve
-  for inspection. These are renders of the v3c presentation model.
-- **Can you take back a touch?** The first feature goes straight into
-  [Switchyard](../xous-diagrams/index.html#wiring). Compare [step 30](../xous-diagrams/index.html#early)
-  and [step 31](../xous-diagrams/index.html#race): keep the order of the
-  two inputs, change when the worker checks. Follow the successful path
-  to [the signing loan](../xous-diagrams/index.html#lend). The schedules
-  are readings of one assertion in source. Pinout's [registration](../pinout/waiting.html)
-  is a different operation with a host test.
-- **At a Linux prompt.** [Ask for GetInfo](../pinout/index.html) and
-  compare [the two restarts](../diagrams/index.html#J2). The reboot on
-  hardware used saved IDs and predates [PB12](../pinout/presence.html).
-  [The account puzzle](../pinout/sign-in.html) uses simulated inputs.
-- **What goes home with you?** [The signed bytes](../diagrams/index.html#D4),
-  [the ID the site returns](../pinout/wrapped.html), [on-chip storage](../diagrams/index.html#G2)
-  and [the experimental helper](../diagrams/index.html#I2) each have a
-  different job. The [diagram book](../diagrams/index.html) has forty
-  drawings with text and source notes.
+**[It really ties the identity together.](index.html#intro)** The two
+Jeffrey Lebowskis carry the problem of mistaken identity into one league’s
+website. The [sign-in example](index.html#sign-in) explains what the site
+can verify and [what to expect at the computer](index.html#using-the-key).
+The [board result](index.html#linux) comes before the engineering choices:
+the reboot on hardware used saved IDs and predates the bare touch input.
+
+The [four services](index.html#firmware) describe a specific build.
+[Build choices](index.html#builds) cover [touch](index.html#touch),
+[credential policy](index.html#storage) and [service alternatives](index.html#services).
+The [five articles](index.html#articles) follow the order in the
+[article generator](../pinout/render.lua). Keep their titles, prints and
+targets paired when editing the list. The earlier `#pinout` fragment
+also reaches this list. See the [article guide](../pinout/README.md)
+for editing, the reader key and the plate index.
+
+The [interactive diagrams](index.html#xous) follow one assertion through
+[the wiring](../xous-diagrams/index.html#wiring). Compare [step 30](../xous-diagrams/index.html#early)
+and [step 31](../xous-diagrams/index.html#race): keep the order of the
+two inputs, change when the worker checks. Follow the successful path
+to [the signing loan](../xous-diagrams/index.html#lend). The diagrams
+reconstruct the source; [cancelling a registration](../pinout/waiting.html)
+is a different operation with a host test.
 
 The [manuscript](index.md) keeps evidence and author references in its
 frontmatter. The [template](page.template) publishes just the public
-title, description and article, with the room, navigation and references.
+title, description and article, with the room and references. Both templates
+include [the same header](navigation.template) and [navigation CSS](navigation.css).
+The League portrait and live Da Baoski lettering link home; text links
+use local fragments here and explicit sibling paths on the articles.
+
+The planned firmware destination is `https://github.com/rektide/dabaoski`.
+An anonymous request returned 404 on 2026-12-16. Once the public repository
+is available, replace the planned address in [the footer](page.template)
+with a link to the verified repository and regenerate the page.
 
 ## Compare and edit
 
@@ -77,8 +94,13 @@ root with Pandoc 3.1.11.1:
 
 ```sh
 pandoc afterglow/index.md -f markdown-implicit_figures --template=afterglow/page.template --wrap=none -o afterglow/index.html
+pandoc lua pinout/render.lua
+pandoc lua pinout/render.lua --check
 rkt check --okf afterglow/index.md afterglow/README.md
 ```
+
+Rebuild both outputs after editing the shared header. For a copy-only
+change to the introduction, just the first command regenerates its HTML.
 
 ## The shot
 
@@ -86,6 +108,9 @@ The [room and print](art/README.md) stay still. The set keeps the 2:1
 camera plate even when cropped. Leave the patch at x 25–30%, y 13–22%
 clear for the glass. The shadow is a separate, soft patch over the rug.
 [Room CSS](room.css) registers both canvases to the same 3:2 aperture.
+The translucent panel and room share a grid cell. On narrow screens,
+the carpet continues behind the panel below the controls. The
+[turntable](../use-gpu/index.html) takes the board out of the dissolve.
 
 [Playback](room.js) uses the turntable's compiled [WebGL 2 stage](../use-gpu/webgl.ts)
 with the [branded board](../dabao/branded.glb) and [padlock](../hardware/padlock.glb).
@@ -110,7 +135,7 @@ the transparent margins. Encode as WebP at quality 94. For a different
 second subject, the `lock` layer in the template, GLB path, orientation,
 scale and poster in `room.js` are the points of substitution.
 
-[The execution detail](switchyard.webp) is a lossless WebP crop from the
+[The execution detail](xous-flow.webp) is a lossless WebP crop from the
 [actual workbench](../xous-diagrams/index.html#race). At 1410 × 950 CSS
 pixels and 2× device scale in Chromium, scroll the execution view until
 step 23 sits just below the lane headings. Keep the headings, the action
@@ -119,17 +144,12 @@ edge of Presence. The linked image opens the selected row.
 
 ## Browser checks
 
-Playwright in Chromium and Firefox exercised local HTTP and `file:` at
-16 widths from 320 to 1920 CSS pixels, at ordinary and doubled root text
-sizes. Checked page overflow, the glass inside the crop, keyboard skip and
-Play/Pause, reduced motion, border changes, in-browser editing and undo,
-and the selected steps at `#wiring`, `#early`, `#race` and `#lend`.
-The script-free page kept its board and reading links.
-
-Chromium also played the complete WebGL loop with both layers, returned
-to cutouts after simulated context loss and resumed playback on returning
-from the footer. The four plate links opened their respective figures.
-Axe reported no violations at 390 and 1440 pixels. The HTML passed strict
-html5lib parsing and the five external destinations returned HTTP 200.
-These checks concern the website; the [manuscript](index.md) cites the
-evidence for the firmware.
+On 2026-12-16, Playwright exercised the six pages in Chromium and Firefox.
+HTTP layout checks covered 320–1920 CSS pixels, keyboard skips, sticky
+clearance, the glass and the playback controls. File and HTTP checks
+covered editing and undo, borders and a script-free trip from the article
+list through all five pages and back home. Chromium also exercised both
+live models, the file cutouts, Play/Pause and reduced motion. See the
+[article checks](../pinout/README.md#browser-checks) for navigation and
+markup checks. These checks concern the website; the [manuscript](index.md)
+cites the evidence for the firmware.
