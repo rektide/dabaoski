@@ -253,4 +253,4 @@ step("tx-irq", "U>I", "Drain TX in IRQ context", "sw_irq(FidoTx) → write_repor
 step("txack", "U:W", "Return to the poll loop", "TxAck · repeat per report",
   "Each envelope return releases the sending worker. Repeat TX for any remaining reports, then check the wink edge and return to poll_hid_once. Main and RX remain independent producers. A later request starts with the same wiring.",
   "End of the modeled device path. No host acceptance, elapsed times or captured interleaving are asserted. Try the two mixed schedules with identical inputs.",
-  "uc:210-221 env:490-504 ct:648-668", "-W", "early race wiring")
+  "uc:210-221 env:490-504 ct:648-668", "-W", "early race legacy")

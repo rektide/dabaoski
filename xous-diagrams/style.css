@@ -43,14 +43,8 @@ header {
   padding-inline: clamp(.8rem, 1.7vw, 2rem); background: var(--ink); color: white;
 }
 h1 { color: #e1eaed; font: 600 .96rem/1.3 var(--mono) }
-.brand {
-  display: inline-flex; align-items: center; gap: .5rem; padding-block: .36rem;
-  color: #fff7e0; font: italic bold 1.45rem/1 Georgia, serif; letter-spacing: -.04em;
-  text-decoration: none;
-}
-.brand:hover { text-decoration: underline }
-.brand small { display: block; font: 500 .45em/1.1 system-ui, sans-serif; letter-spacing: .09em; color: #f1d7b2 }
-.brand:focus-visible { outline-color: #ffb44b }
+.brand-lockup { padding-block: .25rem }
+.brand-lockup:focus-visible { outline-color: #ffb44b }
 nav { display: flex; margin-inline-start: auto; flex-wrap: wrap; align-self: stretch }
 nav a {
   display: flex; align-items: center; gap: .5rem; padding: .85rem clamp(.65rem, 1.3vw, 1.65rem);
@@ -74,6 +68,23 @@ h2 { font-size: clamp(1.35rem, 2.4cqi, 2rem) }
 .scenario p + p { padding-inline-start: .85rem; border-inline-start: 3px solid var(--sea) }
 .scenario b { color: var(--sea); margin-inline-end: .25rem }
 .jumpbar span { font-size: .8rem; color: var(--muted) }
+.plates, .switches, .plates .enhanced { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem }
+.plates { padding: .36rem clamp(.8rem, 1.7vw, 2rem); background: #eceee8; border-bottom: 1px solid var(--rule); justify-content: space-between }
+.switches { gap: .15rem }
+.switches a { padding: .45rem .55rem; font: bold .82rem/1.3 var(--mono); border-radius: .22rem; text-decoration: none }
+.switches a:hover { background: var(--wash) }
+.switches a[aria-current] { background: var(--sea); color: white; outline-offset: 1px }
+.plates .enhanced { flex-wrap: nowrap; min-width: 0 }
+#inspect { width: 15rem; min-width: 0; text-overflow: ellipsis }
+.js .plate h3, #detail .editions { display: none }
+.plate h3 { margin-inline-start: 1rem }
+.js .plate { height: 100% }
+.read-note { display: none }
+[data-view=Wiring] .mast { padding-block: .5rem }
+[data-view=Wiring] .mast > div:first-child { display: flex; gap: .2rem .95rem; flex-wrap: wrap; align-items: baseline }
+.circuit .arrow { stroke-width: 2.3 }
+.circuit .post { stroke-dasharray: 2.8 3.4 }
+.hit { fill: none; stroke: transparent; stroke-width: 15; pointer-events: stroke }
 label { font-size: .8rem; font-weight: bold }
 .canvas {
   overflow: auto; min-block-size: 0; flex: 1 1 auto;
@@ -84,6 +95,7 @@ label { font-size: .8rem; font-weight: bold }
 }
 .canvas:focus-visible { outline-offset: -4px }
 .blueprint { inline-size: 100%; min-inline-size: 55rem; display: block; margin-inline: auto }
+.circuit { min-inline-size: 60rem }
 .fit-all .blueprint { min-inline-size: 0; max-block-size: 100% }
 .fit-all + .legend .hint { display: none !important }
 .large .blueprint, .large .tracks { min-inline-size: max(82rem, 135%) }
@@ -192,6 +204,7 @@ article p:not(.locator), #notes > p { margin-block: .85rem; text-wrap: pretty }
   .js body:not(.reading) main { display: grid; grid-template-columns: minmax(0,1fr) clamp(21rem, 26vw, 27rem) }
 }
 @media (max-width: 63.999rem), (max-height: 40.999rem) {
+  .read-note { display: block }
   .js .canvas { flex: none; max-height: 55vh; max-height: 55svh }
   .fit-all .blueprint { max-height: 55vh; max-height: 55svh }
   .js [data-view=Execution] .canvas { height: 44vh; height: 44svh; min-height: 12rem }
@@ -201,10 +214,19 @@ article p:not(.locator), #notes > p { margin-block: .85rem; text-wrap: pretty }
   .js #detail { overflow: visible }
 }
 @container (width < 58rem) {
+  .plates { padding-inline: .7rem }
+  .switches a { font-size: .76rem; padding-inline: .38rem }
+  #inspect { width: 12rem }
   .hint { display: inline !important; font-weight: bold }
   .jumpbar span { display: none }
 }
 @container (width < 46rem) {
+  [data-view=Wiring] .mast { gap: .3rem }
+  [data-view=Wiring] .mast > div:first-child { flex: 1 }
+  [data-view=Wiring] .tools { inline-size: auto }
+  .plates .enhanced { width: 100% }
+  #inspect { flex: 1 }
+  .switches a { font-size: .73rem; padding: .38rem .31rem }
   .scenario { grid-template-columns: auto; font-size: .82rem; gap: .45rem }
   .mast, .jumpbar { padding-block: .48rem }
   .mast p { font-size: .78rem }
@@ -237,8 +259,7 @@ article p:not(.locator), #notes > p { margin-block: .85rem; text-wrap: pretty }
   nav a { padding: .5rem .2rem; font-size: .83rem }
   nav span { display: none }
   h1 { font-size: .77rem }
-  .brand { font-size: 1.22rem }
-  .brand img { width: 2rem; height: auto }
+  .brand-lockup { --brand-portrait: 2.2rem; --brand-lettering: 7.625rem; --brand-gap: .35rem }
   .controls { padding: .45rem .8rem }
 }
 @media (max-width: 24rem) {
@@ -246,7 +267,8 @@ article p:not(.locator), #notes > p { margin-block: .85rem; text-wrap: pretty }
   h1 { font-size: .68rem }
 }
 @media (pointer: coarse) {
-  button, select, nav a, .controls a, .related a { min-block-size: 44px; min-inline-size: 44px }
+  button, select, nav a, .controls a, .related a, .switches a { min-block-size: 44px; min-inline-size: 44px }
+  .switches a { align-content: center }
 }
 @media print {
   .js body:not(.reading), .js body:not(.reading) main { display: block; height: auto }

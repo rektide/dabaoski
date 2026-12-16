@@ -13,10 +13,10 @@ function add(list: Reading[]) {
 const wire = add(wires)
 const loan = add(loans)
 
-wire("wiring", "One worker, two ways in", "Dabao · full CTAP · RV32",
+wire("legacy", "One worker, two ways in", "Earlier model L · full CTAP · RV32",
   "This is Dabaoski, a FIDO authenticator on Xous. On the left, USB can return a report to the RX thread. On the right, Presence can send a new message to CTAP’s main thread. Both threads feed the same Rust channel. Only the worker runs OpenSK.",
   "Heavy outlines enclose processes. Follow the numbered connections or open Execution to watch a GetAssertion cross them. The six base services are user processes too; the kernel sits below all ten.",
-  "dabao:1007-1045 features:94-104 ct:549-594 ct:616-650 ct:671-695", "receive race lend")
+  "dabao:1007-1045 features:94-104 ct:549-594 ct:616-650 ct:671-695", "receive race lend wiring")
 wire("ports", "A name buys a connection", "register_name(name, Some(1))",
   "The three directory entries are _baosk rram kv store_, _baosk user presence_ and _baosk crypto vault_. For a blocking lookup xous-names counts the connection, obtains the SID and calls connect_for_process for the requester. It returns a CID installed in that process. Ordinary traffic then goes through the kernel, not the name service.",
   "A SID names a server. A CID is a local index plus two; another process can use the same number for a different server. Some(1) limits admission by name; it doesn’t authenticate CTAP. The diagram uses labels, not invented numeric IDs.",

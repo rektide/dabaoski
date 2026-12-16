@@ -110,10 +110,12 @@ export function topology() {
   ${group("kernel", box(14, 744, 1092, 48, "kernel") + mark(39, 768, 12) +
     text(66, 774, "Xous kernel", "node-title white") +
     label(244, 773, "connection map → server queue    /    sender → PID:TID    /    PTEs    /    IRQ dispatch", "minor white"))}
-  ${group("wiring", box(14, 502, 245, 118, "key") + mark(38, 525, 1) + title(62, 531, "Read the routes") +
+  ${group("legacy", box(14, 502, 245, 118, "key") + mark(38, 525, 1) + title(62, 531, "Read the routes") +
     label(29, 556, "◆ named   ◇ private") + label(29, 578, "→ call    ⇢ post") + label(29, 601, "1 = named client cap"))}
   </svg>`
 }
+
+export { arrow, box, center, label, line, mark, panel, process, title }
 
 // A single sign frame at three scales: page tables, physical extent, and
 // field-level enlargement. Byte coordinates are half-open throughout.

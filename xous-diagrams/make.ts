@@ -3,20 +3,24 @@ import { readFile, writeFile } from "node:fs/promises"
 import { defs, esc, memory, num, topology } from "./draw.ts"
 import { loans, wires, type Reading } from "./model.ts"
 import { lanes, steps, routes, type Step, type Lane, type Route } from "./flow.ts"
-import { receipt, scopeRefs, trees } from "./source.ts"
+import { receipt, scopeRefs, trees, wiringRefs } from "./source.ts"
+import { connections, sheets, type Connection, type Sheet } from "./wiring.ts"
+import { board, pivBoard } from "./board.ts"
 
 const local = (file: string) => new URL(file, import.meta.url)
-const [style, script, portrait] = await Promise.all([
+const [style, script, portrait, branding, lettering] = await Promise.all([
   readFile(local("style.css"), "utf8"),
   readFile(local("desk.js"), "utf8"),
   readFile(local("../personas/league/dude.svg"), "base64"),
+  readFile(local("../logos/brand.css"), "utf8"),
+  readFile(local("../logos/lettering/masthead-reverse.svg"), "base64"),
 ])
-const items = [...wires, ...steps, ...loans]
+const items = [...connections, ...wires, ...steps, ...loans]
 const byId = new Map(items.map(row => [row.id, row]))
 if (byId.size !== items.length) throw Error("Duplicate reading")
 const jump = (id: string, name?: string) => {
   if (!byId.has(id)) throw Error(`Missing destination: ${id}`)
-  return `<a href="#${id}">${esc(name || byId.get(id)!.title)}</a>`
+  return `<a href="#${id}">${esc(name || (id === "legacy" ? "Earlier wiring · L" : byId.get(id)!.title))}</a>`
 }
 const keys = Object.keys(lanes) as Lane[]
 const colors = ["sea","sea","sea","ink","red","red","red","ink","gold","violet","gold","violet"]
@@ -127,13 +131,16 @@ function citations(refs: string) {
 }
 function reading(row: Reading, i: number, section: string) {
   const flow = "edge" in row ? row as Step : null
+  const plate = "sheets" in row ? row as Connection : null
+  const maps = plate?.sheets ?? (section === "Wiring" ? ["legacy"] : [])
   const links = [...new Set([...(flow ? [flow.via] : []), ...row.links.split(" ").filter(Boolean)])]
   const route = flow && flow.routes.length < 5 ? flow.routes.map(key => routes[key][0]).join(" / ") : ""
-  const aliases = (flow?.routes || Object.keys(routes)).filter(key => key !== "touch")
+  const aliases = (plate ? plate.sheets.slice(1) : (flow?.routes || Object.keys(routes))).filter(key => key !== "touch")
     .map(key => `<span class="alias" id="${row.id}~${key}"></span>`).join("")
-  return `${aliases}<article id="${row.id}" data-section="${section}" tabindex="-1">
-    <p class="locator">${section} ${num(i+1)}${flow ? ` · ${handoff(flow)}` : ""}</p>
+  return `${aliases}<article id="${row.id}" data-section="${section}" data-sheets="${maps.join(" ")}" tabindex="-1">
+    <p class="locator">${section} ${num(plate?.number ?? i+1)} · ${plate ? "D" : "earlier L"}${flow ? ` · ${handoff(flow)}` : ""}</p>
     <h3>${jump(row.id, row.title)}</h3>
+    ${plate ? `<small class="variant editions">${plate.sheets.map(s => sheets[s][0]).join(" / ")}</small>` : ""}
     ${route ? `<small class="variant">${route}</small>` : ""}
     <code class="signal">${esc(row.signal)}</code>
     ${["early", "race"].includes(row.id) ? `<table class="comparison ${row.id}">
@@ -151,13 +158,22 @@ function reading(row: Reading, i: number, section: string) {
     <h4>Source lines</h4>${citations(row.refs)}
   </article>`
 }
+const plates = { wiring: board("wiring"), "opt3-pqc": board("opt3-pqc"), "4elf": board("4elf"), piv: pivBoard(), legacy: topology() }
+const sheetIds = Object.keys(sheets) as Sheet[]
 const views = [
-  ["wiring","Wiring","Who can wake the worker?", "Address spaces · selected connections", topology()],
+  ["wiring","Wiring",sheets.wiring[1], "D · 90dab07c", sheetIds.map(key =>
+    `<div class="plate" data-sheet="${key}"><h3>${sheets[key][1]}</h3>${plates[key]}</div>`).join("")],
   ["receive","Execution","Sign in with an existing key", "GetAssertion · four apps · f9d848c7", timing()],
   ["loan","Page loan","What moves when Crypto signs?", "RV32 · fixed SignWire · offsets in bytes", memory()],
 ]
 const guide = `<section id="notes" tabindex="-1"><h2>Reading the source</h2>
-  <p>This is a reconstruction of a possible run of Dabaoski, a FIDO authenticator for the Baochip-1x Dabao. It follows the full, four-process source path with bare PB12 input. It is neither an instruction trace nor evidence of a particular image running on hardware.</p>
+  <p>Dabaoski is a FIDO authenticator for the Baochip-1x Dabao. The wiring plates compare source configurations. Execution and Page loan reconstruct one possible sign-in in an earlier revision. These are not captures of a running device.</p>
+  <div class="related"><a href="#text-wiring">Current wiring</a><a href="#text-legacy">Earlier wiring</a><a href="#text-execution">Execution</a><a href="#text-loan">Page loan</a></div>
+  <h3>Current wiring · D</h3>
+  <p>${jump("wiring","Seven apps")} is the opening drawing. ${jump("4elf","Four")} is the scripts’ default. ${jump("opt3-pqc","Eight")} adds a PQC server. ${jump("piv","PIV")} is separate. Heavy outlines are address spaces; ◆ marks a named server and its name lookup limit, ◇ an anonymous server. Solid arrows show calls or local paths, dots are posts, dashes are replies. These are selected routes, not a boot sequence.</p>
+  <p><b>D</b> is a local working snapshot of <b>N</b> plus later work. Public N links cite matching lines, except for the explicitly contrasted fixed codecs and lockfile. N’s root manifest selects Google OpenSK <b>G</b> but its services lock still lists <b>O</b>. D’s lock selects G, and its Store and Crypto use rkyv. Xous <b>X</b> is the stock OS pin for both eras.</p>
+  ${citations(wiringRefs)}
+  <h3>Earlier sign-in · L</h3>
   <p><b>Working example.</b> The client supplies a valid, wrapped 241-byte ES256 credential ID in an allow list on an allocated channel. No resident records, no extensions, no UV requirement, a fresh presence check, a pre-existing master record and successful IPC unless noted. The scenario starts at the last inbound report. One quiet slice precedes the decisive slice. The drawings compress repeated reports, log traffic, timer reads and internal scheduling.</p>
   <h3>Five possible schedules</h3><ul>${Object.values(routes).map(([name,id,desc]) =>
     `<li>${jump(id,name)} — ${desc}</li>`).join("")}</ul>
@@ -165,28 +181,27 @@ const guide = `<section id="notes" tabindex="-1"><h2>Reading the source</h2>
   <h3>Revision key</h3>
   <dl>${Object.entries(trees).map(([tree, [name, hash]]) =>
     `<dt>${tree} · ${name}</dt><dd><code>${hash}</code></dd>`).join("")}</dl>
-  <p><b>L</b> is the firmware source used for every drawing. Its separate services manifest lacks two inherited workspace dependencies (signal and HID keepalive); the paths describe source behavior, not a claim of a clean build. <b>W</b> supplies those entries and changes Store and Crypto to rkyv request/response buffers. Do not apply L’s offsets to W. Stock USB uses its own serialized wrapper even at L.</p>
-  <p><b>X</b> and <b>O</b> links open exact upstream lines. Paths for L and W start at the root of the Dabaoski firmware checkout. Read with <code>git show REV:PATH | nl -ba</code> in that checkout. W is a local snapshot and may not travel with a clone.</p>
+  <p><b>L</b> supplies ${jump("legacy","earlier wiring")}, Execution and Page loan, with OpenSK <b>O</b>. Its separate services manifest lacks two inherited workspace dependencies (signal and HID keepalive). <b>W</b> supplies those entries and changes Store and Crypto to rkyv buffers. Do not apply L’s offsets to W or D. Stock USB uses its own serialized wrapper even at L.</p>
+  <p>Source links open pinned lines. Unlinked D and W paths start at the firmware repository root. Read with <code>git show REV:PATH | nl -ba</code> in the original checkout; those local snapshots may not travel with a clone.</p>
   <p><b>Evidence limit.</b> The project reports discoverable credentials surviving reboot on X6PKYD. The example here is non-discoverable. The host tests use substituted services; the cancellation fixture uses registration, not a concurrent Cancel and PB12 sample. The mixed results here are deductions from branch ordering. No device, account, browser ceremony or measurement was used to derive them.</p>
   ${citations(scopeRefs)}
-  <h3>Find a passage</h3><div class="related"><a href="#text-wiring">Address spaces</a><a href="#text-execution">Message sequence</a><a href="#text-loan">Page tables</a></div>
-  ${[wires, steps, loans].map((list,i) => `<h2 id="text-${["wiring","execution","loan"][i]}">${views[i][1]} · annotated reading</h2>`+
-    list.map((row,n) => reading(row,n,views[i][1])).join("")).join("")}</section>`
+  ${[connections, wires, steps, loans].map((list,i) => `<h2 id="text-${["wiring","legacy","execution","loan"][i]}">${["Wiring · D","Earlier wiring · L","Execution · L","Page loan · L"][i]}</h2>`+
+    list.map((row,n) => reading(row,n,views[Math.max(0,i-1)][1])).join("")).join("")}</section>`
 
 const html = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>One assertion on Xous · Dabaoski</title>
-<meta name="description" content="Trace a Dabao GetAssertion across Xous processes, USB IRQs, competing wakeups and a borrowed signing page.">
-<style>${style}</style></head><body>
+<title>Xous wiring and execution · Dabaoski</title>
+<meta name="description" content="Compare four, seven and eight Xous apps on Dabao. Explore separate PIV wiring and an earlier GetAssertion with five possible schedules.">
+<style>${branding}\n${style}</style></head><body>
 ${defs}
 <header>
-  <a class="brand" href="../afterglow/index.html"><img width="40" height="40" alt="" src="data:image/svg+xml;base64,${portrait}"><span><small>The Little</small> Dabaoski</span></a>
-  <h1>One assertion on Xous</h1>
+  <a class="brand-lockup" href="../afterglow/index.html"><img class="brand-dude" width="144" height="144" alt="" src="data:image/svg+xml;base64,${portrait}"><img class="brand-signature" alt="The Little Dabaoski" width="280" height="82" src="data:image/svg+xml;base64,${lettering}"></a>
+  <h1>Xous</h1>
   <nav aria-label="Views">${views.map(([id,name],i) => `<a href="#${id}"><span>0${i+1}</span> ${name}</a>`).join("")}<a href="#notes">Text &amp; sources</a></nav>
 </header>
 <main>
 ${views.map(([id,name,title,description,drawing],i) => `<section class="view" data-view="${name}">
-  <div class="mast"><div><h2>${title}</h2><p>${description} · source model <a href="#notes">L</a></p></div>
+  <div class="mast"><div><h2>${title}</h2><p>${i === 0 ? `<a id="edition" href="#notes">Wiring snapshot ${description}</a>` : `${description} · <a href="#notes">earlier source model L</a>`}</p></div>
   <div class="tools enhanced">${i===1 ? `<label for="route">Schedule</label><select id="route">${Object.entries(routes).map(([v,[n,target,info]]) => `<option value="${v}" data-target="${target}" data-info="${esc(info)}">${n}</option>`).join("")}</select>` : ""}
     ${i !== 1 ? `<button type="button" class="fit" aria-pressed="false">Fit all</button>` : ""}
     <button type="button" class="zoom" aria-pressed="false">Enlarge</button></div></div>
@@ -196,6 +211,8 @@ ${views.map(([id,name,title,description,drawing],i) => `<section class="view" da
   </div>
   <div class="jumpbar enhanced"><label for="stage">Jump</label><select id="stage"></select><span>Read down · order, not elapsed time</span></div>` : ""}
   ${i===1 ? `<noscript>Touch schedule shown. <a href="#notes">Compare all five outcomes in the text edition.</a></noscript>` : ""}
+  ${i===0 ? `<div class="plates"><div class="switches">${sheetIds.map(key => `<a href="#${key}" data-map="${key}">${sheets[key][0]}</a>`).join("")}</div>
+    <div class="enhanced"><label for="inspect">Inspect</label><select id="inspect"></select><button class="read-note" type="button">Note ↓</button></div></div>` : ""}
   <div class="canvas" role="region" tabindex="0" aria-label="${name} drawing, scroll to explore">${drawing}</div>
   <div class="legend">${[
     `<span>◆ named server</span><span>◇ anonymous</span><span>→ call / local path</span><span>⇢ post</span><span>– – return</span>`,
@@ -206,7 +223,7 @@ ${views.map(([id,name,title,description,drawing],i) => `<section class="view" da
 <aside class="enhanced" aria-label="Selected event">
   <div class="controls"><a id="prev" aria-label="Previous step">←</a><a id="next" aria-label="Next step">→</a><span id="count"></span><a id="pin">Permalink</a></div>
   <div id="detail" tabindex="0" role="region" aria-label="Inspection notes"></div>
-  <div class="foot"><a href="#notes">L firmware · X Xous · O OpenSK</a><span>Source, not a trace</span></div>
+  <div class="foot"><a href="#notes">Revision key</a><span>Source, not a trace</span></div>
 </aside>
 ${guide}
 </main>
