@@ -8,7 +8,7 @@ use baosk_assets::CutStyle;
 use baosk_monitor::WireMode;
 use baosk_signal::HostCmd;
 use baosk_wink::mux::{MuxPaths, SEQ_LOCAL_HIDE, SEQ_LOCAL_STOP, send_ipc_command};
-use baosk_wink::{WinkDaemonConfig, run_daemon};
+use baosk_wink::{DEFAULT_OVERLAY_WINK_MS, WinkDaemonConfig, clamp_wink_duration, run_daemon};
 use clap::{Parser, Subcommand, ValueEnum};
 use rune::{Align, ScreenEdge};
 
@@ -97,6 +97,10 @@ struct Cli {
     #[arg(long, value_enum, default_value_t = CutCli::League, global = true)]
     style: CutCli,
 
+    /// Visual wink overlay duration in seconds (default: 20, clamped 1..=120; also reads BAOSK_WINK_DURATION_SECS).
+    #[arg(long = "duration-secs", value_name = "SECS", global = true)]
+    duration_secs: Option<u64>,
+
     /// Also reveal the overlay during `UpPrompt` physical touch checks (default: wink events only).
     #[arg(long, global = true)]
     also_up: bool,
@@ -175,15 +179,26 @@ fn main() -> ExitCode {
     let timeout = Duration::from_millis(2000);
 
     let res = match cli.command.unwrap_or(Command::Serve) {
-        Command::Serve => run_daemon(WinkDaemonConfig {
-            port: cli.port,
-            wire: cli.wire.into(),
-            primary_cut: cli.style.into(),
-            also_up_prompt: cli.also_up,
-            edge: cli.edge.into(),
-            align: cli.align.into(),
-            preview_on_start: cli.preview,
-        }),
+        Command::Serve => {
+            let secs = cli
+                .duration_secs
+                .or_else(|| {
+                    std::env::var("BAOSK_WINK_DURATION_SECS")
+                        .ok()
+                        .and_then(|v| v.trim().parse::<u64>().ok())
+                })
+                .unwrap_or(DEFAULT_OVERLAY_WINK_MS / 1000);
+            run_daemon(WinkDaemonConfig {
+                port: cli.port,
+                wire: cli.wire.into(),
+                primary_cut: cli.style.into(),
+                wink_duration: clamp_wink_duration(secs),
+                also_up_prompt: cli.also_up,
+                edge: cli.edge.into(),
+                align: cli.align.into(),
+                preview_on_start: cli.preview,
+            })
+        }
         Command::Trigger => send_ipc_command(&paths, 1, HostCmd::Wink, timeout).map(|(up, ev)| {
             println!("baosk-wink: triggered Postcard+COBS wink -> {ev:?} (uptime={up}ms)");
         }),

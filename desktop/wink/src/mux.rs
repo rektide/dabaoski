@@ -415,8 +415,7 @@ fn handle_mux_client(
                     let uptime_ms = start_instant.elapsed().as_millis() as u32;
                     if seq == SEQ_LOCAL_HIDE {
                         overlay.update(|s, _| {
-                            s.burst = None;
-                            s.visible = false;
+                            s.dismiss();
                         });
                         overlay.hide();
                         broadcast_postcard_event(

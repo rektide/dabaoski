@@ -28,9 +28,11 @@ use xous::{CID, Message, SID};
 /// Periodic hardware debounce & LED animation tick interval (50 Hz).
 pub(crate) const MONITOR_TICK_MS: usize = 20;
 
-/// Duration of a serial-triggered `wink` burst on physical LEDs (50 × 20 ms = 1.0 s).
+/// Duration of a serial-triggered `wink` burst on physical LEDs:
+/// 10 cycles × (60 ticks on + 38 ticks off) = 980 × 20 ms = 19.6 s
+/// (matching `DEFAULT_WINK`: 10 × (1200 ms on / 750 ms off) ≈ 19.5 s quantized to 20 ms ticks).
 #[cfg(feature = "signal-serial-rx")]
-const SERIAL_WINK_BURST_TICKS: u16 = 50;
+const SERIAL_WINK_BURST_TICKS: u16 = 980;
 
 /// Active-check captouch tuning sample cadence (5 × 20 ms = 100 ms).
 #[cfg(any(feature = "signal-serial-tuning", feature = "delegated-tuning"))]

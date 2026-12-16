@@ -69,11 +69,12 @@ impl BlinkSpec {
         off_ms: 300,
     };
 
-    /// Default bounded blink pattern for `CTAPHID_WINK` / serial `wink` bursts.
+    /// Default bounded blink pattern for `CTAPHID_WINK` / serial `wink` bursts
+    /// (`10` cycles × (`1200` ms on + `750` ms off) = `19.5` s).
     pub const DEFAULT_WINK: Self = Self {
-        count: 4,
-        on_ms: 80,
-        off_ms: 80,
+        count: 10,
+        on_ms: 1200,
+        off_ms: 750,
     };
 
     /// Construct a validated [`BlinkSpec`] with `on_ms`/`off_ms` clamped to
@@ -275,7 +276,7 @@ impl ScrollLockBlinker {
     /// Trigger a finite one-shot wink burst (e.g. from serial `HostCmd::Wink`).
     ///
     /// Uses `config` directly when `config.count > 0`, or
-    /// [`BlinkSpec::DEFAULT_WINK`]`'s count (4) with the configured
+    /// [`BlinkSpec::DEFAULT_WINK`]`'s count (10) with the configured
     /// `on_ms`/`off_ms` when `config.count == 0` so the burst always terminates
     /// cleanly and restores `original_led`.
     pub fn trigger_wink_burst(&mut self, observed_led: bool) -> ScrollLockAction {
@@ -654,20 +655,29 @@ mod tests {
             }
         );
 
+        assert_eq!(
+            BlinkSpec::DEFAULT_WINK,
+            BlinkSpec {
+                count: 10,
+                on_ms: 1200,
+                off_ms: 750,
+            }
+        );
+
         let mut b2 = ScrollLockBlinker::new(20);
-        b2.set_config(0, 40, 60); // continuous config -> burst runs 4 cycles at 40/60 ms
+        b2.set_config(0, 40, 60); // continuous config -> burst runs 10 cycles at 40/60 ms
         let mut host_led = false;
         let mut toggles = 0usize;
 
         apply(b2.trigger_wink_burst(host_led), &mut host_led, &mut toggles);
         assert_eq!(b2.pattern(), ScrollLockPattern::Wink);
-        // 4 cycles × (2 ON + 3 OFF) = 20 ticks.
-        for _ in 0..20 {
+        // 10 cycles × (2 ON + 3 OFF) = 50 ticks.
+        for _ in 0..50 {
             let act = b2.tick();
             apply(act, &mut host_led, &mut toggles);
         }
         assert!(!b2.is_active());
         assert!(!host_led);
-        assert_eq!(toggles, 8);
+        assert_eq!(toggles, 20);
     }
 }

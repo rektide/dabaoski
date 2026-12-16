@@ -48,7 +48,7 @@ Visual priority order (for `bio-presence` and `gpio-presence`; `bare-presence` h
 | --- | --- | --- |
 | **Idle** | Off `(0, 0, 0)` | Off |
 | **UP Prompt** (`BeginCheck`) | Pulsing blue `(0, 0, 8..=58)` / `(0, 0, 1..=11)`, 1.0 s cycle | Medium blink (240 ms on / 240 ms off) |
-| **`CTAPHID_WINK`** (`SetWink(true)`) | Flashing white `(64, 64, 64)` / cyan `(0, 56, 64)` every 80 ms | Fast wink flash (80 ms on / 80 ms off) |
+| **`CTAPHID_WINK`** (`SetWink(true)`) | Alternating white `(64, 64, 64)` / cyan `(0, 56, 64)` (1.2 s on / ~0.75 s off) | Wink flash (1.2 s on / ~0.75 s off) |
 | **Confirmed** (`PresenceOutcome::Confirmed`) | Solid green `(0, 64, 0)` / `(0, 12, 0)` for 500 ms | Solid ON for 500 ms |
 | **Declined / Error** (`PresenceOutcome::Declined`) | Solid red `(64, 0, 0)` / `(12, 0, 0)` for 500 ms | Rapid flash (40 ms on / 40 ms off) for 500 ms |
 

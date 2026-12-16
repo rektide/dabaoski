@@ -135,11 +135,12 @@ impl BlinkConfig {
         off_ms: 300,
     };
 
-    /// Default bounded blink pattern for `CTAPHID_WINK`.
+    /// Default bounded blink pattern for `CTAPHID_WINK`
+    /// (`10` cycles × (`1200` ms on + `750` ms off) = `19.5` s).
     pub const DEFAULT_WINK: Self = Self {
-        count: 4,
-        on_ms: 80,
-        off_ms: 80,
+        count: 10,
+        on_ms: 1200,
+        off_ms: 750,
     };
 
     /// Clamp `on_ms` and `off_ms` into `MIN_BLINK_MS..=MAX_BLINK_MS`.
@@ -596,6 +597,14 @@ mod tests {
         assert!(BlinkConfig::DEFAULT_UP_PROMPT.is_valid());
         assert!(!BlinkConfig::DEFAULT_WINK.is_continuous());
         assert!(BlinkConfig::DEFAULT_WINK.is_valid());
+        assert_eq!(
+            BlinkConfig::DEFAULT_WINK,
+            BlinkConfig {
+                count: 10,
+                on_ms: 1200,
+                off_ms: 750,
+            }
+        );
 
         let too_low = BlinkConfig {
             count: 2,

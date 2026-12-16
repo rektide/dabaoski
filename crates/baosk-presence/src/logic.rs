@@ -280,7 +280,7 @@ pub enum LedVisualState {
     Idle,
     /// Waiting for physical user presence (pulsing blue / medium blink).
     UpPrompt,
-    /// `CTAPHID_WINK` visual identification (flashing white/cyan / fast blink).
+    /// `CTAPHID_WINK` visual identification (alternating white/cyan / wink blink).
     Wink,
     /// User presence confirmed (brief green flash / solid on).
     Confirmed,
@@ -307,6 +307,14 @@ pub struct LedStateMachine {
 }
 
 impl LedStateMachine {
+    /// Wink LED ON phase in 20 ms ticks (60 × 20 ms = 1200 ms = 1.2 s).
+    const WINK_ON_TICKS: u16 = 60;
+    /// Wink LED OFF phase in 20 ms ticks (38 × 20 ms = 760 ms ≈ 0.75 s,
+    /// matching 20 ms tick quantization of 750 ms).
+    const WINK_OFF_TICKS: u16 = 38;
+    /// Full wink blink cycle in 20 ms ticks (`WINK_ON_TICKS + WINK_OFF_TICKS`).
+    const WINK_CYCLE_TICKS: u16 = Self::WINK_ON_TICKS + Self::WINK_OFF_TICKS;
+
     pub const fn new(dim: bool) -> Self {
         Self {
             check_active: false,
@@ -401,11 +409,16 @@ impl LedStateMachine {
                 RgbColor::new(0, 0, blue)
             }
             LedVisualState::Wink => {
-                // Alternating white / off / cyan / off every 80 ms (4 ticks).
-                match (self.phase / 4) % 4 {
-                    0 => RgbColor::new(64, 64, 64),
-                    2 => RgbColor::new(0, 56, 64),
-                    _ => RgbColor::OFF,
+                // Alternating white (1.2 s) / off (~0.75 s) / cyan (1.2 s) / off (~0.75 s).
+                let pos = self.phase % (Self::WINK_CYCLE_TICKS * 2);
+                if pos < Self::WINK_ON_TICKS {
+                    RgbColor::new(64, 64, 64)
+                } else if pos < Self::WINK_CYCLE_TICKS {
+                    RgbColor::OFF
+                } else if pos < Self::WINK_CYCLE_TICKS + Self::WINK_ON_TICKS {
+                    RgbColor::new(0, 56, 64)
+                } else {
+                    RgbColor::OFF
                 }
             }
             LedVisualState::Confirmed => RgbColor::new(0, 64, 0),
@@ -419,7 +432,7 @@ impl LedStateMachine {
         match self.visual_state() {
             LedVisualState::Idle => false,
             LedVisualState::UpPrompt => (self.phase / 12) % 2 == 0,
-            LedVisualState::Wink => (self.phase / 4) % 2 == 0,
+            LedVisualState::Wink => (self.phase % Self::WINK_CYCLE_TICKS) < Self::WINK_ON_TICKS,
             LedVisualState::Confirmed => true,
             LedVisualState::Declined => (self.phase / 2) % 2 == 0,
         }
@@ -722,18 +735,21 @@ mod tests {
         let peak = led.current_rgb();
         assert!(peak.b > p0.b);
 
-        // Wink overrides UP prompt with white/cyan flashing.
+        // Wink overrides UP prompt with white/cyan flashing (1.2 s on / ~0.75 s off).
         led.set_wink(true);
         assert_eq!(led.visual_state(), LedVisualState::Wink);
         assert_eq!(led.current_rgb(), RgbColor::new(64, 64, 64));
-        for _ in 0..4 {
+        assert!(led.current_gpio_on());
+        for _ in 0..60 {
             led.tick();
         }
         assert_eq!(led.current_rgb(), RgbColor::OFF);
-        for _ in 0..4 {
+        assert!(!led.current_gpio_on());
+        for _ in 0..38 {
             led.tick();
         }
         assert_eq!(led.current_rgb(), RgbColor::new(0, 56, 64));
+        assert!(led.current_gpio_on());
 
         // Confirmed flash overrides wink and stays lit briefly even after check/wink end.
         led.set_wink(false);
