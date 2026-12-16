@@ -1,4 +1,4 @@
-//! Micro-App 3: **CTAP 2.1/2.2 `GetInfo` & Baochip Vendor `0x44`/`0x42` Diagnostics** (`dabaoski-app-info`).
+//! Micro-App 3: **CTAP `GetInfo` & Dabaoski vendor `0x44`/`0x42` diagnostics** (`dabaoski-app-info`).
 
 use dabaoski_assets::{DabaoskiPalette, Persona, type_};
 use dabaoski_vendor::raw_sign::RawSignAlgorithm;
@@ -159,7 +159,7 @@ pub fn view_full<S: 'static>(
         .fill(p.bg_deep)
         .border(1.0, p.border)
         .child(
-            text("Baochip Vendor 0x42 (VENDOR_CMD_RAW_SIGN) — Domain-Separated UP-Gated ECDSA")
+            text("Dabaoski 0x42 · Touch-confirmed ECDSA signing")
                 .font(type_::LABEL)
                 .color(p.wink_gold),
         )
@@ -275,7 +275,7 @@ pub fn view_full<S: 'static>(
         .child(ext_row)
         .child(text("Authenticator Options").font(type_::CAPTION).color(p.text_muted))
         .child(opt_row)
-        .child(text("Baochip Vendor 0x44 Compiled Capability Bitflags").font(type_::CAPTION).color(p.text_muted))
+        .child(text("Dabaoski 0x44 · Firmware capabilities").font(type_::CAPTION).color(p.text_muted))
         .child(caps_row)
         .child(raw_sign_panel)
         .child(

@@ -1,10 +1,29 @@
+<!--
+---
+type: Reference
+title: Dabaoski vendor commands
+description: Product-specific CTAP command assignments, CBOR formats and features.
+resource: /crates/dabaoski-vendor/README.md
+status: active
+updated: { by: "model:openai/gpt-6.3-astra", at: 2026-12-16 }
+sources:
+  - { resource: "opencode://ses_d834a88f1ffeJYlFQWxldy38OI", title: "Distinguish vendor commands from standard and legacy credential management" }
+  - { resource: /crates/dabaoski-vendor/src/lib.rs, title: "Dispatch window and command bytes" }
+  - { resource: /crates/dabaoski-env/tests/vendor_commands.rs, title: "Legacy command fallback" }
+---
+-->
+
 # `dabaoski-vendor`
 
-Isolated `no_std + alloc` vendor CTAP2 command suite (`0x40..=0x7F`) for `Dabaoski` (Dabao / Baochip-1x / Xous).
+Dabaoski defines the CBOR messages and semantics for `0x42`–`0x44`.
+CTAP reserves vendor command space; it does not standardize these meanings.
+See [command assignments and client migration](../../docs/FEATURES.md#whose-vendor-commands-are-these).
 
-Plugs directly into `opensk::env::Env::process_vendor_command` without modifying upstream OpenSK's standard CTAP2 command parser:
-- Any command byte `< 0x40` (all standard CTAP2 commands), `> 0x7F`, disabled feature command, or unallocated vendor byte (`0x43..=0x7F`) returns `None`, leaving standard OpenSK parsing 100% untouched.
-- Enabled commands return `Some([status_byte] || canonical_cbor_payload)`, which `opensk::Ctap::process_hid_packet` transmits seamlessly over `CTAPHID_CBOR` (`0x90`).
+The `Env::process_vendor_command` hook claims only enabled commands.
+Everything else returns `None` for OpenSK to handle, including `0x40`
+(upstream firmware Configure) and `0x41` (legacy credential management).
+An enabled command returns `Some([status_byte] || canonical_cbor_payload)`
+over `CTAPHID_CBOR` (`0x90`).
 
 ## Feature Flags
 
@@ -13,21 +32,21 @@ All vendor commands are **opt-in** and OFF by default in `dabaoski-env` and `dab
 | Crate feature (`dabaoski-vendor`) | `dabaoski-env` / `dabaoski-ctap-svc` feature | Command | Purpose |
 | --- | --- | --- | --- |
 | `std` *(default)* | `std` | — | Enables `std` (disable with `--no-default-features` for `no_std + alloc`) |
-| `telemetry` | `vendor-telemetry` | `0x40` | Read-only non-secret device info & storage counters |
-| `provisioning` | `vendor-provisioning` | `0x41` | Lock-once attestation provisioning (OpenSK persistent keys `1..=4`) |
-| `provisioning-dev-unlock` | `vendor-provisioning-dev-unlock` | `0x41` | **Dev-only:** allows `0x41` to overwrite already-provisioned attestation keys |
+| `telemetry` | `vendor-telemetry` | `0x44` | Read-only non-secret device info & storage counters |
+| `provisioning` | `vendor-provisioning` | `0x43` | Lock-once attestation provisioning (OpenSK persistent keys `1..=4`) |
+| `provisioning-dev-unlock` | `vendor-provisioning-dev-unlock` | `0x43` | **Dev-only:** allows `0x43` to overwrite already-provisioned attestation keys |
 | `raw-sign` | `vendor-raw-sign` | `0x42` | UP-gated, domain-separated raw ES256/ES384 signing for non-WebAuthn CLI tools |
-| `all-vendor` | — | `0x40..=0x42` | Convenience bundle enabling `telemetry`, `provisioning`, `raw-sign` (excludes `provisioning-dev-unlock`) |
+| `all-vendor` | — | `0x42..=0x44` | Convenience bundle enabling `telemetry`, `provisioning`, `raw-sign` (excludes `provisioning-dev-unlock`) |
 
 ---
 
 ## Command Reference
 
-### `0x40` — `VENDOR_CMD_TELEMETRY` (`feature = "telemetry"`)
+### `0x44` — `VENDOR_CMD_TELEMETRY` (`feature = "telemetry"`)
 
 Read-only non-secret device telemetry and storage counters.
 
-- **Request:** empty payload (`[0x40]`) or empty CBOR map (`[0x40, 0xA0]`). Any non-empty map returns `CTAP1_ERR_INVALID_PARAMETER` (`0x02`).
+- **Request:** empty payload (`[0x44]`) or empty CBOR map (`[0x44, 0xA0]`). Any non-empty map returns `CTAP1_ERR_INVALID_PARAMETER` (`0x02`).
 - **Response (`CTAP2_OK` `0x00` + canonical CBOR map):**
 
 | CBOR Key | Type | Description |
@@ -58,9 +77,7 @@ Read-only non-secret device telemetry and storage counters.
 
 ---
 
-### `0x41` — `VENDOR_CMD_PROVISION_ATTESTATION` (`feature = "provisioning"`)
-
-> **Note:** Upstream OpenSK maps `0x41` to legacy CTAP 2.1-PRE `credentialManagement` when no vendor handler claims it. Enabling `provisioning` intercepts `0x41` in `Env::process_vendor_command` before standard parsing while keeping standard CTAP 2.1 `authenticatorCredentialManagement` (`0x0A`) 100% untouched.
+### `0x43` — `VENDOR_CMD_PROVISION_ATTESTATION` (`feature = "provisioning"`)
 
 Factory/provisioning command writing OpenSK persistent keys `1..=4` (which sit below `NUM_PERSISTENT_KEYS = 20` and therefore **survive CTAP2 `authenticatorReset` (`0x07`)** and device reboots):
 - Key `1`: `keys::ATTESTATION_PRIVATE_KEY`
@@ -68,7 +85,7 @@ Factory/provisioning command writing OpenSK persistent keys `1..=4` (which sit b
 - Key `3`: `keys::AAGUID`
 - Key `4`: `keys::ATTESTATION_ID` (written last for crash-safe idempotency)
 
-- **Request (`[0x41]` + canonical CBOR map):**
+- **Request (`[0x43]` + canonical CBOR map):**
 
 | CBOR Key | Type | Constraints |
 | --- | --- | --- |

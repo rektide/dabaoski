@@ -521,7 +521,9 @@ mod tests {
         let get_creds_metadata = [0x41, 0xA1, 0x01, 0x01]; // Legacy Credential Management
 
         assert!(process_vendor_command(&mut env, &configure, TEST_CHANNEL, &cfg).is_none());
-        assert!(process_vendor_command(&mut env, &get_creds_metadata, TEST_CHANNEL, &cfg).is_none());
+        assert!(
+            process_vendor_command(&mut env, &get_creds_metadata, TEST_CHANNEL, &cfg).is_none()
+        );
     }
 
     #[test]

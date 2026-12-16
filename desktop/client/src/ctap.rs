@@ -1,11 +1,11 @@
-//! Pure-Rust CTAPHID + CTAP 2.1 + CTAP 2.2 + Baochip Vendor client
+//! Pure-Rust CTAPHID + CTAP 2.1 + CTAP 2.2 + Dabaoski vendor client
 //! and built-in simulated Dabao authenticator (`opensk::Ctap<DabaoskiEnv<EncryptedPersist<RramKvStore>>>`).
 //!
 //! Runs identically against:
 //! 1. **Live USB FIDO HID (`/dev/hidraw*`, Usage Page `0xF1D0`)**, auto-discovering
 //!    Baochip Dabao (`1d50:6197`) with zero `libudev` or `openssl-sys` C header dependencies.
 //! 2. **Simulated Dabao** running real OpenSK CTAP2.1/2.2 + ChaCha20-Poly1305 encrypted
-//!    44 KiB RRAM slots (`128..1536`) + Baochip vendor telemetry (`0x44`) and domain-separated
+//!    44 KiB RRAM slots (`128..1536`) + Dabaoski vendor telemetry (`0x44`) and domain-separated
 //!    raw signing (`0x42`), including full simulated SoC power-cycle reboots!
 
 use std::ffi::CString;
@@ -307,7 +307,7 @@ type SimStore = EncryptedPersist<RramKvStore<MemSlotBackend>, TestEntropy>;
 type SimEnv = DabaoskiEnv<SimStore, MockTransport, TestEntropy, SimPresenceHandle, ManualClock, SoftwareCrypto>;
 
 /// Cycle-accurate host simulator running real OpenSK CTAP 2.1/2.2 + 44 KiB ChaCha20-Poly1305
-/// encrypted RRAM + Baochip vendor commands.
+/// encrypted RRAM + Dabaoski vendor commands.
 pub struct SimulatedDabao {
     ctap: Ctap<SimEnv>,
     rram_key: WrappingKey,
@@ -423,7 +423,7 @@ impl AuthenticatorInfo {
     }
 }
 
-/// Decoded Baochip Vendor `0x44` (`VENDOR_CMD_TELEMETRY`) summary.
+/// Decoded Dabaoski vendor `0x44` (`VENDOR_CMD_TELEMETRY`) summary.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct VendorTelemetrySummary {
     pub report: TelemetryReport,
@@ -482,7 +482,7 @@ pub struct AssertionReport {
     pub elapsed_ms: f64,
 }
 
-/// Output from Baochip Vendor `0x42` (`VENDOR_CMD_RAW_SIGN`).
+/// Output from Dabaoski vendor `0x42` (`VENDOR_CMD_RAW_SIGN`).
 #[derive(Clone, Debug)]
 pub struct RawSignSummary {
     pub domain_tag: String,
@@ -632,7 +632,7 @@ enum CtapBackend {
     Sim(Box<SimulatedDabao>),
 }
 
-/// Stateful CTAPHID + CTAP2.1/2.2 + Baochip Vendor client.
+/// Stateful CTAPHID + CTAP2.1/2.2 + Dabaoski vendor client.
 pub struct CtapEngine {
     backend: CtapBackend,
     cid: Option<[u8; 4]>,
@@ -1021,7 +1021,7 @@ impl CtapEngine {
         Ok(info)
     }
 
-    /// Query Baochip Vendor `0x44` (`VENDOR_CMD_TELEMETRY`).
+    /// Query Dabaoski vendor `0x44` (`VENDOR_CMD_TELEMETRY`).
     pub fn vendor_telemetry(
         &mut self,
         sig_wire: Option<&mut SimulatedPresenceWire>,
@@ -1832,7 +1832,7 @@ impl CtapEngine {
         Ok(final_status)
     }
 
-    /// Execute Baochip Vendor `0x42` (`VENDOR_CMD_RAW_SIGN`) and cryptographically verify
+    /// Execute Dabaoski vendor `0x42` (`VENDOR_CMD_RAW_SIGN`) and cryptographically verify
     /// the returned DER ECDSA signature against `"baosk-raw-v1:" || domain_tag || digest`.
     pub fn vendor_raw_sign(
         &mut self,
