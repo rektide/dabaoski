@@ -258,8 +258,12 @@ the other marks can introduce a story without competing for the masthead.
 
 [Logo book](../logos/index.html) · [ZIP](../logos/da-baoski-logos.zip) ·
 [master/export rules](../logos/README.md#files-and-regeneration) · [exporter](../logos/export.py).
-The **100 SVGs and 216 transparent PNGs** in the kit break down cleanly:
+The kit contains **105 SVGs and 226 transparent PNGs**:
 
+- [League Dude](../logos/README.md#start-here) comes as a portrait and
+  paired with [Cruise](../logos/league-dude/league-dude-cruise.svg) or
+  [Bus](../logos/league-dude/league-dude-bus.svg). The two reverse lockups
+  keep him in color against white lettering.
 - For slug `N`, `logos/N/N.svg` is the 128-unit drawing, `-micro.svg` a separate
   16-unit cut, `-ink.svg` and `-reverse.svg` single-color versions. The four
   reader suffixes below use the ink drawing. Add `-cruise` or `-bus`, optionally
