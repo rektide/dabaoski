@@ -20,7 +20,9 @@ use std::time::{Duration, Instant};
 use baosk_monitor::serial::{SerialPort, discover_port};
 use baosk_monitor::{StreamDecoder, WireMode, encode_host_command_for_tx};
 use baosk_signal::wire::{FrameAccumulator, PostcardCodec, WireCodec};
-use baosk_signal::{AckKind, HostCmd, PresenceMode, SignalEvent, WireFormat};
+use baosk_signal::{
+    AckKind, BlinkConfig, HostCmd, PresenceMode, SignalEvent, SignalLevel, WireFormat,
+};
 use rune::{AppHandle, OverlayHandle};
 
 use crate::WinkState;
@@ -215,7 +217,8 @@ pub fn spawn_serial_and_mux_workers(
     app_handle: AppHandle<WinkState>,
 ) {
     let stop = Arc::new(AtomicBool::new(false));
-    let serial_connected = Arc::new(AtomicBool::new(false));
+    let serial_open = Arc::new(AtomicBool::new(false));
+    let serial_verified = Arc::new(AtomicBool::new(false));
     let subscribers: Arc<Mutex<Vec<UnixStream>>> = Arc::new(Mutex::new(Vec::new()));
     let (tx_cmd, rx_cmd) = mpsc::channel::<(u16, HostCmd)>();
     let start_instant = Instant::now();
@@ -223,7 +226,8 @@ pub fn spawn_serial_and_mux_workers(
     // 1. Local Postcard+COBS Unix domain socket accept & client command worker
     if let Some(bound_mux) = bound {
         let stop_mux = Arc::clone(&stop);
-        let serial_live = Arc::clone(&serial_connected);
+        let serial_open_mux = Arc::clone(&serial_open);
+        let serial_verified_mux = Arc::clone(&serial_verified);
         let subs_mux = Arc::clone(&subscribers);
         let overlay_mux = overlay.clone();
         let app_mux = app_handle.clone();
@@ -246,7 +250,8 @@ pub fn spawn_serial_and_mux_workers(
                             }
                             let tx_client = tx_cmd.clone();
                             let subs_client = Arc::clone(&subs_mux);
-                            let serial_is_live = Arc::clone(&serial_live);
+                            let serial_is_open = Arc::clone(&serial_open_mux);
+                            let serial_is_verified = Arc::clone(&serial_verified_mux);
                             let overlay_client = overlay_mux.clone();
                             let app_client = app_mux.clone();
                             let stop_client = Arc::clone(&stop_mux);
@@ -257,7 +262,8 @@ pub fn spawn_serial_and_mux_workers(
                                     stream,
                                     tx_client,
                                     subs_client,
-                                    serial_is_live,
+                                    serial_is_open,
+                                    serial_is_verified,
                                     overlay_client,
                                     app_client,
                                     stop_client,
@@ -294,7 +300,8 @@ pub fn spawn_serial_and_mux_workers(
             while !stop.load(Ordering::Acquire) {
                 let candidate = explicit_port.clone().or_else(discover_port);
                 let Some(port_path) = candidate else {
-                    serial_connected.store(false, Ordering::Release);
+                    serial_verified.store(false, Ordering::Release);
+                    serial_open.store(false, Ordering::Release);
                     // Drain any queued commands cleanly while unplugged.
                     while rx_cmd.try_recv().is_ok() {}
                     std::thread::sleep(Duration::from_secs(backoff_secs));
@@ -303,33 +310,54 @@ pub fn spawn_serial_and_mux_workers(
                 };
 
                 let Ok(mut port) = SerialPort::open(&port_path) else {
-                    serial_connected.store(false, Ordering::Release);
+                    serial_verified.store(false, Ordering::Release);
+                    serial_open.store(false, Ordering::Release);
                     std::thread::sleep(Duration::from_secs(backoff_secs));
                     backoff_secs = (backoff_secs * 2).min(8);
                     continue;
                 };
 
-                serial_connected.store(true, Ordering::Release);
+                // Mark port open for background reading, but keep `serial_verified == false`
+                // until at least one valid `baosk-signal` frame is decoded so a silent
+                // non-`baosk-signal` CDC-ACM port never stalls `baosk-wink status` or mux clients.
+                serial_verified.store(false, Ordering::Release);
+                serial_open.store(true, Ordering::Release);
                 backoff_secs = 1;
                 let mut decoder = StreamDecoder::new(wire_mode);
-                broadcast_postcard_event(
-                    &subscribers,
-                    start_instant.elapsed().as_millis() as u32,
-                    SignalEvent::BootReady {
-                        mode: PresenceMode::Bare,
-                    },
-                );
+
+                // Send a quick non-blocking probe `HostCmd::Ping`; if the attached device
+                // speaks `baosk-signal`, its reply below auto-promotes `serial_verified = true`.
+                let probe_wire = wire_mode
+                    .outbound_format(active_wire.or(Some(WireFormat::Postcard)));
+                if let Ok(probe_bytes) = encode_host_command_for_tx(probe_wire, 1, HostCmd::Ping) {
+                    let _ = port.write_all(&probe_bytes);
+                }
 
                 let mut rx_buf = [0u8; 256];
                 while !stop.load(Ordering::Acquire) {
                     // Forward any pending outbound `HostCmd` frames to the device.
+                    let mut port_broken = false;
                     while let Ok((seq, cmd)) = rx_cmd.try_recv() {
-                        let out_wire = wire_mode.outbound_format(decoder.detected_wire().or(active_wire));
+                        let out_wire = wire_mode.outbound_format(
+                            decoder
+                                .detected_wire()
+                                .or(active_wire)
+                                .or(Some(WireFormat::Postcard)),
+                        );
                         if let Ok(bytes) = encode_host_command_for_tx(out_wire, seq, cmd)
-                            && port.write_all(&bytes).is_err()
+                            && let Err(e) = port.write_all(&bytes)
                         {
-                            break;
+                            if e.kind() == io::ErrorKind::BrokenPipe {
+                                port_broken = true;
+                                break;
+                            }
+                            // Write TimedOut on a silent non-`baosk-signal` port: stay open
+                            // and keep reading so flashing/booting `baosk-signal` later
+                            // auto-promotes `serial_verified = true`.
                         }
+                    }
+                    if port_broken {
+                        break;
                     }
 
                     match port.read_timeout(&mut rx_buf, 200) {
@@ -337,6 +365,7 @@ pub fn spawn_serial_and_mux_workers(
                         Ok(n) => {
                             for frame in decoder.push_bytes(&rx_buf[..n]) {
                                 active_wire = Some(frame.wire);
+                                serial_verified.store(true, Ordering::Release);
                                 dispatch_to_overlay(&overlay, also_up_prompt, frame.event);
                                 broadcast_postcard_event(&subscribers, frame.uptime_ms, frame.event);
                             }
@@ -347,7 +376,8 @@ pub fn spawn_serial_and_mux_workers(
                         }
                     }
                 }
-                serial_connected.store(false, Ordering::Release);
+                serial_verified.store(false, Ordering::Release);
+                serial_open.store(false, Ordering::Release);
                 std::thread::sleep(Duration::from_millis(500));
             }
         })
@@ -359,7 +389,8 @@ fn handle_mux_client(
     mut stream: UnixStream,
     tx_cmd: mpsc::Sender<(u16, HostCmd)>,
     subscribers: Arc<Mutex<Vec<UnixStream>>>,
-    serial_live: Arc<AtomicBool>,
+    serial_open: Arc<AtomicBool>,
+    serial_verified: Arc<AtomicBool>,
     overlay: OverlayHandle<WinkState>,
     app: AppHandle<WinkState>,
     stop: Arc<AtomicBool>,
@@ -405,25 +436,66 @@ fn handle_mux_client(
                         return;
                     }
 
-                    if serial_live.load(Ordering::Acquire) {
+                    if serial_verified.load(Ordering::Acquire) {
                         let _ = tx_cmd.send((seq, cmd));
-                        // Also trigger immediate local visual feedback on explicit `HostCmd::Wink`!
+                        // Trigger immediate local visual feedback AND broadcast to connected
+                        // mux subscribers (`baosk-omni` / `baosk-workbench`) on `HostCmd::Wink`.
                         if cmd == HostCmd::Wink {
                             let ev = SignalEvent::Wink { active: true };
                             dispatch_to_overlay(&overlay, also_up_prompt, ev);
-                        }
-                    } else {
-                        // Offline / demo fallback so `baosk-wink trigger` & `baosk-wink status`
-                        // work over Postcard+COBS even without a physical Dabao attached.
-                        let synthetic = match cmd {
-                            HostCmd::Wink => Some(SignalEvent::Wink { active: true }),
-                            HostCmd::Ping => Some(SignalEvent::Pong { uptime_ms }),
-                            _ => Some(SignalEvent::Ack { cmd: AckKind::Wink }),
-                        };
-                        if let Some(ev) = synthetic {
-                            dispatch_to_overlay(&overlay, also_up_prompt, ev);
                             broadcast_postcard_event(&subscribers, uptime_ms, ev);
                         }
+                    } else {
+                        // Still forward Wink/Ping to an open serial port so a newly booted
+                        // `baosk-signal` firmware can reply and auto-promote `serial_verified`.
+                        if serial_open.load(Ordering::Acquire)
+                            && matches!(cmd, HostCmd::Wink | HostCmd::Ping)
+                        {
+                            let _ = tx_cmd.send((seq, cmd));
+                        }
+                        // Local fallback so `baosk-wink status`, `baosk-wink trigger`, and
+                        // mux clients work immediately when unplugged or when `/dev/ttyACM*`
+                        // is a silent non-`baosk-signal` serial port.
+                        let synthetic = match cmd {
+                            HostCmd::Wink => SignalEvent::Wink { active: true },
+                            HostCmd::Ping => SignalEvent::Pong { uptime_ms },
+                            HostCmd::GetStatus => SignalEvent::StatusSnapshot {
+                                mode: PresenceMode::Bare,
+                                level: SignalLevel::Status,
+                                max_level: SignalLevel::Tuning,
+                                blink: BlinkConfig::DEFAULT_WINK,
+                                up_checks: 0,
+                                up_confirms: 0,
+                                uptime_ms,
+                            },
+                            HostCmd::GetLevel => SignalEvent::LevelInfo {
+                                level: SignalLevel::Status,
+                                max_level: SignalLevel::Tuning,
+                            },
+                            HostCmd::SetLevel(level) => SignalEvent::LevelInfo {
+                                level,
+                                max_level: SignalLevel::Tuning,
+                            },
+                            HostCmd::GetBlink => SignalEvent::BlinkInfo {
+                                blink: BlinkConfig::DEFAULT_WINK,
+                            },
+                            HostCmd::SetBlink(blink) => SignalEvent::BlinkInfo {
+                                blink: blink.validated(),
+                            },
+                            HostCmd::SampleCap => SignalEvent::CapSample {
+                                pin: 12,
+                                raw: 55,
+                                baseline: 55,
+                                delta: 0,
+                                threshold: 5,
+                                touched: false,
+                            },
+                            HostCmd::Reboot => SignalEvent::Ack {
+                                cmd: AckKind::Reboot,
+                            },
+                        };
+                        dispatch_to_overlay(&overlay, also_up_prompt, synthetic);
+                        broadcast_postcard_event(&subscribers, uptime_ms, synthetic);
                     }
                 }
             }

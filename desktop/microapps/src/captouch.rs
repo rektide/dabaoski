@@ -12,7 +12,7 @@ use baosk_signal::{HostCmd, SignalLevel};
 use rune::{El, LineCap, Shape, canvas_with, col, el, row, text};
 
 use crate::UiShellState;
-use crate::widgets::{Tone, badge, btn, card_shell, kv_pill, meter_bar};
+use crate::widgets::{Tone, badge, btn, card_shell, kv_pill, kv_pill_mono, meter_bar};
 
 fn build_captouch_scope(
     history: VecDeque<u32>,
@@ -104,7 +104,7 @@ pub fn view_card<S: 'static>(
             if active { Tone::Teal } else { Tone::Neutral },
             true,
             move |root: &mut S| {
-                let _ = lens(root).session.send_signal_cmd(HostCmd::SetLevel(lvl));
+                lens(root).send_signal_cmd(HostCmd::SetLevel(lvl));
             },
         ));
     }
@@ -128,6 +128,8 @@ pub fn view_card<S: 'static>(
         .child(
             row()
                 .w_full()
+                .flex_wrap()
+                .gap(5.0)
                 .justify_between()
                 .center_y()
                 .child(
@@ -139,14 +141,14 @@ pub fn view_card<S: 'static>(
                         snap.cap_delta,
                         snap.cap_threshold
                     ))
-                    .font(type_::CAPTION)
+                    .font(type_::MONO_CAPTION)
                     .color(p.text_secondary),
                 )
                 .child(
                     row()
                         .gap(5.0)
                         .child(btn("card-cap-sample", "Sample", Tone::Neutral, true, move |root: &mut S| {
-                            let _ = lens(root).session.send_signal_cmd(HostCmd::SampleCap);
+                            lens(root).send_signal_cmd(HostCmd::SampleCap);
                         }))
                         .child(btn(
                             "card-cap-simtouch",
@@ -202,7 +204,7 @@ pub fn view_full<S: 'static>(
             if active { Tone::Teal } else { Tone::Neutral },
             false,
             move |root: &mut S| {
-                let _ = lens(root).session.send_signal_cmd(HostCmd::SetLevel(lvl));
+                lens(root).send_signal_cmd(HostCmd::SetLevel(lvl));
             },
         ));
     }
@@ -216,10 +218,10 @@ pub fn view_full<S: 'static>(
                 .flex_wrap()
                 .gap(8.0)
                 .child(kv_pill("Pad", format!("PB{} + GND (SE corner)", snap.cap_pin)))
-                .child(kv_pill("Raw Count", snap.cap_raw.to_string()))
-                .child(kv_pill("Baseline", snap.cap_baseline.to_string()))
-                .child(kv_pill("Delta", format!("+{}", snap.cap_delta)))
-                .child(kv_pill("Threshold", format!("≥ +{}", snap.cap_threshold))),
+                .child(kv_pill_mono("Raw Count", snap.cap_raw.to_string()))
+                .child(kv_pill_mono("Baseline", snap.cap_baseline.to_string()))
+                .child(kv_pill_mono("Delta", format!("+{}", snap.cap_delta)))
+                .child(kv_pill_mono("Threshold", format!("≥ +{}", snap.cap_threshold))),
         )
         .child(build_captouch_scope(
             snap.cap_history.clone(),
@@ -235,7 +237,7 @@ pub fn view_full<S: 'static>(
             12.0,
         ))
         .child(
-            text("Yellow line = trigger threshold (`baseline + threshold`). Grey line = calibrated idle baseline. Bridging PB12 + GND on Dabao's SE corner provides both strong RC rise-time delta and an ESD ground path.")
+            text("Yellow line = trigger threshold (baseline + threshold). Grey line = calibrated idle baseline. Bridging PB12 + GND on Dabao's SE corner provides both strong RC rise-time delta and an ESD ground path.")
                 .font(type_::CAPTION)
                 .color(p.text_muted)
                 .wrap(),
@@ -246,10 +248,10 @@ pub fn view_full<S: 'static>(
                 .flex_wrap()
                 .gap(8.0)
                 .child(btn("full-cap-oneshot", "One-Shot SampleCap", Tone::Primary, false, move |root: &mut S| {
-                    let _ = lens(root).session.send_signal_cmd(HostCmd::SampleCap);
+                    lens(root).send_signal_cmd(HostCmd::SampleCap);
                 }))
                 .child(btn("full-cap-status", "Query Device Status", Tone::Neutral, false, move |root: &mut S| {
-                    let _ = lens(root).session.send_signal_cmd(HostCmd::GetStatus);
+                    lens(root).send_signal_cmd(HostCmd::GetStatus);
                 }))
                 .child(btn(
                     "full-cap-touch",

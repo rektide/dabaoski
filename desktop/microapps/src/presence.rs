@@ -7,13 +7,13 @@
 //! runtime `BlinkConfig` (`count`, `on_ms`, `off_ms`) live.
 
 use baosk_assets::{BaoskPalette, CutStyle, Persona, type_};
-use baosk_client::signal_link::default_blink_presets;
+use baosk_client::signal_link::{SignalBackendKind, default_blink_presets};
 use baosk_signal::{BlinkConfig, HostCmd};
 use rune::tok::motion;
 use rune::{El, col, el, row, spacer, text};
 
 use crate::UiShellState;
-use crate::widgets::{Tone, badge, btn, card_shell, kv_pill, led_color};
+use crate::widgets::{Tone, badge, btn, card_shell, kv_pill, led_color, led_tone};
 
 pub fn view_card<S: 'static>(
     s: &UiShellState,
@@ -68,13 +68,21 @@ pub fn view_card<S: 'static>(
                 .child(
                     col()
                         .shrink()
+                        .items_start()
                         .gap(4.0)
-                        .child(badge("led-state-pill", snap.led.label(), Tone::Amber))
+                        .child(badge("led-state-pill", snap.led.label(), led_tone(snap.led)))
                         .child(
-                            text(format!(
-                                "Blink: {}× ({}ms / {}ms)",
-                                blink.count, blink.on_ms, blink.off_ms
-                            ))
+                            text(if blink.count == 0 {
+                                format!(
+                                    "Blink: Continuous ({}ms / {}ms)",
+                                    blink.on_ms, blink.off_ms
+                                )
+                            } else {
+                                format!(
+                                    "Blink: {}× ({}ms / {}ms)",
+                                    blink.count, blink.on_ms, blink.off_ms
+                                )
+                            })
                             .font(type_::CAPTION)
                             .color(p.text_secondary),
                         )
@@ -94,18 +102,12 @@ pub fn view_card<S: 'static>(
                 .flex_wrap()
                 .gap(6.0)
                 .child(btn("card-wink-postcard", "Wink (Postcard)", Tone::Primary, true, move |root: &mut S| {
-                    let st = lens(root);
-                    let _ = st.session.send_signal_cmd(HostCmd::Wink);
+                    lens(root).send_signal_cmd(HostCmd::Wink);
                 }))
                 .child(btn("card-wink-ctaphid", "Wink (CTAPHID)", Tone::Amber, true, move |root: &mut S| {
                     let st = lens(root);
                     let _ = st.session.ctaphid_wink();
-                }))
-                .child(btn("card-cut-toggle", match s.cut_style {
-                    CutStyle::League => "Cut: Vector",
-                    CutStyle::Raster => "Cut: Pixel 32",
-                }, Tone::Neutral, true, move |root: &mut S| {
-                    lens(root).toggle_cut_style();
+                    st.session.poll_signal();
                 }))
                 .child(btn("card-blink-cycle", "Cycle Blink Preset", Tone::Neutral, true, move |root: &mut S| {
                     lens(root).cycle_blink_preset();
@@ -179,7 +181,7 @@ pub fn view_full<S: 'static>(
                     row()
                         .gap(8.0)
                         .center_y()
-                        .child(badge("full-led-badge", snap.led.label(), Tone::Amber))
+                        .child(badge("full-led-badge", snap.led.label(), led_tone(snap.led)))
                         .child(badge("full-mode-badge", format!("mode={}", snap.presence_mode.as_str()), Tone::Teal)),
                 )
                 .child(
@@ -202,13 +204,15 @@ pub fn view_full<S: 'static>(
                         .flex_wrap()
                         .gap(8.0)
                         .child(btn("full-wink-serial", "Trigger Postcard+COBS Wink", Tone::Primary, false, move |root: &mut S| {
-                            let _ = lens(root).session.send_signal_cmd(HostCmd::Wink);
+                            lens(root).send_signal_cmd(HostCmd::Wink);
                         }))
                         .child(btn("full-wink-hid", "Trigger CTAPHID 0x88 Wink", Tone::Amber, false, move |root: &mut S| {
-                            let _ = lens(root).session.ctaphid_wink();
+                            let st = lens(root);
+                            let _ = st.session.ctaphid_wink();
+                            st.session.poll_signal();
                         }))
                         .child(btn("full-ping-serial", "Postcard Ping", Tone::Teal, false, move |root: &mut S| {
-                            let _ = lens(root).session.send_signal_cmd(HostCmd::Ping);
+                            lens(root).send_signal_cmd(HostCmd::Ping);
                         }))
                         .child(btn("full-cut-flip", match s.cut_style {
                             CutStyle::League => "Switch to Pixel-Raster Cut",
@@ -228,7 +232,7 @@ pub fn view_full<S: 'static>(
             if active { Tone::Amber } else { Tone::Neutral },
             false,
             move |root: &mut S| {
-                let _ = lens(root).session.send_signal_cmd(HostCmd::SetBlink(cfg));
+                lens(root).send_signal_cmd(HostCmd::SetBlink(cfg));
             },
         ));
     }
@@ -238,11 +242,18 @@ pub fn view_full<S: 'static>(
         .flex_wrap()
         .gap(10.0)
         .center_y()
-        .child(kv_pill("Count (0=cont)", blink.count.to_string()))
+        .child(kv_pill(
+            "Blink",
+            if blink.count == 0 {
+                "Continuous".to_string()
+            } else {
+                format!("{}×", blink.count)
+            },
+        ))
         .child(btn("blink-cnt-dec", "Count −", Tone::Neutral, true, move |root: &mut S| {
             let st = lens(root);
             let cur = st.session.snapshot.blink;
-            let _ = st.session.send_signal_cmd(HostCmd::SetBlink(BlinkConfig {
+            st.send_signal_cmd(HostCmd::SetBlink(BlinkConfig {
                 count: cur.count.saturating_sub(1),
                 ..cur
             }));
@@ -250,7 +261,7 @@ pub fn view_full<S: 'static>(
         .child(btn("blink-cnt-inc", "Count +", Tone::Neutral, true, move |root: &mut S| {
             let st = lens(root);
             let cur = st.session.snapshot.blink;
-            let _ = st.session.send_signal_cmd(HostCmd::SetBlink(BlinkConfig {
+            st.send_signal_cmd(HostCmd::SetBlink(BlinkConfig {
                 count: cur.count.saturating_add(1).min(12),
                 ..cur
             }));
@@ -259,7 +270,7 @@ pub fn view_full<S: 'static>(
         .child(btn("blink-on-dec", "ON −20ms", Tone::Neutral, true, move |root: &mut S| {
             let st = lens(root);
             let cur = st.session.snapshot.blink;
-            let _ = st.session.send_signal_cmd(HostCmd::SetBlink(
+            st.send_signal_cmd(HostCmd::SetBlink(
                 BlinkConfig {
                     on_ms: cur.on_ms.saturating_sub(20),
                     ..cur
@@ -270,7 +281,7 @@ pub fn view_full<S: 'static>(
         .child(btn("blink-on-inc", "ON +20ms", Tone::Neutral, true, move |root: &mut S| {
             let st = lens(root);
             let cur = st.session.snapshot.blink;
-            let _ = st.session.send_signal_cmd(HostCmd::SetBlink(
+            st.send_signal_cmd(HostCmd::SetBlink(
                 BlinkConfig {
                     on_ms: cur.on_ms.saturating_add(20),
                     ..cur
@@ -282,7 +293,7 @@ pub fn view_full<S: 'static>(
         .child(btn("blink-off-dec", "OFF −20ms", Tone::Neutral, true, move |root: &mut S| {
             let st = lens(root);
             let cur = st.session.snapshot.blink;
-            let _ = st.session.send_signal_cmd(HostCmd::SetBlink(
+            st.send_signal_cmd(HostCmd::SetBlink(
                 BlinkConfig {
                     off_ms: cur.off_ms.saturating_sub(20),
                     ..cur
@@ -293,7 +304,7 @@ pub fn view_full<S: 'static>(
         .child(btn("blink-off-inc", "OFF +20ms", Tone::Neutral, true, move |root: &mut S| {
             let st = lens(root);
             let cur = st.session.snapshot.blink;
-            let _ = st.session.send_signal_cmd(HostCmd::SetBlink(
+            st.send_signal_cmd(HostCmd::SetBlink(
                 BlinkConfig {
                     off_ms: cur.off_ms.saturating_add(20),
                     ..cur
@@ -307,9 +318,19 @@ pub fn view_full<S: 'static>(
         .w_full()
         .gap(12.0)
         .child(hero)
-        .child(text("Runtime Blink Presets & Fine Timing (`HostCmd::SetBlink` over Postcard+COBS)").font(type_::LABEL).color(p.text_secondary))
+        .child(
+            text("Runtime Blink Presets & Fine Timing (HostCmd::SetBlink over Postcard+COBS)")
+                .font(type_::LABEL)
+                .color(p.text_secondary),
+        )
         .child(presets_row)
         .child(custom_steppers);
+
+    let link_tone = if snap.signal_backend == SignalBackendKind::SimulatedPostcard {
+        Tone::Amber
+    } else {
+        Tone::Green
+    };
 
     card_shell(
         "full-presence",
@@ -319,7 +340,7 @@ pub fn view_full<S: 'static>(
         Persona::Dude,
         s.cut_style,
         false,
-        Some(badge("full-presence-link", snap.signal_backend.badge(), Tone::Teal)),
+        Some(badge("full-presence-link", snap.signal_backend.badge(), link_tone)),
         body,
     )
 }

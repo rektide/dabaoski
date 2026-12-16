@@ -25,12 +25,15 @@ use baosk_assets::{BaoskArt, BaoskPalette, CutStyle, type_};
 use baosk_client::ctap::COSE_ALG_ES384;
 use baosk_client::flows::TestFlowId;
 use baosk_client::prefs::{PrefsStore, UiPrefs};
-use baosk_client::signal_link::{WireChannel, default_blink_presets};
+use baosk_client::signal_link::{SignalBackendKind, WireChannel, default_blink_presets};
 use baosk_client::{BaoskSession, TargetMode};
 use baosk_monitor::WireMode;
 use baosk_signal::{HostCmd, SignalLevel};
 use baosk_vendor::raw_sign::RawSignAlgorithm;
-use rune::{App, AppSpec, Cx, El, ScrollSpec, TextEdit, Tx, WindowOptions, col, el, row, spacer, text};
+use rune::{
+    App, AppSpec, Cx, El, Key, KeyEvent, ScrollSpec, TextEdit, Tx, WindowOptions, col, el, row,
+    spacer, text,
+};
 
 use crate::widgets::{Tone, badge, btn, led_color};
 
@@ -210,11 +213,21 @@ impl UiShellState {
         let _ = self.prefs_store.update(|p| p.target_mode = tag.to_string());
     }
 
+    pub fn send_signal_cmd(&mut self, cmd: HostCmd) {
+        let _ = self.session.send_signal_cmd(cmd);
+        self.session.poll_signal();
+    }
+
+    pub fn clear_wire_logs(&mut self) {
+        self.session.wire_logs.clear();
+        self.session.snapshot.last_status_banner = "Wire log cleared".to_string();
+    }
+
     pub fn cycle_blink_preset(&mut self) {
         let presets = default_blink_presets();
         self.blink_preset_idx = (self.blink_preset_idx + 1) % presets.len();
         let (_, cfg) = presets[self.blink_preset_idx];
-        let _ = self.session.send_signal_cmd(HostCmd::SetBlink(cfg));
+        self.send_signal_cmd(HostCmd::SetBlink(cfg));
     }
 
     pub fn effective_pin(&self) -> Option<String> {
@@ -329,7 +342,9 @@ impl UiShellState {
         if self.session.snapshot.signal_level >= SignalLevel::Tuning {
             changed |= self.session.tick_simulated_tuning();
             tx.wake_after(Duration::from_millis(250));
-        } else if !self.session.is_simulated() {
+        } else if self.session.signal.kind != SignalBackendKind::SimulatedPostcard
+            || !self.session.is_simulated()
+        {
             // Live hardware USB serial / mux check when active window is open.
             tx.wake_after(Duration::from_millis(120));
         }
@@ -348,17 +363,29 @@ pub fn top_command_bar<S: 'static>(
     let led_col = led_color(&p, snap.led);
 
     let brand_mark = if let Some(art) = &s.art {
-        art.counterpart_el("hdr-counterpart-mark", 28.0)
+        art.counterpart_el("hdr-counterpart-mark", 26.0)
     } else {
-        el().size(28.0, 28.0).radius(6.0).fill(p.wink_vermilion)
+        el().size(26.0, 26.0).radius(6.0).fill(p.wink_vermilion)
+    };
+
+    let is_live = snap.signal_backend != SignalBackendKind::SimulatedPostcard
+        || !s.session.is_simulated();
+    let (sig_label, sig_tone) = if is_live {
+        ("USB LIVE", Tone::Green)
+    } else {
+        ("SIM-DABAO", Tone::Amber)
+    };
+    let target_label = match s.session.target_mode {
+        TargetMode::Auto => "Target: Auto",
+        TargetMode::Simulated => "Target: Sim",
     };
 
     row()
         .key("top-command-bar")
         .w_full()
-        .px(14.0)
-        .py(10.0)
-        .gap(10.0)
+        .px(12.0)
+        .py(8.0)
+        .gap(6.0)
         .center_y()
         .fill(p.bg_surface)
         .border_sides([0.0, 0.0, 1.0, 0.0], p.border)
@@ -366,6 +393,7 @@ pub fn top_command_bar<S: 'static>(
         .child(
             col()
                 .shrink()
+                .min_w(0.0)
                 .gap(2.0)
                 .child(text(app_title).font(type_::HEADING).color(p.text).truncate())
                 .child(
@@ -379,20 +407,20 @@ pub fn top_command_bar<S: 'static>(
         .child(
             row()
                 .key("hdr-led-pill")
-                .h(26.0)
-                .px(10.0)
-                .gap(6.0)
+                .h(24.0)
+                .px(8.0)
+                .gap(5.0)
                 .center()
-                .radius(13.0)
+                .radius(12.0)
                 .fill(led_col.alpha(0.18))
                 .border(1.5, led_col)
-                .child(el().size(8.0, 8.0).radius(4.0).fill(led_col))
+                .child(el().size(7.0, 7.0).radius(3.5).fill(led_col))
                 .child(text(snap.led.label()).font(type_::CAPTION).color(p.cream)),
         )
-        .child(badge("hdr-sig-link", snap.signal_backend.badge(), Tone::Teal))
+        .child(badge("hdr-sig-link", sig_label, sig_tone))
         .child(btn(
             "hdr-target-btn",
-            s.session.target_mode.label(),
+            target_label,
             Tone::Neutral,
             true,
             move |root: &mut S| {
@@ -401,8 +429,9 @@ pub fn top_command_bar<S: 'static>(
         ))
         .child(btn("hdr-wink-btn", "Wink!", Tone::Primary, true, move |root: &mut S| {
             let st = lens(root);
-            let _ = st.session.send_signal_cmd(HostCmd::Wink);
+            st.send_signal_cmd(HostCmd::Wink);
             let _ = st.session.ctaphid_wink();
+            st.session.poll_signal();
         }))
         .child(btn("hdr-run-all-btn", "Run 6 Flows", Tone::Amber, true, move |root: &mut S| {
             lens(root).session.run_all_flows();
@@ -428,6 +457,7 @@ pub fn view_standalone(kind: MicroAppKind, s: &UiShellState) -> El {
         .child(top_command_bar::<UiShellState>(s, kind.window_title(), |x| x))
         .child(
             col()
+                .key("micro-scroll")
                 .w_full()
                 .grow(1.0)
                 .min_h(0.0)
@@ -472,6 +502,36 @@ pub fn is_headless_cli() -> bool {
         })
 }
 
+fn on_micro_key_capture(s: &mut UiShellState, ev: &KeyEvent, tx: &mut Tx) -> bool {
+    match &ev.key {
+        Key::Command('q') => {
+            tx.quit();
+            true
+        }
+        Key::Command('r') => {
+            s.send_signal_cmd(HostCmd::GetStatus);
+            s.send_signal_cmd(HostCmd::SampleCap);
+            let _ = s.session.refresh_ctap_info();
+            let _ = s.session.refresh_vendor_telemetry();
+            s.session.run_all_flows();
+            true
+        }
+        Key::Command('w') => {
+            s.send_signal_cmd(HostCmd::Wink);
+            let _ = s.session.ctaphid_wink();
+            s.session.poll_signal();
+            true
+        }
+        Key::Text(txt) if ev.mods.alt && txt.eq_ignore_ascii_case("w") => {
+            s.send_signal_cmd(HostCmd::Wink);
+            let _ = s.session.ctaphid_wink();
+            s.session.poll_signal();
+            true
+        }
+        _ => false,
+    }
+}
+
 /// Launch a single capability micro-app window ("one thing at a time").
 pub fn run_standalone_microapp(kind: MicroAppKind) {
     #[cfg(target_os = "linux")]
@@ -500,6 +560,7 @@ pub fn run_standalone_microapp(kind: MicroAppKind) {
         )
     })
     .init(move || UiShellState::open(persist))
+    .on_key_capture(on_micro_key_capture)
     .tab_visits_controls(true)
     .window_options(WindowOptions::default().resizable(true));
 

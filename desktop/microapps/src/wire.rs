@@ -58,7 +58,7 @@ pub fn view_card<S: 'static>(
                     ))
                     .child(
                         text(format!("{} · [{}]", entry.summary, entry.raw_hex))
-                            .font(type_::CAPTION)
+                            .font(type_::MONO_CAPTION)
                             .color(p.text_secondary)
                             .shrink()
                             .truncate(),
@@ -98,7 +98,7 @@ pub fn view_card<S: 'static>(
                 ))
                 .child(spacer())
                 .child(btn("card-wire-clear", "Clear", Tone::Neutral, true, move |root: &mut S| {
-                    lens(root).session.wire_logs.clear();
+                    lens(root).clear_wire_logs();
                 })),
         );
 
@@ -176,7 +176,7 @@ pub fn view_full<S: 'static>(
                 .child(
                     text(format!("hex: {}", entry.raw_hex))
                         .selectable(true)
-                        .font(type_::CAPTION)
+                        .font(type_::MONO_CAPTION)
                         .color(p.wink_gold)
                         .wrap(),
                 ),
@@ -211,13 +211,13 @@ pub fn view_full<S: 'static>(
         ))
         .child(spacer())
         .child(btn("fw-send-ping", "Send Postcard Ping", Tone::Neutral, true, move |root: &mut S| {
-            let _ = lens(root).session.send_signal_cmd(HostCmd::Ping);
+            lens(root).send_signal_cmd(HostCmd::Ping);
         }))
         .child(btn("fw-send-status", "Send GetStatus", Tone::Neutral, true, move |root: &mut S| {
-            let _ = lens(root).session.send_signal_cmd(HostCmd::GetStatus);
+            lens(root).send_signal_cmd(HostCmd::GetStatus);
         }))
         .child(btn("fw-clear", "Clear Log", Tone::Danger, true, move |root: &mut S| {
-            lens(root).session.wire_logs.clear();
+            lens(root).clear_wire_logs();
         }));
 
     let body = col()
@@ -227,6 +227,7 @@ pub fn view_full<S: 'static>(
         .child(controls)
         .child(
             col()
+                .key("wire-scroll")
                 .w_full()
                 .h(380.0)
                 .min_h(0.0)

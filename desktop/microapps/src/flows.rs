@@ -6,7 +6,7 @@
 
 use baosk_assets::{BaoskPalette, Persona, type_};
 use baosk_client::flows::TestFlowId;
-use rune::{El, ScrollSpec, col, row, spacer, text};
+use rune::{Cursor, El, ScrollSpec, col, row, spacer, text};
 
 use crate::UiShellState;
 use crate::widgets::{Tone, badge, btn, card_shell};
@@ -74,6 +74,8 @@ pub fn view_card<S: 'static>(
         .child(
             row()
                 .w_full()
+                .flex_wrap()
+                .gap(6.0)
                 .justify_between()
                 .center_y()
                 .child(
@@ -136,7 +138,11 @@ pub fn view_full<S: 'static>(
                 .padding(10.0)
                 .gap(5.0)
                 .radius(10.0)
+                .focusable(true)
+                .cursor(Cursor::Pointer)
                 .fill(if selected { p.bg_elevated } else { p.bg_deep })
+                .hover(p.bg_hover)
+                .press(p.wink_amber.alpha(0.18))
                 .border(1.0, if selected { p.wink_amber } else { p.border })
                 .on_press(move |root: &mut S| {
                     lens(root).selected_flow = flow;
@@ -254,6 +260,7 @@ pub fn view_full<S: 'static>(
             .child(text(active.description()).font(type_::CAPTION).color(p.text_muted).wrap())
             .child(
                 col()
+                    .key("flows-scroll")
                     .w_full()
                     .h(300.0)
                     .min_h(0.0)
@@ -269,6 +276,8 @@ pub fn view_full<S: 'static>(
         .child(
             row()
                 .w_full()
+                .flex_wrap()
+                .gap(6.0)
                 .justify_between()
                 .center_y()
                 .child(

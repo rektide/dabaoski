@@ -165,9 +165,39 @@ impl SerialPort {
         Ok(())
     }
 
-    /// Write all bytes in `data` to the serial port.
+    /// Write all bytes in `data` to the serial port, guarding each chunk with a
+    /// 100 ms `POLLOUT` timeout so stalled/non-reading USB CDC-ACM ports return
+    /// `io::ErrorKind::TimedOut` instead of blocking the caller indefinitely.
     pub fn write_all(&mut self, mut data: &[u8]) -> io::Result<()> {
         while !data.is_empty() {
+            let mut pfd = libc::pollfd {
+                fd: self.fd,
+                events: libc::POLLOUT,
+                revents: 0,
+            };
+            // SAFETY: valid pointer to single pollfd struct.
+            let ready = unsafe { libc::poll(&mut pfd, 1, 100) };
+            if ready < 0 {
+                let err = io::Error::last_os_error();
+                if err.kind() == io::ErrorKind::Interrupted {
+                    continue;
+                }
+                return Err(err);
+            }
+            if ready == 0 {
+                return Err(io::Error::new(
+                    io::ErrorKind::TimedOut,
+                    "serial write timed out (device not reading)",
+                ));
+            }
+            if (pfd.revents & (libc::POLLHUP | libc::POLLERR | libc::POLLNVAL)) != 0
+                && (pfd.revents & libc::POLLOUT) == 0
+            {
+                return Err(io::Error::new(
+                    io::ErrorKind::BrokenPipe,
+                    "serial device disconnected during write",
+                ));
+            }
             // SAFETY: `data` is valid for `data.len()` bytes.
             let n = unsafe { libc::write(self.fd, data.as_ptr().cast(), data.len()) };
             if n < 0 {
@@ -176,6 +206,12 @@ impl SerialPort {
                     continue;
                 }
                 return Err(err);
+            }
+            if n == 0 {
+                return Err(io::Error::new(
+                    io::ErrorKind::WriteZero,
+                    "serial write returned zero bytes",
+                ));
             }
             data = &data[n as usize..];
         }
@@ -188,6 +224,50 @@ impl Drop for SerialPort {
         // SAFETY: `self.fd` is owned exclusively by `self`.
         unsafe {
             libc::close(self.fd);
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn write_all_times_out_when_peer_does_not_read() {
+        let mut fds = [-1 as libc::c_int; 2];
+        // SAFETY: valid 2-element array for libc::pipe.
+        assert_eq!(unsafe { libc::pipe(fds.as_mut_ptr()) }, 0);
+        let read_fd = fds[0];
+        let write_fd = fds[1];
+
+        // Fill the kernel pipe buffer non-blockingly so POLLOUT stops asserting.
+        // SAFETY: valid write_fd owned by this test.
+        let flags = unsafe { libc::fcntl(write_fd, libc::F_GETFL) };
+        assert!(flags >= 0);
+        assert_eq!(
+            unsafe { libc::fcntl(write_fd, libc::F_SETFL, flags | libc::O_NONBLOCK) },
+            0
+        );
+        let filler = [0xAAu8; 4096];
+        loop {
+            let n = unsafe { libc::write(write_fd, filler.as_ptr().cast(), filler.len()) };
+            if n <= 0 {
+                break;
+            }
+        }
+        // Restore blocking mode like SerialPort::configure_raw_115200 does.
+        assert_eq!(unsafe { libc::fcntl(write_fd, libc::F_SETFL, flags) }, 0);
+
+        let mut port = SerialPort { fd: write_fd };
+        let err = port
+            .write_all(b"ping")
+            .expect_err("write to full stalled pipe must time out");
+        assert_eq!(err.kind(), io::ErrorKind::TimedOut);
+
+        drop(port);
+        // SAFETY: read_fd is owned by this test.
+        unsafe {
+            libc::close(read_fd);
         }
     }
 }

@@ -14,7 +14,10 @@ use baosk_microapps::{
 };
 use baosk_signal::HostCmd;
 use rune::tok::motion;
-use rune::{App, AppSpec, Cx, El, Key, KeyEvent, ScrollSpec, Tx, WindowOptions, col, el, row, spacer, text};
+use rune::{
+    App, AppSpec, Cursor, Cx, El, Key, KeyEvent, ScrollSpec, Tx, WindowOptions, col, el, row,
+    spacer, text,
+};
 
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
 #[repr(usize)]
@@ -110,6 +113,7 @@ fn tab_strip(s: &WorkbenchApp) -> El {
                 .role("tab")
                 .label(t.label())
                 .focusable(true)
+                .cursor(Cursor::Pointer)
                 .h(30.0)
                 .px(12.0)
                 .center()
@@ -120,6 +124,7 @@ fn tab_strip(s: &WorkbenchApp) -> El {
                     p.bg_deep
                 })
                 .hover(p.bg_hover)
+                .press(p.wink_amber.alpha(0.28))
                 .border(
                     1.0,
                     if active { p.wink_amber } else { p.border },
@@ -160,6 +165,10 @@ fn view_overview(s: &WorkbenchApp) -> El {
                      t1: WorkbenchTab,
                      t2: WorkbenchTab|
      -> El {
+        let alt_cut = match s.shell.cut_style {
+            CutStyle::League => CutStyle::Raster,
+            CutStyle::Raster => CutStyle::League,
+        };
         let portrait = if let Some(art) = &s.shell.art {
             row()
                 .gap(8.0)
@@ -171,7 +180,7 @@ fn view_overview(s: &WorkbenchApp) -> El {
                         Persona::Donny => "ov-donny-lg",
                     },
                     persona,
-                    CutStyle::League,
+                    s.shell.cut_style,
                     72.0,
                 ))
                 .child(
@@ -187,7 +196,7 @@ fn view_overview(s: &WorkbenchApp) -> El {
                                 Persona::Donny => "ov-donny-px",
                             },
                             persona,
-                            CutStyle::Raster,
+                            alt_cut,
                             32.0,
                         )),
                 )
@@ -347,7 +356,7 @@ fn footer_bar(s: &WorkbenchApp) -> El {
         .child(spacer())
         .child(
             text(format!(
-                "Standalone micro-apps: `baosk-micro <presence|captouch|info|creds|flows|wire>` · Uptime {} ms",
+                "Standalone micro-apps: baosk-micro <presence|captouch|info|creds|flows|wire> · Uptime {} ms",
                 snap.uptime_ms
             ))
             .font(type_::CAPTION)
@@ -380,6 +389,7 @@ pub fn view_workbench(s: &WorkbenchApp, _cx: &mut Cx<WorkbenchApp>) -> El {
         .child(tab_strip(s))
         .child(
             col()
+                .key("wb-scroll")
                 .w_full()
                 .grow(1.0)
                 .min_h(0.0)
@@ -401,8 +411,9 @@ fn on_key_capture(s: &mut WorkbenchApp, ev: &KeyEvent, tx: &mut Tx) -> bool {
             true
         }
         Key::Command('w') => {
-            let _ = s.shell.session.send_signal_cmd(HostCmd::Wink);
+            s.shell.send_signal_cmd(HostCmd::Wink);
             let _ = s.shell.session.ctaphid_wink();
+            s.shell.session.poll_signal();
             true
         }
         Key::Command('r') => {
@@ -508,7 +519,37 @@ pub fn run() {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use rune::{Env, Runtime};
+    use baosk_client::ctap::{COSE_ALG_ES256, COSE_ALG_ES384};
+    use rune::{Env, Runtime, TextEdit};
+
+    fn subtree_text(rt: &Runtime<WorkbenchApp>, root_key: &str) -> String {
+        let els = rt.elements();
+        let Some(root_idx) = els
+            .iter()
+            .position(|e| !e.exiting && e.key.as_deref() == Some(root_key))
+        else {
+            return String::new();
+        };
+        let mut out = Vec::new();
+        for (idx, el) in els.iter().enumerate() {
+            if el.exiting {
+                continue;
+            }
+            let mut cur = Some(idx);
+            let mut inside = false;
+            while let Some(i) = cur {
+                if i == root_idx {
+                    inside = true;
+                    break;
+                }
+                cur = els[i].parent;
+            }
+            if inside && let Some(txt) = &el.text {
+                out.push(txt.as_str());
+            }
+        }
+        out.join(" | ")
+    }
 
     #[test]
     fn workbench_switches_across_all_seven_tabs_cleanly() {
@@ -517,6 +558,7 @@ mod tests {
         let mut rt = Runtime::new(app, view_workbench, (1220.0, 800.0), Env::new(true, 1.0));
         rt.frame(0.0);
         assert!(rt.find("wb-overview-panel").is_some());
+        assert!(rt.find("wb-scroll").is_some());
 
         for (tab_idx, expected_panel_key) in [
             (1, "full-presence"),
@@ -537,5 +579,76 @@ mod tests {
                 "clicking tab {tab_idx} did not mount {expected_panel_key}"
             );
         }
+    }
+
+    #[test]
+    fn workbench_text_fields_span_full_width_and_buttons_update_state() {
+        let mut app = WorkbenchApp::open(false);
+        scene_overview(&mut app);
+        let mut rt = Runtime::new(app, view_workbench, (1220.0, 800.0), Env::new(true, 1.0));
+        rt.frame(0.0);
+
+        // Toggle portrait cut style from tab strip and verify live state + label update
+        assert_eq!(rt.state.shell.cut_style, CutStyle::League);
+        assert!(subtree_text(&rt, "wb-cut-btn").contains("Portraits: Smooth SVG"));
+        rt.click("wb-cut-btn");
+        assert_eq!(rt.state.shell.cut_style, CutStyle::Raster);
+        assert!(
+            subtree_text(&rt, "wb-cut-btn").contains("Portraits: Pixel 32×32"),
+            "wb-cut-btn label did not update after click"
+        );
+
+        // Switch to Passkeys & PIN tab and verify text_field bounds span full width
+        rt.click("wb-tab-4");
+        assert!(rt.find("full-creds").is_some());
+
+        for (field_key, expected_w) in [
+            ("pin-cur-input", 160.0f32),
+            ("enroll-rp-input", 200.0f32),
+            ("enroll-user-input", 190.0f32),
+        ] {
+            let (rect, _) = rt
+                .presented(field_key)
+                .unwrap_or_else(|| panic!("missing text field {field_key}"));
+            assert!(
+                (rect[2] - expected_w).abs() <= 1.0,
+                "text field {field_key} width {} did not span full width {expected_w}",
+                rect[2]
+            );
+        }
+
+        // Clear the RP ID field, confirm it STILL spans full width when empty,
+        // click near its right edge, type, and verify text updates!
+        rt.update(|s, _| s.shell.rp_id_input = TextEdit::new(""));
+        rt.frame(1.0 / 60.0);
+        let (empty_rect, _) = rt
+            .presented("enroll-rp-input")
+            .expect("empty enroll-rp-input presented");
+        assert!(
+            (empty_rect[2] - 200.0).abs() <= 1.0,
+            "empty text field collapsed to width {}",
+            empty_rect[2]
+        );
+        let click_x = empty_rect[0] + empty_rect[2] - 12.0;
+        let click_y = empty_rect[1] + empty_rect[3] * 0.5;
+        rt.pointer_move(click_x, click_y);
+        rt.pointer_down(click_x, click_y);
+        rt.pointer_up(click_x, click_y);
+        rt.frame(1.0 / 60.0);
+        rt.key(KeyEvent::from(Key::Text("example.test".to_string())));
+        rt.frame(1.0 / 60.0);
+        assert_eq!(
+            rt.state.shell.rp_id_input.text, "example.test",
+            "clicking right half of empty text_field did not focus & accept typing"
+        );
+
+        // Click algorithm toggle button inside Creds tab and verify state + text update
+        assert_eq!(rt.state.shell.selected_cose_alg, COSE_ALG_ES384);
+        rt.click("enroll-alg-toggle");
+        assert_eq!(rt.state.shell.selected_cose_alg, COSE_ALG_ES256);
+        assert!(
+            subtree_text(&rt, "enroll-alg-toggle").contains("Alg: ES256 (P-256)"),
+            "enroll-alg-toggle did not update text after click"
+        );
     }
 }

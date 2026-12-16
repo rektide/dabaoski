@@ -13,7 +13,7 @@ use baosk_microapps::{
     UiShellState, captouch, creds, flows, info, presence, top_command_bar, wire,
 };
 use baosk_signal::{HostCmd, SignalLevel};
-use rune::{App, AppSpec, Cx, El, Key, KeyEvent, ScrollSpec, Tx, WindowOptions, col, region, row, spacer, text};
+use rune::{App, AppSpec, Cx, El, Key, KeyEvent, ScrollSpec, Tx, WindowOptions, col, row, spacer, text};
 
 pub struct OmniApp {
     pub shell: UiShellState,
@@ -46,10 +46,10 @@ fn quick_ribbon(s: &OmniApp) -> El {
         .border_sides([0.0, 0.0, 1.0, 0.0], p.border)
         .child(text("QUICK OPS:").font(type_::CAPTION).color(p.wink_gold))
         .child(btn("omni-q-ping", "Postcard Ping", Tone::Neutral, true, |a: &mut OmniApp| {
-            let _ = a.shell.session.send_signal_cmd(HostCmd::Ping);
+            a.shell.send_signal_cmd(HostCmd::Ping);
         }))
         .child(btn("omni-q-cap", "Sample PB12", Tone::Neutral, true, |a: &mut OmniApp| {
-            let _ = a.shell.session.send_signal_cmd(HostCmd::SampleCap);
+            a.shell.send_signal_cmd(HostCmd::SampleCap);
         }))
         .child(btn(
             "omni-q-tuning",
@@ -70,7 +70,7 @@ fn quick_ribbon(s: &OmniApp) -> El {
                 } else {
                     SignalLevel::Tuning
                 };
-                let _ = a.shell.session.send_signal_cmd(HostCmd::SetLevel(next));
+                a.shell.send_signal_cmd(HostCmd::SetLevel(next));
             },
         ))
         .child(btn("omni-q-passkey", "+ Quick ES384 Passkey", Tone::Primary, true, |a: &mut OmniApp| {
@@ -103,38 +103,26 @@ pub fn view_omni(s: &OmniApp, _cx: &mut Cx<OmniApp>) -> El {
     let col_left = col()
         .key("omni-col-left")
         .grow(1.0)
-        .min_w(340.0)
+        .min_w(280.0)
         .gap(10.0)
-        .child(region("card-presence", || {
-            presence::view_card::<OmniApp>(&s.shell, OmniApp::lens)
-        }))
-        .child(region("card-captouch", || {
-            captouch::view_card::<OmniApp>(&s.shell, OmniApp::lens)
-        }));
+        .child(presence::view_card::<OmniApp>(&s.shell, OmniApp::lens))
+        .child(captouch::view_card::<OmniApp>(&s.shell, OmniApp::lens));
 
     let col_mid = col()
         .key("omni-col-mid")
         .grow(1.05)
-        .min_w(350.0)
+        .min_w(280.0)
         .gap(10.0)
-        .child(region("card-ctap-info", || {
-            info::view_card::<OmniApp>(&s.shell, OmniApp::lens)
-        }))
-        .child(region("card-creds", || {
-            creds::view_card::<OmniApp>(&s.shell, OmniApp::lens)
-        }));
+        .child(info::view_card::<OmniApp>(&s.shell, OmniApp::lens))
+        .child(creds::view_card::<OmniApp>(&s.shell, OmniApp::lens));
 
     let col_right = col()
         .key("omni-col-right")
         .grow(1.15)
-        .min_w(380.0)
+        .min_w(290.0)
         .gap(10.0)
-        .child(region("card-flows", || {
-            flows::view_card::<OmniApp>(&s.shell, OmniApp::lens)
-        }))
-        .child(region("card-wire", || {
-            wire::view_card::<OmniApp>(&s.shell, OmniApp::lens)
-        }));
+        .child(flows::view_card::<OmniApp>(&s.shell, OmniApp::lens))
+        .child(wire::view_card::<OmniApp>(&s.shell, OmniApp::lens));
 
     col()
         .key("omni-root")
@@ -149,6 +137,7 @@ pub fn view_omni(s: &OmniApp, _cx: &mut Cx<OmniApp>) -> El {
         .child(quick_ribbon(s))
         .child(
             col()
+                .key("omni-scroll")
                 .w_full()
                 .grow(1.0)
                 .min_h(0.0)
@@ -157,6 +146,7 @@ pub fn view_omni(s: &OmniApp, _cx: &mut Cx<OmniApp>) -> El {
                     row()
                         .key("omni-bento-grid")
                         .w_full()
+                        .flex_wrap()
                         .padding(12.0)
                         .gap(10.0)
                         .items_start()
@@ -170,8 +160,9 @@ pub fn view_omni(s: &OmniApp, _cx: &mut Cx<OmniApp>) -> El {
 fn on_key_capture(s: &mut OmniApp, ev: &KeyEvent, tx: &mut Tx) -> bool {
     match ev.key {
         Key::Command('w') => {
-            let _ = s.shell.session.send_signal_cmd(HostCmd::Wink);
+            s.shell.send_signal_cmd(HostCmd::Wink);
             let _ = s.shell.session.ctaphid_wink();
+            s.shell.session.poll_signal();
             true
         }
         Key::Command('r') => {
@@ -254,6 +245,35 @@ mod tests {
     use super::*;
     use rune::{Env, Runtime};
 
+    fn subtree_text(rt: &Runtime<OmniApp>, root_key: &str) -> String {
+        let els = rt.elements();
+        let Some(root_idx) = els
+            .iter()
+            .position(|e| !e.exiting && e.key.as_deref() == Some(root_key))
+        else {
+            return String::new();
+        };
+        let mut out = Vec::new();
+        for (idx, el) in els.iter().enumerate() {
+            if el.exiting {
+                continue;
+            }
+            let mut cur = Some(idx);
+            let mut inside = false;
+            while let Some(i) = cur {
+                if i == root_idx {
+                    inside = true;
+                    break;
+                }
+                cur = els[i].parent;
+            }
+            if inside && let Some(txt) = &el.text {
+                out.push(txt.as_str());
+            }
+        }
+        out.join(" | ")
+    }
+
     #[test]
     fn omni_single_screen_mounts_all_six_capability_cards_simultaneously() {
         let mut app = OmniApp::open(false);
@@ -264,6 +284,7 @@ mod tests {
         for expected_key in [
             "top-command-bar",
             "omni-quick-ribbon",
+            "omni-scroll",
             "card-presence",
             "card-captouch",
             "card-ctap-info",
@@ -274,6 +295,96 @@ mod tests {
             assert!(
                 rt.find(expected_key).is_some(),
                 "Omni dashboard missing expected card key: {expected_key}"
+            );
+        }
+    }
+
+    #[test]
+    fn omni_cards_and_quick_ribbon_update_live_on_click() {
+        let mut app = OmniApp::open(false);
+        app.shell.ensure_art(Arc::new(|| {}));
+        let mut rt = Runtime::new(app, view_omni, (1280.0, 900.0), Env::new(true, 1.0));
+        rt.frame(0.0);
+
+        // 1. Toggle Smooth SVG <-> Pixel 32×32 cut from quick ribbon
+        assert_eq!(rt.state.shell.cut_style, CutStyle::League);
+        assert!(subtree_text(&rt, "omni-q-cut").contains("Art: Smooth SVG"));
+        rt.click("omni-q-cut");
+        assert_eq!(rt.state.shell.cut_style, CutStyle::Raster);
+        assert!(
+            subtree_text(&rt, "omni-q-cut").contains("Art: Pixel 32×32"),
+            "quick ribbon cut button did not repaint after click"
+        );
+
+        // 2. Click inside PB12 Captouch card to simulate touch and verify live card DOM updates
+        assert!(!rt.state.shell.session.snapshot.cap_touched);
+        assert!(subtree_text(&rt, "cap-touch-state").contains("IDLE"));
+        assert!(subtree_text(&rt, "card-cap-simtouch").contains("Sim Touch PB12"));
+        rt.click("card-cap-simtouch");
+        assert!(rt.state.shell.session.snapshot.cap_touched);
+        assert!(
+            subtree_text(&rt, "cap-touch-state").contains("TOUCHED"),
+            "captouch card badge stayed frozen after click: {}",
+            subtree_text(&rt, "card-captouch")
+        );
+        assert!(
+            subtree_text(&rt, "card-cap-simtouch").contains("Release PB12"),
+            "captouch toggle button stayed frozen after click"
+        );
+
+        // 3. Click Run All 6 Test-Flows inside Flows card and verify score updates from 2/6 -> 6/6
+        assert!(subtree_text(&rt, "card-flows-score").contains("2/6"));
+        rt.click("card-run-all-flows");
+        assert!(
+            subtree_text(&rt, "card-flows-score").contains("6/6"),
+            "flows card score stayed frozen after click: {}",
+            subtree_text(&rt, "card-flows")
+        );
+
+        // 4. Click Clear inside Wire card and verify card text & status banner update live
+        assert!(!rt.state.shell.session.wire_logs.is_empty());
+        rt.click("card-wire-clear");
+        assert!(rt.state.shell.session.wire_logs.is_empty());
+        let wire_txt = subtree_text(&rt, "card-wire");
+        assert!(
+            wire_txt.contains("0 frames captured") && wire_txt.contains("No wire frames captured yet."),
+            "wire card stayed frozen after clear: {wire_txt}"
+        );
+        assert!(
+            subtree_text(&rt, "top-command-bar").contains("Wire log cleared"),
+            "status banner did not report wire log cleared"
+        );
+
+        // 5. Click Wink! in header and verify Presence card & Wire card both update immediately
+        let winks_before = rt.state.shell.session.snapshot.wink_bursts;
+        rt.click("hdr-wink-btn");
+        assert!(rt.state.shell.session.snapshot.wink_bursts > winks_before);
+        let presence_txt = subtree_text(&rt, "card-presence");
+        assert!(
+            presence_txt.contains(&format!("winks: {}", rt.state.shell.session.snapshot.wink_bursts)),
+            "presence card did not update wink count live: {presence_txt}"
+        );
+        assert!(
+            !rt.state.shell.session.wire_logs.is_empty()
+                && !subtree_text(&rt, "card-wire").contains("0 frames captured"),
+            "wire card did not repaint newly captured wink frames"
+        );
+    }
+
+    #[test]
+    fn omni_bento_layout_fits_within_min_size_without_right_edge_clipping() {
+        let mut app = OmniApp::open(false);
+        scene_omni_all_pass(&mut app);
+        let mut rt = Runtime::new(app, view_omni, (960.0, 640.0), Env::new(true, 1.0));
+        rt.frame(0.0);
+
+        for col_key in ["omni-col-left", "omni-col-mid", "omni-col-right"] {
+            let (rect, _) = rt
+                .presented(col_key)
+                .unwrap_or_else(|| panic!("missing column {col_key}"));
+            assert!(
+                rect[0] >= 0.0 && rect[0] + rect[2] <= 960.5,
+                "column {col_key} clipped horizontally at 960px: rect={rect:?}"
             );
         }
     }

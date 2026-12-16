@@ -1012,7 +1012,7 @@ impl CtapEngine {
                         }
                     }
                 }
-                0x0C => info.max_large_blob_array = v.extract_unsigned(),
+                0x0B => info.max_large_blob_array = v.extract_unsigned(),
                 0x0D => info.min_pin_length = v.extract_unsigned(),
                 0x14 => info.remaining_rk = v.extract_unsigned(),
                 _ => {}

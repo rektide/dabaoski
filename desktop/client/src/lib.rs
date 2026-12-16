@@ -159,6 +159,7 @@ impl BaoskSession {
     pub fn connect(target_mode: TargetMode, wire_mode: WireMode, auto_touch: bool) -> Self {
         let force_sim = target_mode == TargetMode::Simulated;
         let signal = SignalLink::connect_auto(wire_mode, force_sim);
+        let fallback_note = signal.fallback_note.clone();
         let ctap = CtapEngine::connect_auto(force_sim, auto_touch);
         let mut snap = DeviceSnapshot::default();
         snap.signal_backend = signal.kind;
@@ -181,6 +182,9 @@ impl BaoskSession {
         let _ = sess.refresh_vendor_telemetry();
         let _ = sess.refresh_pin_retries();
         sess.poll_signal();
+        if let Some(note) = fallback_note {
+            sess.snapshot.last_status_banner = note;
+        }
         sess
     }
 
@@ -204,11 +208,18 @@ impl BaoskSession {
     pub fn switch_target(&mut self, mode: TargetMode, auto_touch: bool) {
         let wire = self.signal.wire_mode;
         *self = Self::connect(mode, wire, auto_touch);
-        self.snapshot.last_status_banner = format!(
-            "Switched target -> {} + {}",
-            self.snapshot.signal_backend.badge(),
-            self.snapshot.ctap_transport
-        );
+        if let Some(note) = &self.signal.fallback_note {
+            self.snapshot.last_status_banner = format!(
+                "Switched target -> {} + {}",
+                note, self.snapshot.ctap_transport
+            );
+        } else {
+            self.snapshot.last_status_banner = format!(
+                "Switched target -> {} + {}",
+                self.snapshot.signal_backend.badge(),
+                self.snapshot.ctap_transport
+            );
+        }
     }
 
     pub fn is_simulated(&self) -> bool {
@@ -223,8 +234,32 @@ impl BaoskSession {
         self.known_pin = pin.filter(|p| !p.is_empty());
     }
 
+    fn format_signal_cmd_tx_banner(&self, cmd: HostCmd) -> String {
+        let via = self.signal.kind.badge();
+        match cmd {
+            HostCmd::Ping => format!("Sent Ping via {via}"),
+            HostCmd::GetStatus => format!("Requested Status via {via}"),
+            HostCmd::GetLevel => format!("Queried signal level via {via}"),
+            HostCmd::SetLevel(lvl) => format!("Set signal level -> {} ({via})", lvl.as_str()),
+            HostCmd::GetBlink => format!("Queried blink pattern via {via}"),
+            HostCmd::SetBlink(b) => format!(
+                "Set blink -> {}× ({}ms ON / {}ms OFF) via {via}",
+                b.count, b.on_ms, b.off_ms
+            ),
+            HostCmd::SampleCap => format!("Sampled PB12 captouch via {via}"),
+            HostCmd::Wink => format!("Sent Wink via {via}"),
+            HostCmd::Reboot => format!("Sent Reboot via {via}"),
+        }
+    }
+
     pub fn send_signal_cmd(&mut self, cmd: HostCmd) -> Result<(), String> {
-        let bytes = self.signal.send_cmd(cmd)?;
+        let bytes = match self.signal.send_cmd(cmd) {
+            Ok(bytes) => bytes,
+            Err(e) => {
+                self.snapshot.last_status_banner = format!("Signal cmd failed: {e}");
+                return Err(e);
+            }
+        };
         let id = self.next_signal_wire_id;
         self.next_signal_wire_id += 1;
         self.push_wire_entry(WireFrameLog {
@@ -236,12 +271,25 @@ impl BaoskSession {
             raw_hex: bytes_to_hex(&bytes, 24),
             byte_len: bytes.len(),
         });
-        self.poll_signal();
+        self.snapshot.last_status_banner = self.format_signal_cmd_tx_banner(cmd);
+        let received_reply = self.poll_signal();
+        if cmd == HostCmd::SampleCap && received_reply {
+            self.snapshot.last_status_banner = format!(
+                "Sampled PB12: raw={} base={} delta=+{} (thr={})",
+                self.snapshot.cap_raw,
+                self.snapshot.cap_baseline,
+                self.snapshot.cap_delta,
+                self.snapshot.cap_threshold
+            );
+        }
         Ok(())
     }
 
     pub fn poll_signal(&mut self) -> bool {
-        let frames = self.signal.poll_frames();
+        let mut frames = self.signal.poll_frames();
+        if self.ctap.is_simulated() && self.signal.kind != SignalBackendKind::SimulatedPostcard {
+            frames.extend(self.signal.drain_sim_frames());
+        }
         if frames.is_empty() {
             return false;
         }
@@ -394,6 +442,11 @@ impl BaoskSession {
             sim.presence.confirm_once();
         }
         self.poll_signal();
+        self.snapshot.last_status_banner = if touching {
+            "Simulated PB12 + GND touched".to_string()
+        } else {
+            "Simulated PB12 released".to_string()
+        };
     }
 
     pub fn tick_simulated_tuning(&mut self) -> bool {
@@ -431,6 +484,15 @@ impl BaoskSession {
             .ctaphid_wink(Some(&mut self.signal.sim), &mut self.wire_logs);
         self.trim_wire_logs();
         self.poll_signal();
+        match &res {
+            Ok(ms) => {
+                self.snapshot.last_status_banner =
+                    format!("CTAPHID_WINK sent (Visual + Device) ({ms:.1} ms)");
+            }
+            Err(e) => {
+                self.snapshot.last_status_banner = format!("CTAPHID_WINK failed: {e}");
+            }
+        }
         res
     }
 
@@ -684,6 +746,10 @@ impl BaoskSession {
             out.push(self.run_flow(flow));
         }
         let passed = out.iter().filter(|r| r.passed).count();
+        let all_pass = !out.is_empty() && passed == out.len();
+        if all_pass && self.snapshot.led == VirtualLedState::Cancelled {
+            self.snapshot.led = VirtualLedState::Confirmed;
+        }
         self.snapshot.last_status_banner =
             format!("Completed all 6 test-flows: {passed}/{} PASSED", out.len());
         out

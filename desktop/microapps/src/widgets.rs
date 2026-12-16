@@ -3,7 +3,7 @@
 use baosk_assets::{BaoskArt, BaoskPalette, CutStyle, Persona, type_};
 use baosk_client::VirtualLedState;
 use rune::tok::{motion, radius, space};
-use rune::{Color, El, TextEdit, col, el, hairline, row, spacer, text, text_input};
+use rune::{Align, Color, Cursor, El, TextEdit, col, el, hairline, row, spacer, text, text_input};
 
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
 pub enum Tone {
@@ -37,6 +37,16 @@ pub fn led_color(p: &BaoskPalette, led: VirtualLedState) -> Color {
     }
 }
 
+pub fn led_tone(led: VirtualLedState) -> Tone {
+    match led {
+        VirtualLedState::IdleReady => Tone::Neutral,
+        VirtualLedState::UpPrompt => Tone::Teal,
+        VirtualLedState::Winking => Tone::Amber,
+        VirtualLedState::Confirmed => Tone::Green,
+        VirtualLedState::Cancelled | VirtualLedState::Fault(_) => Tone::Danger,
+    }
+}
+
 pub fn badge(key: impl Into<String>, label: impl Into<String>, tone: Tone) -> El {
     let p = BaoskPalette::dark();
     let (bg, border, fg) = tone_colors(&p, tone);
@@ -67,12 +77,14 @@ pub fn btn<S: 'static>(
         .role("button")
         .label(label_str.clone())
         .focusable(true)
+        .cursor(Cursor::Pointer)
         .h(if compact { 26.0 } else { 30.0 })
         .px(if compact { 9.0 } else { 12.0 })
         .center()
         .radius(radius::MD)
         .fill(bg)
         .hover(p.bg_hover)
+        .press(border.alpha(0.35))
         .border(1.0, border)
         .motion(motion::SNAPPY)
         .on_press(on_press)
@@ -178,6 +190,20 @@ pub fn kv_pill(label: &'static str, value: impl Into<String>) -> El {
         .child(text(value.into()).font(type_::LABEL).color(p.text))
 }
 
+pub fn kv_pill_mono(label: &'static str, value: impl Into<String>) -> El {
+    let p = BaoskPalette::dark();
+    row()
+        .px(8.0)
+        .py(4.0)
+        .gap(6.0)
+        .center_y()
+        .radius(8.0)
+        .fill(p.bg_deep)
+        .border(1.0, p.border)
+        .child(text(label).font(type_::CAPTION).color(p.text_muted))
+        .child(text(value.into()).font(type_::MONO_CAPTION).color(p.text))
+}
+
 pub fn text_field<S: 'static>(
     key: &'static str,
     label_txt: &'static str,
@@ -192,21 +218,20 @@ pub fn text_field<S: 'static>(
         .gap(3.0)
         .child(text(label_txt).font(type_::CAPTION).color(p.text_muted))
         .child(
-            el().key(format!("{key}-box"))
+            text_input(edit, type_::BODY)
+                .key(key)
+                .label(label_txt)
                 .w_full()
                 .h(28.0)
                 .px(8.0)
-                .center_y()
+                .align_y(Align::Center)
+                .single_line()
+                .cursor(Cursor::Text)
                 .radius(6.0)
                 .fill(p.bg_deep)
                 .border(1.0, p.border_bright)
-                .child(
-                    text_input(edit, type_::BODY)
-                        .key(key)
-                        .label(label_txt)
-                        .color(p.text)
-                        .on_edit(lens),
-                ),
+                .color(p.text)
+                .on_edit(lens),
         )
 }
 

@@ -8,10 +8,13 @@
 use std::io::{self, Read, Write};
 use std::os::unix::net::UnixStream;
 use std::path::PathBuf;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use baosk_monitor::serial::{SerialPort, discover_port};
 use baosk_monitor::{DecodedFrame, StreamDecoder, WireMode, encode_host_command_for_tx};
+
+/// Type alias for a decoded `baosk-signal` wire frame.
+pub type SignalFrameRecord = DecodedFrame;
 use baosk_signal::wire::{FrameAccumulator, PostcardCodec, WireCodec};
 use baosk_signal::{
     AckKind, BlinkConfig, CmdError, HostCmd, PresenceMode, RuntimeSignalConfig, SignalEvent,
@@ -291,8 +294,7 @@ impl SimulatedPresenceWire {
         self.up_confirms = self.up_confirms.saturating_add(1);
         self.set_simulated_touch(true);
         self.emit_event(SignalEvent::UpConfirmed);
-        self.touched = false;
-        self.last_raw = self.baseline + 1;
+        self.set_simulated_touch(false);
     }
 
     pub fn record_up_cancelled(&mut self) {
@@ -317,13 +319,19 @@ pub struct SignalLink {
     pipe: ActivePipe,
     pub kind: SignalBackendKind,
     pub wire_mode: WireMode,
+    pub endpoint_label: String,
+    pub fallback_note: Option<String>,
     decoder: StreamDecoder,
+    sim_decoder: StreamDecoder,
+    pending_frames: Vec<DecodedFrame>,
     pub sim: SimulatedPresenceWire,
     seq: u16,
 }
 
 impl SignalLink {
     pub fn connect_auto(wire_mode: WireMode, force_sim: bool) -> Self {
+        let mut fallback_note: Option<String> = None;
+
         if !force_sim {
             if let Some(mux_sock) = discover_wink_mux_socket()
                 && let Ok(stream) = UnixStream::connect(&mux_sock)
@@ -333,7 +341,11 @@ impl SignalLink {
                     pipe: ActivePipe::Mux(stream),
                     kind: SignalBackendKind::WinkMuxSocket,
                     wire_mode: WireMode::Postcard,
+                    endpoint_label: format!("Wink Mux ({})", mux_sock.display()),
+                    fallback_note: None,
                     decoder: StreamDecoder::new(WireMode::Postcard),
+                    sim_decoder: StreamDecoder::new(WireMode::Postcard),
+                    pending_frames: Vec::new(),
                     sim: SimulatedPresenceWire::new(),
                     seq: 1,
                 };
@@ -341,22 +353,65 @@ impl SignalLink {
             if let Some(port_path) = discover_port()
                 && let Ok(port) = SerialPort::open(&port_path)
             {
-                return Self {
+                let display_port =
+                    std::fs::canonicalize(&port_path).unwrap_or_else(|_| port_path.clone());
+                let mut candidate = Self {
                     pipe: ActivePipe::Serial(port),
                     kind: SignalBackendKind::UsbSerial,
                     wire_mode,
+                    endpoint_label: format!("USB CDC-ACM ({})", display_port.display()),
+                    fallback_note: None,
                     decoder: StreamDecoder::new(wire_mode),
+                    sim_decoder: StreamDecoder::new(WireMode::Postcard),
+                    pending_frames: Vec::new(),
                     sim: SimulatedPresenceWire::new(),
                     seq: 1,
                 };
+
+                // Quick non-blocking Postcard+COBS handshake so a silent/non-baosk-signal
+                // Baochip CDC-ACM port (e.g. standard Xous serial/vdisk 1d50:6196) falls
+                // back cleanly to SimulatedPostcard instead of dead-ending the UI.
+                let mut handshake_frames = candidate.poll_frames();
+                if handshake_frames.is_empty() && candidate.send_cmd(HostCmd::Ping).is_ok() {
+                    let _ = candidate.send_cmd(HostCmd::GetStatus);
+                    let deadline = Instant::now() + Duration::from_millis(180);
+                    while Instant::now() < deadline {
+                        let frames = candidate.poll_frames();
+                        if !frames.is_empty() {
+                            handshake_frames.extend(frames);
+                            break;
+                        }
+                        std::thread::sleep(Duration::from_millis(15));
+                    }
+                }
+
+                if !handshake_frames.is_empty() {
+                    candidate.pending_frames = handshake_frames;
+                    return candidate;
+                }
+
+                // Explicitly drop candidate to close the silent serial fd before falling back.
+                drop(candidate);
+                fallback_note = Some(format!(
+                    "Simulated Postcard+COBS (USB {} had no baosk-signal reply)",
+                    display_port.display()
+                ));
             }
         }
+
+        let endpoint_label = fallback_note
+            .clone()
+            .unwrap_or_else(|| "Simulated Postcard+COBS (In-Process Dabao)".to_string());
 
         Self {
             pipe: ActivePipe::Sim,
             kind: SignalBackendKind::SimulatedPostcard,
             wire_mode: WireMode::Postcard,
+            endpoint_label,
+            fallback_note,
             decoder: StreamDecoder::new(WireMode::Postcard),
+            sim_decoder: StreamDecoder::new(WireMode::Postcard),
+            pending_frames: Vec::new(),
             sim: SimulatedPresenceWire::new(),
             seq: 1,
         }
@@ -382,11 +437,16 @@ impl SignalLink {
             ActivePipe::Mux(stream) => {
                 stream
                     .write_all(&bytes)
-                    .map_err(|e| format!("wink mux write failed: {e}"))?;
+                    .map_err(|e| format!("wink mux write failed ({cmd:?}): {e}"))?;
             }
             ActivePipe::Serial(port) => {
-                port.write_all(&bytes)
-                    .map_err(|e| format!("USB serial write failed: {e}"))?;
+                port.write_all(&bytes).map_err(|e| {
+                    if e.kind() == io::ErrorKind::TimedOut {
+                        format!("USB serial write timed out ({cmd:?})")
+                    } else {
+                        format!("USB serial write failed ({cmd:?}): {e}")
+                    }
+                })?;
             }
             ActivePipe::Sim => {
                 self.sim.feed_host_tx_bytes(&bytes);
@@ -395,6 +455,7 @@ impl SignalLink {
                     && let Some(mux_sock) = discover_wink_mux_socket()
                     && let Ok(mut s) = UnixStream::connect(mux_sock)
                 {
+                    let _ = s.set_write_timeout(Some(Duration::from_millis(100)));
                     let _ = s.write_all(&bytes);
                 }
             }
@@ -404,9 +465,9 @@ impl SignalLink {
 
     /// Drain all currently available inbound frames without blocking the UI thread.
     pub fn poll_frames(&mut self) -> Vec<DecodedFrame> {
+        let mut all = std::mem::take(&mut self.pending_frames);
         match &mut self.pipe {
             ActivePipe::Mux(stream) => {
-                let mut all = Vec::new();
                 let mut buf = [0u8; 512];
                 loop {
                     match stream.read(&mut buf) {
@@ -416,10 +477,8 @@ impl SignalLink {
                         Err(_) => break,
                     }
                 }
-                all
             }
             ActivePipe::Serial(port) => {
-                let mut all = Vec::new();
                 let mut buf = [0u8; 512];
                 while let Ok(n) = port.read_timeout(&mut buf, 0) {
                     if n == 0 {
@@ -427,16 +486,23 @@ impl SignalLink {
                     }
                     all.extend(self.decoder.push_bytes(&buf[..n]));
                 }
-                all
             }
             ActivePipe::Sim => {
-                let bytes = self.sim.drain_device_rx_bytes();
-                if bytes.is_empty() {
-                    Vec::new()
-                } else {
-                    self.decoder.push_bytes(&bytes)
-                }
+                all.extend(self.drain_sim_frames());
             }
+        }
+        all
+    }
+
+    /// Drain pending frames from the in-process [`SimulatedPresenceWire`] using an isolated
+    /// Postcard+COBS decoder so simulated CTAP / PB12 touch events can be delivered even when
+    /// the primary signalling transport is `WinkMuxSocket` or `UsbSerial`.
+    pub fn drain_sim_frames(&mut self) -> Vec<SignalFrameRecord> {
+        let bytes = self.sim.drain_device_rx_bytes();
+        if bytes.is_empty() {
+            Vec::new()
+        } else {
+            self.sim_decoder.push_bytes(&bytes)
         }
     }
 }

@@ -58,7 +58,7 @@ pub fn view_card<S: 'static>(
                                     cred.cred_protect,
                                     &cred.cred_id_hex[..10.min(cred.cred_id_hex.len())]
                                 ))
-                                .font(type_::CAPTION)
+                                .font(type_::MONO_CAPTION)
                                 .color(p.text_muted)
                                 .truncate(),
                             ),
@@ -131,16 +131,15 @@ pub fn view_card<S: 'static>(
                 })),
         );
 
+    let retries_str = match snap.pin_retries {
+        Some(r) => r.to_string(),
+        None => "n/a".to_string(),
+    };
+
     card_shell(
         "card-creds",
         "Passkey Vault & ClientPIN v2",
-        format!(
-            "{} stored · retries={}",
-            snap.existing_rk_count,
-            snap.pin_retries
-                .map(|r| r.to_string())
-                .unwrap_or_else(|| "-".to_string())
-        ),
+        format!("{} stored · retries={retries_str}", snap.existing_rk_count),
         s.art.as_ref(),
         Persona::Donny,
         s.cut_style,
@@ -302,7 +301,7 @@ pub fn view_full<S: 'static>(
                                     cred.cred_protect,
                                     &cred.cred_id_hex[..32.min(cred.cred_id_hex.len())]
                                 ))
-                                .font(type_::CAPTION)
+                                .font(type_::MONO_CAPTION)
                                 .color(p.text_muted),
                             ),
                     )
@@ -383,6 +382,7 @@ pub fn view_full<S: 'static>(
         .child(enroll_bar)
         .child(
             col()
+                .key("creds-scroll")
                 .w_full()
                 .h(260.0)
                 .min_h(0.0)
@@ -390,12 +390,17 @@ pub fn view_full<S: 'static>(
                 .child(rows),
         );
 
+    let retries_str = match snap.pin_retries {
+        Some(r) => r.to_string(),
+        None => "n/a".to_string(),
+    };
+
     card_shell(
         "full-creds",
         "Discoverable Passkey Vault, WebAuthn PRF & ClientPIN v2 Manager",
         format!(
-            "{} resident keys stored · {} slots free · PIN retries={:?}",
-            snap.existing_rk_count, snap.remaining_rk_count, snap.pin_retries
+            "{} resident keys stored · {} slots free · PIN retries={retries_str}",
+            snap.existing_rk_count, snap.remaining_rk_count
         ),
         s.art.as_ref(),
         Persona::Donny,

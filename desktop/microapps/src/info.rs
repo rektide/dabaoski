@@ -5,7 +5,7 @@ use baosk_vendor::raw_sign::RawSignAlgorithm;
 use rune::{El, col, el, row, text};
 
 use crate::UiShellState;
-use crate::widgets::{Tone, badge, btn, card_shell, kv_pill, meter_bar, text_field};
+use crate::widgets::{Tone, badge, btn, card_shell, kv_pill, kv_pill_mono, meter_bar, text_field};
 
 pub fn view_card<S: 'static>(
     s: &UiShellState,
@@ -48,7 +48,7 @@ pub fn view_card<S: 'static>(
         .gap(7.0)
         .child(
             text(format!("AAGUID: {aaguid}"))
-                .font(type_::CAPTION)
+                .font(type_::MONO_CAPTION)
                 .color(p.text_secondary)
                 .truncate(),
         )
@@ -57,6 +57,8 @@ pub fn view_card<S: 'static>(
         .child(
             row()
                 .w_full()
+                .flex_wrap()
+                .gap(5.0)
                 .justify_between()
                 .center_y()
                 .child(
@@ -137,7 +139,7 @@ pub fn view_full<S: 'static>(
         .fill(p.bg_deep)
         .border(1.0, p.border)
         .child(
-            text("Baochip Vendor 0x42 (`VENDOR_CMD_RAW_SIGN`) — Domain-Separated UP-Gated ECDSA")
+            text("Baochip Vendor 0x42 (VENDOR_CMD_RAW_SIGN) — Domain-Separated UP-Gated ECDSA")
                 .font(type_::LABEL)
                 .color(p.wink_gold),
         )
@@ -148,7 +150,7 @@ pub fn view_full<S: 'static>(
                 .center_y()
                 .child(text_field(
                     "raw-domain-input",
-                    "Domain Tag (`baosk-raw-v1:<tag>`)",
+                    "Domain Tag (baosk-raw-v1:<tag>)",
                     &s.raw_domain_tag,
                     210.0,
                     move |root: &mut S| &mut lens(root).raw_domain_tag,
@@ -178,11 +180,11 @@ pub fn view_full<S: 'static>(
                 rs.elapsed_ms,
                 &rs.signature_hex[..48.min(rs.signature_hex.len())]
             ))
-            .font(type_::CAPTION)
+            .font(type_::MONO_CAPTION)
             .color(if rs.verified { p.ok_green } else { p.err_red })
             .wrap()
         } else {
-            text("Signs `\"baosk-raw-v1:\" || domain_tag || digest` so raw CLI signatures can never collide with WebAuthn assertions.")
+            text("Signs \"baosk-raw-v1:\" || domain_tag || digest so raw CLI signatures can never collide with WebAuthn assertions.")
                 .font(type_::CAPTION)
                 .color(p.text_muted)
                 .wrap()
@@ -195,7 +197,7 @@ pub fn view_full<S: 'static>(
             row()
                 .flex_wrap()
                 .gap(8.0)
-                .child(kv_pill(
+                .child(kv_pill_mono(
                     "AAGUID",
                     snap.ctap_info
                         .as_ref()
@@ -247,11 +249,11 @@ pub fn view_full<S: 'static>(
                 )
                 .child(meter_bar("full-rk-meter", rk_frac, p.wink_vermilion, 10.0)),
         )
-        .child(text("Active Extensions (`authenticatorGetInfo` 0x04)").font(type_::CAPTION).color(p.text_muted))
+        .child(text("Active Extensions (authenticatorGetInfo 0x04)").font(type_::CAPTION).color(p.text_muted))
         .child(ext_row)
         .child(text("Authenticator Options").font(type_::CAPTION).color(p.text_muted))
         .child(opt_row)
-        .child(text("Baochip Vendor `0x40` Compiled Capability Bitflags").font(type_::CAPTION).color(p.text_muted))
+        .child(text("Baochip Vendor 0x40 Compiled Capability Bitflags").font(type_::CAPTION).color(p.text_muted))
         .child(caps_row)
         .child(raw_sign_panel)
         .child(
