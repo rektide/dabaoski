@@ -1,12 +1,13 @@
 ---
 type: Overview
 title: Dabaoski
-description: A USB-C FIDO2 security key you can build on a Baochip Dabao.
+description: A USB-C FIDO2 security key for passkeys, hardware-backed OpenSSH ES384, Linux login and LUKS2 disk unlock.
 resource: /README.md
 status: active
 generated: { by: "model:openai/gpt-6.3-astra", at: 2026-12-16 }
 sources:
-  - { resource: "opencode://ses_d834a88f1ffeJYlFQWxldy38OI", title: "Product guide, touch diagram, feature and image checks" }
+  - { resource: "opencode://ses_d834a88f1ffeJYlFQWxldy38OI", title: "Product guide, touch diagram, image checks and OpenSSH capability overview" }
+  - { resource: /docs/OPENSSH_ES384_SK.md, title: "P-384 key type, firmware defaults and OpenSSH compatibility" }
   - { resource: /docs/WALKTHROUGH.md, title: "Dabao touch, signing and reboot walkthrough" }
   - { resource: /docs/DAILY_DRIVER_FIDO2.md, title: "Linux enrollment and recovery" }
   - { resource: /design/service-decomposition/option3-report.gem4n.md, title: "Process boundaries and signed image sizes" }
@@ -16,22 +17,29 @@ sources:
 
 # Dabaoski — a FIDO2 security key you can build
 
-Dabaoski is open-source firmware that turns a [Baochip Dabao](https://baochip.com)
-into a **USB-C security key**. Carry your passkeys and SSH identities between
-computers. When a site or server asks for proof, touch the corner of the board.
-Your computer gets a signature without getting a usable copy of the private key.
+Dabaoski is open-source firmware that turns a [roughly $12 Baochip Dabao](https://baochip.com/dabao-intro/)
+into a **USB-C security key**. Carry your passkeys and SSH identities, sign
+files and unlock an encrypted Linux disk with the same key.
 
-Dabaoski uses two gold pads on the [roughly $12 board](https://baochip.com/dabao-intro/)
-as a touch sensor. Just add a USB-C data cable. No soldering or extra buttons
-required. The optional [Linux desktop apps](desktop/README.md#choose-an-app)
-let you watch a tap live or try one on a simulated key.
+**Hardware-backed ES384 comes standard.** On [compatible OpenSSH systems](docs/OPENSSH_ES384_SK.md),
+`ssh-keygen -t ecdsa384-sk` creates a P-384 key on the Dabao. The default
+firmware also supports `ecdsa-sk` (P-256). The [daily-driver build](docs/DAILY_DRIVER_FIDO2.md#0-recommended-le-baoski-daily-driver-build--flash-profile-recipe-b)
+adds `ed25519-sk` so you can carry **all three OpenSSH security-key types** on one board.
 
 | Use it for | What you can do |
 | --- | --- |
-| **[Web passkeys](#why-a-lookalike-site-cant-use-your-passkey)** | Choose **Security key** in your browser to save a passkey on the Dabao or add a second factor on sites that support WebAuthn. |
-| **[OpenSSH](docs/DAILY_DRIVER_FIDO2.md#2-openssh-ecdsa384-sk-ed25519-sk--ecdsa-sk)** | Log in to servers, sign files, or load a resident SSH identity on a new laptop with `ssh-add -K`. |
+| **[WebAuthn passkeys](#why-a-lookalike-site-cant-use-your-passkey)** | Save passkeys in encrypted storage on the board or use it as a second factor. Manage individual credentials with a PIN. |
+| **[OpenSSH](docs/DAILY_DRIVER_FIDO2.md#2-openssh-ecdsa384-sk-ed25519-sk--ecdsa-sk)** | Require a PIN and touch for signing. Create a resident key with `-O resident` and load it on a new laptop with `ssh-add -K`. |
 | **[Linux login and sudo](docs/DAILY_DRIVER_FIDO2.md#3-pam-u2f-sudo-login-screen-unlock)** | Require a touch alongside your password for login, screen unlock or administrative commands with `pam-u2f`. |
 | **[Disk unlock](docs/DAILY_DRIVER_FIDO2.md#4-systemd-cryptenroll-luks2-full-disk-encryption)** | Enroll a LUKS2 volume with `systemd-cryptenroll`. At boot, the key derives an unlock secret using `hmac-secret`. |
+| **[PIV smartcard](docs/PIV_SMARTCARD.md)** | With a custom Xous image, use P-256 and P-384 certificates over USB CCID alongside FIDO2. |
+
+**No soldering or extra buttons.** Plug in a USB-C data cable and
+[touch two gold pads](#what-a-touch-proves-and-when-a-pin-matters) to approve
+a signature. An [isolated signing service](#eight-isolated-services)
+returns the signature without exposing the private key to your computer.
+Watch it happen in the [Linux desktop apps](desktop/README.md#choose-an-app)
+or [try the simulator](desktop/README.md#build-and-try-the-simulator) without a board.
 
 **On this page**
 
@@ -40,10 +48,10 @@ let you watch a tap live or try one on a simulated key.
 <nav id="rekon-toc" aria-label="Table of contents">
 
 - [How the key protects a sign-in](#how-the-key-protects-a-sign-in)
+- [Firmware capabilities](#firmware-capabilities)
 - [Technical tidbits](#technical-tidbits)
 - [Build and try Dabaoski](#build-and-try-dabaoski)
 - [Eight isolated services](#eight-isolated-services)
-- [Firmware capabilities](#firmware-capabilities)
 - [Verified on silicon](#verified-on-silicon)
 - [Resource map](#resource-map)
 
@@ -91,6 +99,27 @@ chip. Copying the encrypted data onto another board won't let it sign.
 Enroll a second key for account recovery. For disk unlock, keep an offline
 [LUKS2 recovery key](docs/DAILY_DRIVER_FIDO2.md#43-step-1-mandatory--enroll-an-offline-recovery-key-first)
 and check that Dabao starts automatically at power-on.
+
+## Firmware capabilities
+
+The standard build speaks **FIDO2 / CTAP 2.1 over USB**. Here's what you
+get on the bare board and what you can [enable at build time](docs/FEATURES.md).
+
+| Capability | Standard build | Optional features |
+| --- | --- | --- |
+| Signing | ES256 (P-256) and [ES384 (P-384)](docs/OPENSSH_ES384_SK.md) | Ed25519; [raw ES256/ES384 signatures](crates/baosk-vendor/README.md) with touch confirmation |
+| User verification | PIN protocols 1 and 2, `minPinLength`, `credProtect` | Require verification on every sign-in or restrict PIN clients to protocol 2 |
+| Credential management | List and delete resident credentials, 32 slots by default | Raise the slot limit and report usage via [device telemetry](crates/baosk-vendor/README.md) |
+| Application data | Derive secrets with `hmac-secret` and store credential-bound data with `credBlob` | Store larger encrypted payloads with `largeBlobs` |
+| Attestation | Self-attestation | Batch attestation with lock-once provisioning |
+
+**Custom Xous images** can [expand the credential store to 256 KiB](docs/FEATURES.md#7-opt-in-256-kib-rram-storage-expansion-keysize-256k----keysize)
+or add a [PIV smartcard over USB CCID](docs/PIV_SMARTCARD.md).
+
+**Experimental:** The [CTAP 2.2 helpers](crates/baosk-ctap22/README.md#upstream-opensk-integration-hooks-required-for-live-fido_2_2-dispatch)
+cover registration-time secret derivation, PIN complexity and payment
+extensions. These and the ML-DSA vault still need OpenSK integration
+before browsers can use them.
 
 ## Technical tidbits
 
@@ -206,22 +235,6 @@ for both build and packaging.
 
 Sizes are [individual service payloads](design/service-decomposition/option3-report.gem4n.md#3-exact-per-elf-size--inif-measurements)
 from the eight-service C3 build, before package alignment and signatures.
-
-## Firmware capabilities
-
-- **FIDO2 over USB:** CTAP 2.1 with ES256 and ES384, PIN protocols 1 and 2,
-  credential management, `credProtect`, `credBlob`, `minPinLength` and
-  `hmac-secret`. OpenSSH uses `ecdsa-sk` or, on [compatible hosts](docs/OPENSSH_ES384_SK.md),
-  `ecdsa384-sk`.
-- **Build options:** `ed25519-sk`, encrypted `largeBlobs`, batch attestation
-  and [vendor commands](crates/baosk-vendor/README.md) for telemetry,
-  provisioning and touch-confirmed raw signing.
-- **Experimental:** The [CTAP 2.2 helpers](crates/baosk-ctap22/README.md#upstream-opensk-integration-hooks-required-for-live-fido_2_2-dispatch)
-  cover registration-time secret derivation, PIN complexity and payment
-  extensions. These and the ML-DSA vault still need OpenSK integration
-  before browsers can use them.
-- **Custom Xous images:** [Expand the credential store to 256 KiB](docs/FEATURES.md#7-opt-in-256-kib-rram-storage-expansion-keysize-256k----keysize)
-  or add a [PIV smartcard over USB CCID](docs/PIV_SMARTCARD.md).
 
 ## Verified on silicon
 
