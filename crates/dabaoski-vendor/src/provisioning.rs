@@ -1,4 +1,4 @@
-//! Vendor command **`0x41` (`VENDOR_CMD_PROVISION_ATTESTATION`)**: lock-once provisioning
+//! Vendor command **`0x43` (`VENDOR_CMD_PROVISION_ATTESTATION`)**: lock-once provisioning
 //! of OpenSK persistent keys `1..=4` (`ATTESTATION_PRIVATE_KEY`, `ATTESTATION_CERTIFICATE`,
 //! `AAGUID`, `ATTESTATION_ID`).
 //!
@@ -8,7 +8,7 @@
 //!
 //! # Lock-Once Security Invariant
 //! Once either `keys::ATTESTATION_CERTIFICATE` (key `2`) or `keys::ATTESTATION_PRIVATE_KEY`
-//! (key `1`) exists in persistent storage, subsequent `0x41` commands are unconditionally
+//! (key `1`) exists in persistent storage, subsequent `0x43` commands are unconditionally
 //! rejected with [`Ctap2StatusCode::CTAP2_ERR_NOT_ALLOWED`] unless the explicit
 //! development-only Cargo feature **`provisioning-dev-unlock`** is enabled.
 
@@ -32,7 +32,7 @@ pub const MAX_ATTESTATION_CERT_LEN: usize = 1023;
 /// (`12 B nonce || 32 B ciphertext || 16 B Poly1305 tag = 60 B`).
 pub const VAULT_WRAPPED_ES256_KEY_LEN: usize = 60;
 
-/// CBOR request map keys for `0x41` (`VENDOR_CMD_PROVISION_ATTESTATION`).
+/// CBOR request map keys for `0x43` (`VENDOR_CMD_PROVISION_ATTESTATION`).
 pub mod request_keys {
     /// 16-byte authenticator AAGUID (`bstr[16]`).
     pub const AAGUID: i64 = 1;
@@ -44,7 +44,7 @@ pub mod request_keys {
     pub const ATTESTATION_ID: i64 = 4;
 }
 
-/// CBOR response map keys for `0x41` (`VENDOR_CMD_PROVISION_ATTESTATION`).
+/// CBOR response map keys for `0x43` (`VENDOR_CMD_PROVISION_ATTESTATION`).
 pub mod response_keys {
     /// Provisioned 16-byte AAGUID (`bstr[16]`).
     pub const AAGUID: i64 = 1;
@@ -54,7 +54,7 @@ pub mod response_keys {
     pub const LOCKED: i64 = 3;
 }
 
-/// Parsed `0x41` (`VENDOR_CMD_PROVISION_ATTESTATION`) request.
+/// Parsed `0x43` (`VENDOR_CMD_PROVISION_ATTESTATION`) request.
 ///
 /// Automatically zeroizes `private_key` on drop.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -72,7 +72,7 @@ impl Drop for ProvisionAttestationRequest {
 }
 
 impl ProvisionAttestationRequest {
-    /// Encode into the canonical CBOR request map for `0x41`.
+    /// Encode into the canonical CBOR request map for `0x43`.
     pub fn to_cbor(&self) -> cbor::Value {
         cbor_map! {
             request_keys::AAGUID => cbor_bytes!(self.aaguid.to_vec()),
@@ -176,7 +176,7 @@ pub fn is_attestation_locked<E: Env>(env: &mut E) -> CtapResult<bool> {
     Ok(has_cert || has_priv)
 }
 
-/// Handle `0x41` (`VENDOR_CMD_PROVISION_ATTESTATION`).
+/// Handle `0x43` (`VENDOR_CMD_PROVISION_ATTESTATION`).
 ///
 /// Enforces the lock-once security rule before modifying any storage entries, validates
 /// every field, writes persistent keys `1..=4` (with `ATTESTATION_ID` written last so

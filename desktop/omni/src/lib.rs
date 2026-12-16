@@ -1,7 +1,7 @@
 //! Spin 1 (`dabaoski-omni`): Single-screen "at-a-glance Omni" Rune application.
 //!
 //! Packs all six `Dabaoski` capabilities (Presence & Dude Wink, `PB12` Captouch
-//! Oscilloscope, CTAP 2.1/2.2 & Vendor `0x40` RRAM Diagnostics, Passkey & PIN v2
+//! Oscilloscope, CTAP 2.1/2.2 & Vendor `0x44` RRAM Diagnostics, Passkey & PIN v2
 //! Vault, all 6 Whole Test-Flows, and the Postcard+COBS + CTAPHID Wire Ticker)
 //! plus a Quick-Fire Action Ribbon onto one dense bento screen with zero tabs.
 //!
@@ -77,7 +77,7 @@ impl OmniBlockId {
         match self {
             Self::Presence => "Presence & Dude Wink",
             Self::Captouch => "PB12 Captouch & Signal Dial",
-            Self::Info => "CTAP2 & Vendor 0x40 RRAM",
+            Self::Info => "CTAP2 & Vendor 0x44 RRAM",
             Self::Creds => "Passkey Vault & ClientPIN v2",
             Self::Flows => "Whole FIDO2 & RRAM Test-Flows",
             Self::Wire => "Postcard+COBS & CTAPHID Wire",

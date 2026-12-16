@@ -304,7 +304,7 @@ fn view_overview(s: &WorkbenchApp) -> El {
                     "crew-walter",
                     Persona::Walter,
                     "Baochip-1x RRAM, Vendor & Wire",
-                    "Inspects CTAP 2.1/2.2 GetInfo, encrypted 44 KiB RRAM KV budgets, Vendor 0x40 capability bitmasks, domain-separated 0x42 RawSign, and raw COBS 0x00 / 64B CTAPHID hex packets.",
+                    "Inspects CTAP 2.1/2.2 GetInfo, encrypted 44 KiB RRAM KV budgets, Vendor 0x44 capability bitmasks, domain-separated 0x42 RawSign, and raw COBS 0x00 / 64B CTAPHID hex packets.",
                     WorkbenchTab::Info,
                     WorkbenchTab::Wire,
                 ))

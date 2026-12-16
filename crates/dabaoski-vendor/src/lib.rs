@@ -1,13 +1,14 @@
 //! Isolated `no_std + alloc` vendor CTAP2 command suite (`0x40..=0x7F`) for Dabaoski.
 //!
 //! Plugs cleanly into [`opensk::env::Env::process_vendor_command`] without modifying
-//! upstream OpenSK's standard CTAP2 command parser (`< 0x40` always returns `None`):
+//! upstream OpenSK's CBOR command handling. OpenSK uses `0x40` for its firmware
+//! Configure command and `0x41` for its legacy Credential Management alias.
 //!
-//! - **`0x40` (`VENDOR_CMD_TELEMETRY`, feature `telemetry`)**: Read-only non-secret
+//! - **`0x44` (`VENDOR_CMD_TELEMETRY`, feature `telemetry`)**: Read-only non-secret
 //!   device info (firmware version, active capability bitflags, AAGUID, attestation
 //!   provisioned state, stored resident credential count, total KV entries). Zero
 //!   secret material is ever read or exposed.
-//! - **`0x41` (`VENDOR_CMD_PROVISION_ATTESTATION`, feature `provisioning`)**: Lock-once
+//! - **`0x43` (`VENDOR_CMD_PROVISION_ATTESTATION`, feature `provisioning`)**: Lock-once
 //!   provisioning of OpenSK persistent keys `1..=4` (`ATTESTATION_PRIVATE_KEY`,
 //!   `ATTESTATION_CERTIFICATE`, `AAGUID`, `ATTESTATION_ID`), surviving CTAP2 `Reset`
 //!   (`0x07`). Refuses overwrite with `CTAP2_ERR_NOT_ALLOWED` once provisioned unless
@@ -43,23 +44,23 @@ use sk_cbor as cbor;
 /// First CTAP2 vendor-reserved command byte (`0x40`).
 pub const VENDOR_CMD_FIRST: u8 = 0x40;
 
-/// Last CTAP2 vendor-reserved command byte (`0x7F`).
+/// Upper bound of Dabaoski's dispatch window, a subset of CTAP's vendor range.
 pub const VENDOR_CMD_LAST: u8 = 0x7F;
 
-/// Vendor command `0x40`: read-only device telemetry & storage counters.
-pub const VENDOR_CMD_TELEMETRY: u8 = 0x40;
+/// Vendor command `0x44`: read-only device telemetry & storage counters.
+pub const VENDOR_CMD_TELEMETRY: u8 = 0x44;
 
-/// Vendor command `0x41`: lock-once batch/enterprise attestation provisioning (keys `1..=4`).
-pub const VENDOR_CMD_PROVISION_ATTESTATION: u8 = 0x41;
+/// Vendor command `0x43`: lock-once batch/enterprise attestation provisioning (keys `1..=4`).
+pub const VENDOR_CMD_PROVISION_ATTESTATION: u8 = 0x43;
 
 /// Vendor command `0x42`: UP-gated, domain-separated raw ES256/ES384 signing.
 pub const VENDOR_CMD_RAW_SIGN: u8 = 0x42;
 
-/// Capability bitflags reported in `0x40` (`VENDOR_CMD_TELEMETRY`) responses.
+/// Capability bitflags reported in `0x44` (`VENDOR_CMD_TELEMETRY`) responses.
 pub mod capability_flags {
-    /// Vendor command `0x40` (`Telemetry`) is compiled in.
+    /// Vendor command `0x44` (`Telemetry`) is compiled in.
     pub const CAP_VENDOR_TELEMETRY: u64 = 1 << 0;
-    /// Vendor command `0x41` (`ProvisionAttestation`) is compiled in.
+    /// Vendor command `0x43` (`ProvisionAttestation`) is compiled in.
     pub const CAP_VENDOR_PROVISIONING: u64 = 1 << 1;
     /// Vendor command `0x42` (`RawSign`) is compiled in.
     pub const CAP_VENDOR_RAW_SIGN: u64 = 1 << 2;
@@ -84,11 +85,11 @@ pub mod capability_flags {
 /// Configuration supplied to [`process_vendor_command`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct VendorConfig {
-    /// Human-readable firmware version string reported by `0x40` (`Telemetry`).
+    /// Human-readable firmware version string reported by `0x44` (`Telemetry`).
     pub firmware_version: &'static str,
     /// Fallback numeric firmware version reported when `Env::firmware_version()` returns `None`.
     pub firmware_version_code: u64,
-    /// Additional non-secret capability bitflags OR'd into `0x40` (`Telemetry`) `capabilities`.
+    /// Additional non-secret capability bitflags OR'd into `0x44` (`Telemetry`) `capabilities`.
     pub extra_capabilities: u64,
 }
 
@@ -127,12 +128,12 @@ impl Default for VendorConfig {
     }
 }
 
-/// Dispatch an incoming CTAP2 CBOR command byte slice for vendor commands `0x40..=0x7F`.
+/// Dispatch an incoming CTAP2 CBOR command to an enabled Dabaoski vendor handler.
 ///
-/// - Returns `None` for empty inputs, all standard CTAP2 commands (`< 0x40`),
-///   out-of-range command bytes (`> 0x7F`), disabled vendor features, and unallocated
-///   vendor command bytes (`0x43..=0x7F`) so OpenSK's normal parsing remains untouched.
-/// - For enabled Dabaoski vendor commands (`0x40`, `0x41`, `0x42`), returns
+/// - Returns `None` for empty inputs, disabled Dabaoski commands, and all other
+///   command bytes, including OpenSK's Configure (`0x40`) and legacy Credential
+///   Management (`0x41`).
+/// - For enabled Dabaoski vendor commands (`0x42`, `0x43`, `0x44`), returns
 ///   `Some([status_byte] || canonical_cbor_payload)` suitable for returning directly
 ///   from [`opensk::env::Env::process_vendor_command`].
 pub fn process_vendor_command<E: Env>(
@@ -503,13 +504,24 @@ mod tests {
             );
         }
 
-        // Unallocated vendor commands (0x43..=0x7F) and > 0x7F -> None
-        for cmd in [0x43u8, 0x55, 0x7F, 0x80, 0xFF] {
+        // Unallocated vendor commands (0x45..=0x7F) and > 0x7F -> None
+        for cmd in [0x45u8, 0x55, 0x7F, 0x80, 0xFF] {
             assert!(
                 process_vendor_command(&mut env, &[cmd], TEST_CHANNEL, &cfg).is_none(),
                 "unallocated command 0x{cmd:02X} must return None"
             );
         }
+    }
+
+    #[test]
+    fn opensk_vendor_commands_pass_through() {
+        let mut env = MockVendorEnv::default();
+        let cfg = VendorConfig::default();
+        let configure = [0x40, 0xA0]; // OpenSK firmware Configure with an empty map
+        let get_creds_metadata = [0x41, 0xA1, 0x01, 0x01]; // Legacy Credential Management
+
+        assert!(process_vendor_command(&mut env, &configure, TEST_CHANNEL, &cfg).is_none());
+        assert!(process_vendor_command(&mut env, &get_creds_metadata, TEST_CHANNEL, &cfg).is_none());
     }
 
     #[test]

@@ -1,6 +1,6 @@
 //! Unified host client engine (`dabaoski-client`) combining:
 //! - **Postcard+COBS** (`dabaoski-signal` / `dabaoski-monitor`) USB CDC-ACM & Unix mux signalling,
-//! - **CTAPHID + CTAP 2.1 / 2.2 + Baochip Vendor (`0x40..0x42`)** pure-Rust management & debug operations,
+//! - **CTAPHID + CTAP 2.1 / 2.2 + Baochip Vendor** pure-Rust management & debug operations,
 //! - **Simulated Dabao** (`opensk::Ctap<DabaoskiEnv<EncryptedPersist<RramKvStore>>>`) for zero-hardware testing & headless snapshots,
 //! - **Six Whole End-to-End Test-Flows** (`flows`), and
 //! - **Atomic `figment2` UI State Persistence** (`prefs`).

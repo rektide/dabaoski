@@ -1,11 +1,11 @@
-//! Pure-Rust CTAPHID + CTAP 2.1 + CTAP 2.2 + Baochip Vendor (`0x40..0x42`) client
+//! Pure-Rust CTAPHID + CTAP 2.1 + CTAP 2.2 + Baochip Vendor client
 //! and built-in simulated Dabao authenticator (`opensk::Ctap<DabaoskiEnv<EncryptedPersist<RramKvStore>>>`).
 //!
 //! Runs identically against:
 //! 1. **Live USB FIDO HID (`/dev/hidraw*`, Usage Page `0xF1D0`)**, auto-discovering
 //!    Baochip Dabao (`1d50:6197`) with zero `libudev` or `openssl-sys` C header dependencies.
 //! 2. **Simulated Dabao** running real OpenSK CTAP2.1/2.2 + ChaCha20-Poly1305 encrypted
-//!    44 KiB RRAM slots (`128..1536`) + Baochip vendor telemetry (`0x40`) and domain-separated
+//!    44 KiB RRAM slots (`128..1536`) + Baochip vendor telemetry (`0x44`) and domain-separated
 //!    raw signing (`0x42`), including full simulated SoC power-cycle reboots!
 
 use std::ffi::CString;
@@ -307,7 +307,7 @@ type SimStore = EncryptedPersist<RramKvStore<MemSlotBackend>, TestEntropy>;
 type SimEnv = DabaoskiEnv<SimStore, MockTransport, TestEntropy, SimPresenceHandle, ManualClock, SoftwareCrypto>;
 
 /// Cycle-accurate host simulator running real OpenSK CTAP 2.1/2.2 + 44 KiB ChaCha20-Poly1305
-/// encrypted RRAM + Baochip Vendor `0x40..0x42`.
+/// encrypted RRAM + Baochip vendor commands.
 pub struct SimulatedDabao {
     ctap: Ctap<SimEnv>,
     rram_key: WrappingKey,
@@ -423,7 +423,7 @@ impl AuthenticatorInfo {
     }
 }
 
-/// Decoded Baochip Vendor `0x40` (`VENDOR_CMD_TELEMETRY`) summary.
+/// Decoded Baochip Vendor `0x44` (`VENDOR_CMD_TELEMETRY`) summary.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct VendorTelemetrySummary {
     pub report: TelemetryReport,
@@ -578,8 +578,8 @@ pub fn cose_alg_label(alg: i64) -> &'static str {
 
 pub fn decode_vendor_capability_names(mask: u64) -> Vec<&'static str> {
     let table = [
-        (capability_flags::CAP_VENDOR_TELEMETRY, "vendor-0x40-telemetry"),
-        (capability_flags::CAP_VENDOR_PROVISIONING, "vendor-0x41-provision"),
+        (capability_flags::CAP_VENDOR_TELEMETRY, "vendor-0x44-telemetry"),
+        (capability_flags::CAP_VENDOR_PROVISIONING, "vendor-0x43-provision"),
         (capability_flags::CAP_VENDOR_RAW_SIGN, "vendor-0x42-raw-sign"),
         (capability_flags::CAP_PROVISIONING_DEV_UNLOCK, "dev-unlock"),
         (capability_flags::CAP_BATCH_ATTESTATION, "batch-attestation"),
@@ -1021,7 +1021,7 @@ impl CtapEngine {
         Ok(info)
     }
 
-    /// Query Baochip Vendor `0x40` (`VENDOR_CMD_TELEMETRY`).
+    /// Query Baochip Vendor `0x44` (`VENDOR_CMD_TELEMETRY`).
     pub fn vendor_telemetry(
         &mut self,
         sig_wire: Option<&mut SimulatedPresenceWire>,
@@ -1030,13 +1030,13 @@ impl CtapEngine {
         let (status, val) = self.send_cbor(VENDOR_TELEMETRY, None, sig_wire, wire_log)?;
         if status != Ctap2StatusCode::CTAP2_OK as u8 {
             return Err(format!(
-                "Vendor 0x40 Telemetry failed: {}",
+                "Vendor 0x{VENDOR_TELEMETRY:02X} Telemetry failed: {}",
                 ctap_status_name(status)
             ));
         }
-        let cbor_val = val.ok_or_else(|| "Vendor 0x40 empty body".to_string())?;
+        let cbor_val = val.ok_or_else(|| format!("Vendor 0x{VENDOR_TELEMETRY:02X} empty body"))?;
         let report = TelemetryReport::try_from(cbor_val)
-            .map_err(|e| format!("Vendor 0x40 decode error: {e:?}"))?;
+            .map_err(|e| format!("Vendor 0x{VENDOR_TELEMETRY:02X} decode error: {e:?}"))?;
         let active_capability_names = decode_vendor_capability_names(report.capabilities);
         Ok(VendorTelemetrySummary {
             report,
@@ -2069,5 +2069,61 @@ pub fn verify_cose_signature(
             vk.verify(message, &sig).is_ok()
         }
         _ => false,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn vendor_telemetry_uses_0x44_and_labels_active_commands() {
+        let mut client = CtapEngine::connect_auto(true, true);
+        let mut wire_log = Vec::new();
+
+        let summary = client.vendor_telemetry(None, &mut wire_log).unwrap();
+        let request = wire_log
+            .iter()
+            .find(|frame| {
+                matches!(frame.dir, WireDir::Tx) && frame.summary.starts_with("CTAPHID cmd=0x90")
+            })
+            .unwrap();
+        assert_eq!(request.raw_hex, "44");
+        assert_eq!(request.byte_len, 1);
+        for name in [
+            "vendor-0x42-raw-sign",
+            "vendor-0x43-provision",
+            "vendor-0x44-telemetry",
+        ] {
+            assert!(summary.active_capability_names.contains(&name));
+        }
+    }
+
+    #[test]
+    fn legacy_credential_management_returns_metadata_with_provisioning_enabled() {
+        let mut client = CtapEngine::connect_auto(true, true);
+        let mut wire_log = Vec::new();
+        let pin = "246810";
+        client.set_pin(pin, None, &mut wire_log).unwrap();
+        let (token, _) = client
+            .acquire_pin_token(pin, PERM_CM, None, None, &mut wire_log)
+            .unwrap();
+        let auth = hmac_sha256(&token, &[CRED_MGMT_GET_CREDS_METADATA as u8]);
+        let request = cbor_map! {
+            1 => CRED_MGMT_GET_CREDS_METADATA,
+            3 => PIN_PROTOCOL_V2,
+            4 => cbor_bytes!(auth.to_vec()),
+        };
+        let (status, legacy) = client
+            .send_cbor(0x41, Some(request.clone()), None, &mut wire_log)
+            .unwrap();
+        assert_eq!(status, Ctap2StatusCode::CTAP2_OK as u8);
+        assert!(legacy.is_some());
+
+        let (status, canonical) = client
+            .send_cbor(CTAP2_CREDENTIAL_MANAGEMENT, Some(request), None, &mut wire_log)
+            .unwrap();
+        assert_eq!(status, Ctap2StatusCode::CTAP2_OK as u8);
+        assert_eq!(legacy, canonical);
     }
 }

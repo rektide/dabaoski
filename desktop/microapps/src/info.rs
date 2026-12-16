@@ -1,4 +1,4 @@
-//! Micro-App 3: **CTAP 2.1/2.2 `GetInfo` & Baochip Vendor `0x40`/`0x42` Diagnostics** (`dabaoski-app-info`).
+//! Micro-App 3: **CTAP 2.1/2.2 `GetInfo` & Baochip Vendor `0x44`/`0x42` Diagnostics** (`dabaoski-app-info`).
 
 use dabaoski_assets::{DabaoskiPalette, Persona, type_};
 use dabaoski_vendor::raw_sign::RawSignAlgorithm;
@@ -19,7 +19,7 @@ pub fn view_card_meta(s: &UiShellState) -> CardMeta {
         .unwrap_or("dabaoski-0.1.0");
     CardMeta {
         card_key: "card-ctap-info",
-        title: "CTAP2 & Vendor 0x40 RRAM",
+        title: "CTAP2 & Vendor 0x44 RRAM",
         subtitle: format!("{fw} · {}", snap.ctap_transport),
         persona: Persona::Walter,
         badge_key: "card-pin-flag",
@@ -275,14 +275,14 @@ pub fn view_full<S: 'static>(
         .child(ext_row)
         .child(text("Authenticator Options").font(type_::CAPTION).color(p.text_muted))
         .child(opt_row)
-        .child(text("Baochip Vendor 0x40 Compiled Capability Bitflags").font(type_::CAPTION).color(p.text_muted))
+        .child(text("Baochip Vendor 0x44 Compiled Capability Bitflags").font(type_::CAPTION).color(p.text_muted))
         .child(caps_row)
         .child(raw_sign_panel)
         .child(
             row()
                 .flex_wrap()
                 .gap(8.0)
-                .child(btn("full-info-query", "Refresh GetInfo & Vendor 0x40", Tone::Teal, false, move |root: &mut S| {
+                .child(btn("full-info-query", "Refresh GetInfo & Vendor 0x44", Tone::Teal, false, move |root: &mut S| {
                     let st = lens(root);
                     let _ = st.session.refresh_ctap_info();
                     let _ = st.session.refresh_vendor_telemetry();
@@ -307,7 +307,7 @@ pub fn view_full<S: 'static>(
 
     card_shell(
         "full-ctap-info",
-        "CTAP 2.1 / 2.2 Identity, 44 KiB RRAM Telemetry & Vendor 0x40..0x42",
+        "CTAP 2.1 / 2.2 Identity, 44 KiB RRAM Telemetry & Vendor Commands",
         snap.ctap_transport.clone(),
         s.art.as_ref(),
         Persona::Walter,

@@ -1,5 +1,5 @@
-//! End-to-end CTAPHID `0x90` integration tests for `dabaoski-vendor` (`0x40` Telemetry,
-//! `0x41` ProvisionAttestation, `0x42` RawSign), RFC 4122 UUIDv4 AAGUID, and
+//! End-to-end CTAPHID `0x90` integration tests for `dabaoski-vendor` (`0x44` Telemetry,
+//! `0x43` ProvisionAttestation, `0x42` RawSign), RFC 4122 UUIDv4 AAGUID, and
 //! `attestation-batch` mode over `opensk::Ctap<DabaoskiEnv<EncryptedPersist<RramKvStore<MemSlotBackend>, _>, ..., VaultCrypto>>`.
 
 extern crate alloc;
@@ -32,9 +32,14 @@ const CTAP2_GET_ASSERTION: u8 = 0x02;
 const CTAP2_GET_INFO: u8 = 0x04;
 #[cfg(feature = "vendor-provisioning")]
 const CTAP2_RESET: u8 = 0x07;
+const CTAP2_CREDENTIAL_MANAGEMENT: u8 = 0x0A;
+const OPENSK_CONFIGURE: u8 = 0x40;
+const CTAP2_LEGACY_CREDENTIAL_MANAGEMENT: u8 = 0x41;
+const CRED_MGMT_GET_CREDS_METADATA: u8 = 0x01;
 
-const VENDOR_CMD_TELEMETRY: u8 = 0x40;
-const VENDOR_CMD_PROVISION_ATTESTATION: u8 = 0x41;
+// Keep literal wire values here so the integration tests detect assignment changes.
+const VENDOR_CMD_TELEMETRY: u8 = 0x44;
+const VENDOR_CMD_PROVISION_ATTESTATION: u8 = 0x43;
 const VENDOR_CMD_RAW_SIGN: u8 = 0x42;
 
 const COSE_ALG_ES256: i64 = -7;
@@ -374,7 +379,23 @@ fn standard_ctap2_unchanged_and_aaguid_is_rfc4122_v4() {
         let (ga_status, _raw, _body) = send_cbor(&mut ctap, cid, CTAP2_GET_ASSERTION, Some(ga_req));
         assert_eq!(ga_status, Ctap2StatusCode::CTAP2_OK as u8);
 
-        // 3. When vendor commands are OFF, 0x40..=0x42 return CTAP1_ERR_INVALID_COMMAND.
+        // 3. The legacy Credential Management alias reaches the same authorization check
+        // as the standard command, including when Dabaoski provisioning is enabled.
+        for cmd in [CTAP2_CREDENTIAL_MANAGEMENT, CTAP2_LEGACY_CREDENTIAL_MANAGEMENT] {
+            let request = cbor_map! { 1 => CRED_MGMT_GET_CREDS_METADATA };
+            let (status, _, _) = send_cbor(&mut ctap, cid, cmd, Some(request));
+            assert_eq!(
+                status,
+                Ctap2StatusCode::CTAP2_ERR_PUAT_REQUIRED as u8,
+                "Credential Management command 0x{cmd:02X} must reach OpenSK's PIN/UV check",
+            );
+        }
+
+        // Dabaoski doesn't implement OpenSK's firmware Configure command or claim its byte.
+        let (st, _, _) = send_cbor(&mut ctap, cid, OPENSK_CONFIGURE, None);
+        assert_eq!(st, Ctap2StatusCode::CTAP1_ERR_INVALID_COMMAND as u8);
+
+        // 4. Disabled Dabaoski command bytes return CTAP1_ERR_INVALID_COMMAND.
         #[cfg(not(feature = "vendor-telemetry"))]
         {
             let (st, _, _) = send_cbor(&mut ctap, cid, VENDOR_CMD_TELEMETRY, None);
@@ -382,10 +403,8 @@ fn standard_ctap2_unchanged_and_aaguid_is_rfc4122_v4() {
         }
         #[cfg(not(feature = "vendor-provisioning"))]
         {
-            // When vendor-provisioning is OFF, 0x41 falls through to OpenSK's legacy
-            // CTAP 2.1-PRE credentialManagement alias (returning INVALID_CBOR on empty payload).
             let (st, _, _) = send_cbor(&mut ctap, cid, VENDOR_CMD_PROVISION_ATTESTATION, None);
-            assert_eq!(st, Ctap2StatusCode::CTAP2_ERR_INVALID_CBOR as u8);
+            assert_eq!(st, Ctap2StatusCode::CTAP1_ERR_INVALID_COMMAND as u8);
         }
         #[cfg(not(feature = "vendor-raw-sign"))]
         {
@@ -395,7 +414,7 @@ fn standard_ctap2_unchanged_and_aaguid_is_rfc4122_v4() {
     });
 }
 
-/// E2E `0x40` `VENDOR_CMD_TELEMETRY` over real `CTAPHID_CBOR` (`0x90`) + `EncryptedPersist<RramKvStore>` + `VaultCrypto`.
+/// E2E `0x44` `VENDOR_CMD_TELEMETRY` over real `CTAPHID_CBOR` (`0x90`) + `EncryptedPersist<RramKvStore>` + `VaultCrypto`.
 #[cfg(feature = "vendor-telemetry")]
 #[test]
 fn vendor_telemetry_e2e_over_ctaphid_and_rram() {
@@ -459,7 +478,7 @@ fn vendor_telemetry_e2e_over_ctaphid_and_rram() {
     });
 }
 
-/// E2E `0x41` `VENDOR_CMD_PROVISION_ATTESTATION` over `CTAPHID_CBOR` (`0x90`):
+/// E2E `0x43` `VENDOR_CMD_PROVISION_ATTESTATION` over `CTAPHID_CBOR` (`0x90`):
 /// writes OpenSK persistent keys `1..=4`, survives CTAP2 `Reset` (`0x07`) AND simulated
 /// RRAM cold reboot, enforces lock-once (`CTAP2_ERR_NOT_ALLOWED`), and verifies real
 /// `attestation-batch` `MakeCredential` with `x5c` signed by `VaultCrypto`!
@@ -505,7 +524,7 @@ fn vendor_provisioning_survives_reset_and_rram_reboot_and_locks_once() {
             [0x33; 32],
         );
 
-        // 2. Send 0x41 ProvisionAttestation over CTAPHID_CBOR (0x90).
+        // 2. Send 0x43 ProvisionAttestation over CTAPHID_CBOR (0x90).
         let req = ProvisionAttestationRequest {
             aaguid: provisioned_aaguid,
             private_key: raw_att_key.clone(),
@@ -653,7 +672,7 @@ fn vendor_provisioning_survives_reset_and_rram_reboot_and_locks_once() {
             assert_eq!(
                 st2,
                 Ctap2StatusCode::CTAP2_ERR_NOT_ALLOWED as u8,
-                "second 0x41 overwrite must be rejected with CTAP2_ERR_NOT_ALLOWED"
+                "second 0x43 overwrite must be rejected with CTAP2_ERR_NOT_ALLOWED"
             );
             // Verify original keys 1..=4 were not altered.
             assert_eq!(ctap.env().aaguid().unwrap(), provisioned_aaguid);
@@ -694,7 +713,7 @@ fn vendor_provisioning_survives_reset_and_rram_reboot_and_locks_once() {
         );
         let cid = ctaphid_init(&mut ctap);
 
-        // Provision the 60-byte vault handle + DER cert via 0x41.
+        // Provision the 60-byte vault handle + DER cert via 0x43.
         let batch_req = ProvisionAttestationRequest {
             aaguid: provisioned_aaguid,
             private_key: batch_handle,

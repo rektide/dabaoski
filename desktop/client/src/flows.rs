@@ -63,7 +63,7 @@ impl TestFlowId {
     pub const fn description(self) -> &'static str {
         match self {
             Self::TransportAndWink => {
-                "Postcard+COBS Ping/Status/Wink + CTAPHID INIT/PING/WINK + GetInfo & Vendor 0x40 cross-check"
+                "Postcard+COBS Ping/Status/Wink + CTAPHID INIT/PING/WINK + GetInfo & Vendor 0x44 cross-check"
             }
             Self::PasskeyEs256Es384 => {
                 "Registers ES256 & ES384 passkeys, verifies P-256/P-384 ECDSA signatures and monotonic sign_count"
@@ -172,12 +172,12 @@ pub fn execute_test_flow(session: &mut DabaoskiSession, flow: TestFlowId) -> Flo
                     ),
                 ))
             });
-            let _ = run_step(&mut steps, "CTAPHID WINK + GetInfo + Vendor 0x40", || {
+            let _ = run_step(&mut steps, "CTAPHID WINK + GetInfo + Vendor 0x44", || {
                 let wink_ms = session.ctaphid_wink()?;
                 let info = session.refresh_ctap_info()?;
                 let vend = session.refresh_vendor_telemetry()?;
                 if info.aaguid_bytes != vend.report.aaguid {
-                    return Err("GetInfo AAGUID != Vendor 0x40 AAGUID".to_string());
+                    return Err("GetInfo AAGUID != Vendor 0x44 AAGUID".to_string());
                 }
                 Ok((
                     (),

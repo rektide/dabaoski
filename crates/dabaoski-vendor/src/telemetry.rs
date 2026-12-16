@@ -1,4 +1,4 @@
-//! Vendor command **`0x40` (`VENDOR_CMD_TELEMETRY`)**: read-only device info and storage counters.
+//! Vendor command **`0x44` (`VENDOR_CMD_TELEMETRY`)**: read-only device info and storage counters.
 //!
 //! Security invariant: this command NEVER reads, copies, hashes, or exposes any
 //! private keys, master keys, PIN hashes, credential secrets, or attestation keys.
@@ -15,7 +15,7 @@ use sk_cbor::{cbor_bool, cbor_bytes, cbor_map, cbor_text, cbor_unsigned};
 
 use crate::{VendorConfig, capability_flags, decode_cbor_map};
 
-/// CBOR response map keys for `0x40` (`VENDOR_CMD_TELEMETRY`).
+/// CBOR response map keys for `0x44` (`VENDOR_CMD_TELEMETRY`).
 pub mod response_keys {
     /// Human-readable firmware version string (`text`).
     pub const FIRMWARE_VERSION: i64 = 1;
@@ -35,7 +35,7 @@ pub mod response_keys {
     pub const FIRMWARE_VERSION_CODE: i64 = 8;
 }
 
-/// Decoded non-secret telemetry report returned by `0x40` (`VENDOR_CMD_TELEMETRY`).
+/// Decoded non-secret telemetry report returned by `0x44` (`VENDOR_CMD_TELEMETRY`).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct TelemetryReport {
     pub firmware_version: String,
@@ -240,7 +240,7 @@ pub fn collect_telemetry<E: Env>(
     })
 }
 
-/// Handle `0x40` (`VENDOR_CMD_TELEMETRY`) request payload.
+/// Handle `0x44` (`VENDOR_CMD_TELEMETRY`) request payload.
 ///
 /// Accepts an empty payload or an empty CBOR map `{}`. Any unexpected parameters or
 /// malformed CBOR are rejected.

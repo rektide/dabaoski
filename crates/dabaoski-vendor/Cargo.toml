@@ -3,7 +3,7 @@ name = "dabaoski-vendor"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "Isolated no_std + alloc vendor CTAP2 commands (0x40 Telemetry, 0x41 ProvisionAttestation, 0x42 RawSign) for Dabaoski"
+description = "Isolated no_std + alloc vendor CTAP2 commands (0x44 Telemetry, 0x43 ProvisionAttestation, 0x42 RawSign) for Dabaoski"
 
 [dependencies]
 opensk.workspace = true
@@ -20,12 +20,12 @@ rand_core = { version = "0.10.1", default-features = false }
 default = ["std"]
 std = []
 
-# Vendor command 0x40 (`VENDOR_CMD_TELEMETRY`): read-only non-secret device info & storage counters.
+# Vendor command 0x44 (`VENDOR_CMD_TELEMETRY`): read-only non-secret device info & storage counters.
 telemetry = []
 
-# Vendor command 0x41 (`VENDOR_CMD_PROVISION_ATTESTATION`): lock-once provisioning of OpenSK persistent keys 1..=4.
+# Vendor command 0x43 (`VENDOR_CMD_PROVISION_ATTESTATION`): lock-once provisioning of OpenSK persistent keys 1..=4.
 provisioning = ["dep:zeroize"]
-# Development-only opt-in allowing 0x41 to overwrite already-provisioned attestation keys (NEVER enable in production).
+# Development-only opt-in allowing 0x43 to overwrite already-provisioned attestation keys (NEVER enable in production).
 provisioning-dev-unlock = ["provisioning"]
 
 # Vendor command 0x42 (`VENDOR_CMD_RAW_SIGN`): UP-gated, domain-separated ES256/ES384 signing via `opensk::api::crypto::Crypto`.
