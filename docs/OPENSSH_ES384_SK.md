@@ -79,28 +79,34 @@ Notice the exact CLI name: it is **`ecdsa384-sk`** — **not** `es384-sk`, and *
 | WebAuthn signature algorithm (`sshd_config(5)`) | **`webauthn-sk-ecdsa-sha2-nistp384@openssh.com`** |
 | FIDO2 / CTAP2 COSE algorithm (`libfido2` `COSE_ES384`) | **`-35`** (`EC2`, curve `2` = NIST P-384 / `secp384r1`, SHA-384) |
 
-### Local Host Baseline Check (Verified 2026-12-15)
+### Local Host Check (Verified 2026-12-15 After Local OpenSSH Upgrade)
 
-Even on a bleeding-edge Debian workstation as of December 15, 2026, packaged OpenSSH still sits at `10.6p2` (predating the December 2026 commit by one month), while `libfido2` has already supported `COSE_ES384` for years:
+Distro packages of `OpenSSH 10.6p2` predate the early-December 2026 ES384 commit, whereas a build from `openssh-portable` `master` (which still reports `OpenSSH_10.6p2` until `10.7` is tagged) advertises full ES384 `-sk` support alongside `libfido2 1.17.0`:
 
 ```text
 $ ssh -V
-OpenSSH_10.6p2 Debian-1, OpenSSL 3.6.3 9 Jun 2026
+OpenSSH_10.6p2, OpenSSL 3.6.3 9 Jun 2026
 
 $ ssh -Q key | grep -i sk
 sk-ssh-ed25519@openssh.com
 sk-ssh-ed25519-cert-v01@openssh.com
 sk-ecdsa-sha2-nistp256@openssh.com
 sk-ecdsa-sha2-nistp256-cert-v01@openssh.com
+sk-ecdsa-sha2-nistp384@openssh.com
+sk-ecdsa-sha2-nistp384-cert-v01@openssh.com
 
 $ ssh -Q sig | grep -i sk
 sk-ssh-ed25519@openssh.com
 sk-ecdsa-sha2-nistp256@openssh.com
 webauthn-sk-ecdsa-sha2-nistp256@openssh.com
+sk-ecdsa-sha2-nistp384@openssh.com
+webauthn-sk-ecdsa-sha2-nistp384@openssh.com
 
 $ pkg-config --modversion libfido2
 1.17.0
 ```
+
+> **Quick rule:** Don't rely on `ssh -V` alone — always verify `ssh -Q key | grep -i nistp384` to confirm whether your installed `ssh` binary includes the December 2026 ES384 `-sk` support.
 
 ### Component Requirements Summary
 
@@ -251,6 +257,28 @@ ssh-keygen -l -f ~/.ssh/id_ecdsa384_sk_dabao.pub
 > **Multiple resident keys:** Always pass a distinct `-O user=<label>` (or distinct `-O application=ssh:<role>`) when creating multiple resident keys on the same Dabao, otherwise CTAP2 overwrites the existing resident credential with the same `(rpId, user.id)` pair.
 
 ---
+
+### Step 2b — Local End-to-End Sign & Verify Validation (`ssh-keygen -Y`, No Remote `sshd` Required!)
+
+To validate Dabao's hardware P-384 + SCE ComboHash SHA-384 signature end-to-end on localhost before touching any remote server:
+
+```bash
+mkdir -p .test-agent/hil/ssh-es384
+printf 'le-baoski ES384 validation\n' > .test-agent/hil/ssh-es384/msg.txt
+printf 'dabao@local %s\n' "$(cat ~/.ssh/id_ecdsa384_sk.pub)" \
+  > .test-agent/hil/ssh-es384/allowed_signers
+
+# Sign on Dabao (touch PB12 when prompted!)
+ssh-keygen -Y sign -f ~/.ssh/id_ecdsa384_sk -n file .test-agent/hil/ssh-es384/msg.txt
+
+# Verify the hardware P-384 / SHA-384 signature locally
+ssh-keygen -Y verify -f .test-agent/hil/ssh-es384/allowed_signers \
+  -I dabao@local -n file -s .test-agent/hil/ssh-es384/msg.txt.sig \
+  < .test-agent/hil/ssh-es384/msg.txt
+# Expected: Good "file" signature for dabao@local with SK-ECDSA-SHA2-NISTP384 key SHA256:...
+```
+
+For the full flashing → `PB12` tuning → `ecdsa384-sk` → reboot-persistence walkthrough, see [`docs/WALKTHROUGH.md`](WALKTHROUGH.md).
 
 ### Step 3 — Server-Side `authorized_keys` & `sshd_config`
 

@@ -22,8 +22,8 @@ sources:
     title: "le-baoski mix-and-match Cargo feature catalog, RRAM sizes, and Recipe B baseline"
   - resource: "/docs/BUILD_AND_FLASH.md"
     title: "Toolchain setup, 4-service packaging, flashing, udev rules, and fido2-token verification"
-  - resource: "/docs/HANDS_ON_ASSESSMENT.md"
-    title: "Bare Dabao PB12 capacitive touch tuning, baosk-monitor reference, and HIL workflow"
+  - resource: "/docs/WALKTHROUGH.md"
+    title: "Promoted Dabao walkthrough, PB12 capacitive touch tuning, OpenSSH ecdsa384-sk validation, and baosk-monitor reference"
   - resource: "/crates/baosk-env/README.md"
     title: "BaoskCustomization policy flags and 44 KiB RRAM largeBlobs / resident-key budget"
   - resource: "/crates/baosk-env/tests/ctap21_extensions.rs"
@@ -266,7 +266,7 @@ cargo build --release -p baosk-monitor
 ./target/release/baosk-monitor watch --scroll-lock
 ```
 
-When prompted on bare Dabao, bridge the **SE corner `PB12` pad and adjacent `GND` pad** lightly with one fingertip for **≥ 60 ms** (3× 20 ms debounce ticks). See [`docs/HANDS_ON_ASSESSMENT.md`](HANDS_ON_ASSESSMENT.md#step-3--live-pb12-capacitive-touch-tuning) for live threshold tuning if touches feel insensitive.
+When prompted on bare Dabao, bridge the **SE corner `PB12` pad and adjacent `GND` pad** lightly with one fingertip for **≥ 60 ms** (3× 20 ms debounce ticks). See [`docs/WALKTHROUGH.md`](WALKTHROUGH.md#step-3--live-pb12-capacitive-touch-tuning) for live threshold tuning if touches feel insensitive.
 
 ---
 
@@ -678,7 +678,7 @@ sudo cryptsetup luksDump "$LUKS_DEV"
 | LUKS early boot skips FIDO2 and asks for passphrase immediately | Either `bootwait` is enabled, initramfs lacks `fido2`/`sd-encrypt`/`usbhid`, or Debian `initramfs-tools` ignored `fido2-device=auto` | Check `bootwait check` (`Disable`), confirm `usbhid`/`hid_generic` + `fido2`/`sd-encrypt` in initramfs (§4.6), and add `token-timeout=30` in `/etc/crypttab`. |
 | `ssh-keygen -t ed25519-sk` fails with `Key enrollment failed: invalid format` or unsupported algorithm | Dabao was flashed without the opt-in `ed25519` feature on **both** `baosk-ctap-svc` and `baosk-crypto-svc` | Verify `eddsa (public-key)` appears in `fido2-token -I`; rebuild Recipe B+ with `baosk-ctap-svc/ed25519,baosk-crypto-svc/ed25519` (§0), or use `-t ecdsa-sk`. |
 | `baosk-monitor` or `dabao_flash.py` gets garbage/busy errors on `/dev/ttyACM0` | ModemManager is probing Dabao's CDC-ACM port | Add `ENV{ID_MM_DEVICE_IGNORE}="1"` for both `1d50:6197` and `1d50:6196` in `70-baochip-dabao.rules` (§1.2) and reload udev. |
-| Touching bare Dabao doesn't confirm `[UP PROMPT]` | Finger not bridging `PB12`+`GND` for ≥ 60 ms, light touch below default `threshold = 5`, or damp skin hard-shorting `PB12` below `V_IH` (pauses BIO rising edge until release) | Bridge the SE-corner `PB12` and `GND` pads cleanly for ~0.2 s then lift; if light touches stay at `delta = 3–4`, rebuild with `baosk-presence-svc/captouch-sensitive` (`threshold = 2`) or tune live per [`HANDS_ON_ASSESSMENT.md`](HANDS_ON_ASSESSMENT.md#step-3--live-pb12-capacitive-touch-tuning). |
+| Touching bare Dabao doesn't confirm `[UP PROMPT]` | Finger not bridging `PB12`+`GND` for ≥ 60 ms, light touch below default `threshold = 5`, or damp skin hard-shorting `PB12` below `V_IH` (pauses BIO rising edge until release) | Bridge the SE-corner `PB12` and `GND` pads cleanly for ~0.2 s then lift; if light touches stay at `delta = 3–4`, rebuild with `baosk-presence-svc/captouch-sensitive` (`threshold = 2`) or tune live per [`WALKTHROUGH.md`](WALKTHROUGH.md#step-3--live-pb12-capacitive-touch-tuning). |
 | You hit `Ctrl-C` during a prompt — is Dabao stuck waiting for touch? | Client sent `CTAPHID_CANCEL` (`0x91`) | No — `baosk-ctap-svc` forwards cancel cleanly to `baosk-presence-svc`, disarming `PB12` (`[UP CANCELLED]`) immediately. |
 | `pam-u2f` fails at login / screen unlock when `$HOME` is encrypted or after `su` | `~/.config/Yubico/u2f_keys` is inaccessible before `$HOME` decrypts, or `/etc/u2f_mappings` has `0600` permissions | Move mappings to `/etc/u2f_mappings` (`root:root`, `0644`) and add `authfile=/etc/u2f_mappings` to your PAM line (§3.1). |
 | Locked out of `sudo` or login after a PAM mistake | Missing `nouserok`, typo in `/etc/pam.d/*`, or key not enrolled | Restore `/etc/pam.d/*.bak` from your open rescue root shell (§3.3). If no rescue shell is open, boot a Linux live USB, mount root, and revert `/etc/pam.d/*`. |
@@ -693,7 +693,7 @@ sudo cryptsetup luksDump "$LUKS_DEV"
 - [`docs/OPENSSH_ES384_SK.md`](OPENSSH_ES384_SK.md) — Dedicated guide to OpenSSH ES384 (`ecdsa384-sk` / `sk-ecdsa-sha2-nistp384@openssh.com`) with `le-baoski` on Dabao, version/libfido2 checks, side-by-side `openssh-portable` builds, and mixed-fleet fallbacks.
 - [`docs/FEATURES.md`](FEATURES.md) — Complete Cargo feature & subfeature catalog, RRAM deltas, and Recipes A–D.
 - [`docs/BUILD_AND_FLASH.md`](BUILD_AND_FLASH.md) — Rust `1.100.1` Xous sysroot setup, matching `xous-core@ce9a96e16` images, multi-ELF `apps.uf2` packaging, and hardware verification.
-- [`docs/HANDS_ON_ASSESSMENT.md`](HANDS_ON_ASSESSMENT.md) — Deep dive into `baosk-monitor`, USB signalling codecs, live `PB12` capacitive touch tuning, and interactive HIL assessment.
+- [`docs/WALKTHROUGH.md`](WALKTHROUGH.md) — Canonical Dabao walkthrough, `baosk-monitor` reference, live `PB12` captouch tuning, and end-to-end OpenSSH `ecdsa384-sk` validation.
 - [`crates/baosk-env/README.md`](../crates/baosk-env/README.md) — CTAP 2.1 customization flags (`strict-pin-v2`, `enforce-always-uv`, `min-pin-6`, `cred-protect-strict`) and 44 KiB RRAM sharding math.
 - [`crates/baosk-env/tests/ctap21_extensions.rs`](../crates/baosk-env/tests/ctap21_extensions.rs) — E2E verification of ClientPIN v2, `hmac-secret` (1-salt & 2-salt PRF), `credBlob`, and `credProtect` across encrypted RRAM reboots.
 - [`crates/baosk-monitor/README.md`](../crates/baosk-monitor/README.md) — Host companion CLI build options and commands.

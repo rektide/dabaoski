@@ -35,7 +35,7 @@ le-baoski/
 
 ### Component & Operational Guides
 
-- [`docs/HANDS_ON_ASSESSMENT.md`](docs/HANDS_ON_ASSESSMENT.md) — **`baosk-monitor` Reference & Live Dabao Assessment Playbook** (how USB signalling & wire codecs work, step-by-step walkthrough from flashing → `PB12` captouch tuning → making/using a FIDO2 key across reboot, observability ideation, and next-horizon roadmap).
+- [`docs/WALKTHROUGH.md`](docs/WALKTHROUGH.md) — **Dabao Walkthrough & `baosk-monitor` Reference** (C3 build/flash, USB signalling & wire codecs, live `PB12` captouch tuning, end-to-end OpenSSH `ecdsa384-sk` sign/verify & reboot persistence, and observability ideation).
 - [`docs/DAILY_DRIVER_FIDO2.md`](docs/DAILY_DRIVER_FIDO2.md) — **Canonical Daily-Driver Linux FIDO2 Guide** (Recipe B+ build/flash, udev, OpenSSH `ecdsa384-sk`/`ed25519-sk`/`ecdsa-sk`, `pam-u2f`, and `systemd-cryptenroll` LUKS2 with `hmac-secret` + Dabao `bootwait disable`).
 - [`docs/OPENSSH_ES384_SK.md`](docs/OPENSSH_ES384_SK.md) — **OpenSSH ES384 (`ecdsa384-sk` / `sk-ecdsa-sha2-nistp384@openssh.com`) Guide** (OpenSSH 10.7+ / `openssh-portable` `master` + `libfido2 >= 1.12` usage with `le-baoski` on Dabao, side-by-side build recipe for `<= 10.6p2`, and mixed-fleet fallback).
 - [`docs/SIZE_OPTIMIZATION.md`](docs/SIZE_OPTIMIZATION.md) — **Canonical Size-Optimization Knowledge Base** (per-service vs. single-service vs. global RV32IMAC levers, revised 7-topology Xous calculus under the 44 KiB / 16 KiB `std` floor, and audit playbook).
