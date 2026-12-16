@@ -41,6 +41,16 @@ header, nav, .intro, .heading, h3, figcaption, footer {
 }
 header, footer { padding-block: .8rem; font-size: .92rem }
 header { border-bottom: 2px solid }
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  min-height: 44px;
+  font: 820 1.65rem/1 Fraunces, Georgia, serif;
+  letter-spacing: -.05em;
+  text-decoration: none;
+}
+.brand img { width: 1.25em; height: auto }
 nav, footer a { font-weight: 750 }
 .intro { padding-block: clamp(1.5rem, 3.5vw, 4rem); align-items: end }
 .intro > p { max-width: 39ch; font-size: 1.15rem; text-wrap: pretty }

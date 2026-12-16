@@ -65,7 +65,16 @@ header, footer, nav, nav a, footer a, .action, .section-head, .sheet a, .sheet s
 }
 header, footer { min-height: 5rem; gap: 1.25rem; font-size: .94rem; font-weight: 650 }
 header { border-bottom: 1px solid var(--ink) }
-.identity img { width: 9rem; height: auto }
+.identity {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  flex: none;
+  min-height: 44px;
+  font: 830 clamp(1.3rem, 2.6vw, 2.25rem)/1 Fraunces, Georgia, serif;
+  letter-spacing: -.055em;
+}
+.identity img { width: 1.24em; height: auto }
 .edition, #usage, #count, .scale, .action span {
   font-weight: 750;
   font-size: .75rem;
@@ -87,6 +96,19 @@ nav a, footer a, figcaption a, .vectors a, #pair { min-block-size: 2.75rem; alig
 }
 .action span { font-size: .67rem; color: #ffbf58; letter-spacing: .08em }
 section { margin-block: clamp(3rem, 5.6vw, 5.5rem) }
+.identity-plate {
+  display: grid;
+  grid-template-columns: 1fr 1.35fr;
+  align-items: center;
+  gap: .75rem clamp(1rem, 4vw, 4rem);
+  margin-block-start: clamp(1rem, 3.2vw, 3.3rem);
+  padding: clamp(1rem, 3vw, 3rem);
+  background: #ead9ba;
+  border-radius: .55rem;
+}
+.identity-plate img { width: 100%; height: auto }
+.identity-plate .vectors { flex-wrap: wrap }
+.identity-plate .vectors a { text-decoration: underline; text-underline-offset: .22em }
 #marks { margin-block-start: clamp(2rem, 3.2vw, 3.3rem) }
 .section-head { justify-content: space-between; align-items: end; gap: 1.25rem; margin-block-end: 1.65rem; flex-wrap: wrap }
 h1, h2 {
@@ -276,7 +298,7 @@ dialog::backdrop { background: #160f1ec9 }
 @media (max-width: 40rem) {
   body { width: 91% }
   header { min-height: 4.25rem; gap: .5rem }
-  .identity img { width: 7.5rem }
+  .identity-plate { grid-template-columns: 1fr }
   nav a:not(.action) { display: none }
   .action { padding-inline: .95rem; font-size: .88rem }
   .section-head { gap: 1rem }

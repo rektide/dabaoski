@@ -1,6 +1,6 @@
 ---
 type: Design
-title: "le Baoski · Tailwind, sides A and B"
+title: "Da Baoski · Tailwind, sides A and B"
 description: "A two-sided introduction to an experimental security key, with a sign-in story, optional reader notes and a registration you can interrupt."
 resource: /tailwind/README.md
 status: draft
@@ -8,12 +8,14 @@ generated:
   by: "model:openai/gpt-6.3-astra#high"
   at: "2026-12-15"
 sources:
+  - resource: "opencode://ses_d83a70dd1ffeBZXnQFShDOVh0Q"
+    title: "Updated both Tailwind headers with League Dude and Da Baoski, keeping the original campaign headline and print styles"
   - resource: "opencode://ses_d84563922ffe72efQG0IA721jM"
     title: "Two static landing pages, interactive registration, gallery integration, Day trip + Cruise trial and Chromium checks"
   - resource: /logos/README.md
     title: "Day trip symbol, Cruise lettering and optical cuts for the Side B trial"
   - resource: /README.md
-    title: "Tailwind art, bowling mark, campaign copy and local type"
+    title: "Tailwind art, site identity, campaign copy and local type"
   - resource: /dabao/README.md
     title: "Dabao v3c render provenance and the limits of the model"
   - resource: "file:///home/rektide/src/le-baoski/README.md"
@@ -44,7 +46,7 @@ sources:
     title: "Modern Web Guidance on semantics, image priority, disclosures, accessibility and responsive design"
 ---
 
-# Tailwind · two sides of le Baoski
+# Tailwind · two sides of Da Baoski
 
 **Start with [Side A](index.html)** — [open on localhost](http://127.0.0.1:8000/tailwind/).
 The poster gives the full [Tailwind illustration](../dark-frames/tailwind.webp)
@@ -69,9 +71,10 @@ disk. Serve over HTTP to try the interactive 3D renderers.
 ## Editing the print
 
 - [print.css](print.css) owns the paper, local typography, wordmark, reader
-  colors and disclosures. Side A combines the [bowling mark](../mark.svg)
-  with live type. Side B tries [Day trip + Cruise](../logos/day-trip/day-trip-cruise.svg)
-  from the [logo book](../logos/index.html), with the reverse cut in the footer.
+  colors and disclosures. Both headers pair the [League Dude](../personas/league/dude.svg)
+  with live type. Side B keeps the
+  [reverse Day trip + Cruise study](../logos/day-trip/day-trip-cruise-reverse.svg)
+  from the [logo book](../logos/index.html) in its footer.
   Both pitch lines are live text. [poster.css](poster.css) and
   [sleeve.css](sleeve.css) own their respective compositions.
 - Side A follows an ordinary second-factor sign-in. The green board below

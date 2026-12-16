@@ -86,7 +86,7 @@ nav a:last-child:hover, #toggle:hover { background: var(--rust) }
   letter-spacing: -.073em;
   white-space: nowrap;
 }
-.brand img { width: 1.66em; height: auto }
+.brand img { width: 1.24em; height: auto }
 main {
   display: grid;
   grid-template-columns: minmax(0, 1fr) clamp(21rem, 28vw, 31rem);
@@ -319,7 +319,7 @@ small {
   aside { gap: .6rem }
 }
 @media (width < 23rem) {
-  nav svg, .brand img, #props svg { display: none }
+  nav svg, #props svg { display: none }
   aside { padding-inline: .5rem }
   #settings button { font-size: .78rem }
 }

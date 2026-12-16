@@ -1,6 +1,6 @@
 ---
 type: Design
-title: "Dark frames — le Baoski"
+title: "Dark frames — Da Baoski"
 description: "Four static portraits of the Dabao in sunglasses, with live-copy placements and a layered source for Last exit."
 resource: /dark-frames/README.md
 status: draft
@@ -8,6 +8,8 @@ generated:
   by: "model:openai/gpt-6.3-astra"
   at: "2026-12-15"
 sources:
+  - resource: "opencode://ses_d83a70dd1ffeBZXnQFShDOVh0Q"
+    title: "Updated the site identity while preserving the Dark frames art"
   - resource: "opencode://ses_d84b8bcbdffe0FCa0yy572o0RO"
     title: "Drew the hair and frames, composed and inspected the four portraits, and separated the Last exit layers"
   - resource: "file:///home/rektide/src/le/The-Big-Lebowski.jpg"

@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 128" role="img">
-  <title>le-baoski — Bus lockup</title>
+  <title>dabaoski — Bus lockup</title>
   <g id="symbol"><path fill="#211927" d="M4 52h12V40h12V28h12V16h12V4h24v12h12v12h12v12h12v12h12v24h-12v12h-12v12H88v12H76v12H52v-12H40v-12H28V88H16V76H4Z"/>
   <path fill="#fdb646" d="M15 64 64 15l49 49-49 49Z"/>
   <path fill="#b32921" d="m26 64 38-38 38 38-38 38Z"/>
@@ -7,14 +7,13 @@
   <path fill="#211927" d="m51 65 13-13 13 13-13 13Z"/>
   <path fill="#b32921" d="M10 20 20 10l10 10-10 10Zm88 0 10-10 10 10-10 10ZM10 108l10-10 10 10-10 10Zm88 0 10-10 10 10-10 10Z"/></g>
   <g id="lettering" transform="translate(146 22) scale(.875)"><g fill="#211927" fill-rule="evenodd">
-    <path id="l" d="M5 6h20v63h16v19H17L5 76Z"/>
-    <path id="e" d="M48 37 60 25h38l12 12v26H68v9h42v16H60L48 76Zm20 4v9h22v-9Z"/>
-    <path id="dash" d="M122 47h36v18h-36Z"/>
-    <path id="b" d="M170 6h20v19h31l12 12v39l-12 12h-51Zm20 37v27h23V43Z"/>
-    <path id="a" d="M244 25h50l12 12v51h-51l-12-12V59l11-11h32v-7h-42Zm19 37v10h23V62Z"/>
-    <path id="o" d="m317 37 12-12h39l12 12v39l-12 12h-39l-12-12Zm20 6v27h23V43Z"/>
-    <path id="s" d="m391 37 12-12h48v16h-40v7h30l11 11v17l-12 12h-49V72h41v-8h-30l-11-11Z"/>
-    <path id="k" d="M463 6h20v42h7l12-23h22l-17 30 17 33h-23l-11-23h-7v23h-20Z"/>
-    <path id="i" d="M532 5h19v14h-19Zm0 20h19v63h-19Z"/>
+    <path id="d" transform="translate(14 0)" d="M43 6h20v82H12L0 76V37l12-12h31ZM20 43v27h23V43Z"/>
+    <path id="first-a" transform="translate(88 0)" d="M1 25h50l12 12v51H12L0 76V59l11-11h32v-7H1Zm19 37v10h23V62Z"/>
+    <path id="b" transform="translate(162 0)" d="M0 6h20v19h31l12 12v39l-12 12H0Zm20 37v27h23V43Z"/>
+    <path id="second-a" transform="translate(236 0)" d="M1 25h50l12 12v51H12L0 76V59l11-11h32v-7H1Zm19 37v10h23V62Z"/>
+    <path id="o" transform="translate(310 0)" d="M0 37l12-12h39l12 12v39L51 88H12L0 76Zm20 6v27h23V43Z"/>
+    <path id="s" transform="translate(384 0)" d="M0 37l12-12h50v16H20v7h32l11 11v17L51 88H0V72h43v-8H11L0 53Z"/>
+    <path id="k" transform="translate(458 0)" d="M0 6h20v42h7l12-23h22L44 55l17 33H38L27 65h-7v23H0Z"/>
+    <path id="i" transform="translate(530 0)" d="M0 5h19v14H0Zm0 20h19v63H0Z"/>
   </g></g>
 </svg>

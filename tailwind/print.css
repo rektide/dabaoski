@@ -87,9 +87,9 @@ p + p, h3 + p { margin-top: .65rem }
   letter-spacing: -.055em;
   word-spacing: .04em;
   white-space: nowrap;
-  gap: .18em;
+  gap: .28em;
 }
-.wordmark img { width: 1.56em }
+.wordmark img { width: 1.2em }
 nav { display: flex; gap: clamp(1.25rem, 3vw, 3.5rem); flex-wrap: wrap }
 nav a:hover { text-decoration: underline }
 .flip {
@@ -114,7 +114,6 @@ footer {
   color: var(--paper);
   padding-block: 2.4rem;
 }
-footer .wordmark img, .poster .wordmark img { filter: brightness(1.65) saturate(1.4) }
 .actions { display: flex; align-items: center; flex-wrap: wrap; gap: .8rem 2rem }
 .button, .text-link {
   display: inline-flex;

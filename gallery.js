@@ -44,11 +44,16 @@ const copy = {
     "Add a second key to your account <br class='wide'>and keep it somewhere safe.",
   ],
   "dark-frames": [
-    "You're the <br><em>dude, man</em>",
+    "Touch. <br><em>Sign in.</em>",
+    "Your password is one factor. <br class='wide'>The other’s in your pocket.",
+  ],
+  tailwind: [
+    "You’re the <br><em>Dude, man</em>",
     "Your password is one factor. <br class='wide'>The other’s in your pocket.",
   ],
 };
 const pad = (value) => String(value).padStart(2, "0");
+// Existing browsers keep their shortlists across the display-name change.
 const storageKey = "le-baoski.shortlist";
 const saved = new Set();
 try {
@@ -112,13 +117,13 @@ function present(piece) {
   $("#preview").dataset.position = piece.position;
   $("#preview").dataset.series = piece.series;
   $("#preview").style.setProperty("--mat", piece.mat ?? "#182f29");
-  [$("#headline").innerHTML, $("#deck").innerHTML] = copy[piece.series];
+  [$("#headline").innerHTML, $("#deck").innerHTML] = copy[piece.slug] ?? copy[piece.series];
   for (const links of document.querySelectorAll(".takes")) {
     links.hidden = links.dataset.print !== piece.slug;
   }
   $("#title").textContent = piece.name;
   $("#number").textContent = `${pad(piece.index + 1)} / ${pad(pieces.length)}`;
-  document.title = `${piece.name} · le Baoski`;
+  document.title = `${piece.name} · Da Baoski`;
   refresh();
 }
 

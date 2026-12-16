@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Build the le Baoski press kit from editable SVGs. See README.md for the input list."""
+"""Build the Da Baoski press kit from editable SVGs. See README.md for the input list."""
 
 from io import BytesIO
 from pathlib import Path
 import re
+from shutil import copyfile
 import subprocess
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
@@ -11,6 +12,7 @@ from PIL import Image
 
 
 ROOT = Path(__file__).resolve().parent
+DUDE = ROOT.parent / "personas" / "league" / "dude.svg"
 INK = "#211927"
 REVERSE = "#ffffff"
 SIZES = (16, 32, 64, 128, 256, 512)
@@ -35,7 +37,7 @@ def save(folder, name, svg):
     return path
 
 
-def png(source, name, width):
+def png(source, name, width, folder=None):
     # Supersample once more than final size needs; resample premultiplied alpha
     # so dark fills don't get a white matte. Never scale an earlier PNG.
     scale = 4 if width <= 128 else 2
@@ -44,8 +46,8 @@ def png(source, name, width):
     height = round(image.height / scale)
     image = image.resize((width, height), Image.Resampling.LANCZOS)
     assert image.getchannel("A").getextrema() == (0, 255), (source, name, width)
-    folder = source.parent / "png"
-    folder.mkdir(exist_ok=True)
+    folder = (folder or source.parent) / "png"
+    folder.mkdir(parents=True, exist_ok=True)
     image.save(folder / f"{name}-{width}.png", optimize=True)
 
 
@@ -53,16 +55,28 @@ def shapes(svg):
     return svg.split("</title>", 1)[1].split("</svg>", 1)[0].strip()
 
 
-def lockup(mark, lettering, style):
+def lockup(mark, lettering, style, symbol_transform, reverse):
     # Both use a 5:1 canvas. The longer technical wordmark has a lower x-height.
     position = {"cruise": "translate(144 4) scale(.9375)", "bus": "translate(146 22) scale(.875)"}
-    name = "le Baoski" if style == "cruise" else "le-baoski"
+    name = "Da Baoski" if style == "cruise" else "dabaoski"
+    color = ", reverse" if reverse else ""
+    transform = f' transform="{symbol_transform}"' if symbol_transform else ""
     return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 128" role="img">
-  <title>{name} — {style.title()} lockup</title>
-  <g id="symbol">{shapes(mark)}</g>
+  <title>{name} — {style.title()} lockup{color}</title>
+  <g id="symbol"{transform}>{shapes(mark)}</g>
   <g id="lettering" transform="{position[style]}">{shapes(lettering)}</g>
 </svg>
 """
+
+
+def build_lockups(name, words, color, dark_stock, symbol_transform=""):
+    for style, lettering in words.items():
+        white = tint(lettering, REVERSE, "reverse")
+        for suffix, symbol, letters in (("", color, lettering), ("-reverse", dark_stock, white)):
+            artwork = lockup(symbol, letters, style, symbol_transform, bool(suffix))
+            pair = save(name, f"{name}-{style}{suffix}", artwork)
+            for width in (640, 1280):
+                png(pair, pair.stem, width)
 
 
 def build_mark(name, words):
@@ -81,25 +95,34 @@ def build_mark(name, words):
             png(single, single.stem, width)
     for label, accent in READERS.items():
         save(name, f"{name}-{label}", tint(mono, accent, label.replace("-", " ")))
-    for style, lettering in words.items():
-        for suffix, symbol, letters in (("", color, lettering), ("-reverse", mono, lettering)):
-            artwork = lockup(symbol, letters, style)
-            if suffix:
-                artwork = tint(artwork, REVERSE, "reverse")
-            pair = save(name, f"{name}-{style}{suffix}", artwork)
-            for width in (640, 1280):
-                png(pair, pair.stem, width)
+    build_lockups(name, words, color, reverse.read_text())
+
+
+def build_dude(words):
+    folder = ROOT / "league-dude"
+    for width in (128, 512):
+        png(DUDE, "league-dude", width, folder)
+    # The cream outline already separates the colored portrait from dark stock.
+    portrait = DUDE.read_text()
+    build_lockups(folder.name, words, portrait, portrait, "scale(.888888889)")
 
 
 def pack():
+    def add(kit, source, name):
+        item = ZipInfo(f"da-baoski/{name}")
+        item.external_attr = 0o100644 << 16
+        kit.writestr(item, source.read_bytes(), compress_type=ZIP_DEFLATED)
+
     # Fixed order and timestamp make repeats byte-stable on the same toolchain.
-    with ZipFile(ROOT / "le-baoski-logos.zip", "w") as kit:
-        for folder in (*MARKS, "lettering"):
+    archive = ROOT / "da-baoski-logos.zip"
+    with ZipFile(archive, "w") as kit:
+        add(kit, DUDE, "league-dude/league-dude.svg")
+        for folder in (*MARKS, "league-dude", "lettering"):
             for path in sorted((ROOT / folder).rglob("*")):
                 if path.suffix in (".svg", ".png"):
-                    item = ZipInfo(f"le-baoski/{path.relative_to(ROOT)}")
-                    item.external_attr = 0o100644 << 16
-                    kit.writestr(item, path.read_bytes(), compress_type=ZIP_DEFLATED)
+                    add(kit, path, path.relative_to(ROOT))
+    # Keep the old direct-download URL working on static hosts and from disk.
+    copyfile(archive, ROOT / "le-baoski-logos.zip")
 
 
 if __name__ == "__main__":
@@ -113,4 +136,5 @@ if __name__ == "__main__":
                 png(source, source.stem, width)
     for mark in MARKS:
         build_mark(mark, words)
+    build_dude(words)
     pack()

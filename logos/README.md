@@ -1,13 +1,20 @@
 ---
 type: Design
-title: "le Baoski — logo book"
-description: "Eight original symbols, optical cuts, two sets of lettering, reader colors and a reproducible transparent press kit."
+title: "Da Baoski — logo book"
+description: "The League Dude, two custom signatures, eight symbol studies and a reproducible transparent press kit."
 resource: /logos/README.md
 status: draft
 generated:
   by: "model:openai/gpt-6.3-astra#high"
   at: "2026-12-15"
+updated:
+  by: "model:openai/gpt-6.2-sol#high"
+  at: "2026-12-16"
 sources:
+  - resource: "opencode://ses_d83a70dd1ffeBZXnQFShDOVh0Q"
+    title: "Drew Da Baoski in Cruise and dabaoski in Bus, paired both with League Dude, and verified the rebuilt kit"
+  - resource: /personas/league/dude.svg
+    title: "The full League portrait used in the site headers and press kit"
   - resource: "opencode://ses_d84563917ffeNxTpeR23TkgU6d"
     title: "Drew the eight symbol families, small cuts and lettering, built the specimen and checked the exports"
   - resource: /README.md
@@ -15,7 +22,7 @@ sources:
   - resource: /dark-frames/tailwind.webp
     title: "The windswept locks, striped lenses and vermilion sun"
   - resource: /mark.svg
-    title: "Bowling-ball precedent in the main gallery"
+    title: "Earlier bowling-ball study"
   - resource: /dabao/README.md
     title: "Dabao USB-C socket, switches and existing Baochip artwork"
   - resource: /spare/foil-hot-swap.webp
@@ -33,14 +40,16 @@ sources:
   - resource: "file:///home/rektide/src/le-baoski/blog/wave0/using-a-key0.gpt63a.mdx"
     title: "Two keys for one account and the case for a spare"
   - resource: "file:///home/rektide/r/le-baoski/campaign/README.md"
-    title: "Project spelling and the underlying hardware topics"
+    title: "Campaign reference and the underlying hardware topics"
   - resource: "https://github.com/GoogleChrome/modern-web-guidance"
     title: "Modern Web Guidance on responsive grids, native dialog controls and accessible names"
 ---
 
-# le Baoski · Logo book
+# Da Baoski · Logo book
 
-[Open the specimen](index.html) · [Download all SVGs and PNGs](le-baoski-logos.zip)
+[Open the specimen](index.html) · [Download all SVGs and PNGs](da-baoski-logos.zip)
+
+[![The League Dude with the Da Baoski Cruise signature](league-dude/league-dude-cruise.svg)](index.html#identity)
 
 | [Day trip](day-trip/day-trip.svg) | [Counterpart](counterpart/counterpart.svg) | [Side spin](side-spin/side-spin.svg) | [Kilim](kilim/kilim.svg) |
 | --- | --- | --- | --- |
@@ -50,17 +59,21 @@ sources:
 
 ## Start here
 
-- **Campaign:** [Day trip + Cruise](day-trip/day-trip-cruise.svg). For the
+- **Site mark:** [League Dude](../personas/league/dude.svg), drawn in color.
+  Pair him with [Cruise](league-dude/league-dude-cruise.svg) or
+  [Bus](league-dude/league-dude-bus.svg). The reverse versions keep the
+  portrait in color and set the lettering in white.
+- **Tailwind:** [Day trip + Cruise](day-trip/day-trip-cruise.svg). For the
   [Tailwind portrait](../dark-frames/tailwind.webp), use the [lettering alone](lettering/cruise.svg)
   on the right. The board already wears the glasses.
-- **Hardware:** [Counterpart in one ink](counterpart/counterpart-ink.svg). The L
+- **Hardware study:** [Counterpart in one ink](counterpart/counterpart-ink.svg). The L
   cups the b; the counter is a miniature USB-C opening. This is the cleanest
   candidate for a board legend: two filled paths, no strokes, no background.
   At 5 mm square its 7-unit horizontal channel is about 0.27 mm. Check the
-  actual footprint and fab clearances before printing. This is a proposal for
-  le Baoski, separate from the [Baochip legend](../dabao/README.md#baochip-silkscreen).
+  actual footprint and fab clearances before printing. The board renders use
+  the [Baochip legend](../dabao/README.md#baochip-silkscreen).
 - **Docs:** [Exchange + Bus](exchange/exchange-bus.svg) uses the code spelling
-  `le-baoski`. The opposing slips borrow the opening series’ image of two
+  `dabaoski`. The opposing slips borrow the opening series’ image of two
   programs exchanging messages before a touch. For the smallest browser tab,
   try [Counterpart micro](counterpart/counterpart-micro.svg).
 - **Editorial:** [Kilim](kilim/kilim.svg) as a recurring divider,
@@ -82,8 +95,9 @@ The art in the ZIP needs neither font. Every SVG is self-contained.
 2. In the preview, **← / →** browse marks (or options when a radio has focus).
    **Esc** closes it. The small specimens show the actual PNGs at 16, 32 and
    64 CSS pixels. All six PNG size links follow the selected color.
-3. **Try with lettering** pairs the mark with both signatures. Choose
-   **No symbol** to download just the letters. Both signatures have independent
+3. **Try with lettering** pairs the mark with both signatures. You can also
+   choose **The Dude** or download lettering alone with **No symbol**.
+   Both signatures have independent
    letter paths; the lockups group `symbol` and `lettering` separately.
 4. In **Reader key**, choose any mark. Each tile downloads the accent SVG;
    supply its light background and label in the article. These colors identify
@@ -121,14 +135,20 @@ python3 logos/export.py
 [The exporter](export.py) regenerates all derived SVGs, transparent PNGs
 and the ZIP. It supersamples from vectors and resizes with premultiplied
 alpha. Keep experiments outside the family folders: the archive takes every
-SVG and PNG in those folders and `lettering/`.
+SVG and PNG in the symbol and lettering folders, plus the League portrait
+from `personas/league/`. The old ZIP address serves a copy of the current kit.
 
 | Example | Output |
 | --- | --- |
+| [league-dude/png/league-dude-512.png](league-dude/png/league-dude-512.png) | Site mark alone, at 128 and 512 px. The SVG in the kit is the League original. |
 | [day-trip/png/day-trip-16.png](day-trip/png/day-trip-16.png) | Square icons at 16, 32, 64, 128, 256 and 512 px; `-ink` and `-reverse` before the size select ink and white. |
 | [day-trip/day-trip-cruise.svg](day-trip/day-trip-cruise.svg) | Horizontal symbol + lettering, `-cruise` or `-bus`, also with `-reverse`; PNGs at 640 × 128 and 1280 × 256. |
 | [lettering/png/bus-1112.png](lettering/png/bus-1112.png) | Lettering alone, ink or white. Bus at 556 / 1112 px wide; Cruise at 520 / 1040 px wide. |
 
-The kit contains **100 SVGs and 216 PNGs**. All PNG dimensions and alpha
-extrema were checked and the archive compared with the loose files. The
-specimen was exercised in Chromium at widths from 320 to 1400 CSS pixels.
+The kit contains **105 SVGs and 226 PNGs**. All PNG dimensions and alpha
+extrema were checked and the archive compared with the loose files.
+
+The original eight studies were exercised in Chromium at widths from 320
+to 1400 CSS pixels. The Da Baoski edition was checked from disk and over
+HTTP at 320, 390, 800 and 1440 CSS pixels, including the portrait lockups,
+reverse lettering, symbol dialog and ZIP download.

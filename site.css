@@ -58,7 +58,7 @@ header, footer {
   min-height: clamp(4.6rem, 6vw, 6rem);
   padding: 0 var(--gutter);
 }
-header { flex-wrap: wrap; column-gap: 1rem }
+header { flex-wrap: wrap; column-gap: 1rem; padding-block: .5rem }
 .takes:not([hidden]), .takes a { display: flex; align-items: center }
 .editions {
   border-left: 1px solid var(--rule);
@@ -81,14 +81,15 @@ header { flex-wrap: wrap; column-gap: 1rem }
   letter-spacing: -.045em;
 }
 .wordmark {
-  gap: .18em;
+  gap: .28em;
+  min-height: 44px;
   color: var(--rust);
   font-size: clamp(1.85rem, 2.65vw, 3rem);
   font-weight: 825;
   letter-spacing: -.073em;
   white-space: nowrap;
 }
-.wordmark img { width: 1.66em; height: auto }
+.wordmark img { width: 1.18em; height: auto }
 nav, .actions, .filters, footer { font-size: .9375rem; font-weight: 610 }
 nav { flex-wrap: wrap }
 .gallery { gap: clamp(.65rem, 2vw, 2.6rem); margin-inline-start: auto }
@@ -344,6 +345,7 @@ footer .wordmark { font-size: 1.55rem }
   .copy { padding: 1.45rem var(--gutter) 1.6rem }
   .stage .copy h2, .stage[data-position] .copy h2 { font-size: clamp(2.3rem,8vw,3.5rem); line-height: 1 }
   .copy br { display: none }
+  .stage[data-series="rug"] .copy h2 { text-wrap: balance }
   .stage[data-series="dark-frames"] .copy h2 { text-wrap: balance }
   .stage[data-series="dark-frames"] em { white-space: nowrap }
   #deck, .stage[data-position] #deck { font-size: 1rem; margin-top: 1em; max-width: 42ch }
@@ -359,7 +361,6 @@ footer .wordmark { font-size: 1.55rem }
   .filters button { min-height: 36px }
 }
 @media (max-width: 38rem) {
-  header { justify-content: center }
   .editions { margin: 0; width: 100%; justify-content: space-between; gap: .5rem }
   .editions a { min-height: 36px }
 }

@@ -1,6 +1,6 @@
 ---
 type: Design
-title: "Key change · le Baoski"
+title: "Key change · Da Baoski"
 description: "A sunset loop with the brass key, Dabao and long-shackle lock, plus three two-subject sets. Progressive 3D and cutout playback."
 resource: /use-gpu/scenes/README.md
 status: draft
@@ -8,6 +8,8 @@ generated:
   by: "model:openai/gpt-6.3-astra#high"
   at: "2026-12-15"
 sources:
+  - resource: "opencode://ses_d83a70dd1ffeBZXnQFShDOVh0Q"
+    title: "Updated the Key change header with League Dude and Da Baoski"
   - resource: "opencode://ses_d845e67caffe5lTrY0ggqEgYiE"
     title: "Built Full cycle and staged loading, verified both renderers, slow assets, fallback and gallery navigation"
   - resource: /use-gpu/scenes/layers.ts

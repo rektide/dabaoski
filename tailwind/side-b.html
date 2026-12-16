@@ -4,16 +4,16 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#fff3d6">
-  <title>Inside the key — le Baoski · Side B</title>
+  <title>Inside the key — Da Baoski · Side B</title>
   <meta name="description" content="OpenSK meets Xous. Try three endings to a security key registration and see who’s listening while the key waits.">
-  <link rel="icon" href="../logos/day-trip/day-trip-micro.svg">
+  <link rel="icon" href="../personas/league/dude.svg" type="image/svg+xml">
   <link rel="stylesheet" href="print.css">
   <link rel="stylesheet" href="sleeve.css">
 </head>
 <body id="top">
   <header class="bar measure">
     <a class="skip" href="#pitch">Skip to the story</a>
-    <a class="cruise" href="#top"><img src="../logos/day-trip/day-trip-cruise.svg" alt="le Baoski" width="640" height="128"></a>
+    <a class="wordmark" href="../afterglow/index.html"><img src="../personas/league/dude.svg" alt="" width="144" height="144">Da Baoski</a>
     <nav aria-label="Side B">
       <a href="#pause">The pause</a>
       <a href="#liner">Liner notes</a>
@@ -23,7 +23,7 @@
   </header>
   <main>
     <section class="release measure">
-      <h1 id="pitch" tabindex="-1">You're <em>the dude,</em> <span>man</span></h1>
+      <h1 id="pitch" tabindex="-1">You’re <em>the Dude,</em> <span>man</span></h1>
       <div class="album">
         <div class="vinyl" aria-hidden="true"></div>
         <figure>
@@ -33,7 +33,7 @@
         </figure>
       </div>
       <div class="blurb">
-        <p>Meet <strong>le Baoski</strong>, an experimental FIDO2 security key for the Dabao board. Four little programs share one chip. While one waits for your touch, another keeps listening.</p>
+        <p>Meet <strong>Da Baoski</strong>, an experimental FIDO2 security key for the Dabao board. Four little programs share one chip. While one waits for your touch, another keeps listening.</p>
         <a class="button" href="#pause">Try three endings <span aria-hidden="true">↓</span></a>
       </div>
     </section>
@@ -107,7 +107,7 @@
         <summary><span>Checking claims</span>Where did that error come from?</summary>
         <div>
           <p>A passing <strong>host test</strong> queued a registration, then a cancellation on the same channel. A simulated person never touched the key. The test checked that the presence check began and ended, and found <code>0x2D</code> in the registration reply.</p>
-          <p>To repeat it in a le-baoski checkout:</p>
+          <p>To repeat it in a <code>le-baoski</code> firmware checkout:</p>
           <code class="command">cargo test --locked -p baosk-env --lib user_presence_can_be_canceled_via_ctaphid_cancel</code>
           <p>The test uses simulated USB and presence. It doesn’t run the Xous inbox or measure two events arriving close together on Dabao.</p>
         </div>
@@ -116,7 +116,7 @@
     </section>
   </main>
   <footer>
-    <a class="cruise" href="#top"><img src="../logos/day-trip/day-trip-cruise-reverse.svg" alt="le Baoski" width="640" height="128"></a>
+    <a class="cruise" href="#top"><img src="../logos/day-trip/day-trip-cruise-reverse.svg" alt="Da Baoski · Back to Side B’s top" width="640" height="128"></a>
     <nav aria-label="Studio">
       <a href="../index.html#tailwind">Artwork</a>
       <a href="../logos/index.html">Logo book</a>

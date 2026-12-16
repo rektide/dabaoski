@@ -1,7 +1,7 @@
 ---
 type: Design
-title: "le Baoski — the contact sheet"
-description: "The Afterglow introduction, le Baoski artwork gallery, Pinout articles, Switchyard execution study and drafting desk."
+title: "Da Baoski — the contact sheet"
+description: "The Afterglow introduction, Da Baoski artwork gallery, Pinout articles, Xous execution study and drafting desk."
 resource: /README.md
 status: draft
 generated:
@@ -9,14 +9,16 @@ generated:
   at: "2026-12-14"
 updated:
   by: "model:openai/gpt-6.2-sol#high"
-  at: "2026-12-15"
+  at: "2026-12-16"
 sources:
+  - resource: "opencode://ses_d83a70dd1ffeBZXnQFShDOVh0Q"
+    title: "Redrew the lettering, rebuilt the Da Baoski logo kit and verified the rebranded gallery and studies"
   - resource: "opencode://ses_d842897e6ffeWI65qNXu4gvfum"
-    title: "Integrated Afterglow as the hosted front door, preserved the artwork gallery, and linked Switchyard and the review routes"
+    title: "Integrated Afterglow as the hosted front door, preserved the artwork gallery, and linked the Xous study and review routes"
   - resource: /afterglow/README.md
     title: "Finished introduction, border variants, browser editing and local-file playback"
   - resource: /xous-diagrams/README.md
-    title: "Switchyard routes, source revision boundaries and the five reconstructed schedules"
+    title: "Xous execution routes, source revision boundaries and the five reconstructed schedules"
   - resource: "opencode://ses_d8433b7c8ffeujtVcuqENAYnJV"
     title: "Connected Pinout, the diagram book and drafting desk to the gallery; recovered Dabao’s carpet, mapped the touch contacts and checked the review routes"
   - resource: /pinout/README.md
@@ -36,7 +38,7 @@ sources:
   - resource: /tailwind/README.md
     title: "Poster and record sleeve compositions, reader guide, source drafts and browser evidence"
   - resource: /logos/README.md
-    title: "Eight symbol families, Cruise and Bus lettering, export counts and proposed campaign lockup"
+    title: "League Dude, Cruise and Bus lettering, eight symbol studies and the press kit"
   - resource: "opencode://ses_d845e67caffe5lTrY0ggqEgYiE"
     title: "Featured the sunset loop on the contact sheet and verified its hosted and offline player links"
   - resource: "opencode://ses_d8948c2a5ffeVlS3GwtH3Pcfy8"
@@ -56,7 +58,7 @@ sources:
   - resource: "opencode://ses_d89206552ffelEdpw4VLDRsfhj"
     title: "Second wave: Foil, four illustrated remixes of hardware and film motifs"
   - resource: "file:///home/rektide/src/le-baoski/README.md"
-    title: "The name, OpenSK, FIDO2 and the Baochip-1x / Xous stack"
+    title: "Firmware context: OpenSK, FIDO2 and the Baochip-1x / Xous stack"
   - resource: "file:///home/rektide/src/le-baoski/services/baosk-presence-svc/README.md"
     title: "What a touch means on the Dabao board"
   - resource: "https://github.com/baochip/dabao/blob/501ca3e0aac3ca84ece96a9212e0b49d3a6cd8cd/docs/pinout/dabao-front.png"
@@ -65,12 +67,12 @@ sources:
     title: "Key change staging, playback, renderer fallback and browser evidence"
 ---
 
-# le Baoski — the contact sheet
+# Da Baoski — the contact sheet
 
 **Two Lebowskis. One name. One very sorry rug.**
 
-**[Afterglow · A security key, inside out](afterglow/index.html)** is the
-introduction to le Baoski. The hosted `/` opens it with JavaScript; direct links
+**[Afterglow · It really ties the identity together.](afterglow/index.html)** is the
+introduction to Da Baoski. The hosted `/` opens it with JavaScript; direct links
 also work from disk. Compare the [wool](afterglow/index.html?border=wool),
 [circuit](afterglow/index.html?border=trace), [kilim](afterglow/index.html?border=kilim)
 and [plain](afterglow/index.html?border=none) borders. The
@@ -128,12 +130,12 @@ node drafting/build.ts
 
 ## Inside a security key
 
-[**Switchyard · One assertion on Xous**](xous-diagrams/index.html#receive)
+[**One assertion on Xous**](xous-diagrams/index.html#receive)
 follows a `GetAssertion` through 49 numbered events across five schedules.
 Compare [both inputs before the poll](xous-diagrams/index.html#early) with
 [both inside receive](xous-diagrams/index.html#race): the input order is
 the same, but moving the worker’s first poll changes the outcome. The
-[Switchyard guide](xous-diagrams/README.md#scope-and-evidence) explains the
+[Xous execution guide](xous-diagrams/README.md#scope-and-evidence) explains the
 pinned sources and the limits of the reconstruction.
 
 The [diagram book](diagrams/index.html) has **40 SVGs** in ten chapters.
@@ -150,7 +152,7 @@ for the shared CSS roles and the [suggested figures by topic](diagrams/README.md
 
 ## Two sides of Tailwind
 
-**You're the dude, man** — Your password is one factor. The other’s in your pocket.
+**You’re the Dude, man** — Your password is one factor. The other’s in your pocket.
 
 Open [Tailwind in the gallery](index.html#tailwind) to try the live pitch. Its
 two links disappear with **Show copy**. Both pages also work directly from disk:
@@ -165,11 +167,13 @@ using a key, building sign-in, building a key and checking claims.
 
 ## Logo book
 
-[Browse eight symbols](logos/index.html) or [download the complete ZIP](logos/le-baoski-logos.zip)
-with 100 SVGs and 216 transparent PNGs. Side B tries the
-[Day trip + Cruise lockup](logos/day-trip/day-trip-cruise.svg) on paper and in
-reverse. The gallery and Side A keep the bowling mark. See the
-[logo notes](logos/README.md) for optical cuts, reader colors and regeneration.
+[Browse the logo book](logos/index.html) or [download the complete ZIP](logos/da-baoski-logos.zip)
+with 105 SVGs and 226 transparent PNGs. The
+[League Dude](personas/league/dude.svg) leads the site headers and pairs with
+the two signatures in the kit. Side B keeps the
+[Day trip + Cruise study](logos/day-trip/day-trip-cruise-reverse.svg) in its
+footer. See the [logo notes](logos/README.md) for optical cuts, reader colors
+and regeneration.
 
 ## Interactive board
 
@@ -283,19 +287,19 @@ and use **→** to move through all four. The copy comes off with **Show copy**.
 >
 > A name tells you which account to look up. It can't tell you who's standing at the door.
 >
-> Meet **le Baoski**, an open-source FIDO2 security key built on Baochip-1x and Xous.
+> Meet **Da Baoski**, an open-source FIDO2 security key built on Baochip-1x and Xous.
 
 **Short lines**
 
-- It really ties the stack together.
+- It really ties the identity together.
 - A little cream. A little coffee. A second factor you can hold.
 - Take it easy. Keep a spare.
 - Your name gets you on the list. Your key gets you in.
-- You're the dude, man
+- You’re the Dude, man *(Tailwind)*
 
 **Below the fold**
 
-> **Something you have.** Register le Baoski with a site that supports security keys.
+> **Something you have.** Register Da Baoski with a site that supports security keys.
 > When the site asks you to sign in, touch the key to confirm you're there.
 > The site checks a fresh signature. Your private key stays on the hardware.
 >
@@ -320,5 +324,6 @@ The `foil-` illustrations work the hardware into the props.
 
 Edit the sample headlines in [index.html](index.html) and [gallery.js](gallery.js).
 The compositions, removable gradients and mobile layouts live in [site.css](site.css).
-The [bowling mark](mark.svg) is separate from the wordmark, which is live type.
+The header pairs the [League Dude](personas/league/dude.svg) with live type.
+The [bowling mark](mark.svg) remains available as a separate artwork study.
 Local fonts: [Fraunces](type/fraunces/LICENSE) and [DM Sans](type/dm-sans/LICENSE), both SIL OFL 1.1.

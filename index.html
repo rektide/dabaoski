@@ -4,12 +4,12 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#faf4e6">
-    <title>le Baoski — A hardware key that really ties the stack together</title>
+    <title>Da Baoski — It really ties the identity together.</title>
     <script>
       // Only the hosted directory is a front door. Other fragments may be
       // gallery bookmarks, so forward just the introduction's named sections.
       if (location.pathname === "/" && ["http:", "https:"].includes(location.protocol)) {
-        const introAnchors = ["", "#top", "#intro", "#switchyard", "#pinout", "#touch", "#storage"];
+        const introAnchors = ["", "#top", "#intro", "#pinout", "#touch", "#storage"];
         const openIntroduction = () => {
           if (introAnchors.includes(location.hash)) location.replace(`afterglow/${location.search}${location.hash}`);
         };
@@ -17,7 +17,7 @@
         openIntroduction();
       }
     </script>
-    <link rel="icon" href="mark.svg">
+    <link rel="icon" href="personas/league/dude.svg" type="image/svg+xml">
     <link rel="stylesheet" href="site.css">
     <script src="gallery.js" defer></script>
   </head>
@@ -30,7 +30,7 @@
       <symbol id="spark" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 0c1 9 3 11 12 12-9 1-11 3-12 12C11 15 9 13 0 12 9 11 11 9 12 0Z"/></symbol>
     </svg>
     <header>
-      <h1><a class="wordmark" href="./index.html"><img src="mark.svg" width="78" height="50" alt="">le Baoski</a></h1>
+      <h1><a class="wordmark" href="afterglow/index.html"><img src="personas/league/dude.svg" width="144" height="144" alt="">Da Baoski</a></h1>
       <nav class="editions" aria-label="Editions and studies">
         <a href="afterglow/index.html">Afterglow</a>
         <a href="pinout/index.html">Pinout</a>
@@ -52,7 +52,7 @@
       <img id="art" src="rug/dabao-pile.webp" alt="The green Dabao board with two switches and gold contact rows on a red, indigo and jade wool rug." width="2400" height="1200" fetchpriority="high">
         <div class="copy">
           <div class="eyebrow"><svg aria-hidden="true"><use href="#spark"/></svg>Open-source security key</div>
-          <h2 id="headline">It really ties <br>the stack <br><em>together.</em></h2>
+          <h2 id="headline">It really ties <br>the identity <br><em>together.</em></h2>
           <p id="deck">Experimental FIDO2 firmware for Dabao.<br class="wide"> OpenSK meets Xous on Baochip-1x.</p>
           <div class="takes" data-print="dabao-pile">
             <a href="pinout/index.html">Pinout · Reboot test <svg aria-hidden="true"><use href="#arrow"/></svg></a>
@@ -112,13 +112,13 @@
       </section>
       <section id="key">
         <div>
-          <div class="eyebrow"><svg aria-hidden="true"><use href="#spark"/></svg>Why le Baoski?</div>
+          <div class="eyebrow"><svg aria-hidden="true"><use href="#spark"/></svg>Why Da Baoski?</div>
           <h2>Two Lebowskis.<br>One name.<br><em>One very sorry rug.</em></h2>
         </div>
         <div class="story">
           <p>A name can tell you which account to look up. It can’t tell you who’s standing at the door.</p>
           <p>Register a security key with a site that supports it. When you sign in, the site sends a fresh challenge. Touch the key when prompted. The site can check the signed answer without getting the private key.</p>
-          <p>Le Baoski is an experimental FIDO2 key bringing OpenSK to Xous on the Baochip-1x. One last bit of advice from the lanes: <strong>register a spare.</strong></p>
+          <p>Da Baoski is an experimental FIDO2 key bringing OpenSK to Xous on the Baochip-1x. One last bit of advice from the lanes: <strong>register a spare.</strong></p>
           <p><a href="personas/index.html#large">Meet the readers</a> · The Dude, Walter and Donny in enamel and pixels.</p>
           <p>Two sides of Tailwind: <a href="tailwind/index.html">follow a sign-in on Side A</a> or <a href="tailwind/side-b.html">try three endings on Side B</a>.</p>
           <p><a href="use-gpu/index.html">Explore the Dabao in 3D <span aria-hidden="true">→</span></a></p>
@@ -127,7 +127,7 @@
       </section>
     </main>
     <footer>
-      <a class="wordmark" href="#preview"><img src="mark.svg" width="78" height="50" alt="">le Baoski</a>
+      <a class="wordmark" href="afterglow/index.html"><img src="personas/league/dude.svg" width="144" height="144" alt="">Da Baoski</a>
       <a href="#preview">Back to the top <svg aria-hidden="true"><use href="#arrow"/></svg></a>
     </footer>
   </body>

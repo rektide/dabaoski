@@ -1,6 +1,6 @@
 ---
 type: Design
-title: "le Baoski — The rug"
+title: "Da Baoski — The rug"
 description: "An original Persian-inspired medallion carpet, a transparent cutout and an empty sunset room for the floating key."
 resource: /carpet/README.md
 status: draft
@@ -11,6 +11,8 @@ updated:
   by: "model:openai/gpt-6.3-astra"
   at: "2026-12-15"
 sources:
+  - resource: "opencode://ses_d83a70dd1ffeBZXnQFShDOVh0Q"
+    title: "Updated the gallery and model credits for Da Baoski"
   - resource: "opencode://ses_d8433b7c8ffeujtVcuqENAYnJV"
     title: "Recovered the original Dabao carpet chart and made a flat weave and continuous page border"
   - resource: /rug/pile-chart.png

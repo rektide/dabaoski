@@ -38,13 +38,12 @@ function pair() {
   $(".signatures").classList.toggle("reverse", reverse)
   for (const figure of document.querySelectorAll(".signatures figure")) {
     const style = figure.dataset.style
-    const word = style === "cruise" ? "le Baoski" : "le-baoski"
     const name = `${slug ? slug + "-" : ""}${style}${reverse ? "-reverse" : ""}`
     const width = slug ? 640 : (style === "cruise" ? 520 : 556)
     const folder = slug || "lettering"
     const preview = figure.querySelector("img")
     const [vector, ...rasters] = figure.querySelectorAll("a")
-    const label = `${word} · ${style}${slug ? " with " + partner.selectedOptions[0].text : ""}${reverse ? ", reverse" : ""}`
+    const label = `Da Baoski · ${style}${slug ? " with " + partner.selectedOptions[0].text : ""}${reverse ? ", reverse" : ""}`
     preview.alt = label
     preview.width = width
     preview.height = width === 556 ? 96 : 128
