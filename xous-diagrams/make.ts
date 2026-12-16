@@ -166,7 +166,7 @@ const guide = `<section id="notes" tabindex="-1"><h2>Reading the source</h2>
   <dl>${Object.entries(trees).map(([tree, [name, hash]]) =>
     `<dt>${tree} · ${name}</dt><dd><code>${hash}</code></dd>`).join("")}</dl>
   <p><b>L</b> is the firmware source used for every drawing. Its separate services manifest lacks two inherited workspace dependencies (signal and HID keepalive); the paths describe source behavior, not a claim of a clean build. <b>W</b> supplies those entries and changes Store and Crypto to rkyv request/response buffers. Do not apply L’s offsets to W. Stock USB uses its own serialized wrapper even at L.</p>
-  <p><b>X</b> and <b>O</b> links open exact upstream lines. Local L/W coordinates are repository-relative in <code>~/src/le-baoski</code>. Read with <code>git show REV:PATH | nl -ba</code> in that checkout. W is a local snapshot and may not travel with a clone.</p>
+  <p><b>X</b> and <b>O</b> links open exact upstream lines. Paths for L and W start at the root of the Da Baoski firmware checkout. Read with <code>git show REV:PATH | nl -ba</code> in that checkout. W is a local snapshot and may not travel with a clone.</p>
   <p><b>Evidence limit.</b> The project reports discoverable credentials surviving reboot on X6PKYD. The example here is non-discoverable. The host tests use substituted services; the cancellation fixture uses registration, not a concurrent Cancel and PB12 sample. The mixed results here are deductions from branch ordering. No device, account, browser ceremony or measurement was used to derive them.</p>
   ${citations(scopeRefs)}
   <h3>Find a passage</h3><div class="related"><a href="#text-wiring">Address spaces</a><a href="#text-execution">Message sequence</a><a href="#text-loan">Page tables</a></div>

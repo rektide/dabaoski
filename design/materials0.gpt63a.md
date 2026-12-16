@@ -1,13 +1,20 @@
 ---
 type: Design
-title: "Pinout · an art desk for le Baoski"
+title: "Pinout · an art desk for Da Baoski"
 description: "A visual index of the 26 gallery originals, two Tailwind layouts, marks, type, board and scene assets, with crops, caption guidance and technical illustration sources."
 resource: /design/materials0.gpt63a.md
 status: draft
 generated:
   by: "model:openai/gpt-6.3-astra"
   at: "2026-12-15"
+updated: { by: "model:openai/gpt-6.3-astra", at: "2026-12-16" }
 sources:
+  - resource: "opencode://ses_d8433b7c8ffeujtVcuqENAYnJV"
+    title: "Updated the current Da Baoski identity, article mark and artwork routes"
+  - resource: /personas/README.md
+    title: "League and Raster portraits and their optical cuts"
+  - resource: /afterglow/art/README.md
+    title: "The White Russian in the room and Tailwind's red print"
   - resource: "opencode://ses_d84331519ffeWd3l5OKiwT13kx"
     title: "Inspected the gallery, print and logo proofs, models’ stills, local visual references and technical drawings; checked dimensions, alpha and pad alignment; proposed Pinout selections"
   - resource: /README.md
@@ -50,7 +57,7 @@ sources:
     title: "Earlier campaign diagram and figure directory"
 ---
 
-# Pinout · an art desk for le Baoski
+# Pinout · an art desk for Da Baoski
 
 **Give the old gallery the covers. Give the board its own figure.** A woven highway
 can introduce a journey through four processes much better than a small rendering of
@@ -61,8 +68,11 @@ the board flat, name the face and connector end, put the callout on the actual p
 [Type and surface](#stock) · [Marks](#marks) · [Board](#board) ·
 [Props and scenes](#sets) · [Technical art](#technical) · [References and sources](#sources)
 
-Selection notes for **Pinout**, the site codeword. Inventory at lebaosite
+The original gallery inventory is from lebaosite
 `3a3d9b447d3f5ed42f76d5ef449984c95b4321f2`, before the separate persona work.
+For the current site, the [League Dude](../personas/league/dude.svg)
+is the masthead mark. See also [the two new prints](../afterglow/art/README.md)
+and [the recovered wool and border](../carpet/README.md#the-carpet-under-dabao).
 Paths are from the repo root unless prefixed with `~/`. The recommendations and
 sample captions below are editorial proposals. Everything needed for the page
 compositions already exists here.
@@ -226,12 +236,12 @@ lighting or embedded grain. Don’t tile the whole picture behind paragraphs.
 | Campaign | Technical series |
 | --- | --- |
 | [![Day trip with Cruise](../logos/day-trip/png/day-trip-cruise-640.png)](../logos/day-trip/day-trip-cruise.svg) | [![Exchange with Bus](../logos/exchange/png/exchange-bus-640.png)](../logos/exchange/exchange-bus.svg) |
-| **le Baoski** · [Cruise](../logos/lettering/cruise.svg), sloping script, swash under the name, a spark for the dot. | **le-baoski** · [Bus](../logos/lettering/bus.svg), squared corners clipped away, a deliberate hyphen. My pick for the docs masthead. |
+| **Da Baoski** · [Cruise](../logos/lettering/cruise.svg), sloping script and a swash under the name. | [Bus](../logos/lettering/bus.svg) · the square-cut technical lettering. |
 
-[Gallery / Side A](../mark.svg) use a third solution: a rust bowling ball
-with three speed trails and a glint, then **live** Fraunces. Side B uses
-Day trip + Cruise on paper and [reverse](../logos/day-trip/day-trip-cruise-reverse.svg)
-in the footer. For lettering *on* the Tailwind print use **Cruise alone**:
+An [earlier mark](../mark.svg) pairs a rust bowling ball, three speed
+trails and a glint with **live** Fraunces. Compare Day trip + Cruise on paper
+and in [reverse](../logos/day-trip/day-trip-cruise-reverse.svg).
+For lettering *on* the Tailwind print use **Cruise alone**:
 the board already has sunglasses. Keep one site signature through navigation;
 the other marks can introduce a story without competing for the masthead.
 
@@ -246,7 +256,7 @@ the other marks can introduce a story without competing for the masthead.
 | [Bao to go](../logos/bao/bao.svg) | Pleated smiling bun, two steam wisps and red tray. Community or thank-you mark; not the chip maker’s emblem. |
 | [Last call](../logos/last-call/last-call.svg) | Tilted tumbler, red cherry, blue ice, cream wave. End-of-article aside or event, not an error or status icon. |
 
-[Logo book](../logos/index.html) · [ZIP](../logos/le-baoski-logos.zip) ·
+[Logo book](../logos/index.html) · [ZIP](../logos/da-baoski-logos.zip) ·
 [master/export rules](../logos/README.md#files-and-regeneration) · [exporter](../logos/export.py).
 The **100 SVGs and 216 transparent PNGs** in the kit break down cleanly:
 

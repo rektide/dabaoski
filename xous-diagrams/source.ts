@@ -1,9 +1,9 @@
 // Source coordinates are relative to the named Git tree, including OpenSK.
 export const trees = {
-  L: ["le-baoski", "f9d848c75e1d5e3619d84c6b24405c5564614b22"],
+  L: ["Da Baoski firmware", "f9d848c75e1d5e3619d84c6b24405c5564614b22"],
   X: ["betrusted-io/xous-core", "ce9a96e16c18aaff69a3a17635c177c3e4026df6"],
   O: ["djmdjm/OpenSK", "46a7593d853eb9c31f2380a177610bac229c27b6"],
-  W: ["le-baoski · working snapshot", "33c4cb68df09bb39d78469f6341f8161e03b26db"],
+  W: ["Da Baoski · working snapshot", "33c4cb68df09bb39d78469f6341f8161e03b26db"],
 }
 
 export const scopeRefs = "features:94-104 cargo:18-34 profile:8-12 pprofile:26-43 newcargo:18-34 newsc:53-99 newvc:288-312 uc:173-188 board:461-481 env:1278-1340 env:1343-1375"
