@@ -894,14 +894,22 @@ mod tests {
         assert!(!rt.state.up_active);
 
         // Clicking on the footer hint area also bubbles to wink-card and dismisses UpPrompt.
-        rt.state.apply_signal_event(SignalEvent::UpPrompt, true, Instant::now());
+        rt.update(|state, _| {
+            state.apply_signal_event(SignalEvent::UpPrompt, true, Instant::now());
+        });
         rt.frame(0.048);
         assert!(rt.state.visible && rt.state.up_active);
         let elements = rt.elements();
-        let card = elements.iter().find(|el| el.key.as_deref() == Some("wink-card")).unwrap();
-        let footer = elements.iter().find(|el| el.key.as_deref() == Some("wink-footer")).unwrap();
+        let card = elements
+            .iter()
+            .find(|el| !el.exiting && el.key.as_deref() == Some("wink-card"))
+            .expect("live wink card");
+        let footer = elements
+            .iter()
+            .find(|el| !el.exiting && el.key.as_deref() == Some("wink-footer"))
+            .expect("live wink footer");
         assert_eq!(
-            card.label.as_deref(),
+            card.accessible_name.as_deref(),
             Some("Touch or press the key to confirm. Activate to dismiss this prompt."),
         );
         assert_eq!(
