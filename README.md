@@ -23,6 +23,7 @@
 
 ### User & Hands-On Guides
 - **[`docs/WALKTHROUGH.md`](docs/WALKTHROUGH.md)** — **Start here!** Complete `baosk-monitor` reference + step-by-step live walkthrough (C3 build/flash → `PB12` captouch tuning → live OpenSSH `ecdsa384-sk` sign/verify & reboot persistence → launch image decision matrix).
+- **[`docs/SETTINGS.md`](docs/SETTINGS.md)** — **Device Settings & Desktop App Technical Spec:** User guide for live `PB12` touch sensitivity/debounce & blink tuning + complete 32-byte A/B RRAM (`slots 124/125`) & Postcard/JSONL/KV protocol spec for desktop app integration.
 - **[`docs/DAILY_DRIVER_FIDO2.md`](docs/DAILY_DRIVER_FIDO2.md)** — **Canonical Linux Daily-Driver Guide:** Recipe B+ production build, udev, OpenSSH (`ecdsa384-sk`/`ed25519-sk`/`ecdsa-sk`), `pam-u2f` (`sudo`/login/lockscreen), and `systemd-cryptenroll` LUKS2 disk unlock (including Dabao `bootwait disable`).
 - **[`docs/OPENSSH_ES384_SK.md`](docs/OPENSSH_ES384_SK.md)** — **OpenSSH ES384 (`ecdsa384-sk`) Deep Dive:** Native OpenSSH 10.7+ / `openssh-portable` `master` + `libfido2 >= 1.12` usage with Dabaoski, localhost `ssh-keygen -Y sign/verify`, side-by-side build recipe for `<= 10.6p2`, and mixed-fleet fallback.
 - **[`docs/FEATURES.md`](docs/FEATURES.md)** — **Mix-and-Match Feature & Subfeature Catalog:** Every compile-time flag, exact RV32IMAC byte cost, wire-codec comparison, `--keysize`, PIV, and ready-to-paste build recipes.
