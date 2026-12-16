@@ -5,9 +5,14 @@ description: "Build and use Dabaoski's Linux desktop apps with the built-in simu
 resource: /desktop/README.md
 status: active
 generated: { by: "model:openai/gpt-6.2-sol#high", at: 2026-12-16 }
+updated: { by: "model:openai/gpt-6.3-astra", at: 2026-12-16 }
 sources:
   - resource: "opencode://ses_d834a553bffe1w5VSOd8WfoQIm"
     title: "Desktop guide authoring, source and CLI verification, and host workspace checks"
+  - resource: "opencode://ses_d834a88f1ffeJYlFQWxldy38OI"
+    title: "Illustrate the simulator and link the bare-board touch diagram"
+  - resource: /desktop/omni/src/lib.rs
+    title: "Omni rollup-demo scene and collapsed blocks"
   - resource: /desktop/Cargo.toml
     title: "Desktop workspace packages, local Rune dependencies, and host features"
   - resource: /desktop/microapps/src/lib.rs
@@ -24,7 +29,10 @@ sources:
 
 # Dabaoski desktop apps
 
-See when your Dabao asks for a touch, check the response from its `PB12` pad, or inspect and test the authenticator from Linux. The windowed apps use [Anomaly Rune](https://github.com/anomalyco/rune) and include a simulated Dabao so you can explore the controls and run test flows without a board.
+See when your [Dabaoski security key](../README.md) asks for a touch, watch
+the sensor respond and test a passkey from Linux. The windowed apps use
+[Anomaly Rune](https://github.com/anomalyco/rune) and include a simulated
+Dabao so you can try the controls without a board.
 
 <nav id="rekon-toc" aria-label="Table of contents">
 
@@ -39,9 +47,15 @@ See when your Dabao asks for a touch, check the response from its `PB12` pad, or
 
 ## Choose an app
 
+![Omni in simulator mode with the presence indicator, six test results and a touch waveform side by side.](../docs/omni-rollup.png)
+
+In **Omni**, look for **Target: Sim** before trying **Run 6 Flows**.
+The green peaks on the right show simulated touches crossing the yellow
+threshold. Roll up a block to leave just its status visible.
+
 | App | Use it to |
 | --- | --- |
-| `baosk-omni` | See all six capabilities on one dashboard. Drag blocks by their handles within or between columns; use a chevron to roll a block up to its live status header. **Roll Up All**, **Expand All**, and **Reset Layout** act on the whole dashboard. |
+| `baosk-omni` | Arrange all six views on one dashboard. Drag a handle to move a block or click its chevron to fold it. **Roll Up All**, **Expand All**, and **Reset Layout** act on the whole dashboard. |
 | `baosk-workbench` | Open a full view of each capability from seven tabs (Overview plus the six views below). Click a tab or use `Ctrl+1`–`Ctrl+7`; bare digits also work outside text fields. |
 | `baosk-micro <view>` or `baosk-app-<view>` | Open one full view in its own window. |
 | `baosk-wink` | Leave a windowless companion running. It briefly shows the Dude when the key winks, can show touch prompts with `--also-up`, and shares the device's serial stream with the other apps. |
@@ -80,7 +94,7 @@ Plug in with a data-capable USB-C cable and boot **Xous with Dabaoski firmware**
 | --- | --- |
 | FIDO HID (`/dev/hidraw*`) | Full Dabaoski CTAP firmware for `GetInfo` and credential operations. Enable `baosk-ctap-svc/vendor-telemetry` for `0x40` and `baosk-ctap-svc/vendor-raw-sign` for `0x42`; both are opt-in. Other extensions depend on the [firmware feature set](../docs/FEATURES.md). |
 | CDC-ACM (`/dev/ttyACM*`) | Postcard+COBS signalling for the windowed apps. `baosk-wink` can watch unsolicited wink events on a TX-only image. For host requests and live sampling, enable serial RX and a `tuning` ceiling. The four-service walkthrough enables `signal-wire-postcard`, `signal-serial-rx`, and `signal-serial-tuning` on `baosk-presence-svc`; Option 3 enables the equivalent on `dabao-ctl-svc` by default. |
-| Bare-board touch | With bare presence enabled, bridge `PB12` and neighboring `GND` at the southeast corner with a fingertip when prompted. The bare board has no LED; the virtual LED shows device feedback on the host. |
+| Bare-board touch | When prompted, touch [PB12 and GND together](../docs/dabao-touch.svg). The bare board has no LED; the virtual LED shows device feedback on the host. |
 
 1. Launch an app with **Target: Auto** (click the target button if it says **Target: Sim**). Start `baosk-wink` first if you want to share the serial port between apps.
 2. In **Info**, check the CTAP transport and refresh `GetInfo`. In **Captouch**, check the serial source, select **Level: tuning**, and look for readings that change when you touch the pad. You can also try a wink without enrolling a credential.
