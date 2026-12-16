@@ -8,6 +8,7 @@
   <meta name="theme-color" content="#351319">
   <link rel="icon" href="../personas/league/dude.svg">
   <link rel="stylesheet" href="room.css">
+  <link rel="stylesheet" href="../logos/brand.css">
   <link rel="stylesheet" href="navigation.css">
   <script defer src="room.js"></script>
 </head>
@@ -44,9 +45,9 @@ $body$
     <a href="../diagrams/index.html">Diagram book</a>
     <a href="../index.html#dabao-pile">Art gallery</a>
   </nav>
-  <p class="repository">Planned firmware repository: <code>github.com/rektide/dabaoski</code></p>
+  <p class="repository">Firmware source: <a href="https://github.com/rektide/dabaoski">rektide/dabaoski</a></p>
   <div class="binding">
-    <span>Da Baoski</span>
+    <span>Dabaoski</span>
     <label for="border" hidden contenteditable="false">Border
       <select id="border">
         <option value="wool">Wool</option>

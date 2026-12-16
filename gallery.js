@@ -123,7 +123,7 @@ function present(piece) {
   }
   $("#title").textContent = piece.name;
   $("#number").textContent = `${pad(piece.index + 1)} / ${pad(pieces.length)}`;
-  document.title = `${piece.name} · Da Baoski`;
+  document.title = `${piece.name} · Dabaoski`;
   refresh();
 }
 

@@ -3,20 +3,21 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>What left the chip? — Da Baoski</title>
+  <title>What left the chip? — Dabaoski</title>
   <meta name="description" content="Inside a 241-byte credential ID: an encrypted signing key, a trip back through Xous, and what the Dabao still has to remember.">
   <meta name="theme-color" content="#351319">
   <link rel="icon" href="../personas/league/dude.svg">
   <link rel="stylesheet" href="../diagrams/plate.css">
   <link rel="stylesheet" href="print.css">
+  <link rel="stylesheet" href="../logos/brand.css">
   <link rel="stylesheet" href="../afterglow/navigation.css">
 </head>
 <body id="top" class="wrapped">
 <header class="site-head">
   <a class="skip" href="#what-left-the-chip">Skip to article</a>
-  <a class="home" href="../afterglow/index.html" aria-label="Da Baoski home">
-    <img src="../personas/league/dude.svg" alt="" width="64" height="64">
-    <span>Da Baoski</span>
+  <a class="brand-lockup home" href="../afterglow/index.html" aria-label="The Little Dabaoski home">
+    <img class="brand-dude" src="../personas/league/dude.svg" alt="" width="144" height="144">
+    <img class="brand-signature" src="../logos/lettering/masthead-reverse.svg" alt="The Little Dabaoski" width="280" height="82">
   </a>
   <nav aria-label="Main">
     <a href="../afterglow/index.html#sign-in">Sign-in</a>
@@ -47,7 +48,7 @@
           <h1 id="what-left-the-chip" tabindex="-1">What left <em>the chip?</em></h1>
         </header>
         <div id="dude" class="lead">
-        <p>For one kind of credential, Da Baoski sends an encrypted copy of the signing key all the way to the website. The site keeps it. Next time you sign in, the site sends it back. Why does it still need the Dabao?</p>
+        <p>For one kind of credential, Dabaoski sends an encrypted copy of the signing key all the way to the website. The site keeps it. Next time you sign in, the site sends it back. Why does it still need the Dabao?</p>
         </div>
         <div id="donny" class="reader-note donny">
         <p><strong>Donny.</strong> The site has a package it can’t open. It can check the board’s signatures, but the package alone won’t make another one.</p>
@@ -126,7 +127,7 @@
         <p>Could you get those bytes at registration, saving a second operation? That’s the attraction of CTAP 2.2’s <code>hmac-secret-mc</code>. A host test in <code>crates/baosk-env/src/lib.rs</code> calls <code>evaluate_hmac_secret_mc</code> <strong>directly</strong> and compares its output with OpenSK assertions. It gets a match. The helper isn’t wired into this <code>MakeCredential</code> path. The <a href="index.html">board reported 2.0 and 2.1</a>.</p>
         <h2 id="what-the-board-remembers">What the board remembers</h2>
         <p>Even the credential stored at the website depends on local state. The store and vault derive different wrapping keys through the Xous keystore, under <code>baosk-store-v1</code> and <code>baosk-crypto-v1</code>. The store encrypts each value with ChaCha20-Poly1305 and authenticates its logical index. This protects values on an open application partition. It doesn’t make an old, authentic value distinguishable from the latest one.</p>
-        <p>In <code>crates/baosk-store/src/layout.rs</code>, application slots 0–122 belong to BIO. After five spare slots, Da Baoski gets 128–1535: <strong>1,408 × 32 bytes = 44 KiB</strong> of on-chip resistive memory. The <code>wasefire-store</code> library sees 22 virtual pages of 2 KiB each. Its log and compaction reserve leave 10,411 four-byte words for entries.</p>
+        <p>In <code>crates/baosk-store/src/layout.rs</code>, application slots 0–122 belong to BIO. After five spare slots, Dabaoski gets 128–1535: <strong>1,408 × 32 bytes = 44 KiB</strong> of on-chip resistive memory. The <code>wasefire-store</code> library sees 22 virtual pages of 2 KiB each. Its log and compaction reserve leave 10,411 four-byte words for entries.</p>
         <figure id="G1" class="diagram">
         <a href="../diagrams/G1.svg"><svg xmlns="http://www.w3.org/2000/svg" class="lb-plate" viewBox="0 0 460 312" role="img">
         <title>Where the 44 KiB starts</title>
@@ -192,7 +193,7 @@
         <p>Even on an ordinary boot, <code>services/baosk-store-svc/src/main.rs</code> can reformat its range if opening the store fails. The <a href="index.html">successful physical reboot</a> demonstrated persistence on that run. It didn’t turn the website’s copy into a backup.</p>
         <a class="next" href="../afterglow/index.html">
           <span>Home</span>
-          <em>Back to Da Baoski</em>
+          <em>Back to Dabaoski</em>
           <span aria-hidden="true">→</span>
         </a>
       </div>
@@ -209,7 +210,7 @@
         <li><a href="wrapped.html" aria-current="page"><span>05</span>What left the chip?</a></li>
       </ol>
       <div>
-        <a href="../afterglow/index.html">Da Baoski home</a>
+        <a href="../afterglow/index.html">Dabaoski home</a>
         <a href="#top">Back to top <span aria-hidden="true">↑</span></a>
         <a href="../diagrams/index.html">Diagram book <span aria-hidden="true">↗</span></a>
         <a href="../index.html#artwork">Art gallery <span aria-hidden="true">↗</span></a>

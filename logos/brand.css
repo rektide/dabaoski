@@ -1,0 +1,19 @@
+/* The portrait and the small lettering cut stay independently sized. */
+.brand-lockup {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  gap: var(--brand-gap, .45rem);
+  min-block-size: 2.75rem;
+  text-decoration: none;
+}
+.brand-lockup .brand-dude {
+  display: block;
+  inline-size: var(--brand-portrait, 2.65rem);
+  block-size: auto;
+}
+.brand-lockup .brand-signature {
+  display: block;
+  inline-size: var(--brand-lettering, 8.25rem);
+  block-size: auto;
+}

@@ -1,12 +1,13 @@
 ---
 type: Guide
-title: "Da Baoski · Pinout"
+title: "Dabaoski · Pinout"
 description: "Five technical field notes for Baochip-1x, their Markdown originals, reader routes, illustrated plates and static publishing recipe."
 resource: /pinout/README.md
 status: draft
 generated: { by: "model:openai/gpt-6.3-astra", at: "2026-12-15" }
-updated: { by: "model:openai/gpt-6.3-astra", at: "2026-12-16" }
+updated: { by: "model:openai/gpt-6.2-sol#high", at: "2026-12-16" }
 sources:
+  - { resource: "opencode://ses_d83a70dd1ffeBZXnQFShDOVh0Q", title: "Updated the five Pinout pages for Dabaoski and verified shared Masthead navigation" }
   - { resource: "opencode://ses_d83a81695ffeXDqQlTD50rfIJ6", title: "Integrated the Da Baoski home page with all five articles, checked navigation and updated the publishing recipe" }
   - { resource: /afterglow/index.md, title: "Project introduction and ordered article links" }
   - { resource: /afterglow/navigation.template, title: "Shared navigation partial" }
@@ -35,12 +36,12 @@ sources:
   - { resource: "file:///home/rektide/archive/GoogleChrome/modern-web-guidance/skills/modern-web-guidance/SKILL.md", title: "Modern Web Guidance on layout, tables, type, navigation and accessibility" }
 ---
 
-# Da Baoski · Pinout
+# Dabaoski · Pinout
 
 The [introduction](../afterglow/index.html) explains the USB key and
 [links to these five articles in order](../afterglow/index.html#articles).
-The League Dude and live name in the sticky header link home. **Sign-in**
-and **Firmware** go to the two overview sections. The numbered **Articles**
+The League Dude and The Little Dabaoski signature in the sticky header link
+home. **Sign-in** and **Firmware** go to the two overview sections. The numbered **Articles**
 link beside each title goes to that page’s footer index.
 
 **[What survived the reboot?](index.html)** starts at a Linux terminal.

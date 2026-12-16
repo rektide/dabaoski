@@ -73,20 +73,15 @@ header {
 nav { gap: var(--gutter) }
 nav a:last-child { padding-inline: 1.15rem; background: var(--ink); color: var(--paper) }
 nav a:last-child:hover, #toggle:hover { background: var(--rust) }
-.brand, h1 {
+h1 {
   font-family: Fraunces, Georgia, serif;
   font-variation-settings: "SOFT" 80, "WONK" 1;
   line-height: 1;
 }
-.brand {
-  gap: .18em;
-  color: var(--rust);
-  font-size: clamp(1.85rem, 2.65vw, 3rem);
-  font-weight: 825;
-  letter-spacing: -.073em;
-  white-space: nowrap;
+.brand-lockup {
+  --brand-portrait: clamp(2.3rem, 3.5vw, 3.3rem);
+  --brand-lettering: clamp(7.2rem, 10.5vw, 10rem);
 }
-.brand img { width: 1.24em; height: auto }
 main {
   display: grid;
   grid-template-columns: minmax(0, 1fr) clamp(21rem, 28vw, 31rem);
@@ -305,7 +300,6 @@ small {
   nav a { font-size: .84rem }
   nav a:last-child { padding: 0; color: var(--ink); background: transparent }
   nav a:last-child:hover { background: transparent; color: var(--rust) }
-  .brand { font-size: 1.55rem }
   #settings { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .25rem }
   #settings button { flex-direction: row; text-align: left; font-size: .84rem; gap: .45rem; padding: .35rem }
   #settings img { width: 38%; aspect-ratio: 1.35; max-height: 3.9rem }

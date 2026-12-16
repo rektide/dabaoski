@@ -1,8 +1,8 @@
 <header class="site-head">
   <a class="skip" href="#$if(start)$$start$$else$intro$endif$">Skip to $if(start)$article$else$introduction$endif$</a>
-  <a class="home" href="$if(start)$../afterglow/index.html$else$#top$endif$" aria-label="Da Baoski home"$if(start)$$else$ aria-current="page"$endif$>
-    <img src="../personas/league/dude.svg" alt="" width="64" height="64">
-    <span>Da Baoski</span>
+  <a class="brand-lockup home" href="$if(start)$../afterglow/index.html$else$#top$endif$" aria-label="The Little Dabaoski home"$if(start)$$else$ aria-current="page"$endif$>
+    <img class="brand-dude" src="../personas/league/dude.svg" alt="" width="144" height="144">
+    <img class="brand-signature" src="../logos/lettering/masthead-reverse.svg" alt="The Little Dabaoski" width="280" height="82">
   </a>
   <nav aria-label="Main">
     <a href="$if(start)$../afterglow/index.html$endif$#sign-in">Sign-in</a>

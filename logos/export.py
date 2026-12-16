@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
-"""Build the Da Baoski press kit from editable SVGs. See README.md for the input list."""
+"""Build the Dabaoski press kit from editable SVGs. See README.md for the input list."""
 
 from io import BytesIO
 from pathlib import Path
 import re
-from shutil import copyfile
 import subprocess
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
@@ -23,6 +22,12 @@ READERS = {
     "building-sign-in": "#22539b",
     "building-a-key": "#8c410b",
     "checking-claims": "#704080",
+}
+WORD_WIDTHS = {"cruise": 520, "bus": 556, "masthead": 280}
+LOCKUPS = {
+    "cruise": (640, 128, "translate(144 4) scale(.9375)"),
+    "bus": (640, 128, "translate(146 22) scale(.875)"),
+    "masthead": (380, 88, "translate(96 3)"),
 }
 
 
@@ -56,15 +61,13 @@ def shapes(svg):
 
 
 def lockup(mark, lettering, style, symbol_transform, reverse):
-    # Both use a 5:1 canvas. The longer technical wordmark has a lower x-height.
-    position = {"cruise": "translate(144 4) scale(.9375)", "bus": "translate(146 22) scale(.875)"}
-    name = "Da Baoski" if style == "cruise" else "dabaoski"
+    width, height, position = LOCKUPS[style]
     color = ", reverse" if reverse else ""
     transform = f' transform="{symbol_transform}"' if symbol_transform else ""
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 128" role="img">
-  <title>{name} — {style.title()} lockup{color}</title>
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {width} {height}" role="img">
+  <title>The Little Dabaoski — {style.title()} lockup{color}</title>
   <g id="symbol"{transform}>{shapes(mark)}</g>
-  <g id="lettering" transform="{position[style]}">{shapes(lettering)}</g>
+  <g id="lettering" transform="{position}">{shapes(lettering)}</g>
 </svg>
 """
 
@@ -72,11 +75,12 @@ def lockup(mark, lettering, style, symbol_transform, reverse):
 def build_lockups(name, words, color, dark_stock, symbol_transform=""):
     for style, lettering in words.items():
         white = tint(lettering, REVERSE, "reverse")
+        width = LOCKUPS[style][0]
         for suffix, symbol, letters in (("", color, lettering), ("-reverse", dark_stock, white)):
             artwork = lockup(symbol, letters, style, symbol_transform, bool(suffix))
             pair = save(name, f"{name}-{style}{suffix}", artwork)
-            for width in (640, 1280):
-                png(pair, pair.stem, width)
+            for size in (width, width * 2):
+                png(pair, pair.stem, size)
 
 
 def build_mark(name, words):
@@ -98,43 +102,51 @@ def build_mark(name, words):
     build_lockups(name, words, color, reverse.read_text())
 
 
-def build_dude(words):
+def build_dude(words, masthead):
     folder = ROOT / "league-dude"
     for width in (128, 512):
         png(DUDE, "league-dude", width, folder)
     # The cream outline already separates the colored portrait from dark stock.
     portrait = DUDE.read_text()
     build_lockups(folder.name, words, portrait, portrait, "scale(.888888889)")
+    build_lockups(folder.name, masthead, portrait, portrait, "translate(0 2) scale(.583333333)")
 
 
 def pack():
     def add(kit, source, name):
-        item = ZipInfo(f"da-baoski/{name}")
+        item = ZipInfo(f"dabaoski/{name}")
         item.external_attr = 0o100644 << 16
         kit.writestr(item, source.read_bytes(), compress_type=ZIP_DEFLATED)
 
     # Fixed order and timestamp make repeats byte-stable on the same toolchain.
-    archive = ROOT / "da-baoski-logos.zip"
+    archive = ROOT / "dabaoski-logos.zip"
     with ZipFile(archive, "w") as kit:
         add(kit, DUDE, "league-dude/league-dude.svg")
         for folder in (*MARKS, "league-dude", "lettering"):
             for path in sorted((ROOT / folder).rglob("*")):
                 if path.suffix in (".svg", ".png"):
                     add(kit, path, path.relative_to(ROOT))
-    # Keep the old direct-download URL working on static hosts and from disk.
-    copyfile(archive, ROOT / "le-baoski-logos.zip")
+    # Relative aliases share one payload and work from disk after a repo move.
+    target = Path(archive.name)
+    for name in ("da-baoski-logos.zip", "le-baoski-logos.zip"):
+        alias = ROOT / name
+        if alias.is_symlink() and alias.readlink() == target:
+            continue
+        alias.unlink(missing_ok=True)
+        alias.symlink_to(target)
 
 
 if __name__ == "__main__":
     words = {}
-    for style, native in (("cruise", 520), ("bus", 556)):
+    for style, native in WORD_WIDTHS.items():
         master = ROOT / "lettering" / f"{style}.svg"
         words[style] = master.read_text()
         white = save("lettering", f"{style}-reverse", tint(words[style], REVERSE, "reverse"))
         for source in (master, white):
             for width in (native, native * 2):
                 png(source, source.stem, width)
+    masthead = {"masthead": words.pop("masthead")}
     for mark in MARKS:
         build_mark(mark, words)
-    build_dude(words)
+    build_dude(words, masthead)
     pack()

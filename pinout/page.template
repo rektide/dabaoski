@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>$pagetitle$ — Da Baoski</title>
+  <title>$pagetitle$ — Dabaoski</title>
   <meta name="description" content="$description-meta$">
   <meta name="theme-color" content="#351319">
   <link rel="icon" href="../personas/league/dude.svg">
@@ -12,6 +12,7 @@
 $if(theme)$
   <link rel="stylesheet" href="$theme$.css">
 $endif$
+  <link rel="stylesheet" href="../logos/brand.css">
   <link rel="stylesheet" href="../afterglow/navigation.css">
 </head>
 <body id="top" class="$slug$">
@@ -85,7 +86,7 @@ $for(articles)$
 $endfor$
       </ol>
       <div>
-        <a href="../afterglow/index.html">Da Baoski home</a>
+        <a href="../afterglow/index.html">Dabaoski home</a>
         <a href="#top">Back to top <span aria-hidden="true">↑</span></a>
         <a href="../diagrams/index.html">Diagram book <span aria-hidden="true">↗</span></a>
         <a href="../index.html#artwork">Art gallery <span aria-hidden="true">↗</span></a>

@@ -3,20 +3,21 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Da Baoski · A USB security key for Dabao</title>
+  <title>Dabaoski · A USB security key for Dabao</title>
   <meta name="description" content="Turn a Dabao into a FIDO2 security key. How second factors and passkeys work, what ran on the board, and what you can build with OpenSK on Xous.">
   <meta name="theme-color" content="#351319">
   <link rel="icon" href="../personas/league/dude.svg">
   <link rel="stylesheet" href="room.css">
+  <link rel="stylesheet" href="../logos/brand.css">
   <link rel="stylesheet" href="navigation.css">
   <script defer src="room.js"></script>
 </head>
 <body>
 <header class="site-head">
   <a class="skip" href="#intro">Skip to introduction</a>
-  <a class="home" href="#top" aria-label="Da Baoski home" aria-current="page">
-    <img src="../personas/league/dude.svg" alt="" width="64" height="64">
-    <span>Da Baoski</span>
+  <a class="brand-lockup home" href="#top" aria-label="The Little Dabaoski home" aria-current="page">
+    <img class="brand-dude" src="../personas/league/dude.svg" alt="" width="144" height="144">
+    <img class="brand-signature" src="../logos/lettering/masthead-reverse.svg" alt="The Little Dabaoski" width="280" height="82">
   </a>
   <nav aria-label="Main">
     <a href="#sign-in">Sign-in</a>
@@ -47,7 +48,7 @@
 <p>OpenSK on Xous</p>
 </div>
 <h1 tabindex="-1" id="intro">It really ties the <em>identity together.</em></h1>
-<p><strong>Da Baoski</strong> is experimental firmware that turns a Dabao development board into a <strong>FIDO2 USB security key</strong>. Use it alongside your password or carry your passkeys from one computer to another.</p>
+<p><strong>Dabaoski</strong> is experimental firmware that turns a Dabao development board into a <strong>FIDO2 USB security key</strong>. Use it alongside your password or carry your passkeys from one computer to another.</p>
 <p>In <em>The Big Lebowski</em>, two guys come to collect a debt. Right name. Wrong Jeffrey Lebowski. And it’s the Dude’s rug that pays the price.</p>
 </div>
 <div class="reading">
@@ -86,7 +87,7 @@
 </div>
 <h2 id="firmware">One chip, <em>four programs.</em></h2>
 <p>Your browser gives websites a standard way to ask for a credential: <strong>WebAuthn</strong>. Your computer talks to a USB key using <strong>CTAP</strong>. <strong>OpenSK</strong> is the Rust library that handles the key’s half of that conversation.</p>
-<p>Can the program that reads USB packets get a signature without ever seeing the raw signing key? On Dabao’s <strong>Baochip-1x</strong> RISC-V chip, the <strong>Xous</strong> operating system gives four programs separate address spaces. Da Baoski turns OpenSK’s calls into messages between them:</p>
+<p>Can the program that reads USB packets get a signature without ever seeing the raw signing key? On Dabao’s <strong>Baochip-1x</strong> RISC-V chip, the <strong>Xous</strong> operating system gives four programs separate address spaces. Dabaoski turns OpenSK’s calls into messages between them:</p>
 <ul>
 <li><strong>CTAP</strong> runs OpenSK and decides when to sign.</li>
 <li><strong>Presence</strong> watches for a touch and reports it.</li>
@@ -142,9 +143,9 @@
     <a href="../diagrams/index.html">Diagram book</a>
     <a href="../index.html#dabao-pile">Art gallery</a>
   </nav>
-  <p class="repository">Planned firmware repository: <code>github.com/rektide/dabaoski</code></p>
+  <p class="repository">Firmware source: <a href="https://github.com/rektide/dabaoski">rektide/dabaoski</a></p>
   <div class="binding">
-    <span>Da Baoski</span>
+    <span>Dabaoski</span>
     <label for="border" hidden contenteditable="false">Border
       <select id="border">
         <option value="wool">Wool</option>

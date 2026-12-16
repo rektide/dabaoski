@@ -48,7 +48,7 @@ svg {
   stroke-linecap: round;
   flex: none;
 }
-header, footer, nav, .wordmark, nav a, footer a, .eyebrow, .controls, .current,
+header, footer, nav, nav a, footer a, .eyebrow, .controls, .current,
 .paging, .actions, .actions > *, .sheet-head, .filters, .filters button {
   display: flex;
   align-items: center;
@@ -74,22 +74,16 @@ header { flex-wrap: wrap; column-gap: 1rem; padding-block: .5rem }
 .takes a { gap: .35em }
 .takes svg { width: 1em; height: 1em }
 .takes a:hover { color: var(--gold) }
-.wordmark, h2, #title {
+h2, #title {
   font-family: Fraunces, Georgia, serif;
   font-variation-settings: "SOFT" 80, "WONK" 1;
   line-height: 1;
   letter-spacing: -.045em;
 }
-.wordmark {
-  gap: .28em;
-  min-height: 44px;
-  color: var(--rust);
-  font-size: clamp(1.85rem, 2.65vw, 3rem);
-  font-weight: 825;
-  letter-spacing: -.073em;
-  white-space: nowrap;
+header .brand-lockup {
+  --brand-portrait: clamp(2.55rem, 3.8vw, 3.45rem);
+  --brand-lettering: clamp(8rem, 10.8vw, 10.5rem);
 }
-.wordmark img { width: 1.18em; height: auto }
 nav, .actions, .filters, footer { font-size: .9375rem; font-weight: 610 }
 nav { flex-wrap: wrap }
 .gallery { gap: clamp(.65rem, 2vw, 2.6rem); margin-inline-start: auto }
@@ -313,7 +307,6 @@ li { position: relative }
 .story a { color: var(--gold); text-decoration: underline; text-underline-offset: .25em; font-weight: 650 }
 .story a:focus-visible { outline-color: var(--gold) }
 footer svg { transform: rotate(-90deg) }
-footer .wordmark { font-size: 1.55rem }
 
 @media (max-width: 84rem) {
   header { row-gap: 0; padding-block: .35rem }
@@ -330,7 +323,6 @@ footer .wordmark { font-size: 1.55rem }
 }
 @media (max-width: 720px) {
   header, footer { min-height: 4.3rem }
-  .wordmark { font-size: 1.75rem }
   nav { font-size: .875rem }
   #browse svg, #shortlist span:first-of-type { display: none }
   #shortlist { min-height: 36px; padding: .3rem .72rem }
@@ -387,7 +379,6 @@ footer .wordmark { font-size: 1.55rem }
   .filters svg { display: none }
 }
 @media (max-width: 370px) {
-  .wordmark { font-size: 1.48rem }
   .editions { font-size: .775rem }
   .actions { gap: .65rem }
   .actions span { display: none }

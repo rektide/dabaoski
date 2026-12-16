@@ -5,8 +5,9 @@ description: "How a PIN or a username changes which passkeys OpenSK can find, wh
 resource: /pinout/sign-in.md
 status: draft
 generated: { by: "model:openai/gpt-6.3-astra", at: "2026-12-15" }
-updated: { by: "model:openai/gpt-6.3-astra", at: "2026-12-16" }
+updated: { by: "model:openai/gpt-6.2-sol#high", at: "2026-12-16" }
 sources:
+  - { resource: "opencode://ses_d83a70dd1ffeBZXnQFShDOVh0Q", title: "Updated the account example’s project name to Dabaoski" }
   - { resource: "opencode://ses_d83a81695ffeXDqQlTD50rfIJ6", title: "Updated the account example’s attribution for the shared Da Baoski site" }
   - { resource: "opencode://ses_d842ba293ffeIV8KhXpw81jMFT", title: "Added the credential decision tree and set the signed-byte expression with the two-source diagram" }
   - { resource: /diagrams/E2.svg, title: "Which credentials pass the protection rule?" }
@@ -32,7 +33,7 @@ You look after a rehearsal calendar, so you’ve got three accounts on the same 
 
 ## Two ways back in
 
-In a Da Baoski host test, OpenSK finds one credential, then finds three. Nothing gets added in between. The difference is what the computer can tell the key about you.
+In a Dabaoski host test, OpenSK finds one credential, then finds three. Nothing gets added in between. The difference is what the computer can tell the key about you.
 
 Suppose the calendar uses a password and a key for two-factor authentication. You enter a username and password. Now the site knows which account you mean. It can hand the browser a list of credential IDs it registered for that account and ask for a signed answer from one of them.
 

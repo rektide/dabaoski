@@ -5,11 +5,14 @@
   --clearance: calc(var(--head-height) + 1rem);
   scroll-padding-block-start: var(--clearance);
 }
-.site-head, .site-head .home, .site-head nav {
+.site-head, .site-head nav {
   display: flex;
   align-items: center;
 }
 .site-head {
+  --brand-portrait: 3.45rem;
+  --brand-lettering: 10rem;
+  --brand-gap: .55rem;
   position: sticky;
   inset-block-start: 0;
   z-index: 10;
@@ -17,9 +20,9 @@
   padding-inline: clamp(.65rem, 3.7vw, 3.5rem);
   gap: .65rem;
   justify-content: space-between;
-  background: #2a0d17db;
+  background: #1c0b1380;
   backdrop-filter: blur(13px);
-  color: #fff2d8;
+  color: #fff;
   box-shadow: inset 0 -1px #ffdeaa52, 0 2px 12px #24060a24;
   font-size-adjust: none;
 }
@@ -28,23 +31,26 @@
   text-decoration: none;
   text-underline-offset: .23em;
 }
-.site-head .home {
-  gap: .55rem;
-  font: italic 810 2.03rem/1 Fraunces, Georgia, serif;
-  letter-spacing: -.055em;
-  font-variation-settings: "SOFT" 85, "WONK" 1;
-  white-space: nowrap;
+.site-head .brand-signature {
+  filter: drop-shadow(0 1px 1px #16080f) drop-shadow(0 0 2px #16080f);
 }
-.site-head img { inline-size: 3.45rem; block-size: auto }
 .site-head nav {
   flex-wrap: wrap;
   justify-content: end;
   gap: 0 clamp(.8rem, 3.3vw, 3rem);
   font: 735 1rem/1.2 "DM Sans", sans-serif;
 }
-.site-head nav a { display: grid; align-items: center; min-block-size: 2.75rem }
-.site-head a:is(:hover,:focus-visible) { color: #ffcf7b }
+.site-head nav a {
+  display: grid;
+  align-items: center;
+  min-block-size: 2.75rem;
+  white-space: nowrap;
+  text-shadow: 0 1px 2px #16080f;
+  -webkit-text-stroke: 2px #16080f;
+  paint-order: stroke fill;
+}
 .site-head nav a:is(:hover,:focus-visible) { text-decoration: underline }
+.site-head a:focus-visible { box-shadow: 0 0 0 4px #16080f }
 .site-head .skip {
   position: absolute;
   inset: .5rem auto auto .5rem;
@@ -55,29 +61,66 @@
 .skip:not(:focus) { clip-path: inset(50%); inline-size: 1px; block-size: 1px; overflow: hidden }
 @media (max-width: 39rem) {
   :root { --head-height: 3.5rem }
-  .site-head { padding-inline: .6rem .85rem; gap: .4rem }
-  .site-head .home { gap: .32rem; font-size: clamp(1.08rem, 5.4vw, 1.6rem) }
-  .site-head img { inline-size: 2.65rem }
+  .site-head {
+    --brand-portrait: 2.55rem;
+    --brand-lettering: 8rem;
+    --brand-gap: .32rem;
+    padding-inline: .6rem .85rem;
+    gap: .4rem;
+  }
   .site-head nav { font-size: .84rem; column-gap: clamp(.55rem, 2.6vw, 1rem) }
 }
-@media (max-width: 24rem) {
-  .site-head { padding-inline: .45rem .55rem }
-  .site-head .home { font-size: 1.05rem; gap: .2rem }
-  .site-head img { inline-size: 2.25rem }
-  .site-head nav { font-size: .8rem; column-gap: .48rem }
+@media (max-width: 26rem) {
+  .site-head {
+    --brand-portrait: 2.1rem;
+    --brand-lettering: 7rem;
+    --brand-gap: .23rem;
+    padding-inline: .42rem;
+    gap: .3rem;
+  }
+  .site-head nav { font-size: .77rem; column-gap: .38rem }
 }
-@media (max-width: 21.5rem) {
-  .site-head .home span { inline-size: 3.25em; white-space: normal; overflow-wrap: normal }
+@media (max-width: 22rem) {
+  .site-head {
+    --brand-portrait: 1.85rem;
+    --brand-lettering: 6.7rem;
+    --brand-gap: .15rem;
+    padding-inline: .24rem;
+    gap: .2rem;
+  }
+  .site-head nav { font-size: .73rem; column-gap: .23rem }
 }
-@media (max-width: 19.75rem) {
-  .site-head .home span { display: none }
-  .site-head nav { flex: 1; justify-content: space-evenly }
+@media (max-width: 20rem) {
+  :root { --head-height: 5rem }
+  .site-head {
+    --brand-portrait: 2.4rem;
+    --brand-lettering: 7.6rem;
+    --brand-gap: .28rem;
+    flex-wrap: wrap;
+    gap: 0;
+    padding-inline: .55rem;
+    align-content: center;
+  }
+  .site-head nav { flex: 1 0 100%; justify-content: space-between; font-size: .8rem }
+  .site-head nav a { min-block-size: 1.9rem }
 }
 @media (max-height: 22rem), (max-width: 17rem), print {
   :root { --clearance: 1rem }
   .site-head { position: static }
 }
+@media (prefers-contrast: more) {
+  .site-head { background: #1c0b13 }
+}
+@media (forced-colors: active) {
+  .site-head { background: Canvas; color: CanvasText; backdrop-filter: none }
+  .site-head .brand-signature { filter: none }
+  .site-head nav a { -webkit-text-stroke: 0; text-shadow: none }
+}
+@media (forced-colors: active) and (prefers-color-scheme: light) {
+  .site-head .brand-signature { filter: invert(1) }
+}
 @media print {
   .site-head { background: white; color: black; box-shadow: none }
+  .site-head .brand-signature { filter: invert(1) }
   .site-head nav { display: none }
 }

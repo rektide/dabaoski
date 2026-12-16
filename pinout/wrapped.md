@@ -5,8 +5,9 @@ description: "Inside a 241-byte credential ID: an encrypted signing key, a trip 
 resource: /pinout/wrapped.md
 status: draft
 generated: { by: "model:openai/gpt-6.3-astra", at: "2026-12-15" }
-updated: { by: "model:openai/gpt-6.3-astra", at: "2026-12-16" }
+updated: { by: "model:openai/gpt-6.2-sol#high", at: "2026-12-16" }
 sources:
+  - { resource: "opencode://ses_d83a70dd1ffeBZXnQFShDOVh0Q", title: "Updated the credential article’s project name to Dabaoski" }
   - { resource: "opencode://ses_d83a81695ffeXDqQlTD50rfIJ6", title: "Updated Da Baoski naming and identified the Xous diagram by its signing request" }
   - { resource: "opencode://ses_d842897e6ffeWI65qNXu4gvfum", title: "Linked the returning credential’s signing call to the drawing of the Xous page loan" }
   - { resource: /xous-diagrams/README.md, title: "Pinned fixed-layout signing exchange, page mappings and the later codec boundary" }
@@ -39,7 +40,7 @@ sources:
 
 # What left the chip?
 
-For one kind of credential, Da Baoski sends an encrypted copy of the signing key all the way to the website. The site keeps it. Next time you sign in, the site sends it back. Why does it still need the Dabao?
+For one kind of credential, Dabaoski sends an encrypted copy of the signing key all the way to the website. The site keeps it. Next time you sign in, the site sends it back. Why does it still need the Dabao?
 
 > **Donny.** The site has a package it can’t open. It can check the board’s signatures, but the package alone won’t make another one.
 
@@ -83,7 +84,7 @@ Could you get those bytes at registration, saving a second operation? That’s t
 
 Even the credential stored at the website depends on local state. The store and vault derive different wrapping keys through the Xous keystore, under `baosk-store-v1` and `baosk-crypto-v1`. The store encrypts each value with ChaCha20-Poly1305 and authenticates its logical index. This protects values on an open application partition. It doesn’t make an old, authentic value distinguishable from the latest one.
 
-In `crates/baosk-store/src/layout.rs`, application slots 0–122 belong to BIO. After five spare slots, Da Baoski gets 128–1535: **1,408 × 32 bytes = 44 KiB** of on-chip resistive memory. The `wasefire-store` library sees 22 virtual pages of 2 KiB each. Its log and compaction reserve leave 10,411 four-byte words for entries.
+In `crates/baosk-store/src/layout.rs`, application slots 0–122 belong to BIO. After five spare slots, Dabaoski gets 128–1535: **1,408 × 32 bytes = 44 KiB** of on-chip resistive memory. The `wasefire-store` library sees 22 virtual pages of 2 KiB each. Its log and compaction reserve leave 10,411 four-byte words for entries.
 
 ![Count from the start of the application range. Slot 128 is the first storage slot; 1536 marks the end, just beyond the last slot.](../diagrams/G1.svg)
 

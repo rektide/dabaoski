@@ -153,7 +153,7 @@ class Model:
                               NORMAL=accessor(v[ids, 3:], "NORMAL"))
             primitives.append(dict(attributes=attributes, material=i, mode=4,
                                    indices=accessor(indices.astype("<u2"), None)))
-        doc = dict(asset=dict(version="2.0", generator="Da Baoski / hardware"),
+        doc = dict(asset=dict(version="2.0", generator="Dabaoski / hardware"),
                    scene=0, scenes=[dict(nodes=[0])], nodes=[dict(name=self.name, mesh=0)],
                    meshes=[dict(name=self.name, primitives=primitives)],
                    materials=materials, buffers=[dict(byteLength=len(blob))],

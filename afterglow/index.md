@@ -1,12 +1,13 @@
 ---
 type: Article
-title: "Da Baoski · A USB security key for Dabao"
+title: "Dabaoski · A USB security key for Dabao"
 description: "Turn a Dabao into a FIDO2 security key. How second factors and passkeys work, what ran on the board, and what you can build with OpenSK on Xous."
 resource: /afterglow/index.md
 status: draft
 generated: { by: "model:openai/gpt-6.3-astra", at: "2026-12-15" }
-updated: { by: "model:openai/gpt-6.3-astra", at: "2026-12-16" }
+updated: { by: "model:openai/gpt-6.2-sol#high", at: "2026-12-16" }
 sources:
+  - { resource: "opencode://ses_d83a70dd1ffeBZXnQFShDOVh0Q", title: "Updated the introduction to Dabaoski and set The Little Dabaoski in the shared masthead" }
   - { resource: "opencode://ses_d83a81695ffeXDqQlTD50rfIJ6", title: "New Da Baoski introduction: mistaken identity, sign-in, build choices, evidence, article sequence and Xous diagrams" }
   - { resource: "opencode://ses_d83f0ab2cffec6YmyLdkk0N7BC", title: "Earlier introduction: paired the two Xous schedules and selected routes into the board and host results" }
   - { resource: /design/afterglow/content0.gpt63a.md, title: "Map of the articles, hardware and diagrams" }
@@ -36,7 +37,7 @@ OpenSK on Xous
 
 # It really ties the *identity together.* {#intro tabindex="-1"}
 
-**Da Baoski** is experimental firmware that turns a Dabao development board into a **FIDO2 USB security key**. Use it alongside your password or carry your passkeys from one computer to another.
+**Dabaoski** is experimental firmware that turns a Dabao development board into a **FIDO2 USB security key**. Use it alongside your password or carry your passkeys from one computer to another.
 
 In *The Big Lebowski*, two guys come to collect a debt. Right name. Wrong Jeffrey Lebowski. And it’s the Dude’s rug that pays the price.
 :::
@@ -95,7 +96,7 @@ Inside the firmware
 
 Your browser gives websites a standard way to ask for a credential: **WebAuthn**. Your computer talks to a USB key using **CTAP**. **OpenSK** is the Rust library that handles the key’s half of that conversation.
 
-Can the program that reads USB packets get a signature without ever seeing the raw signing key? On Dabao’s **Baochip-1x** RISC-V chip, the **Xous** operating system gives four programs separate address spaces. Da Baoski turns OpenSK’s calls into messages between them:
+Can the program that reads USB packets get a signature without ever seeing the raw signing key? On Dabao’s **Baochip-1x** RISC-V chip, the **Xous** operating system gives four programs separate address spaces. Dabaoski turns OpenSK’s calls into messages between them:
 
 - **CTAP** runs OpenSK and decides when to sign.
 - **Presence** watches for a touch and reports it.

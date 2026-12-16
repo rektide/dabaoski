@@ -54,15 +54,12 @@ header p span { display: block; font-weight: 460 }
 header nav { gap: .5rem 1rem; flex-wrap: wrap; margin-inline-start: auto }
 header a { display: inline-flex; align-items: center; min-height: 44px; text-underline-offset: .3em }
 header a:hover { color: var(--rust) }
-.brand {
-  gap: .35rem;
+.brand-lockup {
+  --brand-portrait: 2.3rem;
+  --brand-lettering: 7.3rem;
   padding-inline-end: .65rem;
   border-inline-end: 1px solid var(--rule);
-  font: 825 clamp(1.3rem, 2vw, 2rem)/1 Fraunces, Georgia, serif;
-  letter-spacing: -.055em;
-  text-decoration: none;
 }
-.brand img { width: 1.35em; height: auto }
 header .scene-link { gap: .35em; padding-inline: .85em; border-radius: 2rem; background: var(--rust); color: white; text-decoration: none }
 header .scene-link:hover { background: #782f1e }
 header { border-bottom: 1px solid var(--rule) }

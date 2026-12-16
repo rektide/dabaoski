@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 128" role="img">
-  <title>dabaoski — Bus lockup, reverse</title>
+  <title>The Little Dabaoski — Bus lockup, reverse</title>
   <g id="symbol" transform="scale(.888888889)"><defs>
     <path id="edge" d="M24 77Q13 68 24 55Q28 51 27 40Q26 9 52 10Q67 2 85 13Q99 21 100 39Q101 46 107 51Q117 57 111 65L117 63Q116 74 108 78Q125 86 133 115L126 130Q85 139 53 136Q26 135 7 125Q7 91 24 77Z"/>
   </defs>
@@ -39,8 +39,9 @@
     <path fill="none" stroke="#a54830" stroke-width="2.2" d="M114 118L133 112M116 124L132 118"/>
     <path fill="#c8c4be" stroke-width="3.5" d="M76 134L91 110L107 118L101 135Q92 137 76 134Z"/>
   </g></g>
-  <g id="lettering" transform="translate(146 22) scale(.875)"><g fill="#ffffff" fill-rule="evenodd">
-    <path id="d" transform="translate(14 0)" d="M43 6h20v82H12L0 76V37l12-12h31ZM20 43v27h23V43Z"/>
+  <g id="lettering" transform="translate(146 22) scale(.875)"><path id="the-little" fill="#ffffff" opacity=".68" transform="translate(14 3) scale(1.13)" d="M0 0h10v2.4H6.3V14H3.7V2.4H0ZM14 0h2.6v5.6h5.2V0h2.6v14h-2.6V8h-5.2v6H14ZM29 0h9v2.4h-6.4v3.3h5.6V8h-5.6v3.6H38V14h-9ZM48 0h2.6v11.6h6.1V14H48ZM61 0h2.6v14H61ZM68 0h10v2.4h-3.7V14h-2.6V2.4H68ZM82 0h10v2.4h-3.7V14h-2.6V2.4H82ZM96 0h2.6v11.6h6.2V14H96ZM109 0h9v2.4h-6.4v3.3h5.6V8h-5.6v3.6h6.4V14h-9Z"/>
+  <g id="dabaoski" fill="#ffffff" fill-rule="evenodd" transform="translate(0 21) scale(1 .77)">
+    <path id="D" transform="translate(14 0)" d="M0 6h49l14 14v54L49 88H0Zm20 18v46h17l6-6V30l-6-6Z"/>
     <path id="first-a" transform="translate(88 0)" d="M1 25h50l12 12v51H12L0 76V59l11-11h32v-7H1Zm19 37v10h23V62Z"/>
     <path id="b" transform="translate(162 0)" d="M0 6h20v19h31l12 12v39l-12 12H0Zm20 37v27h23V43Z"/>
     <path id="second-a" transform="translate(236 0)" d="M1 25h50l12 12v51H12L0 76V59l11-11h32v-7H1Zm19 37v10h23V62Z"/>

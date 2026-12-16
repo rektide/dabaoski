@@ -1,7 +1,7 @@
 ---
 type: Design
-title: "Da Baoski — the contact sheet"
-description: "The Afterglow introduction, Da Baoski artwork gallery, Pinout articles, Xous execution study and drafting desk."
+title: "Dabaoski — the contact sheet"
+description: "The Afterglow introduction, Dabaoski artwork gallery, Pinout articles, Xous execution study and drafting desk."
 resource: /README.md
 status: draft
 generated:
@@ -14,7 +14,7 @@ sources:
   - resource: "opencode://ses_d83a326afffe6tOdHjqy5mQpRj"
     title: "Integrated the new introduction routes, five linked chapters and regenerated drafting desk"
   - resource: "opencode://ses_d83a70dd1ffeBZXnQFShDOVh0Q"
-    title: "Redrew the lettering, rebuilt the Da Baoski logo kit and verified the rebranded gallery and studies"
+    title: "Drew successive wordmarks and the site masthead, rebuilt the Dabaoski press kit, and verified the gallery and six-page reading site"
   - resource: "opencode://ses_d842897e6ffeWI65qNXu4gvfum"
     title: "Integrated Afterglow as the hosted front door, preserved the artwork gallery, and linked the Xous study and review routes"
   - resource: /afterglow/README.md
@@ -40,7 +40,7 @@ sources:
   - resource: /tailwind/README.md
     title: "Poster and record sleeve compositions, reader guide, source drafts and browser evidence"
   - resource: /logos/README.md
-    title: "League Dude, Cruise and Bus lettering, eight symbol studies and the press kit"
+    title: "League Dude, Masthead, Cruise and Bus lettering, eight symbol studies and the press kit"
   - resource: "opencode://ses_d845e67caffe5lTrY0ggqEgYiE"
     title: "Featured the sunset loop on the contact sheet and verified its hosted and offline player links"
   - resource: "opencode://ses_d8948c2a5ffeVlS3GwtH3Pcfy8"
@@ -69,12 +69,12 @@ sources:
     title: "Key change staging, playback, renderer fallback and browser evidence"
 ---
 
-# Da Baoski — the contact sheet
+# Dabaoski — the contact sheet
 
 **Two Lebowskis. One name. One very sorry rug.**
 
 **[Afterglow · It really ties the identity together.](afterglow/index.html)** is the
-introduction to Da Baoski. The hosted `/` opens it with JavaScript; direct links
+introduction to Dabaoski. The hosted `/` opens it with JavaScript; direct links
 also work from disk. Start with [how to sign in](afterglow/index.html#using-the-key)
 or [what you can change in the firmware](afterglow/index.html#builds), then read
 the [five linked articles](afterglow/index.html#articles). The [Afterglow guide](afterglow/README.md#reading-routes)
@@ -174,10 +174,10 @@ using a key, building sign-in, building a key and checking claims.
 
 ## Logo book
 
-[Browse the logo book](logos/index.html) or [download the complete ZIP](logos/da-baoski-logos.zip)
-with 105 SVGs and 226 transparent PNGs. The
-[League Dude](personas/league/dude.svg) leads the site headers and pairs with
-the two signatures in the kit. Side B keeps the
+[Browse the logo book](logos/index.html) or [download the complete ZIP](logos/dabaoski-logos.zip)
+with 109 SVGs and 234 transparent PNGs. **The Little Dabaoski** is the
+signature; the [Masthead cut](logos/README.md#masthead) pairs it with the
+[League Dude](personas/league/dude.svg) in the site headers. Side B keeps the
 [Day trip + Cruise study](logos/day-trip/day-trip-cruise-reverse.svg) in its
 footer. See the [logo notes](logos/README.md) for optical cuts, reader colors
 and regeneration.
@@ -294,7 +294,7 @@ and use **→** to move through all four. The copy comes off with **Show copy**.
 >
 > A name tells you which account to look up. It can't tell you who's standing at the door.
 >
-> Meet **Da Baoski**, an open-source FIDO2 security key built on Baochip-1x and Xous.
+> Meet **Dabaoski**, an open-source FIDO2 security key built on Baochip-1x and Xous.
 
 **Short lines**
 
@@ -306,7 +306,7 @@ and use **→** to move through all four. The copy comes off with **Show copy**.
 
 **Below the fold**
 
-> **Something you have.** Register Da Baoski with a site that supports security keys.
+> **Something you have.** Register Dabaoski with a site that supports security keys.
 > When the site asks you to sign in, touch the key to confirm you're there.
 > The site checks a fresh signature. Your private key stays on the hardware.
 >
@@ -331,6 +331,7 @@ The `foil-` illustrations work the hardware into the props.
 
 Edit the sample headlines in [index.html](index.html) and [gallery.js](gallery.js).
 The compositions, removable gradients and mobile layouts live in [site.css](site.css).
-The header pairs the [League Dude](personas/league/dude.svg) with live type.
+The header pairs the [League Dude](personas/league/dude.svg) with the
+[Masthead lettering](logos/lettering/masthead.svg).
 The [bowling mark](mark.svg) remains available as a separate artwork study.
 Local fonts: [Fraunces](type/fraunces/LICENSE) and [DM Sans](type/dm-sans/LICENSE), both SIL OFL 1.1.

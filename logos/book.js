@@ -43,7 +43,7 @@ function pair() {
     const folder = slug || "lettering"
     const preview = figure.querySelector("img")
     const [vector, ...rasters] = figure.querySelectorAll("a")
-    const label = `Da Baoski · ${style}${slug ? " with " + partner.selectedOptions[0].text : ""}${reverse ? ", reverse" : ""}`
+    const label = `The Little Dabaoski · ${style}${slug ? " with " + partner.selectedOptions[0].text : ""}${reverse ? ", reverse" : ""}`
     preview.alt = label
     preview.width = width
     preview.height = width === 556 ? 96 : 128

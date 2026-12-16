@@ -175,7 +175,7 @@ def build():
 
     image = dict(bufferView=view(jpeg), mimeType="image/jpeg", name="Madder and flax")
     model = dict(
-        asset=dict(version="2.0", generator="Da Baoski / carpet.py"),
+        asset=dict(version="2.0", generator="Dabaoski / carpet.py"),
         scene=0, scenes=[dict(nodes=[0])], nodes=[dict(mesh=0, name="The rug")],
         meshes=[dict(primitives=[dict(attributes=dict(POSITION=0, NORMAL=1, TEXCOORD_0=2),
                                       indices=3, material=0, mode=4)])],

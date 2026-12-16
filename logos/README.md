@@ -1,7 +1,7 @@
 ---
 type: Design
-title: "Da Baoski — logo book"
-description: "The League Dude, two custom signatures, eight symbol studies and a reproducible transparent press kit."
+title: "Dabaoski — logo book"
+description: "The Little Dabaoski lettering, the League Dude, eight symbol studies and a reproducible press kit."
 resource: /logos/README.md
 status: draft
 generated:
@@ -12,7 +12,7 @@ updated:
   at: "2026-12-16"
 sources:
   - resource: "opencode://ses_d83a70dd1ffeBZXnQFShDOVh0Q"
-    title: "Drew Da Baoski in Cruise and dabaoski in Bus, paired both with League Dude, and verified the rebuilt kit"
+    title: "Drew successive wordmarks, cut the compact The Little Dabaoski masthead and verified all three cuts and their downloads"
   - resource: /personas/league/dude.svg
     title: "The full League portrait used in the site headers and press kit"
   - resource: "opencode://ses_d84563917ffeNxTpeR23TkgU6d"
@@ -45,11 +45,11 @@ sources:
     title: "Modern Web Guidance on responsive grids, native dialog controls and accessible names"
 ---
 
-# Da Baoski · Logo book
+# Dabaoski · Logo book
 
-[Open the specimen](index.html) · [Download all SVGs and PNGs](da-baoski-logos.zip)
+[Open the specimen](index.html) · [Download all SVGs and PNGs](dabaoski-logos.zip)
 
-[![The League Dude with the Da Baoski Cruise signature](league-dude/league-dude-cruise.svg)](index.html#identity)
+[![The League Dude with The Little Dabaoski in Cruise](league-dude/league-dude-cruise.svg)](index.html#identity)
 
 | [Day trip](day-trip/day-trip.svg) | [Counterpart](counterpart/counterpart.svg) | [Side spin](side-spin/side-spin.svg) | [Kilim](kilim/kilim.svg) |
 | --- | --- | --- | --- |
@@ -59,10 +59,11 @@ sources:
 
 ## Start here
 
-- **Site mark:** [League Dude](../personas/league/dude.svg), drawn in color.
-  Pair him with [Cruise](league-dude/league-dude-cruise.svg) or
-  [Bus](league-dude/league-dude-bus.svg). The reverse versions keep the
-  portrait in color and set the lettering in white.
+- **Site mark:** [League Dude](../personas/league/dude.svg) and
+  [The Little Dabaoski Masthead](league-dude/league-dude-masthead.svg).
+  [Cruise](league-dude/league-dude-cruise.svg) is the long brush cut;
+  [Bus](league-dude/league-dude-bus.svg) is the squared cut. Reverse
+  variants keep the portrait in color and set the lettering in white.
 - **Tailwind:** [Day trip + Cruise](day-trip/day-trip-cruise.svg). For the
   [Tailwind portrait](../dark-frames/tailwind.webp), use the [lettering alone](lettering/cruise.svg)
   on the right. The board already wears the glasses.
@@ -72,10 +73,9 @@ sources:
   At 5 mm square its 7-unit horizontal channel is about 0.27 mm. Check the
   actual footprint and fab clearances before printing. The board renders use
   the [Baochip legend](../dabao/README.md#baochip-silkscreen).
-- **Docs:** [Exchange + Bus](exchange/exchange-bus.svg) uses the code spelling
-  `dabaoski`. The opposing slips borrow the opening series’ image of two
-  programs exchanging messages before a touch. For the smallest browser tab,
-  try [Counterpart micro](counterpart/counterpart-micro.svg).
+- **Docs:** [Exchange + Bus](exchange/exchange-bus.svg). The opposing slips
+  borrow the opening series’ image of two programs exchanging messages before
+  a touch. For the site favicon, use the [League Dude](../personas/league/dude.svg).
 - **Editorial:** [Kilim](kilim/kilim.svg) as a recurring divider,
   [Spare](spare/spare.svg) beside the second-key reminder. Try
   [Side spin](side-spin/side-spin-reverse.svg) in white on a dark avatar,
@@ -95,10 +95,10 @@ The art in the ZIP needs neither font. Every SVG is self-contained.
 2. In the preview, **← / →** browse marks (or options when a radio has focus).
    **Esc** closes it. The small specimens show the actual PNGs at 16, 32 and
    64 CSS pixels. All six PNG size links follow the selected color.
-3. **Try with lettering** pairs the mark with both signatures. You can also
+3. **Try with lettering** pairs the mark with Cruise and Bus. You can also
    choose **The Dude** or download lettering alone with **No symbol**.
-   Both signatures have independent
-   letter paths; the lockups group `symbol` and `lettering` separately.
+    The Masthead proof has its own downloads for the small cut. Each cut
+    has independent paths; the lockups group `symbol` and `lettering` separately.
 4. In **Reader key**, choose any mark. Each tile downloads the accent SVG;
    supply its light background and label in the article. These colors identify
    reader questions, independent of a symbol’s normal campaign colors.
@@ -109,6 +109,35 @@ The art in the ZIP needs neither font. Every SVG is self-contained.
 | [Building sign-in](counterpart/counterpart-building-sign-in.svg) | `#22539b` | `#eaf2ff` |
 | [Building a key](counterpart/counterpart-building-a-key.svg) | `#8c410b` | `#fff0d9` |
 | [Checking claims](counterpart/counterpart-checking-claims.svg) | `#704080` | `#f4ecfa` |
+
+## Masthead
+
+The project name is **Dabaoski** in prose. The signature is **The Little
+Dabaoski**: the small first line sits above the dominant name. The Masthead
+cut opens the counters, uses a sturdy dot and drops the long swash.
+
+| Cut | SVG canvas | Main D cap | “The Little” cap |
+| --- | --- | ---: | ---: |
+| [Masthead](lettering/masthead.svg) | 280 × 82 | 49 units | 21 units |
+| [Cruise](lettering/cruise.svg) | 520 × 128 | 78 units | 22 units |
+| [Bus](lettering/bus.svg) | 556 × 96 | 63 units | 16 units |
+
+For web headers, load [brand.css](brand.css). Use `.brand-lockup` on the
+home link and `.brand-dude` and `.brand-signature` on its two images, as in
+the [reading header](../afterglow/navigation.template):
+
+- Use the League original (`144 × 144`, decorative `alt=""`) on the left.
+- Use `lettering/masthead.svg` on light stock, `lettering/masthead-reverse.svg`
+  on dark stock (`280 × 82`, `alt="The Little Dabaoski"`).
+- Set `--brand-lettering` to **7–10rem**, `--brand-portrait` to
+  **2.1–3.45rem**, and `--brand-gap` to **.23–.55rem** as space allows.
+  At 112 CSS px wide the small line is about 8 px tall and the D about
+  20 px; at 160 px they are about 12 and 28 px. At 320 px and below, the
+  shared reading header gives navigation a separate row and uses 122 px
+  lettering. The plain CSS defaults are 132 px lettering, 42 px portrait and
+  a 7 px gap at a 16 px root size.
+- For a one-file lockup, use [Masthead + Dude](league-dude/league-dude-masthead.svg)
+  or its [reverse](league-dude/league-dude-masthead-reverse.svg), both 380 × 88.
 
 ## Files and regeneration
 
@@ -121,8 +150,9 @@ Edit `N/N-ink.svg` for **Day trip, Kilim, Bao to go, Last call and Spare**.
 These are dedicated single-color cuts with open knockouts. For **Counterpart,
 Side spin and Exchange**, the fills do not overlap; the exporter generates the
 ink version from the color master. The ink cuts supply all one-ink and reverse
-PNGs and the four reader SVGs. Edit [Cruise](lettering/cruise.svg) and
-[Bus](lettering/bus.svg) separately. Keep six-digit hex fills for recoloring.
+PNGs and the four reader SVGs. Edit [Cruise](lettering/cruise.svg),
+[Bus](lettering/bus.svg) and [Masthead](lettering/masthead.svg) separately.
+Keep six-digit hex fills for recoloring.
 
 Run from the repo root with Python 3, [Pillow](https://python-pillow.org/)
 and [resvg](https://github.com/linebender/resvg) on `PATH` (exported with
@@ -136,7 +166,9 @@ python3 logos/export.py
 and the ZIP. It supersamples from vectors and resizes with premultiplied
 alpha. Keep experiments outside the family folders: the archive takes every
 SVG and PNG in the symbol and lettering folders, plus the League portrait
-from `personas/league/`. The old ZIP address serves a copy of the current kit.
+from `personas/league/`. The two earlier ZIP URLs are relative symlinks to
+the new payload. A static host that does not follow symlinks must route those
+two legacy URLs to `dabaoski-logos.zip`.
 
 | Example | Output |
 | --- | --- |
@@ -144,11 +176,14 @@ from `personas/league/`. The old ZIP address serves a copy of the current kit.
 | [day-trip/png/day-trip-16.png](day-trip/png/day-trip-16.png) | Square icons at 16, 32, 64, 128, 256 and 512 px; `-ink` and `-reverse` before the size select ink and white. |
 | [day-trip/day-trip-cruise.svg](day-trip/day-trip-cruise.svg) | Horizontal symbol + lettering, `-cruise` or `-bus`, also with `-reverse`; PNGs at 640 × 128 and 1280 × 256. |
 | [lettering/png/bus-1112.png](lettering/png/bus-1112.png) | Lettering alone, ink or white. Bus at 556 / 1112 px wide; Cruise at 520 / 1040 px wide. |
+| [lettering/png/masthead-560.png](lettering/png/masthead-560.png) | Masthead lettering at 280 × 82 and 560 × 164; the League lockups are 380 × 88 and 760 × 176. |
 
-The kit contains **105 SVGs and 226 PNGs**. All PNG dimensions and alpha
+The kit contains **109 SVGs and 234 PNGs**. All PNG dimensions and alpha
 extrema were checked and the archive compared with the loose files.
 
-The original eight studies were exercised in Chromium at widths from 320
-to 1400 CSS pixels. The Da Baoski edition was checked from disk and over
-HTTP at 320, 390, 800 and 1440 CSS pixels, including the portrait lockups,
-reverse lettering, symbol dialog and ZIP download.
+The original eight studies were exercised in Chromium at widths from
+320 to 1400 CSS pixels. The Dabaoski edition was checked over HTTP and
+from disk at 320, 390, 800 and 1440 CSS pixels. The symbol dialog,
+reverse proofs and all three download URLs worked in Chromium; every
+ZIP member matched the corresponding loose file or the original
+League portrait.

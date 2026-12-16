@@ -65,16 +65,10 @@ header, footer, nav, nav a, footer a, .action, .section-head, .sheet a, .sheet s
 }
 header, footer { min-height: 5rem; gap: 1.25rem; font-size: .94rem; font-weight: 650 }
 header { border-bottom: 1px solid var(--ink) }
-.identity {
-  display: inline-flex;
-  align-items: center;
-  gap: .4rem;
-  flex: none;
-  min-height: 44px;
-  font: 830 clamp(1.3rem, 2.6vw, 2.25rem)/1 Fraunces, Georgia, serif;
-  letter-spacing: -.055em;
+.brand-lockup {
+  --brand-portrait: clamp(2.2rem, 3.2vw, 2.85rem);
+  --brand-lettering: clamp(7.25rem, 10vw, 9.25rem);
 }
-.identity img { width: 1.24em; height: auto }
 .edition, #usage, #count, .scale, .action span {
   font-weight: 750;
   font-size: .75rem;
@@ -195,6 +189,17 @@ select { padding: .5rem .75rem; min-height: 2.75rem; border: 1px solid #a99d96; 
 [data-style="bus"] .sample { background: #b9d6ef }
 .signatures.reverse .sample { background: var(--ink) }
 .sample img { width: 78%; height: auto }
+.masthead-proof { margin-block-start: 1.75rem }
+.masthead-stocks {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  border-radius: .55rem;
+  overflow: hidden;
+}
+.masthead-stocks > div { display: grid; place-items: center; padding: 1.25rem; background: #ead9ba }
+.masthead-stocks > div:last-child { background: var(--ink) }
+.masthead-stocks img { width: min(100%, 13rem); height: auto }
+.masthead-proof figcaption { flex-wrap: wrap }
 figcaption { font-size: .9rem; font-weight: 670; gap: 1rem; margin-block-start: .5rem }
 figcaption a, #micro { text-decoration: underline; text-underline-offset: .18em }
 h3 { margin-inline-end: auto; font-size: 1.15rem; letter-spacing: -.025em }
@@ -321,6 +326,8 @@ dialog::backdrop { background: #160f1ec9 }
   .sizes a { flex: 1; min-width: 2.4rem; padding-inline: .25rem }
 }
 @media (max-width: 23rem) {
+  .brand-lockup { --brand-portrait: 1.9rem; --brand-lettering: 6.75rem; --brand-gap: .32rem }
+  header .action { padding-inline: .72rem }
   .sheet span::before, .action span { display: none }
   .sheet span { font-size: .81rem; gap: .25rem }
   .switch label { padding-inline: .6rem; font-size: .85rem }

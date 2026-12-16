@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 88" role="img">
+  <title>The Little Dabaoski — Masthead lockup, reverse</title>
+  <g id="symbol" transform="translate(0 2) scale(.583333333)"><defs>
+    <path id="edge" d="M24 77Q13 68 24 55Q28 51 27 40Q26 9 52 10Q67 2 85 13Q99 21 100 39Q101 46 107 51Q117 57 111 65L117 63Q116 74 108 78Q125 86 133 115L126 130Q85 139 53 136Q26 135 7 125Q7 91 24 77Z"/>
+  </defs>
+  <g stroke="#291e27" stroke-linecap="round" stroke-linejoin="round">
+    <use href="#edge" fill="#fff9e6" stroke="#fff9e6" stroke-width="11"/>
+    <use href="#edge" fill="#a3a09d" stroke-width="5"/>
+    <!-- The slouch of the robe and the flare of the tee. -->
+    <path fill="#686873" stroke="none" d="M10 123Q13 98 32 87L21 112L30 109L25 129ZM73 133L103 86L115 95L109 130Z"/>
+    <path fill="#fffdf1" stroke-width="3.2" d="M48 78L83 69L96 79L84 134Q63 137 44 133Z"/>
+    <path fill="#d5d6d4" stroke="none" d="M48 109L68 119L51 116L59 134L45 133ZM70 129L86 116L83 131Z"/>
+    <path fill="#ffc188" stroke-width="2.8" d="M45 73L76 57L88 78L68 101L49 87Z"/>
+    <path fill="#cf754c" stroke="none" d="M51 80L78 67L81 80L67 91Z"/>
+    <path fill="#d2cdc2" stroke-width="3.6" d="M41 64Q54 78 52 99L48 134L29 131Q32 98 24 91ZM82 70Q86 103 67 135L84 135Q106 96 103 78Z"/>
+    <path fill="none" stroke="#79757a" stroke-width="2.5" d="M37 99Q39 118 35 128M95 91Q94 109 80 131"/>
+    <!-- Tumbling hair, dark rectangular frames and an unbroken beard. -->
+    <path fill="#73402c" stroke-width="4.2" d="M53 10Q70 2 85 13Q99 21 100 39Q101 46 107 51Q117 57 111 65L117 63Q116 79 97 80L100 86Q85 84 81 73L49 81Q42 92 30 90L34 83Q15 80 23 60Q29 51 27 40Q26 10 53 10Z"/>
+    <path fill="#ad6434" stroke="none" d="M33 44Q28 22 48 15Q35 24 33 44M58 13Q86 6 94 40Q84 16 58 13M94 45Q94 54 103 57Q111 60 105 70Q107 63 99 60Q91 55 94 45M36 52Q38 62 30 67Q27 71 33 76Q21 72 29 63Z"/>
+    <path fill="none" stroke-width="3" d="M43 52Q47 62 38 69Q35 72 41 77M88 52Q86 65 97 69M53 11L55 18"/>
+    <g transform="rotate(-11 65 48)">
+      <path fill="#ffc188" stroke-width="3.4" d="M42 41Q54 35 60 18Q78 18 87 34L87 55Q86 74 69 80Q47 76 42 55Z"/>
+      <path fill="#dc7b49" stroke="none" d="M45 42Q53 36 61 21Q57 38 53 42L56 61L47 55Z"/>
+      <path fill="#553129" stroke-width="3" d="M43 49Q50 61 55 60Q66 50 78 59Q83 59 87 50Q91 72 74 81L74 85L66 82L61 85Q44 75 43 49Z"/>
+      <path fill="#a56036" stroke="none" d="M50 64L60 77Q51 74 50 64M80 64L76 74L82 69L74 79Z"/>
+      <path fill="#241c2b" stroke-width="3.7" d="M39 37H61L65 40L69 37H90L88 49Q86 55 76 53Q71 53 67 43H63Q61 55 51 53Q43 53 42 48Z"/>
+      <path fill="#927682" stroke="none" d="M44 40H54L46 47ZM72 40H82L75 47Z"/>
+    </g>
+    <!-- A low tumbler, cream over coffee, with a chunky ice cube. -->
+    <g transform="rotate(8 113 102)">
+      <path fill="#fff9e6" stroke="#fff9e6" stroke-width="10" d="M93 81H134L130 119L100 124Z"/>
+      <path fill="#a9d8cc" stroke-width="4" d="M93 81H134L130 120Q115 126 98 120Z"/>
+      <path fill="#8c4324" stroke="none" d="M97 93H131L128 116Q113 120 100 116Z"/>
+      <path fill="#fff6da" stroke="none" d="M97 91L131 89L130 101Q121 97 116 104Q111 108 108 102Q103 96 98 101Z"/>
+      <path fill="#fffef0" stroke="#65988e" stroke-width="1.8" d="M115 88L124 85L127 93L118 96Z"/>
+      <path fill="none" stroke="#fffef0" stroke-width="2.4" d="M101 86L102 94"/>
+    </g>
+    <path fill="#ffbd7f" stroke-width="3.8" d="M92 127L97 113Q107 114 118 110L126 99Q133 92 136 100Q138 108 133 117Q136 124 123 130L102 135Z"/>
+    <path fill="none" stroke="#a54830" stroke-width="2.2" d="M114 118L133 112M116 124L132 118"/>
+    <path fill="#c8c4be" stroke-width="3.5" d="M76 134L91 110L107 118L101 135Q92 137 76 134Z"/>
+  </g></g>
+  <g id="lettering" transform="translate(96 3)"><path id="the-little" fill="#ffffff" opacity=".79" transform="translate(9 3) scale(1.16 1.48)" d="M0 0h10v2.8H6.4V14H3.6V2.8H0ZM14 0h2.8v5.5h4.8V0h2.8v14h-2.8V8.2h-4.8V14H14ZM29 0h9.3v2.6h-6.5v3h5.7v2.6h-5.7v3.2h6.5V14H29ZM48 0h2.8v11.3h6V14H48ZM61 0h2.8v14H61ZM68 0h10v2.8h-3.6V14h-2.8V2.8H68ZM82 0h10v2.8h-3.6V14h-2.8V2.8H82ZM96 0h2.8v11.3h6V14H96ZM109 0h9.3v2.6h-6.5v3h5.7v2.6h-5.7v3.2h6.5V14H109Z"/>
+  <g id="dabaoski" fill="#ffffff" fill-rule="evenodd" transform="translate(10 29) skewX(-9)">
+    <path id="D" d="M5 15C4 6 17 0 31 0c18 0 29 9 28 21-1 15-14 28-38 28H1c6-4 9-9 11-19l3-14 12-5-6 29c13-1 24-10 25-22 1-8-6-12-16-12-11 0-18 5-20 10Z"/>
+    <path id="first-a" d="M86 20c-5 22-5 25 4 17l2 4c-6 10-17 11-20 4-9 9-22 4-21-7 1-14 14-24 23-16Zm-13 7c-5-5-12 16-7 16 4 0 7-10 7-16Z"/>
+    <path id="b" d="M86 48c4-14 7-30 7-45l14-3-4 23c9-10 21-7 22 5 1 12-9 24-19 22-3-1-6-3-7-5l-2 4Zm16-8c5 8 13-13 8-15-4-2-7 7-8 15Z"/>
+    <path id="second-a" d="M154 20c-5 22-5 25 4 17l2 4c-6 10-17 11-20 4-9 9-22 4-21-7 1-14 14-24 23-16Zm-13 7c-5-5-12 16-7 16 4 0 7-10 7-16Z"/>
+    <path id="o" d="M158 30c2-7 9-12 19-12 20 0 15 32-5 32-14 0-19-8-14-20Zm16-6c-6 0-11 20-5 20 5 0 12-20 5-20Z"/>
+    <path id="s" d="M194 38c-2 3-1 6 3 6 3 0 4-1 4-3 0-4-10-8-10-14 0-11 21-13 24-5 2 5-3 8-8 6 1-4-1-5-4-4-5 3 11 7 11 15 0 13-28 14-28 5 0-5 4-7 8-6Z"/>
+    <path id="k" d="M216 49c4-15 6-30 7-45l13-4-5 29c5-2 8-6 8-10h13c-2 7-6 12-14 14 4 4 6 12 12 6l3 4c-8 11-19 8-23-5h-1l-2 11Z"/>
+    <path id="i" d="M256 20l12-2c-2 5-7 22-3 22 1 0 3-1 5-3l3 4c-7 12-22 11-21-1Zm7-17c8-3 11 8 3 10-8 3-11-7-3-10Z"/>
+  </g></g>
+</svg>

@@ -5,8 +5,9 @@ description: "A Linux query that tells a USB echo from OpenSK, and two signature
 resource: /pinout/index.md
 status: draft
 generated: { by: "model:openai/gpt-6.3-astra", at: "2026-12-15" }
-updated: { by: "model:openai/gpt-6.3-astra", at: "2026-12-16" }
+updated: { by: "model:openai/gpt-6.2-sol#high", at: "2026-12-16" }
 sources:
+  - { resource: "opencode://ses_d83a70dd1ffeBZXnQFShDOVh0Q", title: "Updated project wording for Dabaoski; kept the verifier’s test domain and source references" }
   - { resource: "opencode://ses_d83a81695ffeXDqQlTD50rfIJ6", title: "Updated the project name for the shared Da Baoski site; retained the verifier’s test domain" }
   - { resource: "opencode://ses_d842ba293ffeIV8KhXpw81jMFT", title: "Composed the Linux article with a build fork and a side-by-side reading of the restart experiments" }
   - { resource: /diagrams/A3.svg, title: "Two builds can ping" }
@@ -28,7 +29,7 @@ sources:
 
 # What survived the reboot?
 
-On a Dabao, Da Baoski’s experimental FIDO2 firmware can answer a USB ping without even running OpenSK. With OpenSK running on Xous, the Baochip-1x did something better: after a reboot, the board signed two fresh requests. Both signatures checked out against public keys saved **before** the reboot.
+On a Dabao, Dabaoski’s experimental FIDO2 firmware can answer a USB ping without even running OpenSK. With OpenSK running on Xous, the Baochip-1x did something better: after a reboot, the board signed two fresh requests. Both signatures checked out against public keys saved **before** the reboot.
 
 > **Donny.** A ping tells you the board can hear you. Ask for `GetInfo` to see which security key requests it says it understands.
 
@@ -69,7 +70,7 @@ channel        CBOR     length    GetInfo
 
 The four `cc` bytes stand for the assigned channel. The payload is one byte. A successful reply starts its payload with `00`, then a map of capabilities encoded in CBOR. That’s the answer the echo program can’t give.
 
-> **Walter.** Even seeing all four Da Baoski processes start isn’t decisive. In `services/baosk-ctap-svc/src/main.rs`, the service connects to storage, presence and crypto **before** the choice of responder. With `ctap-bringup` disabled, `run_opensk_service` hands a `BaoskEnv` to `Ctap::new`. Now the [OpenSK command engine](https://github.com/djmdjm/OpenSK/blob/46a7593d853eb9c31f2380a177610bac229c27b6/libraries/opensk/src/ctap/mod.rs#L1476-L1569) gets a vote.
+> **Walter.** Even seeing all four Dabaoski processes start isn’t decisive. In `services/baosk-ctap-svc/src/main.rs`, the service connects to storage, presence and crypto **before** the choice of responder. With `ctap-bringup` disabled, `run_opensk_service` hands a `BaoskEnv` to `Ctap::new`. Now the [OpenSK command engine](https://github.com/djmdjm/OpenSK/blob/46a7593d853eb9c31f2380a177610bac229c27b6/libraries/opensk/src/ctap/mod.rs#L1476-L1569) gets a vote.
 >
 > So does the adapter. In `crates/baosk-env/src/lib.rs`, `poll_hid_once` recognizes those eight bytes. It can reassemble OpenSK’s reply, adjust the large-blob fields to match the store’s budget and split it into reports again. Reading the library’s list of extensions alone can give you a different answer from Linux.
 

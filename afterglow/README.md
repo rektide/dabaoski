@@ -1,12 +1,13 @@
 ---
 type: Guide
-title: "Afterglow · Da Baoski introduction"
+title: "Afterglow · Dabaoski introduction"
 description: "The landing page and five articles, shared navigation, live and offline lighting, border comparisons and publishing the Markdown source."
 resource: /afterglow/README.md
 status: draft
 generated: { by: "model:openai/gpt-6.3-astra", at: "2026-12-15" }
-updated: { by: "model:openai/gpt-6.3-astra", at: "2026-12-16" }
+updated: { by: "model:openai/gpt-6.2-sol#high", at: "2026-12-16" }
 sources:
+  - { resource: "opencode://ses_d83a70dd1ffeBZXnQFShDOVh0Q", title: "Drew the compact Dabaoski masthead and verified the translucent shared header across the landing page and five articles" }
   - { resource: "opencode://ses_d83a81695ffeXDqQlTD50rfIJ6", title: "Rebuilt the introduction and shared reading navigation, reviewed browser proofs and documented the six-page build" }
   - { resource: /afterglow/navigation.template, title: "Shared Pandoc header for the landing page and five articles" }
   - { resource: /afterglow/navigation.css, title: "Brand, sticky treatment and target clearance" }
@@ -65,13 +66,15 @@ The [manuscript](index.md) keeps evidence and author references in its
 frontmatter. The [template](page.template) publishes just the public
 title, description and article, with the room and references. Both templates
 include [the same header](navigation.template) and [navigation CSS](navigation.css).
-The League portrait and live Da Baoski lettering link home; text links
-use local fragments here and explicit sibling paths on the articles.
+The League portrait and the reverse [Masthead cut](../logos/README.md#masthead)
+of **The Little Dabaoski** link home. The bar uses a half-opacity tint with
+backdrop blur, and the labels have dark edges for contrast over the room
+and article paper. Text links use local fragments here and explicit sibling
+paths on the articles.
 
-The planned firmware destination is `https://github.com/rektide/dabaoski`.
-An anonymous request returned 404 on 2026-12-16. Once the public repository
-is available, replace the planned address in [the footer](page.template)
-with a link to the verified repository and regenerate the page.
+The [footer](page.template) links to the public
+[firmware repository](https://github.com/rektide/dabaoski). The manuscripts retain
+their original source paths and revisions for the experimental results.
 
 ## Compare and edit
 
@@ -153,3 +156,8 @@ live models, the file cutouts, Play/Pause and reduced motion. See the
 [article checks](../pinout/README.md#browser-checks) for navigation and
 markup checks. These checks concern the website; the [manuscript](index.md)
 cites the evidence for the firmware.
+
+The Dabaoski masthead was checked in Chromium at 320, 390, 800 and 1440 CSS
+pixels, and in Firefox at 320 and 1440. Both browsers exercised all six
+reading pages over HTTP and from disk, including keyboard skip links, the
+`?editable=true` routes and script-free navigation.

@@ -39,7 +39,7 @@ a:hover { text-decoration-style: double }
 ::selection { color: var(--paper); background: #64244a }
 .skip:not(:focus) { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden }
 .skip:focus { position: absolute; z-index: 2; inset: .6rem auto auto 1rem; padding: .6rem 1rem; background: var(--paper); color: var(--ink) }
-h1, h2, h3, .wordmark {
+h1, h2, h3 {
   font: 830 1em/1 var(--display);
   font-variation-settings: "SOFT" 75, "WONK" 1, "opsz" 90;
   letter-spacing: -.045em;
@@ -79,17 +79,10 @@ p + p, h3 + p { margin-top: .65rem }
   min-height: 2.75rem;
   text-decoration: none;
 }
-.wordmark {
-  flex-shrink: 0;
-  font-size: clamp(2rem, 1.5rem + .9vw, 2.8rem);
-  font-weight: 890;
-  font-style: italic;
-  letter-spacing: -.055em;
-  word-spacing: .04em;
-  white-space: nowrap;
-  gap: .28em;
+.bar .brand-lockup {
+  --brand-portrait: clamp(2.5rem, 3.7vw, 3.35rem);
+  --brand-lettering: clamp(8rem, 11vw, 10rem);
 }
-.wordmark img { width: 1.2em }
 nav { display: flex; gap: clamp(1.25rem, 3vw, 3.5rem); flex-wrap: wrap }
 nav a:hover { text-decoration: underline }
 .flip {
@@ -212,14 +205,13 @@ details p { max-width: 62ch }
   footer nav { display: grid; grid-template-columns: 1fr 1fr; justify-items: center; width: 100% }
 }
 @media (max-width: 24rem) {
-  .bar .wordmark { font-size: 1.67rem }
+  .bar .brand-lockup { --brand-portrait: 2.1rem; --brand-lettering: 7.1rem }
   .flip { font-size: .8rem; padding-inline: .65rem }
 }
 /* The device can be wider than this in pixels with enlarged browser text. */
 @media (max-width: 19rem) {
   :root { --gutter: 5vw; overflow-wrap: anywhere }
   .bar { justify-content: center }
-  .wordmark, .bar .wordmark { font-size: min(1.8rem, 14vw) }
   h1, h2 { hyphens: auto }
   h2 { font-size: 2rem }
   .button { padding-inline: .8em; gap: .5em }

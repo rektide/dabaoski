@@ -1,6 +1,6 @@
 ---
 type: Design
-title: "Dark frames — Da Baoski"
+title: "Dark frames — Dabaoski"
 description: "Four static portraits of the Dabao in sunglasses, with live-copy placements and a layered source for Last exit."
 resource: /dark-frames/README.md
 status: draft

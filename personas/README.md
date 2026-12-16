@@ -6,6 +6,8 @@ resource: /personas/README.md
 status: draft
 generated: { by: "model:openai/gpt-6.3-astra", at: "2026-12-15" }
 sources:
+  - resource: "opencode://ses_d83a70dd1ffeBZXnQFShDOVh0Q"
+    title: "Paired the full League Dude portrait with The Little Dabaoski masthead in the site headers"
   - resource: "opencode://ses_d8433151affecK2vnl7hz0owjG"
     title: "Costume studies, hand-drawn vectors, pixel grids, size comparisons and Chromium inspections"
   - resource: /design/pinout/README.md
@@ -35,6 +37,10 @@ at **24, 32, 48, 72, 128 and 224 CSS pixels** on paper and dark ink. The
 family links in the size runs open the small cuts. The large portraits on
 paper link to the full cuts. Each file works on its own, with a transparent
 background and no fonts, script or external images.
+
+The Dabaoski headers pair [League Dude](league/dude.svg) with
+[the Masthead lettering](../logos/README.md#masthead). The reader key below
+uses League and Raster as independent editorial portraits.
 
 **Use League at 64 px for the [Pinout reader key](../design/pinout/README.md#the-key-in-the-margin).**
 The pale rim separates the enamel pins from dark ink, and the three
