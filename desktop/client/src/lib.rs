@@ -61,7 +61,7 @@ impl VirtualLedState {
     pub const fn label(self) -> &'static str {
         match self {
             Self::IdleReady => "READY",
-            Self::UpPrompt => "TOUCH PB12!",
+            Self::UpPrompt => "CONFIRM ON KEY",
             Self::Winking => "WINKING",
             Self::Confirmed => "CONFIRMED",
             Self::Cancelled => "CANCELLED",
@@ -246,7 +246,7 @@ impl DabaoskiSession {
                 "Set blink -> {}× ({}ms ON / {}ms OFF) via {via}",
                 b.count, b.on_ms, b.off_ms
             ),
-            HostCmd::SampleCap => format!("Sampled PB12 captouch via {via}"),
+            HostCmd::SampleCap => format!("Requested captouch sample via {via}"),
             HostCmd::Wink => format!("Sent Wink via {via}"),
             HostCmd::Reboot => format!("Sent Reboot via {via}"),
             HostCmd::GetPrefs => format!("Queried device prefs via {via}"),
@@ -281,7 +281,8 @@ impl DabaoskiSession {
         let received_reply = self.poll_signal();
         if cmd == HostCmd::SampleCap && received_reply {
             self.snapshot.last_status_banner = format!(
-                "Sampled PB12: raw={} base={} delta=+{} (thr={})",
+                "Sampled PB{}: raw={} base={} delta=+{} (thr={})",
+                self.snapshot.cap_pin,
                 self.snapshot.cap_raw,
                 self.snapshot.cap_baseline,
                 self.snapshot.cap_delta,
@@ -343,7 +344,7 @@ impl DabaoskiSession {
                 self.snapshot.up_checks = self.snapshot.up_checks.saturating_add(1);
                 self.snapshot.led = VirtualLedState::UpPrompt;
                 self.snapshot.last_status_banner =
-                    "UP PROMPT: bridge PB12 + GND on Dabao SE corner!".to_string();
+                    "UP PROMPT: Touch or press the key to confirm".to_string();
             }
             SignalEvent::UpConfirmed => {
                 self.snapshot.up_confirms = self.snapshot.up_confirms.saturating_add(1);
@@ -788,6 +789,25 @@ impl DabaoskiSession {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn presence_prompt_works_for_each_physical_input_and_pending_mode() {
+        let mut session = DabaoskiSession::connect(TargetMode::Simulated, WireMode::Postcard, true);
+        for mode in [
+            PresenceMode::Pending,
+            PresenceMode::Bare,
+            PresenceMode::Bio,
+            PresenceMode::Gpio,
+        ] {
+            session.apply_signal_event(SignalEvent::BootReady { mode });
+            session.apply_signal_event(SignalEvent::UpPrompt);
+            assert_eq!(session.snapshot.led.label(), "CONFIRM ON KEY");
+            assert_eq!(
+                session.snapshot.last_status_banner,
+                "UP PROMPT: Touch or press the key to confirm",
+            );
+        }
+    }
 
     #[test]
     fn all_six_whole_test_flows_pass_end_to_end_over_postcard_cobs_and_rram() {

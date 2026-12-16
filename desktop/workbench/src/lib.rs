@@ -58,7 +58,7 @@ impl WorkbenchTab {
         match self {
             Self::Overview => "1 · Overview",
             Self::Presence => "2 · Presence & Wink",
-            Self::Captouch => "3 · PB12 Captouch",
+            Self::Captouch => "3 · Captouch",
             Self::Flows => "4 · Test-Flows",
             Self::Creds => "5 · Passkeys & PIN",
             Self::Info => "6 · CTAP & Vendor",
@@ -270,8 +270,8 @@ fn view_overview(s: &WorkbenchApp) -> El {
                 .child(kv_pill("Serial / Mux", snap.signal_backend.badge()))
                 .child(kv_pill("FIDO HID", snap.ctap_transport.clone()))
                 .child(kv_pill(
-                    "PB12 Pad",
-                    format!("raw={} (Δ=+{})", snap.cap_raw, snap.cap_delta),
+                    "Captouch",
+                    format!("PB{} raw={} (Δ=+{})", snap.cap_pin, snap.cap_raw, snap.cap_delta),
                 ))
                 .child(kv_pill(
                     "44 KiB RRAM",

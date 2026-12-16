@@ -69,7 +69,7 @@ pub struct WinkDaemonConfig {
     pub primary_cut: CutStyle,
     /// Visual wink overlay duration (defaults to 20 seconds, clamped `1..=120` s).
     pub wink_duration: Duration,
-    /// Also pop up when `SignalEvent::UpPrompt` asks for physical PB12 touch.
+    /// Also pop up when `SignalEvent::UpPrompt` asks for confirmation on the key.
     pub also_up_prompt: bool,
     /// Screen edge for the non-activating overlay.
     pub edge: ScreenEdge,
@@ -532,7 +532,7 @@ pub fn view_wink(s: &WinkState, _cx: &mut Cx<WinkState>) -> El {
         );
 
     let footer_label = if s.up_active {
-        "touch PB12 · click to dismiss".to_string()
+        "Confirm on key · click to dismiss".to_string()
     } else if let Some(secs) = s.burst.and_then(|b| b.remaining_secs()) {
         let display_secs = secs.max(1);
         format!("{display_secs}s · click to dismiss")
@@ -549,7 +549,7 @@ pub fn view_wink(s: &WinkState, _cx: &mut Cx<WinkState>) -> El {
         .key("wink-card")
         .role("button")
         .label(if s.up_active {
-            "Touch PB12 on device, or click to dismiss"
+            "Touch or press the key to confirm. Activate to dismiss this prompt."
         } else {
             "Dismiss wink overlay"
         })
@@ -897,6 +897,17 @@ mod tests {
         rt.state.apply_signal_event(SignalEvent::UpPrompt, true, Instant::now());
         rt.frame(0.048);
         assert!(rt.state.visible && rt.state.up_active);
+        let elements = rt.elements();
+        let card = elements.iter().find(|el| el.key.as_deref() == Some("wink-card")).unwrap();
+        let footer = elements.iter().find(|el| el.key.as_deref() == Some("wink-footer")).unwrap();
+        assert_eq!(
+            card.label.as_deref(),
+            Some("Touch or press the key to confirm. Activate to dismiss this prompt."),
+        );
+        assert_eq!(
+            footer.text.as_deref(),
+            Some("Confirm on key · click to dismiss"),
+        );
         let (fx, fy) = rt.find("wink-footer").expect("wink-footer center");
         rt.pointer_down(fx, fy);
         rt.pointer_up(fx, fy);

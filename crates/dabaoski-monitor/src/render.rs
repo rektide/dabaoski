@@ -11,7 +11,7 @@ pub fn render_event(uptime_ms: u32, event: &SignalEvent) -> String {
             format!("[BOOT READY] mode={} (t={}ms)", mode.as_str(), uptime_ms)
         }
         SignalEvent::UpPrompt => {
-            format!("[UP PROMPT]  Touch device to confirm presence (t={}ms)", uptime_ms)
+            format!("[UP PROMPT]  Touch or press the key to confirm (t={uptime_ms}ms)")
         }
         SignalEvent::UpConfirmed => {
             format!("[CONFIRMED]  User presence confirmed (t={}ms)", uptime_ms)
@@ -150,7 +150,7 @@ mod tests {
     #[test]
     fn renders_virtual_led_and_captouch_tuning_bar() {
         let up = render_event(1234, &SignalEvent::UpPrompt);
-        assert!(up.contains("[UP PROMPT]"));
+        assert_eq!(up, "[UP PROMPT]  Touch or press the key to confirm (t=1234ms)");
 
         let cap = render_event(
             1254,
@@ -173,7 +173,7 @@ mod tests {
         let half = render_event(
             1300,
             &SignalEvent::CapSample {
-                pin: 12,
+                pin: 1,
                 raw: 133,
                 baseline: 128,
                 delta: 5,
@@ -181,6 +181,7 @@ mod tests {
                 touched: true,
             },
         );
+        assert!(half.starts_with("PB1 "));
         assert!(half.contains("[#####.....]"));
 
         let prefs_line = render_event(

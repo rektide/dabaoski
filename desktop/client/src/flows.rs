@@ -24,7 +24,7 @@ pub enum TestFlowId {
     HmacSecretPrfVault,
     /// 5. ChaCha20-Poly1305 Encrypted 44 KiB RRAM Reboot & Vendor `0x42` RawSign
     RramRebootAndRawSign,
-    /// 6. PB12 Captouch Sample & `CTAPHID_CANCEL` Ceremony Disarm
+    /// 6. Captouch Sample & `CTAPHID_CANCEL` Ceremony Disarm
     PresenceAndCancel,
 }
 
@@ -56,7 +56,7 @@ impl TestFlowId {
             Self::PinV2AndCredMgmt => "3 · PIN v2 & CredMgmt",
             Self::HmacSecretPrfVault => "4 · PRF hmac-secret & credBlob",
             Self::RramRebootAndRawSign => "5 · RRAM Reboot & RawSign 0x42",
-            Self::PresenceAndCancel => "6 · PB12 Touch & Cancel",
+            Self::PresenceAndCancel => "6 · Presence & Cancel",
         }
     }
 
@@ -78,7 +78,7 @@ impl TestFlowId {
                 "Enrolls ES384 key, executes domain-separated Vendor 0x42 RawSign, reboots RRAM, and verifies survival"
             }
             Self::PresenceAndCancel => {
-                "Samples PB12 capacitive touch pad, triggers UP prompt, and verifies clean CTAPHID_CANCEL disarm"
+                "Samples captouch telemetry, triggers a presence prompt, and verifies clean CTAPHID_CANCEL disarm"
             }
         }
     }
@@ -504,13 +504,14 @@ pub fn execute_test_flow(session: &mut DabaoskiSession, flow: TestFlowId) -> Flo
         }
 
         TestFlowId::PresenceAndCancel => {
-            let _ = run_step(&mut steps, "Dial Tuning & Sample PB12 Captouch", || {
+            let _ = run_step(&mut steps, "Sample Captouch", || {
                 session.send_signal_cmd(HostCmd::SampleCap)?;
                 session.poll_signal();
                 Ok((
                     (),
                     format!(
-                        "PB12 raw={} base={} delta=+{} thr={}",
+                        "PB{} raw={} base={} delta=+{} thr={}",
+                        session.snapshot.cap_pin,
                         session.snapshot.cap_raw,
                         session.snapshot.cap_baseline,
                         session.snapshot.cap_delta,
@@ -528,7 +529,7 @@ pub fn execute_test_flow(session: &mut DabaoskiSession, flow: TestFlowId) -> Flo
                 session.poll_signal();
                 Ok((
                     (),
-                    format!("clean cancel status 0x{code:02x} & PB12 disarmed ✓"),
+                    format!("clean cancel status 0x{code:02x} & presence check disarmed ✓"),
                 ))
             });
         }

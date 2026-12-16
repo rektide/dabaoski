@@ -1,7 +1,7 @@
 //! Micro-App 1: **Presence, Dude Wink & Blink Studio** (`dabaoski-app-presence`).
 //!
 //! Guided by **The Dude** (`dude.svg` + `32×32` pixel-raster cut): visualizes the
-//! virtual LED state (`READY`, `TOUCH PB12!`, `WINKING`, `CONFIRMED`, `FAULT`),
+//! virtual LED state (`READY`, `CONFIRM ON KEY`, `WINKING`, `CONFIRMED`, `FAULT`),
 //! switches between smooth League vector and 1:1 pixel-raster portraits, triggers
 //! both Postcard+COBS serial winks and CTAPHID USB HID winks, and reconfigures
 //! runtime `BlinkConfig` (`count`, `on_ms`, `off_ms`) live.

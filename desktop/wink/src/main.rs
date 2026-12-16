@@ -101,7 +101,7 @@ struct Cli {
     #[arg(long = "duration-secs", value_name = "SECS", global = true)]
     duration_secs: Option<u64>,
 
-    /// Also reveal the overlay during `UpPrompt` physical touch checks (default: wink events only).
+    /// Also reveal the overlay when the key requests confirmation (default: wink events only).
     #[arg(long, global = true)]
     also_up: bool,
 

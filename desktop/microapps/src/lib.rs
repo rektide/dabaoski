@@ -1,6 +1,6 @@
 //! Six composable Rune capability micro-apps (`dabaoski-microapps`) for `Dabaoski`:
 //! 1. [`presence`] (`dabaoski-app-presence`) — Virtual-LED, Dude Wink & Blink Studio
-//! 2. [`captouch`] (`dabaoski-app-captouch`) — BIO `PB12` Captouch Live Scope & Signal Tuner
+//! 2. [`captouch`] (`dabaoski-app-captouch`) — Captouch Live Scope & Signal Tuner
 //! 3. [`info`] (`dabaoski-app-info`) — CTAP 2.1/2.2 `GetInfo`, 44 KiB RRAM & vendor commands
 //! 4. [`creds`] (`dabaoski-app-creds`) — Passkey Vault, WebAuthn PRF & `ClientPIN` v2 Manager
 //! 5. [`flows`] (`dabaoski-app-flows`) — Whole FIDO2 / CTAP2 / RRAM Test-Flow Suite Runner
@@ -77,7 +77,7 @@ impl MicroAppKind {
     pub const fn window_title(self) -> &'static str {
         match self {
             Self::Presence => "Dabaoski · Presence & Dude Wink Studio",
-            Self::Captouch => "Dabaoski · PB12 Captouch Oscilloscope",
+            Self::Captouch => "Dabaoski · Captouch Oscilloscope",
             Self::Info => "Dabaoski · CTAP2 & Vendor 0x44 Diagnostics",
             Self::Creds => "Dabaoski · Passkey Vault & ClientPIN v2",
             Self::Flows => "Dabaoski · Whole FIDO2 & RRAM Test-Flows",

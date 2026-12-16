@@ -1,7 +1,7 @@
-//! Micro-App 2: **PB12 Capacitive Touch Live Oscilloscope & Signal Level Tuner** (`dabaoski-app-captouch`).
+//! Micro-App 2: **Capacitive Touch Live Oscilloscope & Signal Level Tuner** (`dabaoski-app-captouch`).
 //!
 //! Guided by **Walter Sobchak** (`walter.svg` holding the Baochip-1x): plots rolling
-//! `PB12` RC rise-time counts (`raw`, `baseline`, `baseline + threshold`), dials runtime
+//! capacitive RC rise-time counts (`raw`, `baseline`, `baseline + threshold`), dials runtime
 //! `SignalLevel` (`off` / `status` / `telemetry` / `tuning`), triggers one-shot `SampleCap`,
 //! and provides a simulated `PB12 + GND` finger-bridge touch pad for offline ceremony testing.
 
@@ -66,7 +66,7 @@ fn build_captouch_scope(
                     p.wink_amber.alpha(0.75),
                 );
 
-                // Rolling PB12 raw waveform polyline
+                // Rolling raw waveform polyline
                 if history.len() >= 2 {
                     let step_x = (w - 10.0) / (history.len().saturating_sub(1) as f32);
                     let pts: Vec<[f32; 2]> = history
@@ -88,7 +88,7 @@ pub fn view_card_meta(s: &UiShellState) -> CardMeta {
     let snap = &s.session.snapshot;
     CardMeta {
         card_key: "card-captouch",
-        title: "PB12 Captouch & Signal Dial",
+        title: "Captouch & Signal Dial",
         subtitle: format!(
             "level={}/{}",
             snap.signal_level.as_str(),
@@ -180,7 +180,7 @@ pub fn view_card_body<S: 'static>(
                         .child(
                             btn(
                                 "card-cap-simtouch",
-                                if snap.cap_touched { "Release PB12" } else { "Sim Touch PB12" },
+                                if snap.cap_touched { "Sim Release PB12" } else { "Sim Touch PB12" },
                                 if snap.cap_touched { Tone::Teal } else { Tone::Amber },
                                 true,
                                 move |root: &mut S| {
@@ -240,7 +240,7 @@ pub fn view_full<S: 'static>(
                 .w_full()
                 .flex_wrap()
                 .gap(8.0)
-                .child(kv_pill("Pad", format!("PB{} + GND (SE corner)", snap.cap_pin)))
+                .child(kv_pill("Pad", format!("PB{}", snap.cap_pin)))
                 .child(kv_pill_mono("Raw Count", snap.cap_raw.to_string()))
                 .child(kv_pill_mono("Baseline", snap.cap_baseline.to_string()))
                 .child(kv_pill_mono("Delta", format!("+{}", snap.cap_delta)))
@@ -260,7 +260,7 @@ pub fn view_full<S: 'static>(
             12.0,
         ))
         .child(
-            text("Yellow line = trigger threshold (baseline + threshold). Grey line = calibrated idle baseline. Bridging PB12 + GND on Dabao's SE corner provides both strong RC rise-time delta and an ESD ground path.")
+            text("Yellow line = trigger threshold (baseline + threshold). Grey line = calibrated idle baseline. On bare Dabao, PB12 and GND are on the southeast corner.")
                 .font(type_::CAPTION)
                 .color(p.text_muted)
                 .wrap(),
@@ -295,7 +295,7 @@ pub fn view_full<S: 'static>(
 
     card_shell(
         "full-captouch",
-        "BIO PB12 Capacitive Touch Oscilloscope & Runtime Signal Tuner",
+        "Capacitive Touch Oscilloscope & Runtime Signal Tuner",
         format!(
             "Runtime verbosity {}/{} over {}",
             snap.signal_level.as_str(),
@@ -308,7 +308,7 @@ pub fn view_full<S: 'static>(
         false,
         Some(badge(
             "full-cap-badge",
-            if snap.cap_touched { "PB12 TOUCHED" } else { "PB12 IDLE" },
+            format!("PB{} {}", snap.cap_pin, if snap.cap_touched { "TOUCHED" } else { "IDLE" }),
             if snap.cap_touched { Tone::Teal } else { Tone::Neutral },
         )),
         body,

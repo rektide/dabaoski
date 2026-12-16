@@ -1,6 +1,6 @@
 //! Spin 1 (`dabaoski-omni`): Single-screen "at-a-glance Omni" Rune application.
 //!
-//! Packs all six `Dabaoski` capabilities (Presence & Dude Wink, `PB12` Captouch
+//! Packs all six `Dabaoski` capabilities (Presence & Dude Wink, Captouch
 //! Oscilloscope, CTAP 2.1/2.2 & Vendor `0x44` RRAM Diagnostics, Passkey & PIN v2
 //! Vault, all 6 Whole Test-Flows, and the Postcard+COBS + CTAPHID Wire Ticker)
 //! plus a Quick-Fire Action Ribbon onto one dense bento screen with zero tabs.
@@ -76,7 +76,7 @@ impl OmniBlockId {
     pub const fn title(self) -> &'static str {
         match self {
             Self::Presence => "Presence & Dude Wink",
-            Self::Captouch => "PB12 Captouch & Signal Dial",
+            Self::Captouch => "Captouch & Signal Dial",
             Self::Info => "CTAP2 & Vendor 0x44 RRAM",
             Self::Creds => "Passkey Vault & ClientPIN v2",
             Self::Flows => "Whole FIDO2 & RRAM Test-Flows",
@@ -313,7 +313,7 @@ fn quick_ribbon(s: &OmniApp) -> El {
         .child(btn("omni-q-ping", "Postcard Ping", Tone::Neutral, true, |a: &mut OmniApp| {
             a.shell.send_signal_cmd(HostCmd::Ping);
         }))
-        .child(btn("omni-q-cap", "Sample PB12", Tone::Neutral, true, |a: &mut OmniApp| {
+        .child(btn("omni-q-cap", "Sample Captouch", Tone::Neutral, true, |a: &mut OmniApp| {
             a.shell.send_signal_cmd(HostCmd::SampleCap);
         }))
         .child(
@@ -1133,7 +1133,7 @@ mod tests {
             "quick ribbon cut button did not repaint after click"
         );
 
-        // 2. Click inside PB12 Captouch card to simulate touch and verify live card DOM updates
+        // 2. Simulate PB12 touch and verify live card DOM updates.
         assert!(!rt.state.shell.session.snapshot.cap_touched);
         assert!(subtree_text(&rt, "cap-touch-state").contains("IDLE"));
         assert!(subtree_text(&rt, "card-cap-simtouch").contains("Sim Touch PB12"));
@@ -1145,7 +1145,7 @@ mod tests {
             subtree_text(&rt, "card-captouch")
         );
         assert!(
-            subtree_text(&rt, "card-cap-simtouch").contains("Release PB12"),
+            subtree_text(&rt, "card-cap-simtouch").contains("Sim Release PB12"),
             "captouch toggle button stayed frozen after click"
         );
 
