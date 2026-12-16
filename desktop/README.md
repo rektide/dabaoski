@@ -1,3 +1,4 @@
+<!--
 ---
 type: guide
 title: Dabaoski desktop apps
@@ -12,7 +13,11 @@ sources:
   - resource: "opencode://ses_d834a553bffe1w5VSOd8WfoQIm"
     title: "Desktop guide authoring, source and CLI verification, and host workspace checks"
   - resource: "opencode://ses_d834a88f1ffeJYlFQWxldy38OI"
-    title: "Illustrate the simulator and link the bare-board touch diagram"
+    title: "Omni screenshot, touch diagram, Wink service and isolated Wayland prompt checks"
+  - resource: /desktop/systemd/dabaoski-wink.service
+    title: "Graphical session startup and serial format selection"
+  - resource: /desktop/wink/src/main.rs
+    title: "Wink daemon flags and commands"
   - resource: /desktop/omni/src/lib.rs
     title: "Omni rollup-demo scene and collapsed blocks"
   - resource: /desktop/Cargo.toml
@@ -28,6 +33,7 @@ sources:
   - resource: /docs/SETTINGS.md
     title: "Live controls and persistent on-device settings"
 ---
+-->
 
 # Dabaoski desktop apps
 
@@ -42,6 +48,7 @@ Dabao so you can try the controls without a board.
 - [Build and try the simulator](#build-and-try-the-simulator)
 - [Connect a Dabao](#connect-a-dabao)
 - [Use the wink overlay](#use-the-wink-overlay)
+- [Run Wink as a systemd user service](#run-wink-as-a-systemd-user-service)
 - [What to expect on hardware](#what-to-expect-on-hardware)
 - [Contributor map](#contributor-map)
 
@@ -86,7 +93,11 @@ DABAOSKI_UI_TARGET_MODE=sim ./desktop/target/debug/dabaoski-micro captouch
 
 Click **Run 6 Flows** in Omni or open the Workbench flow tab to see the per-step results. In Captouch, the simulated touch control toggles a sample between idle and touched. The simulator runs OpenSK with in-process credential storage and emulates a reboot within that session. Switching targets starts a new session and discards the previous simulator state. For a fully disconnected demo, unplug the board: simulated wink requests can still be mirrored through a running `dabaoski-wink`.
 
-Regular launches remember host UI preferences, including the target, Omni layout, and Workbench tab, in `$XDG_STATE_HOME/dabaoski/state.toml` (default `~/.local/state/dabaoski/state.toml`). If the new file does not exist, the apps read the old `baosk/state.toml` and carry those preferences over on the next save. The file does not store PINs or credential secrets. [Device settings](../docs/SETTINGS.md) have their own live and persistent controls.
+Regular launches remember the target, Omni layout and Workbench tab in
+`$XDG_STATE_HOME/dabaoski/state.toml` (default `~/.local/state/dabaoski/state.toml`).
+The apps import earlier preferences on first save. The file contains no
+PINs or credential secrets. [Device settings](../docs/SETTINGS.md) have
+their own live and persistent controls.
 
 ## Connect a Dabao
 
@@ -106,15 +117,48 @@ Plug in with a data-capable USB-C cable and boot **Xous with Dabaoski firmware**
 
 ## Use the wink overlay
 
-Run `serve` in a terminal in your desktop session. It stays running without a normal window. `--preview` shows one burst immediately, and `--also-up` includes device touch prompts. Placement depends on Rune and the compositor (Wayland layer-shell where available, with fallback paths).
+![Dabaoski Wink: a timed amber wink on the left and a teal touch request on the right.](../docs/wink-prompts.png)
+
+An **amber wink** identifies the key. A **teal prompt** asks for physical
+confirmation. Click either to dismiss it. Only the key can confirm a touch.
+
+To try it in a terminal, run the daemon in your desktop session. `--preview`
+shows one wink immediately; `--also-up` enables touch prompts from the device.
 
 ```sh
-./desktop/target/debug/dabaoski-wink serve --preview --also-up
+./desktop/target/debug/dabaoski-wink serve --preview --also-up --wire auto
 ```
 
-From another terminal, use `dabaoski-wink trigger` to display a wink, `status` to ping the resident, `hide` to dismiss the overlay, or `stop` to exit it. Use the `./desktop/target/debug/` prefix if the binary is not on your `PATH`. **Trigger** and **status** also work with no board. To choose a serial port, pass `--port` with your board's `/dev/serial/by-id/` path. `serve --help` lists the portrait, placement, and wire options.
+## Run Wink as a systemd user service
 
-With the resident running, windowed apps connect to `$XDG_RUNTIME_DIR/dabaoski/postcard-mux.sock` in Auto mode. Keep one reader on the actual serial port: close direct serial readers (including `dabaoski-monitor watch`) before using the resident. Without it, use one windowed app at a time for direct serial. HID is a separate USB interface.
+After [setting up the desktop build](#build-and-try-the-simulator), stop
+any manual `serve` process. From the repository root:
+
+```sh
+cargo build --locked --release --manifest-path desktop/Cargo.toml --bin dabaoski-wink
+sudo install -Dm755 desktop/target/release/dabaoski-wink /usr/local/bin/dabaoski-wink
+install -Dm644 desktop/systemd/dabaoski-wink.service \
+  ~/.config/systemd/user/dabaoski-wink.service
+systemctl --user daemon-reload
+systemctl --user enable --now dabaoski-wink.service
+dabaoski-wink trigger
+```
+
+The [reference unit](systemd/dabaoski-wink.service) starts at graphical
+login. It listens for winks and touch prompts, detects Postcard, KV or JSONL
+and reconnects when you plug in the board. Enable serial status on the key:
+the [daily-driver image](../docs/DAILY_DRIVER_FIDO2.md) can send prompts even
+with serial commands disabled. The minimal four-service build has no serial output.
+
+- **Preview:** `dabaoski-wink trigger` works even without a board. `dabaoski-wink hide` dismisses the overlay.
+- **Check the daemon:** `systemctl --user status dabaoski-wink.service`. For logs use `journalctl --user -u dabaoski-wink.service`.
+- **Stop and disable:** `systemctl --user disable --now dabaoski-wink.service`.
+
+Wink shares the serial stream with the desktop apps via
+`$XDG_RUNTIME_DIR/dabaoski/postcard-mux.sock`. Close direct serial readers
+such as `dabaoski-monitor watch` before starting Wink. FIDO HID uses a
+separate USB interface. For a specific device, pass `--port` with its
+`/dev/serial/by-id/` path to `serve`.
 
 ## What to expect on hardware
 
