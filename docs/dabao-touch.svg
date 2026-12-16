@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="456" height="224" viewBox="0 0 456 224" role="img" aria-labelledby="title desc">
+  <title id="title">Where to touch a bare Dabao</title>
+  <desc id="desc">With the components facing you and USB-C at the top, touch the bottom two pads on the right edge together: PB12 (pin 26) above GND (pin 25).</desc>
+  <!-- Front view and pin numbers: https://baochip.github.io/dabao/pinout/ -->
+  <defs>
+    <pattern id="pads" width="12" height="12" patternUnits="userSpaceOnUse" y="22">
+      <rect y="2" width="12" height="8" rx="1" fill="#eec782"/>
+      <circle cx="6" cy="6" r="2.6" fill="#132c31"/>
+    </pattern>
+  </defs>
+  <rect width="456" height="224" rx="14" fill="#102b30"/>
+  <g transform="translate(24 0)">
+    <rect y="20" width="100" height="196" rx="5" fill="#20745d" stroke="#73bda6"/>
+    <path d="M12 52h12l24 24v24m-36 12h17l8 8m-25 16h15l18-18m43-54H75L56 83v17m32 24H74l-14-14m28 38H74l-17-17v-11m31 64H74l-25-25v-38" fill="none" stroke="#44997d" stroke-width="2"/>
+    <rect y="22" width="12" height="192" fill="url(#pads)"/>
+    <rect x="88" y="22" width="12" height="192" fill="url(#pads)"/>
+    <g fill="#102b30" stroke="#78bca8">
+      <circle cx="21" cy="30" r="5"/>
+      <circle cx="79" cy="30" r="5"/>
+      <circle cx="21" cy="205" r="5"/>
+      <circle cx="79" cy="205" r="5"/>
+    </g>
+    <rect x="30" y="8" width="40" height="38" rx="4" fill="#c7d7d6"/>
+    <path d="M35 14h30" stroke="#102b30" stroke-width="5" stroke-linecap="round"/>
+    <g fill="#dce5df" stroke="#164535" stroke-width="2">
+      <rect x="19" y="59" width="24" height="24" rx="6"/>
+      <rect x="38" y="186" width="24" height="24" rx="6"/>
+    </g>
+    <g fill="#f7bd63" stroke="#926836">
+      <circle cx="31" cy="71" r="6"/>
+      <circle cx="50" cy="198" r="6"/>
+    </g>
+    <rect x="37" y="98" width="26" height="26" rx="2" fill="#12292d" transform="rotate(45 50 111)"/>
+    <circle cx="50" cy="101" r="2" fill="#91b5b0"/>
+    <path d="M66 65v14m-32 56v13m30-10v10" stroke="#193e3e" stroke-width="13"/>
+    <rect x="81" y="186" width="26" height="30" rx="10" fill="none" stroke="#ffce66" stroke-width="3"/>
+  </g>
+  <g fill="none" stroke-width="1.8" stroke-linejoin="round">
+    <path d="M98 14h49l12 12h21" stroke="#87cbbd"/>
+    <path d="M118 196h26l25-36h14m-65 48h43l10-14h12" stroke="#ffce66"/>
+  </g>
+  <g font-family="system-ui, sans-serif" fill="#f3faf6">
+    <text x="192" y="32" fill="#a5ddd0" font-size="15" font-weight="600">USB-C at the top</text>
+    <text x="190" y="83" font-size="25" font-weight="700">Touch both pads</text>
+    <text x="192" y="111" font-size="17">Use one fingertip, then lift.</text>
+    <g font-size="18" font-weight="700" fill="#ffce66">
+      <text x="192" y="166">PB12</text>
+      <text x="192" y="200">GND</text>
+    </g>
+    <g font-size="16">
+      <text x="262" y="166">pin 26</text>
+      <text x="262" y="200">pin 25</text>
+    </g>
+  </g>
+</svg>

@@ -1,124 +1,276 @@
-# Dabaoski — Multi-Service FIDO2 / CTAP2.2 / Post-Quantum Security Key for Baochip Dabao
-
-**Dabaoski** (*Dabao* + *The Big Lebowski* — *a hardware key that really ties the stack together*) turns a **$9.50 open-hardware, IRIS-inspectable 22nm [Baochip Dabao](https://baochip.com)** running the pure-Rust **[Xous](https://github.com/betrusted-io/xous-core)** microkernel into a **modern, hardware-accelerated, MMU-isolated FIDO2 / CTAP 2.1 + 2.2 security key** — fitting **up to 8 isolated Xous services** inside stock upstream-signed Dabao firmware with hundreds of KiB to spare.
-
-*(Internal Rust crates, Xous ELFs, XousNames, and keystore domain identifiers retain the compact `baosk-*` / `dabao-*` prefixes for wire and flashed-silicon stability.)*
-
+---
+type: Overview
+title: Dabaoski
+description: A USB-C FIDO2 security key you can build on a Baochip Dabao.
+resource: /README.md
+status: active
+generated: { by: "model:openai/gpt-6.3-astra", at: 2026-12-16 }
+sources:
+  - { resource: "opencode://ses_d834a88f1ffeJYlFQWxldy38OI", title: "Product guide, touch diagram, feature and image checks" }
+  - { resource: /docs/WALKTHROUGH.md, title: "Dabao touch, signing and reboot walkthrough" }
+  - { resource: /docs/DAILY_DRIVER_FIDO2.md, title: "Linux enrollment and recovery" }
+  - { resource: /design/service-decomposition/option3-report.gem4n.md, title: "Process boundaries and signed image sizes" }
+  - { resource: /docs/LIBSTD_ABORT_EXPERIMENT.md, title: "Four-service build comparison" }
+  - { resource: "https://baochip.github.io/dabao/pinout/", title: "Dabao front view and pad numbering" }
 ---
 
-## Why Dabaoski? (Verified on Dabao Silicon)
+# Dabaoski — a FIDO2 security key you can build
 
-- **8 MMU-Isolated Xous Services on Stock `xous.uf2` (`565 KiB` / `+307 KiB` Free):** Rebuilding Rust's upstream Tier-3 Xous `libstd` with `-Z build-std=std,panic_abort -Z panic-immediate-abort` (**C3**) collapsed the minimal `std` Xous service floor from `84 KiB` → **`16 KiB`** (`−380 KiB` reclaimed on 4 ELFs: **`352–365 KiB`** total!). Even our full **8-service Option 3 + PQC** stack boots live on stock upstream-signed Dabao (`872.75 KiB` `APP_RRAM_LEN`) at **`565 KiB`** — isolating untrusted USB HID framing (`27 KiB`), OpenSK CBOR, classical ECC crypto, experimental post-quantum ML-DSA (`71 KiB`), encrypted RRAM storage, physical touch presence, serial telemetry (`26 KiB`), and visual feedback (`19 KiB`) in separate hardware MMU address spaces.
-- **Native OpenSSH `ecdsa384-sk` (ES384 / NIST P-384) + `ed25519-sk` + `ecdsa-sk`:** Built on latest upstream **[`google/OpenSK`](https://github.com/google/OpenSK)** (`7d889497`, merged PR #850 ES384 + PR #854 unbounded CBOR credential ID v2). ES384 (`COSE -35`) is **ON by default in every recipe**, ready for OpenSSH's native `-t ecdsa384-sk` (`sk-ecdsa-sha2-nistp384@openssh.com`), alongside opt-in `ed25519-sk`, `pam-u2f` (`sudo`/login), `systemd-cryptenroll` (LUKS2 disk unlock via `hmac-secret`), and browser WebAuthn passkeys.
-- **Real Silicon Crypto Offload — Zero Key Exposure:** `baosk-ctap-svc` links **0** `p256`/`p384`/`ed25519`/`ml-dsa`/`aes` symbols. Private keys stay sealed inside `baosk-crypto-svc` (and `baosk-pqc-svc`) as ChaCha20-Poly1305 AEAD opaque handles wrapped via Baochip-1x's chip-bound `ParBlock` KDF, accelerated by **hardware SCE ComboHash SHA-256/384** (`−41.6 KiB`, `0` software `sha2` symbols), **112 RISC-V `Zkn` `aes32*` instructions**, and hardware TRNG with continuous FIPS-style CRNGT.
-- **Experimental Post-Quantum ML-DSA (`FIPS 204`):** Quarantined **ML-DSA-44 & ML-DSA-65** (`draft-vitap-ml-dsa-webauthn`) inside its own isolated `baosk-pqc-svc` (`256 KiB` stack, `"baosk-pqc-v1"` keystore domain, 60-byte seed-only handles).
-- **Zero-Component Bare-Board UX (`PB12` BIO Captouch + USB Virtual-LED):** A bare Dabao has no onboard LED and no user-readable buttons (`RESET` → `RUN`, `PROG` → USB mux). Dabaoski uses Baochip-1x's 700 MHz quad-core **BIO coprocessor** for **SE-corner `PB12` + `GND` capacitive touch** with zero external components, paired with a zero-cost-when-off USB CDC-ACM signalling & tuning stack (**Postcard+COBS**, **Symmetric KV**, or **JSONL**, compile-time level ceilings + runtime dial, and our host **`baosk-monitor`** CLI + Scroll Lock virtual-LED blinker) — plus drop-in support for breadboard `PB1`/`PB5` WS2812 RGB or GPIO button/LED.
-- **Full CTAP 2.1 + Opt-In CTAP 2.2 & Vendor Commands:** `MakeCredential`, `GetAssertion`, `ClientPIN` v1/v2, `CredentialManagement`, `AuthenticatorConfig`, `hmac-secret`, `credProtect`, `minPinLength`, `credBlob`, encrypted `largeBlobs` (2–4 KiB shards), CTAP 2.2 (`hmac-secret-mc` single-touch PRF, `pinComplexity`, `thirdPartyPayment` SPC), vendor telemetry (`0x40`), lock-once batch attestation provisioning (`0x41`), and domain-separated raw signing (`0x42`).
-- **Measured Live Silicon Numbers (Dabao `X6PKYD`):** `2.4 ms` `CTAPHID_INIT`, `3.9 ms` `CTAPHID_PING`, `2–4 ms` Postcard+COBS RPC RTT, `2.3 s` (4-ELF C3) / `6.6 s` (8-ELF C3) single-USB-C flashing over `boot1`, and **0 bytes / 0 symbols** for every disabled optional feature.
-- **Post-Launch Opt-In Frontiers Already Built:** One-flag **`--keysize`** expanding encrypted RRAM storage **6.15×** (`44 KiB` → **`256 KiB`**, ~1,330 ES384 RKs, `+24 B` code delta, fail-closed on stock `xous.uf2`), **USB CCID + NIST SP 800-73 ECC P-256/P-384 PIV smartcard** (`crates/baosk-piv` + `services/baosk-piv-svc` on its own isolated second 256 KiB RRAM bank), and **10+ documented upstream `xous-core` / `betrusted-io/rust` fixes** (`UP-1..UP-10`).
+Dabaoski is open-source firmware that turns a [Baochip Dabao](https://baochip.com)
+into a **USB-C security key**. Carry your passkeys and SSH identities between
+computers. When a site or server asks for proof, touch the corner of the board.
+Your computer gets a signature without getting a usable copy of the private key.
 
----
+Dabaoski uses two gold pads on the [roughly $12 board](https://baochip.com/dabao-intro/)
+as a touch sensor. Just add a USB-C data cable. No soldering or extra buttons
+required. The optional [Linux desktop apps](desktop/README.md#choose-an-app)
+let you watch a tap live or try one on a simulated key.
 
-## Resource Map (Start Here)
+| Use it for | What you can do |
+| --- | --- |
+| **[Web passkeys](#why-a-lookalike-site-cant-use-your-passkey)** | Choose **Security key** in your browser to save a passkey on the Dabao or add a second factor on sites that support WebAuthn. |
+| **[OpenSSH](docs/DAILY_DRIVER_FIDO2.md#2-openssh-ecdsa384-sk-ed25519-sk--ecdsa-sk)** | Log in to servers, sign files, or load a resident SSH identity on a new laptop with `ssh-add -K`. |
+| **[Linux login and sudo](docs/DAILY_DRIVER_FIDO2.md#3-pam-u2f-sudo-login-screen-unlock)** | Require a touch alongside your password for login, screen unlock or administrative commands with `pam-u2f`. |
+| **[Disk unlock](docs/DAILY_DRIVER_FIDO2.md#4-systemd-cryptenroll-luks2-full-disk-encryption)** | Enroll a LUKS2 volume with `systemd-cryptenroll`. At boot, the key derives an unlock secret using `hmac-secret`. |
 
-### User & Hands-On Guides
-- **[`docs/WALKTHROUGH.md`](docs/WALKTHROUGH.md)** — **Start here!** Complete `baosk-monitor` reference + step-by-step live walkthrough (C3 build/flash → `PB12` captouch tuning → live OpenSSH `ecdsa384-sk` sign/verify & reboot persistence → launch image decision matrix).
-- **[`docs/SETTINGS.md`](docs/SETTINGS.md)** — **Device Settings & Desktop App Technical Spec:** User guide for live `PB12` touch sensitivity/debounce & blink tuning + complete 32-byte A/B RRAM (`slots 124/125`) & Postcard/JSONL/KV protocol spec for desktop app integration.
-- **[`docs/DAILY_DRIVER_FIDO2.md`](docs/DAILY_DRIVER_FIDO2.md)** — **Canonical Linux Daily-Driver Guide:** Recipe B+ production build, udev, OpenSSH (`ecdsa384-sk`/`ed25519-sk`/`ecdsa-sk`), `pam-u2f` (`sudo`/login/lockscreen), and `systemd-cryptenroll` LUKS2 disk unlock (including Dabao `bootwait disable`).
-- **[`docs/OPENSSH_ES384_SK.md`](docs/OPENSSH_ES384_SK.md)** — **OpenSSH ES384 (`ecdsa384-sk`) Deep Dive:** Native OpenSSH 10.7+ / `openssh-portable` `master` + `libfido2 >= 1.12` usage with Dabaoski, localhost `ssh-keygen -Y sign/verify`, side-by-side build recipe for `<= 10.6p2`, and mixed-fleet fallback.
-- **[`docs/FEATURES.md`](docs/FEATURES.md)** — **Mix-and-Match Feature & Subfeature Catalog:** Every compile-time flag, exact RV32IMAC byte cost, wire-codec comparison, `--keysize`, PIV, and ready-to-paste build recipes.
-- **[`docs/PIV_SMARTCARD.md`](docs/PIV_SMARTCARD.md)** — **Opt-In ECC PIV Smartcard Guide (Post-Launch Track):** PIV vs. USB CCID layering, P-256/P-384 slots `9A`/`9B`/`9C`/`9D`/`9E`, dedicated second 256 KiB RRAM bank, OpenSC/`yubico-piv-tool`/`ssh -I`/`age` usage.
+**On this page**
 
-### Architecture, Sizing & Engineering Deep Dives
-- **[`docs/SIZE_OPTIMIZATION.md`](docs/SIZE_OPTIMIZATION.md)** — **Canonical Size-Optimization Hub:** Global (`×N` ELF), per-service, and single-subsystem RV32IMAC levers, live C3 silicon receipt, and revised 7-topology Xous calculus.
-- **[`docs/LIBSTD_ABORT_EXPERIMENT.md`](docs/LIBSTD_ABORT_EXPERIMENT.md)** — **Reclaiming `libstd` Unwind Bloat:** Empirical `-Z build-std=std,panic_abort` study (**−220 KiB** C2 / **−380 KiB** C3 across 4 ELFs, 100% stock `xous.uf2` ABI parity).
-- **[`docs/XOUS_PACKAGING_ANALYSIS.md`](docs/XOUS_PACKAGING_ANALYSIS.md)** — **Xous Packaging Capstone:** Measured `std` vs. `#![no_std]` (`4 KiB`) floors, `xous-core` loader XIP / single-PID page ownership / `CreateProcess` verification, and cross-cutting signalling placement.
-- **[`docs/XOUS_ARCHITECTURE.md`](docs/XOUS_ARCHITECTURE.md)** — **Xous Microkernel Architecture:** Trust boundaries, `max_conns = Some(1)` capability sealing, event-driven SID multiplexing, and opaque-handle vault design.
-- **[`design/service-decomposition/option3-report.gem4n.md`](design/service-decomposition/option3-report.gem4n.md)** & **[`proposal0.gem4n.md`](design/service-decomposition/proposal0.gem4n.md)** — **Option 3 (7/8-ELF) Decomposition:** Reusable `dabao-ctl-svc` + `dabao-indicator-svc`, `baosk-hid-svc`, purified `baosk-presence-svc`, isolated `baosk-pqc-svc`, and measured C3/C2 sizes.
+<!-- Refresh the outline with `rkt toc --max-depth 2 README.md`. -->
 
-### Build, HIL Tooling & Upstream Tracker
-- **[`docs/BUILD_AND_FLASH.md`](docs/BUILD_AND_FLASH.md)** — End-to-end toolchain, `emcc` guard, multi-ELF `UP-1` packaging, UF2 flashing, udev, and serial console runbook.
-- **[`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md)** — 3-tier host/RV32/HIL loop using [`scripts/build_services.sh`](scripts/build_services.sh), [`scripts/package_apps.sh`](scripts/package_apps.sh), [`scripts/dabao_flash.py`](scripts/dabao_flash.py), and [`scripts/ctap_verify.py`](scripts/ctap_verify.py).
-- **[`docs/UPSTREAM_ISSUES.md`](docs/UPSTREAM_ISSUES.md)** — Living tracker of **10 upstream `xous-core` / `xous-tools` / `xous-ipc` issues (`UP-1..UP-10`)** and candidate fixes (including `UP-1` multi-ELF `IniF`, `UP-3` `u2f_wait_incoming_timeout`, `UP-4` `keystore::SingleBlock`, and `UP-10` `SendKeyCode` HID mis-mapping).
+<nav id="rekon-toc" aria-label="Table of contents">
 
-### Crate & Service References
-- **Host & Shared Libraries (`crates/`):** [`baosk-store`](crates/baosk-store/README.md) · [`baosk-usb`](crates/baosk-usb/README.md) · [`baosk-hid-keepalive`](crates/baosk-hid-keepalive/README.md) · [`baosk-crypto`](crates/baosk-crypto/README.md) · [`baosk-presence`](crates/baosk-presence/README.md) · [`baosk-signal`](crates/baosk-signal/README.md) · [`baosk-monitor`](crates/baosk-monitor/README.md) · [`baosk-ctap22`](crates/baosk-ctap22/README.md) · [`baosk-vendor`](crates/baosk-vendor/README.md) · [`baosk-env`](crates/baosk-env/README.md) · [`baosk-piv`](crates/baosk-piv/README.md)
-- **Xous Services (`services/`):** [`services/README.md`](services/README.md) · [`baosk-store-svc`](services/baosk-store-svc/README.md) · [`baosk-presence-svc`](services/baosk-presence-svc/README.md) · [`baosk-ctap-svc`](services/baosk-ctap-svc/README.md) · [`baosk-xous-sha2`](services/baosk-xous-sha2/README.md)
+- [How the key protects a sign-in](#how-the-key-protects-a-sign-in)
+- [Technical tidbits](#technical-tidbits)
+- [Build and try Dabaoski](#build-and-try-dabaoski)
+- [Eight isolated services](#eight-isolated-services)
+- [Firmware capabilities](#firmware-capabilities)
+- [Verified on silicon](#verified-on-silicon)
+- [Resource map](#resource-map)
 
----
+</nav>
 
-## Repository Architecture
+## How the key protects a sign-in
 
-```text
-dabaoski/
-├── Cargo.toml                          # Host-testable workspace (`cargo test --workspace`)
-├── scripts/
-│   ├── build_services.sh               # C0 / C2 / C3 RV32IMAC builder (--topology 4elf|opt3|opt3-pqc, --keysize)
-│   ├── package_apps.sh                 # emcc-safe, align_off-sorted multi-ELF dual-signer + verifier
-│   ├── dabao_flash.py                  # Zero-dep USB CDC-ACM UF2 flasher & IniF verifier (~2–6 s flash)
-│   └── ctap_verify.py                  # CTAPHID INIT/PING & CTAP2 ES256/ES384 reboot-persistence verifier
-├── crates/                             # Pure Rust `#![no_std]` / host-testable core & CLI crates
-│   ├── baosk-store/                    # 32 B RRAM slot geometry (44 KiB stock / 256 KiB keysize-256k), AEAD KV
-│   ├── baosk-usb/                      # 64 B FidoTransport trait, CTAPHID bring-up, zero-rkyv Xous HID IPC
-│   ├── baosk-hid-keepalive/            # Opt-in zero-cost CTAPHID_KEEPALIVE observer & rate-limited emitter
-│   ├── baosk-crypto/                   # Opaque 60/76 B handle vault, TRNG CRNGT, ES256/ES384/Ed25519/ML-DSA
-│   ├── baosk-presence/                 # CaptouchFilter, DebounceFilter, LedStateMachine, ScrollLockBlinker
-│   ├── baosk-signal/                   # Tiered telemetry, BlinkConfig, unified WireCodec (Postcard/KV/JSONL)
-│   ├── baosk-monitor/                  # Host CLI: virtual-LED watch, PB12 tuner, blink/wink/reboot, --scroll-lock
-│   ├── baosk-ctap22/                   # CTAP 2.2 extensions (hmac-secret-mc, pinComplexity, SPC)
-│   ├── baosk-vendor/                   # RFC 4122 AAGUID, batch attestation, vendor 0x40..0x42
-│   ├── baosk-env/                      # OpenSK `Env` adapter composing isolated Xous service clients
-│   ├── baosk-piv/                      # Opt-in NIST SP 800-73 ECC P-256/P-384 PIV smartcard engine
-│   └── dabao-platform-ipc/             # Zero-baosk-* `#![no_std]` scalar IPC contract for reusable Dabao services
-└── services/                           # Dedicated Xous services workspace (riscv32imac-unknown-xous-elf)
-    ├── dabao-ctl-svc/                  # Reusable USB CDC-ACM Postcard/KV/JSONL telemetry & control bus (26.5 KiB C3)
-    ├── dabao-indicator-svc/            # Reusable virtual-LED / WS2812 / GPIO / Scroll Lock multiplexer (19.1 KiB C3)
-    ├── baosk-hid-svc/                  # Isolated FIDO HID 64 B endpoint + keepalive observer (27.4 KiB C3)
-    ├── baosk-presence-svc/             # Purified physical PB12/GPIO UP gate (0 usb-bao1x in Option 3, 47.6 KiB C3)
-    ├── baosk-store-svc/                # Sole encrypted RRAM KV store writer (46.9 KiB C3, max_conns=1)
-    ├── baosk-crypto-svc/               # Classical ECC vault: HW ComboHash SHA-2 + Zkn AES + Ed25519 (89–142 KiB C3)
-    ├── baosk-pqc-svc/                  # Quarantined FIPS 204 ML-DSA-44/65 vault (71.3 KiB C3, 256 KiB stack)
-    ├── baosk-ctap-svc/                 # Untrusted OpenSK CTAP2.1/2.2 CBOR engine (0 key symbols, 161–170 KiB C3)
-    ├── baosk-piv-svc/                  # Opt-in isolated ECC PIV smartcard service (155 KiB C3, bank 9728..17920)
-    └── baosk-xous-{trng,keystore,sha2}/ # Shared hardware root-of-trust, ParBlock KDF & ComboHash MMIO libs
+### Why a lookalike site can't use your passkey
+
+When you register a passkey, the site keeps a public key. At sign-in, your
+browser checks which site is asking, and Dabaoski signs a fresh challenge
+for that site. A lookalike domain can't request the real site's credential.
+Yesterday's signature won't answer today's challenge.
+
+### What a touch proves and when a PIN matters
+
+**Touch confirms someone is there.** Face the components toward you and
+touch [PB12 and GND](https://baochip.github.io/dabao/pinout/) together when
+prompted. Cancel the request instead and the key stops waiting.
+
+![With USB-C at the top, touch PB12 (pin 26) and GND (pin 25) together, then lift.](docs/dabao-touch.svg)
+
+**A PIN adds something only you should know.** Anyone holding the board can
+touch it. Enter the key's PIN in the browser or system prompt when asked.
+The key checks it locally; the website never receives it.
+
+You can [set a PIN and manage saved credentials](docs/DAILY_DRIVER_FIDO2.md#14-set-a-fido2-pin--inspect-resident-keys).
+For SSH, `-O verify-required` requests a PIN as well as a touch.
+For stricter policies, [configure the firmware](docs/FEATURES.md#3-ctap-21-policies--on-device-largeblobs-cratesbaosk-env-servicesbaosk-ctap-svc)
+to require verification for every sign-in, enforce a six-character minimum
+or protect credentials from discovery without a PIN.
+
+### What travels with you
+
+- **Resident credentials** live in encrypted storage on the board. A new
+  computer can discover them after verification. The default build allows
+  32; the [Linux daily-driver build](docs/DAILY_DRIVER_FIDO2.md) allows 64.
+- **Non-resident credentials** use no resident slots. For example, OpenSSH
+  normally saves a file containing a wrapped key handle. Keep the file:
+  signing needs both that handle and the original Dabao.
+
+In both cases, Dabaoski wraps the signing key with a key derived from the
+chip. Copying the encrypted data onto another board won't let it sign.
+
+Enroll a second key for account recovery. For disk unlock, keep an offline
+[LUKS2 recovery key](docs/DAILY_DRIVER_FIDO2.md#43-step-1-mandatory--enroll-an-offline-recovery-key-first)
+and check that Dabao starts automatically at power-on.
+
+## Technical tidbits
+
+### Eight processes, smaller than the original four
+
+Each isolated Xous process brings along part of Rust's standard library.
+Our C3 build profile rebuilds `libstd` for size and aborts immediately on
+panic. That cut a [minimal service from 84 to 16 KiB](docs/LIBSTD_ABORT_EXPERIMENT.md)
+and **saved 380 KiB** on the four-service key. Even the eight-service build
+fits comfortably in Dabao's stock 872.75 KiB app partition.
+
+| [Reference build](design/service-decomposition/option3-report.gem4n.md) | Signed image | Space left |
+| --- | ---: | ---: |
+| Four services, [prebuilt `libstd`](docs/LIBSTD_ABORT_EXPERIMENT.md#21-four-service-comparison-across-all-five-configurations) | 732.52 KiB | 140.23 KiB |
+| Same four services, C3 | 352.52 KiB | 520.23 KiB |
+| Seven services, C3 with USB, controls and indicators split out | 432.52 KiB | 440.23 KiB |
+| [Eight services](#eight-isolated-services), C3 with experimental ML-DSA | 504.52 KiB | 368.23 KiB |
+
+An eight-service image with Ed25519, 64 resident slots, 2 KiB of `largeBlobs`
+and vendor commands came to **565 KiB**. The 44 KiB credential store is
+separate from the app partition.
+
+### Borrow your keyboard's LED
+
+The bare board has no LED. With serial status enabled,
+[`baosk-monitor watch --scroll-lock`](docs/WALKTHROUGH.md#step-4--virtual-led-blink-config--wink-test)
+can blink your keyboard's Scroll Lock LED when a touch is due. Prompts
+travel over USB serial while FIDO2 uses a separate HID interface on the same cable.
+
+### Look inside the chip
+
+Baochip publishes the [board design](https://github.com/baochip/dabao)
+and [chip layouts](https://baochip.com/#layouts). The Baochip-1x supports
+infrared inspection (IRIS) and supplies hardware randomness, AES instructions
+and accelerated SHA-256/384.
+
+## Build and try Dabaoski
+
+### Without a board
+
+Try [Omni in simulator mode](desktop/README.md#build-and-try-the-simulator)
+to create a test passkey, simulate a touch and see the result of each step.
+For a terminal-only check, the root Rust workspace runs on the host without
+the Xous toolchain:
+
+```sh
+cargo test --locked --workspace
+cargo build --locked --release -p baosk-monitor
 ```
 
----
+### Prepare a Dabao
 
-## Quick Start
+For a new board, follow [base firmware setup](docs/BUILD_AND_FLASH.md#2-obtaining-matching-loaderuf2-and-xousuf2)
+and install the [Linux USB permissions](docs/DAILY_DRIVER_FIDO2.md#12-udev-rules-for-dabao-1d506197--modemmanager-ignore).
+The development image needs a developer-mode board with matching `loader.uf2`
+and `xous.uf2` from `xous-core@ce9a96e16`. **Entering developer mode permanently
+erases factory-provisioned secrets.**
 
-### 1. Run Host Tests & Build `baosk-monitor` (No Xous Toolchain Needed)
+Pick the firmware for the job:
 
-```bash
-cargo test --workspace
-cargo build --release -p baosk-monitor
+| Goal | Build |
+| --- | --- |
+| Try passkeys and SSH with the bare board | Use the four-service commands below. This build omits serial feedback. |
+| Watch touches in the desktop apps | Use the [Postcard tuning build](docs/WALKTHROUGH.md#step-1--build-c3-ultra-small-package--flash-terminal-b), then [connect the apps](desktop/README.md#connect-a-dabao). |
+| Use Ed25519 SSH keys and status-only feedback | Follow [Recipe B+](docs/DAILY_DRIVER_FIDO2.md#0-recommended-le-baoski-daily-driver-build--flash-profile-recipe-b). |
+
+### Build, flash and check the key
+
+From the repo root, with Rust nightly, `rust-src`, the
+[packaging tools](docs/BUILD_AND_FLASH.md#5-packaging-all-four-services-into-appsuf2)
+and Python's `pyserial` installed:
+
+```sh
+./scripts/build_services.sh --profile c3 --topology 4elf
+./scripts/package_apps.sh --topology 4elf --xous-core /path/to/xous-core
 ```
 
-### 2. Build, Package & Flash (C3 Ultra-Small — 4-ELF or Option 3 8-ELF)
+Hold **PROG** while plugging in USB-C to enter `boot1`. Set `DABAO_PORT`
+to the board's serial port, then flash the packaged app and boot Xous:
 
-```bash
-# Build 4-ELF C3 (~353–365 KiB dual-signed, +507 KiB free) or 8-ELF Option 3 + PQC (~505–565 KiB, +307 KiB free):
-./scripts/build_services.sh --profile c3 --topology opt3-pqc
-
-# Package, sort by align_off, dual-sign (Ed25519 + SLH-DSA), and offline-verify IniF offsets:
-./scripts/package_apps.sh --topology opt3-pqc --out-name apps-opt3
-
-# Flash over USB-C in boot1 (1d50:6196) and boot (~2–6 s):
-PORT=$(readlink -f /dev/serial/by-id/usb-Baochip_* | head -n 1)
-DABAO_PORT="$PORT" python3 scripts/dabao_flash.py flash .test-agent/hil/apps-opt3.uf2
-DABAO_PORT="$PORT" python3 scripts/dabao_flash.py cmd boot 0.5
-
-# Watch live PB12 captouch & virtual-LED events and test OpenSSH ES384:
-./target/release/baosk-monitor --wire postcard level tuning
-./target/release/baosk-monitor --wire postcard watch
+```sh
+export DABAO_PORT=/dev/ttyACM0
+python3 scripts/dabao_flash.py flash .test-agent/hil/apps.uf2
+python3 scripts/dabao_flash.py cmd boot 0.5
 ```
 
-See **[`docs/WALKTHROUGH.md`](docs/WALKTHROUGH.md)** for full expected outputs at every step, or **[`docs/DAILY_DRIVER_FIDO2.md`](docs/DAILY_DRIVER_FIDO2.md)** for production OpenSSH / `pam-u2f` / LUKS setup.
+Once the board reconnects, `fido2-token -L` should list a Dabao with USB ID
+`1d50:6197`. Try registering a passkey at [webauthn.io](https://webauthn.io)
+and signing in with it, or [create an SSH key and sign a file locally](docs/WALKTHROUGH.md#step-5--validate-openssh-ecdsa384-sk-es384--nist-p-384-end-to-end).
 
-> **ABI Note:** Stock `4elf` and `opt3`/`opt3-pqc` images run directly on stock upstream-signed Dabao `xous.uf2` matching `xous-core@ce9a96e16` (no OS fork required). Optional `--keysize` (256 KiB RRAM) and `baosk-piv-svc/usb-ccid` require a matching custom `xous.uf2` and are OFF by default.
+## Eight isolated services
 
----
+[OpenSK](https://github.com/google/OpenSK) handles the FIDO2 protocol.
+The [Xous microkernel](https://github.com/betrusted-io/xous-core) gives each
+service its own hardware-protected address space. The protocol parser sends
+the signing service a message and a wrapped handle. It gets a signature back
+without needing to read the private signing key.
 
-## Why Did Xous's USB API Look Like CTAP1?
+The first four services are the default `4elf` build. `opt3` separates
+three more jobs, and `opt3-pqc` adds the eighth. Use the same `--topology`
+for both build and packaging.
 
-`usb-bao1x` historically names its 64-byte HID methods `u2f_wait_incoming()` / `u2f_send()`, and stock `dabao-console/src/ctap.rs` only answers `INIT` + `PING`. **CTAP 2.1 / 2.2 (FIDO2) rides over the exact same 64-byte USB HID FIDO Usage Page (`0xF1D0`) pipe**, carrying CBOR inside `CTAPHID_CBOR` (`0x90`) frames. Dabaoski runs full upstream `google/OpenSK` over that pipe (with legacy CTAP1 disabled by default).
+| Service | Responsibility | Reference size |
+| --- | --- | ---: |
+| [Protocol](services/baosk-ctap-svc/src/main.rs) | Parse CTAP requests, apply OpenSK policy and coordinate replies. | 157.4 KiB |
+| [Presence](services/baosk-presence-svc/README.md) | Read the touch pads or an external button and report the outcome. | 46.4 KiB |
+| [Signing vault](services/baosk-crypto-svc/src/main.rs) | Generate signing keys and wrap them with ChaCha20-Poly1305. | 87.2 KiB |
+| [Storage](services/baosk-store-svc/README.md) | Encrypt and authenticate records with a separate chip-bound key. | 45.5 KiB |
+| [USB transport](services/baosk-hid-svc/src/main.rs) | Exchange 64-byte FIDO HID packets and observe keepalives. | 26.7 KiB |
+| [Control](services/dabao-ctl-svc/src/main.rs) | Handle serial commands, touch tuning and device settings. | 25.9 KiB |
+| [Indicator](services/dabao-indicator-svc/src/main.rs) | Route prompts and winks to virtual or physical LEDs. | 18.7 KiB |
+| [Post-quantum vault](services/baosk-pqc-svc/src/main.rs) | Run experimental ML-DSA-44/65 with its own stack and wrapping key. | 69.7 KiB |
+
+Sizes are [individual service payloads](design/service-decomposition/option3-report.gem4n.md#3-exact-per-elf-size--inif-measurements)
+from the eight-service C3 build, before package alignment and signatures.
+
+## Firmware capabilities
+
+- **FIDO2 over USB:** CTAP 2.1 with ES256 and ES384, PIN protocols 1 and 2,
+  credential management, `credProtect`, `credBlob`, `minPinLength` and
+  `hmac-secret`. OpenSSH uses `ecdsa-sk` or, on [compatible hosts](docs/OPENSSH_ES384_SK.md),
+  `ecdsa384-sk`.
+- **Build options:** `ed25519-sk`, encrypted `largeBlobs`, batch attestation
+  and [vendor commands](crates/baosk-vendor/README.md) for telemetry,
+  provisioning and touch-confirmed raw signing.
+- **Experimental:** The [CTAP 2.2 helpers](crates/baosk-ctap22/README.md#upstream-opensk-integration-hooks-required-for-live-fido_2_2-dispatch)
+  cover registration-time secret derivation, PIN complexity and payment
+  extensions. These and the ML-DSA vault still need OpenSK integration
+  before browsers can use them.
+- **Custom Xous images:** [Expand the credential store to 256 KiB](docs/FEATURES.md#7-opt-in-256-kib-rram-storage-expansion-keysize-256k----keysize)
+  or add a [PIV smartcard over USB CCID](docs/PIV_SMARTCARD.md).
+
+## Verified on silicon
+
+The [four-service hardware run](docs/SIZE_OPTIMIZATION.md#41-progressive-optimization-ladder)
+on Dabao `X6PKYD` flashed a 365 KiB tuning image in **2.3 seconds**.
+USB initialization took 3.8 ms and ping took 3.9–4.0 ms. These are
+transport timings, not the time to sign in.
+
+The [walkthrough](docs/WALKTHROUGH.md#part-2--step-by-step-live-walkthrough)
+shows the touch readings, OpenSSH P-384 signature verification and
+post-reboot checks. The [host tests](crates/baosk-env/tests/ctap21_extensions.rs)
+exercise PIN policy, credential management and secret derivation across
+simulated restarts.
+
+## Resource map
+
+### Using the key
+
+- [Can I unplug my security key now?](blog/wave0/using-a-key0.gpt63a.mdx) — follow a sign-in and see what stays in the browser.
+- [Dabao walkthrough](docs/WALKTHROUGH.md) — compare your terminal output with a working board.
+- [Desktop apps](desktop/README.md) — choose a dashboard, a single view or the wink overlay.
+- [Device settings](docs/SETTINGS.md) — preview touch sensitivity and blink timing, then save them.
+- [Linux setup](docs/DAILY_DRIVER_FIDO2.md) — enroll SSH, PAM and LUKS2 credentials and plan recovery.
+- [OpenSSH P-384](docs/OPENSSH_ES384_SK.md) — check client and server support and choose a fallback.
+- [PIV smartcard](docs/PIV_SMARTCARD.md) — use certificates and smartcard tools with a custom Xous image.
+
+### Building and measuring firmware
+
+- [Feature catalog](docs/FEATURES.md) — compare flags, recipes and storage costs.
+- [Build and flash](docs/BUILD_AND_FLASH.md) — set up Xous, package images and troubleshoot USB.
+- [Development](docs/DEVELOPMENT.md) — move from host tests to [board checks](scripts/ctap_verify.py).
+- [Xous architecture](docs/XOUS_ARCHITECTURE.md) — follow messages across trust boundaries.
+- [Service design](design/service-decomposition/proposal0.gem4n.md) and [measurements](design/service-decomposition/option3-report.gem4n.md) — compare the proposed split with the resulting builds.
+- [Size optimization](docs/SIZE_OPTIMIZATION.md) — see where the [standard library](docs/LIBSTD_ABORT_EXPERIMENT.md) and [Xous packaging](docs/XOUS_PACKAGING_ANALYSIS.md) spend bytes.
+- [Upstream issues](docs/UPSTREAM_ISSUES.md) — look up platform workarounds and proposed fixes.
+
+### Finding the code
+
+The [root workspace](Cargo.toml) holds host-testable libraries and the CLI.
+[Xous services](services/README.md) and the [desktop workspace](desktop/README.md#contributor-map)
+build separately. The `baosk-` and `dabao-` prefixes also appear in service
+names and key derivation labels.
+
+| Area | Code and references |
+| --- | --- |
+| FIDO2 | [OpenSK adapter](crates/baosk-env/README.md), [CTAP service](services/baosk-ctap-svc/README.md), [2.2 extensions](crates/baosk-ctap22/README.md), [vendor commands](crates/baosk-vendor/README.md) |
+| Keys and storage | [Crypto](crates/baosk-crypto/README.md), [hardware SHA-2](services/baosk-xous-sha2/README.md), [encrypted store](crates/baosk-store/README.md), [PIV](crates/baosk-piv/README.md) |
+| Touch and feedback | [Presence](crates/baosk-presence/README.md), [signalling](crates/baosk-signal/README.md), [monitor CLI](crates/baosk-monitor/README.md) |
+| Transport | [USB](crates/baosk-usb/README.md), [keepalives](crates/baosk-hid-keepalive/README.md), [platform messages](crates/dabao-platform-ipc/src/lib.rs) |
+| Firmware tools | [Build](scripts/build_services.sh), [package](scripts/package_apps.sh), [flash](scripts/dabao_flash.py), [verify](scripts/ctap_verify.py) |
+
+*Dabaoski* is *Dabao* meets *The Big Lebowski*. A key that really ties the stack together.
