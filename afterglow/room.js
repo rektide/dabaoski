@@ -2,6 +2,8 @@
 (() => {
   const url = new URL(location.href)
   const options = url.searchParams
+  // The public homepage and the Afterglow edition share this script.
+  const scriptUrl = document.currentScript.src
   const border = document.querySelector(".binding select")
   if (options.get("editable") === "true") document.body.contentEditable = "true"
   if (Array.from(border.options).some(item => item.value === options.get("border"))) {
@@ -62,7 +64,8 @@
   }
 
   async function mount(item, createStage) {
-    const response = await fetch(item.board ? "../dabao/branded.glb" : "../hardware/padlock.glb")
+    const modelPath = item.board ? "../dabao/branded.glb" : "../hardware/padlock.glb"
+    const response = await fetch(new URL(modelPath, scriptUrl))
     if (!response.ok) throw new Error(`${response.url}: HTTP ${response.status}`)
     const canvas = document.createElement("canvas")
     canvas.setAttribute("aria-hidden", "true")
