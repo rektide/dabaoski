@@ -5,8 +5,10 @@ description: "Forty standalone SVG plates, paired readings, evidence boundaries,
 resource: /diagrams/README.md
 status: draft
 generated: { by: "model:openai/gpt-6.3-astra", at: "2026-12-15" }
-updated: { by: "model:openai/gpt-6.3-astra", at: "2026-12-16" }
+updated: { by: "model:openai/gpt-6.2-sol#high", at: "2026-12-16" }
 sources:
+  - { resource: "opencode://ses_d83a326afffe6tOdHjqy5mQpRj", title: "Integrated the shared masthead with the book’s four inks and print treatment" }
+  - { resource: /logos/README.md#masthead, title: "Dabaoski signature, image sizes and reverse lettering" }
   - { resource: "opencode://ses_d8433b7c8ffeujtVcuqENAYnJV", title: "Connected the book to the Dabaoski introduction and the thread-level Xous diagrams" }
   - { resource: /xous-diagrams/README.md, title: "GetAssertion, alternate schedules and page loans" }
   - resource: "opencode://ses_d842986b8ffe2W3Efadvqz69YP"
@@ -42,7 +44,9 @@ its place in the book; **SVG** opens the reusable file. **Text & sources**
 gives a prose equivalent and the paths, symbols or tests behind that drawing.
 
 For the whole operation, [trace a sign-in through Xous](../xous-diagrams/index.html#receive).
-The Dude in the top left of both views links to [Dabaoski](../afterglow/index.html).
+The [shared masthead](../logos/README.md#masthead) at the top of the book links
+to [Dabaoski](../afterglow/index.html). Night ink uses the reverse lettering;
+the other inks and print use the dark lettering.
 
 With JavaScript, use **Pair with** for a suggested comparison, or **Pick**
 any set and open **Shortlist**. Copy the resulting address to keep the codes

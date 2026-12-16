@@ -5,8 +5,9 @@ description: "Writer’s source map for the Dabao security key: user journeys, c
 resource: /design/pinout/features0.gpt63a.md
 status: draft
 generated: { by: "model:openai/gpt-6.3-astra", at: 2026-12-15 }
-updated: { by: "model:openai/gpt-6.3-astra", at: 2026-12-16 }
+updated: { by: "model:openai/gpt-6.2-sol#high", at: 2026-12-16 }
 sources:
+  - { resource: "opencode://ses_d83a326afffe6tOdHjqy5mQpRj", title: "Verified public access to the Dabaoski repository and the exact L commit" }
   - { resource: "opencode://ses_d8433b7c8ffeujtVcuqENAYnJV", title: "Distinguished Dabaoski's new name and intended repository from the exact source checkout used here" }
   - { resource: "opencode://ses_d8433151dffelML3DA8rCJH0v5", title: "Pinout first technical pass: compared implementations, pinned dependencies, host tests, board records, target artifacts and campaign drafts" }
   - { resource: "file:///home/rektide/src/le-baoski/Cargo.toml", title: "Host workspace and OpenSK pins at f9d848c7" }
@@ -61,7 +62,7 @@ Unless prefixed otherwise, paths are under [the local firmware checkout](file://
 
 | Label | Revision and meaning |
 | --- | --- |
-| **L** (default) | `~/src/le-baoski` parent `f9d848c75e1d5e3619d84c6b24405c5564614b22`. Changed service files below are cited against this parent unless marked W. The project owner named `github.com/rektide/dabaoski` as the intended repository; check availability of that exact commit before making public source links. |
+| **L** (default) | `~/src/le-baoski` parent [`f9d848c75e1d5e3619d84c6b24405c5564614b22`](https://github.com/rektide/dabaoski/commit/f9d848c75e1d5e3619d84c6b24405c5564614b22), verified in the public repository. Changed service files below are cited against this parent unless marked W. |
 | **W** | Same checkout, **uncommitted** jj `mtymukyp`, snapshot `33c4cb68df09bb39d78469f6341f8161e03b26db` at inspection. `services/Cargo.{toml,lock}`, store/crypto service manifests, `src/{ipc,lib,main}.rs` and Beads export differ. Local object, not a release. |
 | **O** | [djmdjm/OpenSK `46a7593d853eb9c31f2380a177610bac229c27b6`](https://github.com/djmdjm/OpenSK/tree/46a7593d853eb9c31f2380a177610bac229c27b6/libraries/opensk/src), paths relative to `libraries/opensk/src/`. Local `~/.cargo/git/checkouts/opensk-0a2c4f85a2175b2a/46a7593/`. This is the `es384` lineage, not Google main. |
 | **X** | [betrusted-io/xous-core `ce9a96e16c18aaff69a3a17635c177c3e4026df6`](https://github.com/betrusted-io/xous-core/tree/ce9a96e16c18aaff69a3a17635c177c3e4026df6), paths from root. Local `~/.cargo/git/checkouts/xous-core-fe73b1af4be67acf/ce9a96e/`. |
@@ -339,4 +340,4 @@ Start with [wave 0 index](file:///home/rektide/src/le-baoski/blog/wave0/index.md
 | “CTAP 2.2 and PQ passkeys on stock firmware.” | “The board run reported FIDO 2.0 and 2.1. The project also tests selected 2.2 components and experimental ML-DSA signing.” |
 | “A login in 241 ms.” | “One ES256 registration took 241 ms in the project’s USB test.” Don’t confuse that with the separate **241-byte** non-discoverable ID. |
 | “All secrets stay in one sealed vault.” | “The USB-facing process uses handles for generated signing keys and requests signatures from a separate Xous process.” |
-| “Ready to use from a clean checkout.” | “Experimental firmware with several build profiles.” Confirm public availability, matching service manifests, image identity and hardware evidence before adding a download, build promise or compatibility badge. |
+| “Ready to use from a clean checkout.” | “Experimental firmware with several build profiles.” The repository is public. Confirm matching service manifests, image identity and hardware evidence before adding a download, build promise or compatibility badge. |

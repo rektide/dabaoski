@@ -5,8 +5,10 @@ description: "How the five campaign stories, the earlier technical drafts and th
 resource: /design/pinout/README.md
 status: draft
 generated: { by: "model:openai/gpt-6.3-astra", at: "2026-12-15" }
-updated: { by: "model:openai/gpt-6.3-astra", at: "2026-12-16" }
+updated: { by: "model:openai/gpt-6.2-sol#high", at: "2026-12-16" }
 sources:
+  - resource: "opencode://ses_d83a326afffe6tOdHjqy5mQpRj"
+    title: "Verified the public Dabaoski repository and the revision used by the historical inventory"
   - resource: "opencode://ses_d842897e6ffeWI65qNXu4gvfum"
     title: "Connected the critique of short plates to the completed Xous execution study"
   - resource: /xous-diagrams/README.md
@@ -108,9 +110,10 @@ At the point of a claim, distinguish a drawn example, a host test, a
 compiled image and an observation on hardware. Give the reader something
 they can check: a command and its interpretation, an upstream source
 permalink, a named test, a file and symbol in the project checkout.
-The planned repository is `github.com/rektide/dabaoski`. On December 16
-it did not yet return a public page. Use real upstream links and legible
-local source coordinates until the relevant revision is available.
+The [Dabaoski firmware repository](https://github.com/rektide/dabaoski) is
+public. Use the [revision key](features0.gpt63a.md#revision-key) for claims
+based on earlier versions; check the specific commit and file before linking
+to them. Keep local-only evidence identified by its checkout and revision.
 
 ## Deciding on the next edition
 
@@ -126,7 +129,7 @@ which thread receives the presence message. Compare
 [both inputs before the poll](../../xous-diagrams/index.html#early) with
 [both inside receive](../../xous-diagrams/index.html#race): the input order
 holds fixed while the first poll moves. This follows `GetAssertion` in
-[pinned source](../../xous-diagrams/README.md#scope-and-evidence); the
+[the revisions documented in the Xous guide](../../xous-diagrams/README.md); the
 registration test in Pinout establishes a different result.
 
 Use the [five printed articles](../../pinout/README.md) as the first comparison.

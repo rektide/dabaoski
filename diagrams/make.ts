@@ -57,6 +57,7 @@ const index = `<!doctype html>
 <link rel="icon" href="../personas/league/dude-small.svg" type="image/svg+xml">
 <link rel="stylesheet" href="plate.css">
 <link rel="stylesheet" href="palettes.css">
+<link rel="stylesheet" href="../logos/brand.css">
 <link rel="stylesheet" href="book.css">
 <script defer src="book.js"></script>
 </head>
@@ -65,7 +66,14 @@ const index = `<!doctype html>
 <a class="sr" href="#A">Skip to diagrams</a>
 <div class="selvage"></div>
 <div class="measure">
-<div class="mast"><a href="../afterglow/index.html"><img src="../personas/league/dude.svg" width="42" height="42" alt=""><span><small>The Little</small> Dabaoski</span></a><span>Architecture &nbsp; / &nbsp; ${plates.length} plates</span></div>
+<div class="mast">
+<a class="brand-lockup" href="../afterglow/index.html" aria-label="The Little Dabaoski home">
+<img class="brand-dude" src="../personas/league/dude.svg" width="144" height="144" alt="">
+<img class="brand-signature" src="../logos/lettering/masthead.svg" width="280" height="82" alt="The Little Dabaoski">
+<img class="brand-signature brand-reverse" src="../logos/lettering/masthead-reverse.svg" width="280" height="82" alt="The Little Dabaoski">
+</a>
+<span>Architecture &nbsp; / &nbsp; ${plates.length} plates</span>
+</div>
 <h1>Inside a security key</h1>
 <p>Follow one sign-in through OpenSK, Xous and the Dabao board. <span class="js">Pick plates to compare, then share the shortlist URL.</span> Each code links to a single drawing.</p>
 <p>To follow one operation thread by thread, <a href="../xous-diagrams/index.html#receive">trace a sign-in through Xous</a> and compare five possible schedules.</p>

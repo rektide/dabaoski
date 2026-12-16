@@ -5,8 +5,9 @@ description: "A reader’s map of the technical stories, execution explorer, dra
 resource: /design/afterglow/content0.gpt63a.md
 status: draft
 generated: { by: "model:openai/gpt-6.3-astra", at: "2026-12-15" }
-updated: { by: "model:openai/gpt-6.3-astra", at: "2026-12-16" }
+updated: { by: "model:openai/gpt-6.2-sol#high", at: "2026-12-16" }
 sources:
+  - { resource: "opencode://ses_d83a326afffe6tOdHjqy5mQpRj", title: "Verified the public firmware repository and connected it to the pinned evidence map" }
   - { resource: "opencode://ses_d842897e6ffeWI65qNXu4gvfum", title: "Linked the Afterglow content outline to the delivered introduction and checked the site entry routes" }
   - { resource: /afterglow/README.md, title: "Finished introduction and stable reading routes" }
   - { resource: "opencode://ses_d8433b7c8ffeujtVcuqENAYnJV", title: "Dabaoski name, capability-first introduction, reading routes and feedback on the first landing page" }
@@ -32,6 +33,9 @@ operation in more detail.
 development board.** OpenSK speaks the authenticator side of the protocol.
 Xous lets the USB-facing program, the signer, the store and the program
 watching for a touch live in separate address spaces on one Baochip-1x.
+See the [public firmware repository](https://github.com/rektide/dabaoski)
+and the [revision key](../pinout/features0.gpt63a.md#revision-key) for the
+sources behind the design notes.
 
 ## What can I do with it?
 
@@ -66,7 +70,7 @@ are in the same process. They are different threads.
   The 69-byte message, the 2,128-byte request layout and the 4,096-byte
   page answer three different questions about size.
 
-These are [source reconstructions](../../xous-diagrams/README.md#scope-and-evidence).
+The [Xous guide](../../xous-diagrams/README.md) documents these source reconstructions.
 The execution model follows a non-discoverable ES256 credential. The
 physical reboot test below used discoverable credentials.
 

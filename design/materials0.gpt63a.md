@@ -7,8 +7,10 @@ status: draft
 generated:
   by: "model:openai/gpt-6.3-astra"
   at: "2026-12-15"
-updated: { by: "model:openai/gpt-6.3-astra", at: "2026-12-16" }
+updated: { by: "model:openai/gpt-6.2-sol#high", at: "2026-12-16" }
 sources:
+  - resource: "opencode://ses_d83a326afffe6tOdHjqy5mQpRj"
+    title: "Verified the current masthead exports and press-kit inventory during Dabaoski integration"
   - resource: "opencode://ses_d8433b7c8ffeujtVcuqENAYnJV"
     title: "Updated the current Dabaoski identity, article mark and artwork routes"
   - resource: /personas/README.md
@@ -70,8 +72,9 @@ the board flat, name the face and connector end, put the callout on the actual p
 
 The original gallery inventory is from lebaosite
 `3a3d9b447d3f5ed42f76d5ef449984c95b4321f2`, before the separate persona work.
-For the current site, the [League Dude](../personas/league/dude.svg)
-is the masthead mark. See also [the two new prints](../afterglow/art/README.md)
+The site masthead pairs the [League Dude](../personas/league/dude.svg)
+with [The Little Dabaoski](../logos/lettering/masthead.svg). See also
+[the two new prints](../afterglow/art/README.md)
 and [the recovered wool and border](../carpet/README.md#the-carpet-under-dabao).
 Paths are from the repo root unless prefixed with `~/`. The recommendations and
 sample captions below are editorial proposals. Everything needed for the page
@@ -233,6 +236,12 @@ lighting or embedded grain. Don’t tile the whole picture behind paragraphs.
 
 ## Which signature?
 
+For site headers, use the [masthead guide](../logos/README.md#masthead): pair
+the League Dude with the **280 × 82** lettering cut. The small “The Little”
+sits above Dabaoski. Use the [reverse cut](../logos/lettering/masthead-reverse.svg)
+on dark stock. [The shared stylesheet](../logos/brand.css) sizes the portrait
+and lettering independently.
+
 | Campaign | Technical series |
 | --- | --- |
 | [![Day trip with Cruise](../logos/day-trip/png/day-trip-cruise-640.png)](../logos/day-trip/day-trip-cruise.svg) | [![Exchange with Bus](../logos/exchange/png/exchange-bus-640.png)](../logos/exchange/exchange-bus.svg) |
@@ -258,11 +267,12 @@ the other marks can introduce a story without competing for the masthead.
 
 [Logo book](../logos/index.html) · [ZIP](../logos/dabaoski-logos.zip) ·
 [master/export rules](../logos/README.md#files-and-regeneration) · [exporter](../logos/export.py).
-The kit contains **105 SVGs and 226 transparent PNGs**:
+The kit contains **109 SVGs and 234 transparent PNGs**:
 
-- [League Dude](../logos/README.md#start-here) comes as a portrait and
-  paired with [Cruise](../logos/league-dude/league-dude-cruise.svg) or
-  [Bus](../logos/league-dude/league-dude-bus.svg). The two reverse lockups
+- [League Dude](../logos/README.md#start-here) comes as a portrait and paired
+  with [Masthead](../logos/league-dude/league-dude-masthead.svg),
+  [Cruise](../logos/league-dude/league-dude-cruise.svg) or
+  [Bus](../logos/league-dude/league-dude-bus.svg). The reverse lockups
   keep him in color against white lettering.
 - For slug `N`, `logos/N/N.svg` is the 128-unit drawing, `-micro.svg` a separate
   16-unit cut, `-ink.svg` and `-reverse.svg` single-color versions. The four
@@ -273,7 +283,7 @@ The kit contains **105 SVGs and 226 transparent PNGs**:
   micro. Lockups are 640 × 128 or 1280 × 256; e.g.
   [Exchange on dark](../logos/exchange/png/exchange-bus-reverse-1280.png).
   [Lettering alone](../logos/lettering/) is drawn paths, no font required:
-  Cruise 520/1040 px wide, Bus 556/1112, each also in reverse.
+  Masthead 280/560 px wide, Cruise 520/1040, Bus 556/1112, each also in reverse.
 
 The [reader key](file:///home/rektide/src/le-baoski/blog/wave0/reader-key.md)
 colors a *question*, not a person. Anyone can open any note. Keep its words,
