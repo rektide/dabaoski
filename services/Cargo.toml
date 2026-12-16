@@ -41,7 +41,6 @@ dabaoski-xous-sha2 = { path = "dabaoski-xous-sha2" }
 dabao-ctl-svc = { path = "dabao-ctl-svc", default-features = false }
 dabao-indicator-svc = { path = "dabao-indicator-svc", default-features = false }
 dabaoski-hid-svc = { path = "dabaoski-hid-svc", default-features = false }
-dabaoski-pqc-svc = { path = "dabaoski-pqc-svc", default-features = false }
 dabaoski-store-svc = { path = "dabaoski-store-svc" }
 dabaoski-presence-svc = { path = "dabaoski-presence-svc" }
 dabaoski-crypto-svc = { path = "dabaoski-crypto-svc", default-features = false }

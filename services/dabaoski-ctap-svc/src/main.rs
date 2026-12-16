@@ -240,20 +240,6 @@ fn main() {
     #[cfg(all(feature = "hw-serial-ctl", not(feature = "delegated-hid")))]
     diag.log_line(&usb, "[dabaoski] crypto connected OK!");
 
-    #[cfg(feature = "pqc-vault")]
-    let _pqc = {
-        let client = dabaoski_pqc_svc::PqcClient::try_connect(&xns);
-        log::info!(
-            "dabaoski-ctap-svc: optional dabaoski-pqc-svc {}",
-            if client.is_some() {
-                "connected"
-            } else {
-                "not present"
-            }
-        );
-        client
-    };
-
     #[cfg(feature = "delegated-ctl")]
     ctl.emit_ctap_op(1, 0, usize::from(soft_reset), 0);
 

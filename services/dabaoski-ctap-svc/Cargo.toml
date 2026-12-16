@@ -16,7 +16,6 @@ dabaoski-store-svc.workspace = true
 dabaoski-presence-svc.workspace = true
 dabaoski-crypto-svc.workspace = true
 dabaoski-hid-svc = { workspace = true, optional = true }
-dabaoski-pqc-svc = { workspace = true, optional = true }
 dabao-ctl-svc = { workspace = true, optional = true }
 
 utralib = { workspace = true, optional = true }
@@ -61,14 +60,15 @@ board-dabao-opt3 = [
 ]
 delegated-hid = ["dep:dabaoski-hid-svc"]
 delegated-ctl = ["dep:dabao-ctl-svc"]
-pqc-vault = ["dep:dabaoski-pqc-svc"]
+# Compatibility flag for existing build recipes. The PQC vault is a separate service.
+pqc-vault = []
 hw-aes = ["dabaoski-crypto/hw-aes"]
 ctap-bringup = []
 # Opt-in USB CDC-ACM diagnostic transcript & software-reboot command for hardware verification.
 hw-serial-ctl = ["direct-usb"]
 # Opt-in hardware verification probe for usb_bao1x::UsbHid::u2f_wait_incoming_timeout (baosk-ugy.2).
 hw-timeout-verify = ["ctap-bringup", "hw-serial-ctl"]
-# Opt-in Ed25519 (COSE -8) delegated to dabaoski-crypto-svc (OFF by default).
+# The standard firmware recipe enables Ed25519 (COSE -8) here for both services.
 ed25519 = ["dabaoski-env/ed25519", "dabaoski-crypto-svc/ed25519"]
 
 # Composable CTAP 2.1 policy subfeatures propagated to `dabaoski-env` (all OFF by default).
@@ -86,7 +86,7 @@ rk-budget-300 = ["dabaoski-env/rk-budget-300"]
 # Requires `xous.uf2` from `xous-core-keysize` (bookmark `keysize`, commit `9479ef27`).
 keysize-256k = ["dabaoski-env/keysize-256k"]
 
-# Opt-in CTAP 2.1 `largeBlobs` (`largeBlobKey` + `authenticatorLargeBlobs` 0x0C), OFF by default.
+# CTAP 2.1 `largeBlobs` (0x0C). The build script selects large-blobs-4k.
 large-blobs = ["dabaoski-env/large-blobs"]
 large-blobs-2k = ["dabaoski-env/large-blobs-2k"]
 large-blobs-4k = ["dabaoski-env/large-blobs-4k"]

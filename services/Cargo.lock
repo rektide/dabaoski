@@ -237,7 +237,6 @@ dependencies = [
  "dabaoski-env",
  "dabaoski-hid-keepalive",
  "dabaoski-hid-svc",
- "dabaoski-pqc-svc",
  "dabaoski-presence",
  "dabaoski-presence-svc",
  "dabaoski-store-svc",

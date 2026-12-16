@@ -19,7 +19,7 @@ dabaoski-crypto = { path = "../../crates/dabaoski-crypto", default-features = fa
 xous.workspace = true
 xous-names.workspace = true
 
-# Server-only dependencies (excluded when `dabaoski-ctap-svc` imports client lib with `default-features = false`)
+# Server-only dependencies (IPC clients can use the library with `default-features = false`).
 log-server = { workspace = true, optional = true }
 log = { workspace = true, optional = true }
 zeroize = { workspace = true, optional = true }
