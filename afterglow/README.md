@@ -5,8 +5,12 @@ description: "The landing page and five articles, shared navigation, live and of
 resource: /afterglow/README.md
 status: draft
 generated: { by: "model:openai/gpt-6.3-astra", at: "2026-12-15" }
-updated: { by: "model:openai/gpt-6.2-sol#high", at: "2026-12-16" }
+updated: { by: "model:openai/gpt-6.3-astra", at: "2026-12-16" }
 sources:
+  - { resource: "opencode://ses_d838ae3efffeJpUynnIgTwi9LM", title: "Framed the floating Dabao, captured registered posters and verified the delayed WebGPU, WebGL and cutout handoffs" }
+  - { resource: /afterglow/room.js, title: "Load gate, pause, dissolve and hover clock" }
+  - { resource: /afterglow/stage.js, title: "Shared pose, asset paths, renderer selection and first-frame checks" }
+  - { resource: /use-gpu/scenes/gpu.tsx, title: "Use.GPU model matrix, Afterglow lights and completion of the display pass" }
   - { resource: "opencode://ses_d83a70dd1ffeBZXnQFShDOVh0Q", title: "Drew the compact Dabaoski masthead and verified the translucent shared header across the landing page and five articles" }
   - { resource: "opencode://ses_d83a81695ffeXDqQlTD50rfIJ6", title: "Rebuilt the introduction and shared reading navigation, reviewed browser proofs and documented the six-page build" }
   - { resource: /afterglow/navigation.template, title: "Shared Pandoc header for the landing page and five articles" }
@@ -115,28 +119,53 @@ The translucent panel and room share a grid cell. On narrow screens,
 the carpet continues behind the panel below the controls. The
 [turntable](../use-gpu/index.html) takes the board out of the dissolve.
 
-[Playback](room.js) uses the turntable's compiled [WebGL 2 stage](../use-gpu/webgl.ts)
-with the [branded board](../dabao/branded.glb) and [padlock](../hardware/padlock.glb).
-Like [Key change](../use-gpu/scenes/README.md), it dissolves complete
-images rather than changing the opacity of individual components.
-Here both models roll about the long axis. The lock scales to the length
-of the PCB for the transition; it isn't a physical size comparison. The
-back-left key, window fill, colored ground bounce and a view-space tint
-on the studio reflections belong to this shot.
+### From poster to playback
 
-The loop lasts twelve seconds at normal speed, slowing at the two
-face-on views. Offscreen or hidden tabs suspend the clock. Reduced motion
-starts paused and avoids loading the renderer until **Play**. Opening a
-file or choosing [cutouts](http://localhost:8000/afterglow/?renderer=stills)
-uses [board](board.webp) and [lock](lock.webp) with a perspective tilt
-and dissolve. A lost context returns that layer to its cutout.
+The [opening board](board.webp) is an ordinary image in the HTML.
+[Playback](room.js) waits for **both window load and three seconds since
+navigation started**. If load takes five seconds, the stage can start at
+five seconds. The page must be visible, with the turn in view. **Pause**
+before that point cancels autoplay. Reduced motion starts paused. **Play**
+opts in; it respects the same startup gate. Pausing during the warmup keeps
+the poster in place, even if both models finish loading.
 
-To replace the posters, park on the live [opening board](http://localhost:8000/afterglow/?renderer=webgl&pose=board)
-and [lock](http://localhost:8000/afterglow/?renderer=webgl&pose=lock).
-Capture the visible canvas alone with alpha at 1440 × 960, keeping all
-the transparent margins. Encode as WebP at quality 94. For a different
-second subject, the `lock` layer in the template, GLB path, orientation,
-scale and poster in `room.js` are the points of substitution.
+The [stage](stage.js) fetches the [Dabao](../dabao/branded.glb) and
+[padlock](../hardware/padlock.glb) once and requests a WebGPU adapter.
+The [Use.GPU scene renderer](../use-gpu/scenes/gpu.tsx) draws both subjects
+on transparent canvases at their poster poses. The handoff waits for both
+GPU submissions to finish. It blends the still into the live frame over
+650 ms **before** starting the roll. The two layers share a 36 mm vertical
+aperture, the back-left lamp, window fill and red bounce. The lock scales
+to the length of the PCB; this isn't a physical size comparison.
+
+As in [Key change](../use-gpu/scenes/README.md), whole images dissolve
+so hidden parts stay hidden. A twelve-second loop slows at the two face-on
+views. The lift and shadow follow the same clock. Pausing, leaving the
+viewport or hiding the tab suspends it. Steps are capped at 100 ms; slow
+software rendering can stretch the cycle considerably.
+
+- An absent or failed WebGPU adapter, device or first frame falls back to
+  the turntable's [WebGL 2 studio](../use-gpu/webgl.ts), with the same
+  transforms but different reflections. Each backend has 15 seconds to
+  deliver both frames. [Force WebGL](http://localhost:8000/afterglow/?renderer=webgl).
+- If a GLB fails, neither renderer works, or the live device or context
+  is lost, the two posters take over with a perspective tilt and dissolve.
+  A local file or [forced cutouts](http://localhost:8000/afterglow/?renderer=stills)
+  skips all 3D requests. Without scripting the board stays still.
+- `?pose=board` or `?pose=lock` parks on the selected still. Add a renderer
+  to park on the live [board](http://localhost:8000/afterglow/?renderer=webgpu&pose=board)
+  or [lock](http://localhost:8000/afterglow/?renderer=webgpu&pose=lock).
+  To recapture the posters, verify `gpu.js` loaded without `webgl.js` and
+  wait for `.turn.live`. Capture the visible canvas alone with alpha at
+  1440 × 960, retaining transparent margins. Encode as WebP at quality 94.
+
+Keep `stage.js` beside `room.js` and ship the [scene bundle](../use-gpu/scenes/gpu.js)
+and [notices](../use-gpu/scenes/notices.txt) along with the turntable files.
+GLBs resolve relative to the stage module so the public homepage can also
+use it. Follow the [scene build](../use-gpu/scenes/README.md#browser-checks-and-rebuild)
+after changing the WebGPU lights or matrix handling.
+
+### Execution detail
 
 [The execution detail](xous-flow.webp) is a lossless WebP crop from the
 [actual workbench](../xous-diagrams/index.html#race). At 1410 × 950 CSS
@@ -161,3 +190,27 @@ The Dabaoski masthead was checked in Chromium at 320, 390, 800 and 1440 CSS
 pixels, and in Firefox at 320 and 1440. Both browsers exercised all six
 reading pages over HTTP and from disk, including keyboard skip links, the
 `?editable=true` routes and script-free navigation.
+
+For the poster handoff, Playwright checked the branded layout at 17 widths
+from 280 to 1920 CSS pixels. Chrome Headless Shell 160 with
+[SwiftShader](../use-gpu/README.md#browser-evidence) ran Use.GPU. Chromium
+155 with its default null adapter ran WebGL 2. Both completed the roll to
+the lock and back. These were browser viewports and software renderers,
+not measurements of a hardware GPU or physical phone.
+
+- On the 390 × 844 WebGPU run, `stage.js` started at 3001 ms. Both queue
+  completions preceded the first blend step. At 2× screen scale, the poster
+  and registered live board differed by a mean absolute 1.6 levels per RGB
+  channel (out of 255) in the 690 × 450 px crop at (40, 220). The midpoint
+  differed from the average of the endpoints by 0.53 levels. The pose stayed
+  fixed until the handoff finished.
+- Delaying an image held window load to 4543 ms. The first stage request
+  began at 4544 ms. Pausing before the gate suppressed the requests; pausing
+  during a delayed model fetch kept the still visible. Reduced motion,
+  offscreen suspension, a simulated visibility change, resize and both
+  parked poses were also exercised.
+- A rejected adapter reached WebGL 2. Missing hardware data, unavailable
+  3D APIs and forced device or context loss reached cutouts. The local file
+  and explicit cutouts made no 3D requests. A script-free page showed the
+  board without a playback button. The shared scene player and turntable
+  also rendered their own views with WebGPU.

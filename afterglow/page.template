@@ -5,6 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>$pagetitle$</title>
   <meta name="description" content="$description$">
+  <meta property="og:title" content="$pagetitle$">
+  <meta property="og:description" content="$description$">
+  <meta property="og:type" content="website">
   <meta name="theme-color" content="#351319">
   <link rel="icon" href="../personas/league/dude.svg">
   <link rel="stylesheet" href="room.css">
@@ -21,7 +24,7 @@ $navigation()$
       <img class="backdrop" src="art/backdrop.webp" width="2240" height="1120" alt="" fetchpriority="high">
       <div class="turn">
         <div class="object" data-model="board">
-          <img src="board.webp" width="1440" height="960" alt="Dabao v3c model, USB-C on the left, turning into a silver padlock above a rug.">
+          <img src="board.webp" width="1440" height="960" fetchpriority="high" alt="Dabao v3c model, USB-C on the left, turning into a silver padlock above a rug.">
         </div>
         <div class="object" data-model="lock">
           <img src="lock.webp" width="1440" height="960" alt="" fetchpriority="low">
