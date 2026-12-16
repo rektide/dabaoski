@@ -95,6 +95,39 @@ pub fn btn<S: 'static>(
         )
 }
 
+/// Live header metadata for a capability card, shared between standalone compact cards
+/// (`view_card`) and `baosk-omni`'s drag-and-drop / roll-up block chrome.
+#[derive(Clone, Debug)]
+pub struct CardMeta {
+    pub card_key: &'static str,
+    pub title: &'static str,
+    pub subtitle: String,
+    pub persona: Persona,
+    pub badge_key: &'static str,
+    pub badge_label: String,
+    pub badge_tone: Tone,
+}
+
+pub fn card_shell_from_meta(
+    meta: &CardMeta,
+    art: Option<&BaoskArt>,
+    cut: CutStyle,
+    compact: bool,
+    body: El,
+) -> El {
+    card_shell(
+        meta.card_key,
+        meta.title,
+        meta.subtitle.clone(),
+        art,
+        meta.persona,
+        cut,
+        compact,
+        Some(badge(meta.badge_key, meta.badge_label.clone(), meta.badge_tone)),
+        body,
+    )
+}
+
 pub fn card_shell(
     key: impl Into<String>,
     title: &'static str,

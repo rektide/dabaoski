@@ -278,6 +278,30 @@ impl SimulatedPresenceWire {
                 });
                 self.emit_event(SignalEvent::BootReady { mode: self.mode });
             }
+            HostCmd::GetPrefs => {
+                self.emit_event(SignalEvent::PrefsSnapshot {
+                    prefs: baosk_signal::DevicePrefs::default(),
+                    persisted: true,
+                    seq: 0,
+                });
+            }
+            HostCmd::SetPref { .. } => {
+                self.emit_event(SignalEvent::PrefsSnapshot {
+                    prefs: baosk_signal::DevicePrefs::default(),
+                    persisted: false,
+                    seq: 1,
+                });
+            }
+            HostCmd::SavePrefs => {
+                self.emit_event(SignalEvent::Ack {
+                    cmd: AckKind::SavePrefs,
+                });
+            }
+            HostCmd::ResetPrefs => {
+                self.emit_event(SignalEvent::Ack {
+                    cmd: AckKind::ResetPrefs,
+                });
+            }
         }
     }
 

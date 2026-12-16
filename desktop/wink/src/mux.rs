@@ -493,6 +493,19 @@ fn handle_mux_client(
                             HostCmd::Reboot => SignalEvent::Ack {
                                 cmd: AckKind::Reboot,
                             },
+                            HostCmd::GetPrefs | HostCmd::SetPref { .. } => {
+                                SignalEvent::PrefsSnapshot {
+                                    prefs: baosk_signal::DevicePrefs::default(),
+                                    persisted: true,
+                                    seq: 0,
+                                }
+                            }
+                            HostCmd::SavePrefs => SignalEvent::Ack {
+                                cmd: AckKind::SavePrefs,
+                            },
+                            HostCmd::ResetPrefs => SignalEvent::Ack {
+                                cmd: AckKind::ResetPrefs,
+                            },
                         };
                         dispatch_to_overlay(&overlay, also_up_prompt, synthetic);
                         broadcast_postcard_event(&subscribers, uptime_ms, synthetic);

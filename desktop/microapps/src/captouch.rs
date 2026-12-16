@@ -12,7 +12,9 @@ use baosk_signal::{HostCmd, SignalLevel};
 use rune::{El, LineCap, Shape, canvas_with, col, el, row, text};
 
 use crate::UiShellState;
-use crate::widgets::{Tone, badge, btn, card_shell, kv_pill, kv_pill_mono, meter_bar};
+use crate::widgets::{
+    CardMeta, Tone, badge, btn, card_shell, card_shell_from_meta, kv_pill, kv_pill_mono, meter_bar,
+};
 
 fn build_captouch_scope(
     history: VecDeque<u32>,
@@ -82,7 +84,32 @@ fn build_captouch_scope(
         )
 }
 
-pub fn view_card<S: 'static>(
+pub fn view_card_meta(s: &UiShellState) -> CardMeta {
+    let snap = &s.session.snapshot;
+    CardMeta {
+        card_key: "card-captouch",
+        title: "PB12 Captouch & Signal Dial",
+        subtitle: format!(
+            "level={}/{}",
+            snap.signal_level.as_str(),
+            snap.max_signal_level.as_str()
+        ),
+        persona: Persona::Walter,
+        badge_key: "cap-touch-state",
+        badge_label: if snap.cap_touched {
+            "TOUCHED".to_string()
+        } else {
+            "IDLE".to_string()
+        },
+        badge_tone: if snap.cap_touched {
+            Tone::Teal
+        } else {
+            Tone::Neutral
+        },
+    }
+}
+
+pub fn view_card_body<S: 'static>(
     s: &UiShellState,
     lens: fn(&mut S) -> &mut UiShellState,
 ) -> El {
@@ -109,7 +136,7 @@ pub fn view_card<S: 'static>(
         ));
     }
 
-    let body = col()
+    col()
         .w_full()
         .gap(7.0)
         .child(build_captouch_scope(
@@ -163,23 +190,16 @@ pub fn view_card<S: 'static>(
                         )),
                 ),
         )
-        .child(level_chips);
+        .child(level_chips)
+}
 
-    card_shell(
-        "card-captouch",
-        "PB12 Captouch & Signal Dial",
-        format!("level={}/{}", snap.signal_level.as_str(), snap.max_signal_level.as_str()),
-        s.art.as_ref(),
-        Persona::Walter,
-        s.cut_style,
-        true,
-        Some(badge(
-            "cap-touch-state",
-            if snap.cap_touched { "TOUCHED" } else { "IDLE" },
-            if snap.cap_touched { Tone::Teal } else { Tone::Neutral },
-        )),
-        body,
-    )
+pub fn view_card<S: 'static>(
+    s: &UiShellState,
+    lens: fn(&mut S) -> &mut UiShellState,
+) -> El {
+    let meta = view_card_meta(s);
+    let body = view_card_body(s, lens);
+    card_shell_from_meta(&meta, s.art.as_ref(), s.cut_style, true, body)
 }
 
 pub fn view_full<S: 'static>(

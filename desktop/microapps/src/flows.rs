@@ -9,9 +9,22 @@ use baosk_client::flows::TestFlowId;
 use rune::{Cursor, El, ScrollSpec, col, row, spacer, text};
 
 use crate::UiShellState;
-use crate::widgets::{Tone, badge, btn, card_shell};
+use crate::widgets::{CardMeta, Tone, badge, btn, card_shell, card_shell_from_meta};
 
-pub fn view_card<S: 'static>(
+pub fn view_card_meta(s: &UiShellState) -> CardMeta {
+    let passed_cnt = s.session.snapshot.flow_reports.iter().filter(|r| r.passed).count();
+    CardMeta {
+        card_key: "card-flows",
+        title: "Whole FIDO2 & RRAM Test-Flows",
+        subtitle: "End-to-end CTAP 2.1/2.2, PRF, Vendor 0x42 & Reboot suite".to_string(),
+        persona: Persona::Donny,
+        badge_key: "card-flows-score",
+        badge_label: format!("{passed_cnt}/6 PASS"),
+        badge_tone: if passed_cnt == 6 { Tone::Green } else { Tone::Amber },
+    }
+}
+
+pub fn view_card_body<S: 'static>(
     s: &UiShellState,
     lens: fn(&mut S) -> &mut UiShellState,
 ) -> El {
@@ -67,7 +80,7 @@ pub fn view_card<S: 'static>(
         );
     }
 
-    let body = col()
+    col()
         .w_full()
         .gap(6.0)
         .child(rows)
@@ -92,23 +105,16 @@ pub fn view_card<S: 'static>(
                         lens(root).session.run_all_flows();
                     },
                 )),
-        );
+        )
+}
 
-    card_shell(
-        "card-flows",
-        "Whole FIDO2 & RRAM Test-Flows",
-        "End-to-end CTAP 2.1/2.2, PRF, Vendor 0x42 & Reboot suite",
-        s.art.as_ref(),
-        Persona::Donny,
-        s.cut_style,
-        true,
-        Some(badge(
-            "card-flows-score",
-            format!("{passed_cnt}/6"),
-            if passed_cnt == 6 { Tone::Green } else { Tone::Amber },
-        )),
-        body,
-    )
+pub fn view_card<S: 'static>(
+    s: &UiShellState,
+    lens: fn(&mut S) -> &mut UiShellState,
+) -> El {
+    let meta = view_card_meta(s);
+    let body = view_card_body(s, lens);
+    card_shell_from_meta(&meta, s.art.as_ref(), s.cut_style, true, body)
 }
 
 pub fn view_full<S: 'static>(

@@ -9,9 +9,22 @@ use baosk_signal::HostCmd;
 use rune::{El, ScrollSpec, col, row, spacer, text};
 
 use crate::{UiShellState, WireFilter};
-use crate::widgets::{Tone, badge, btn, card_shell};
+use crate::widgets::{CardMeta, Tone, badge, btn, card_shell, card_shell_from_meta};
 
-pub fn view_card<S: 'static>(
+pub fn view_card_meta(s: &UiShellState) -> CardMeta {
+    let count = s.session.wire_logs.len();
+    CardMeta {
+        card_key: "card-wire",
+        title: "Postcard+COBS & CTAPHID Wire",
+        subtitle: format!("{count} frames captured"),
+        persona: Persona::Walter,
+        badge_key: "card-wire-codec",
+        badge_label: format!("{count} pkts"),
+        badge_tone: Tone::Amber,
+    }
+}
+
+pub fn view_card_body<S: 'static>(
     s: &UiShellState,
     lens: fn(&mut S) -> &mut UiShellState,
 ) -> El {
@@ -67,7 +80,7 @@ pub fn view_card<S: 'static>(
         }
     }
 
-    let body = col()
+    col()
         .w_full()
         .gap(6.0)
         .child(list)
@@ -100,19 +113,16 @@ pub fn view_card<S: 'static>(
                 .child(btn("card-wire-clear", "Clear", Tone::Neutral, true, move |root: &mut S| {
                     lens(root).clear_wire_logs();
                 })),
-        );
+        )
+}
 
-    card_shell(
-        "card-wire",
-        "Postcard+COBS & CTAPHID Wire",
-        format!("{} frames captured", s.session.wire_logs.len()),
-        s.art.as_ref(),
-        Persona::Walter,
-        s.cut_style,
-        true,
-        Some(badge("card-wire-codec", "COBS 0x00", Tone::Amber)),
-        body,
-    )
+pub fn view_card<S: 'static>(
+    s: &UiShellState,
+    lens: fn(&mut S) -> &mut UiShellState,
+) -> El {
+    let meta = view_card_meta(s);
+    let body = view_card_body(s, lens);
+    card_shell_from_meta(&meta, s.art.as_ref(), s.cut_style, true, body)
 }
 
 pub fn view_full<S: 'static>(

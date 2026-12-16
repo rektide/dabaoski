@@ -249,6 +249,12 @@ impl BaoskSession {
             HostCmd::SampleCap => format!("Sampled PB12 captouch via {via}"),
             HostCmd::Wink => format!("Sent Wink via {via}"),
             HostCmd::Reboot => format!("Sent Reboot via {via}"),
+            HostCmd::GetPrefs => format!("Queried device prefs via {via}"),
+            HostCmd::SetPref { key, value } => {
+                format!("Set device pref {}={value} via {via}", key.as_str())
+            }
+            HostCmd::SavePrefs => format!("Saved device prefs to RRAM via {via}"),
+            HostCmd::ResetPrefs => format!("Reset device prefs to defaults via {via}"),
         }
     }
 
@@ -430,6 +436,16 @@ impl BaoskSession {
             }
             SignalEvent::Err { code } => {
                 self.snapshot.last_status_banner = format!("Device command error: {}", code.as_str());
+            }
+            SignalEvent::PrefsSnapshot {
+                prefs,
+                persisted,
+                seq,
+            } => {
+                self.snapshot.last_status_banner = format!(
+                    "Device prefs (seq={seq}, persisted={persisted}, cap_thr={})",
+                    prefs.captouch_threshold
+                );
             }
         }
     }

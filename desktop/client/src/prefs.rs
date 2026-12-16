@@ -4,6 +4,7 @@
 //! Never stores CTAP2 PINs, private keys, or credential secrets. Automatically
 //! runs in-memory when `persist == false` (e.g. Rune headless `--snap`/`--tree`).
 
+use std::collections::HashSet;
 use std::fs::{self, OpenOptions};
 use std::io::Write;
 use std::os::fd::AsRawFd;
@@ -13,6 +14,33 @@ use figment2::Figment;
 use figment2::providers::{Env, Format, Serialized, Toml};
 use serde::{Deserialize, Serialize};
 use tempfile::NamedTempFile;
+
+/// Canonical `baosk-omni` capability block string IDs.
+pub const OMNI_BLOCK_IDS: [&str; 6] = [
+    "presence",
+    "captouch",
+    "info",
+    "creds",
+    "flows",
+    "wire",
+];
+
+/// Default 3×2 column arrangement for `baosk-omni`.
+pub fn default_omni_columns() -> Vec<Vec<String>> {
+    vec![
+        vec!["presence".to_string(), "captouch".to_string()],
+        vec!["info".to_string(), "creds".to_string()],
+        vec!["flows".to_string(), "wire".to_string()],
+    ]
+}
+
+fn default_column_for_block(id: &str) -> usize {
+    match id {
+        "presence" | "captouch" => 0,
+        "info" | "creds" => 1,
+        _ => 2,
+    }
+}
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 pub struct UiPrefs {
@@ -30,6 +58,12 @@ pub struct UiPrefs {
     pub workbench_size: (f32, f32),
     /// Whether simulated Dabao auto-confirms User Presence touches (`true`) or waits for UI click (`false`).
     pub sim_auto_touch: bool,
+    /// Persisted 3-column block order for `baosk-omni`.
+    #[serde(default = "default_omni_columns")]
+    pub omni_columns: Vec<Vec<String>>,
+    /// Persisted list of rolled-up (collapsed) block IDs in `baosk-omni`.
+    #[serde(default)]
+    pub omni_collapsed: Vec<String>,
 }
 
 impl Default for UiPrefs {
@@ -42,7 +76,47 @@ impl Default for UiPrefs {
             omni_size: (1260.0, 820.0),
             workbench_size: (1180.0, 780.0),
             sim_auto_touch: true,
+            omni_columns: default_omni_columns(),
+            omni_collapsed: Vec::new(),
         }
+    }
+}
+
+impl UiPrefs {
+    /// Normalizes `omni_columns` and `omni_collapsed` so all 6 canonical Omni blocks appear
+    /// exactly once across 3 columns even if `state.toml` was hand-edited or upgraded.
+    pub fn sanitize(&mut self) {
+        let mut cols: Vec<Vec<String>> = vec![Vec::new(), Vec::new(), Vec::new()];
+        let mut seen: HashSet<&'static str> = HashSet::with_capacity(OMNI_BLOCK_IDS.len());
+
+        for (col_idx, raw_col) in self.omni_columns.iter().enumerate() {
+            let target_col = col_idx.min(2);
+            for raw_id in raw_col {
+                if let Some(&canonical) = OMNI_BLOCK_IDS.iter().find(|&&id| id == raw_id)
+                    && seen.insert(canonical)
+                {
+                    cols[target_col].push(canonical.to_string());
+                }
+            }
+        }
+
+        for &canonical in &OMNI_BLOCK_IDS {
+            if seen.insert(canonical) {
+                cols[default_column_for_block(canonical)].push(canonical.to_string());
+            }
+        }
+        self.omni_columns = cols;
+
+        let mut seen_collapsed: HashSet<&'static str> = HashSet::with_capacity(OMNI_BLOCK_IDS.len());
+        let mut cleaned_collapsed = Vec::new();
+        for raw_id in &self.omni_collapsed {
+            if let Some(&canonical) = OMNI_BLOCK_IDS.iter().find(|&&id| id == raw_id)
+                && seen_collapsed.insert(canonical)
+            {
+                cleaned_collapsed.push(canonical.to_string());
+            }
+        }
+        self.omni_collapsed = cleaned_collapsed;
     }
 }
 
@@ -74,8 +148,15 @@ impl PrefsStore {
         } else {
             "state.toml"
         };
-        let path = dir.join(file_name);
-        let lock_path = dir.join("state.lock");
+        Self::open_at(dir.join(file_name))
+    }
+
+    /// Opens a persistent `PrefsStore` backed by an explicit TOML file path.
+    pub fn open_at(path: PathBuf) -> (Self, UiPrefs) {
+        let lock_path = path
+            .parent()
+            .map(|p| p.join("state.lock"))
+            .unwrap_or_else(|| PathBuf::from("state.lock"));
 
         let mut fig = Figment::from(Serialized::defaults(UiPrefs::default()));
         if path.exists() {
@@ -83,7 +164,8 @@ impl PrefsStore {
         }
         fig = fig.merge(Env::prefixed("BAOSK_UI_"));
 
-        let prefs = fig.extract::<UiPrefs>().unwrap_or_default();
+        let mut prefs = fig.extract::<UiPrefs>().unwrap_or_default();
+        prefs.sanitize();
         (
             Self {
                 path: Some(path),
@@ -127,7 +209,9 @@ impl PrefsStore {
             UiPrefs::default()
         };
 
+        current.sanitize();
         mutate(&mut current);
+        current.sanitize();
 
         let serialized = toml_edit::ser::to_string_pretty(&current)
             .map_err(|e| format!("TOML serialize failed: {e}"))?;
@@ -141,5 +225,113 @@ impl PrefsStore {
 
         let _ = unsafe { libc::flock(lock_file.as_raw_fd(), libc::LOCK_UN) };
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use tempfile::TempDir;
+
+    #[test]
+    fn omni_layout_and_collapsed_roundtrip_via_toml() {
+        let dir = TempDir::new().expect("tempdir");
+        let path = dir.path().join("state.toml");
+
+        let (store, initial) = PrefsStore::open_at(path.clone());
+        assert_eq!(initial.omni_columns, default_omni_columns());
+        assert!(initial.omni_collapsed.is_empty());
+
+        let custom_cols = vec![
+            vec!["wire".to_string(), "presence".to_string(), "captouch".to_string()],
+            vec![],
+            vec!["flows".to_string(), "info".to_string(), "creds".to_string()],
+        ];
+        let custom_collapsed = vec!["wire".to_string(), "info".to_string()];
+
+        store
+            .update(|p| {
+                p.omni_columns = custom_cols.clone();
+                p.omni_collapsed = custom_collapsed.clone();
+            })
+            .expect("atomic save");
+
+        let (_, reloaded) = PrefsStore::open_at(path);
+        assert_eq!(reloaded.omni_columns, custom_cols);
+        assert_eq!(reloaded.omni_collapsed, custom_collapsed);
+    }
+
+    #[test]
+    fn sanitize_repairs_duplicates_unknowns_missing_blocks_and_extra_columns() {
+        let dir = TempDir::new().expect("tempdir");
+        let path = dir.path().join("state.toml");
+
+        // Simulate a hand-edited state.toml with duplicates, unknown block IDs,
+        // missing blocks ("creds", "flows"), and a 4th column.
+        let raw_toml = r#"
+target_mode = "auto"
+wire_mode = "postcard"
+cut_style = "league"
+workbench_tab = 0
+omni_size = [1260.0, 820.0]
+workbench_size = [1180.0, 780.0]
+sim_auto_touch = true
+omni_columns = [
+    ["wire", "bogus", "wire"],
+    ["presence"],
+    [],
+    ["captouch", "info"]
+]
+omni_collapsed = ["wire", "unknown", "wire", "info"]
+"#;
+        fs::write(&path, raw_toml).expect("write malformed prefs");
+
+        let (_, loaded) = PrefsStore::open_at(path);
+        assert_eq!(loaded.omni_columns.len(), 3);
+        // Col 0 keeps unique "wire", Col 1 keeps "presence" + missing default col-1 "creds",
+        // Col 2 absorbs overflowed col-3 ("captouch", "info") + missing default col-2 "flows".
+        assert_eq!(loaded.omni_columns[0], vec!["wire"]);
+        assert_eq!(loaded.omni_columns[1], vec!["presence", "creds"]);
+        assert_eq!(loaded.omni_columns[2], vec!["captouch", "info", "flows"]);
+
+        // Every canonical block appears exactly once.
+        let flat: Vec<&str> = loaded
+            .omni_columns
+            .iter()
+            .flat_map(|c| c.iter().map(String::as_str))
+            .collect();
+        assert_eq!(flat.len(), OMNI_BLOCK_IDS.len());
+        for id in OMNI_BLOCK_IDS {
+            assert_eq!(
+                flat.iter().filter(|&&x| x == id).count(),
+                1,
+                "block {id} should appear exactly once"
+            );
+        }
+
+        assert_eq!(loaded.omni_collapsed, vec!["wire", "info"]);
+    }
+
+    #[test]
+    fn upgrading_legacy_state_toml_without_omni_fields_uses_defaults() {
+        let dir = TempDir::new().expect("tempdir");
+        let path = dir.path().join("state.toml");
+
+        let legacy_toml = r#"
+target_mode = "sim"
+wire_mode = "postcard"
+cut_style = "raster"
+workbench_tab = 2
+omni_size = [1260.0, 820.0]
+workbench_size = [1180.0, 780.0]
+sim_auto_touch = false
+"#;
+        fs::write(&path, legacy_toml).expect("write legacy prefs");
+
+        let (_, loaded) = PrefsStore::open_at(path);
+        assert_eq!(loaded.target_mode, "sim");
+        assert_eq!(loaded.cut_style, "raster");
+        assert_eq!(loaded.omni_columns, default_omni_columns());
+        assert!(loaded.omni_collapsed.is_empty());
     }
 }

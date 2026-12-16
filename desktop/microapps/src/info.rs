@@ -5,9 +5,38 @@ use baosk_vendor::raw_sign::RawSignAlgorithm;
 use rune::{El, col, el, row, text};
 
 use crate::UiShellState;
-use crate::widgets::{Tone, badge, btn, card_shell, kv_pill, kv_pill_mono, meter_bar, text_field};
+use crate::widgets::{
+    CardMeta, Tone, badge, btn, card_shell, card_shell_from_meta, kv_pill, kv_pill_mono,
+    meter_bar, text_field,
+};
 
-pub fn view_card<S: 'static>(
+pub fn view_card_meta(s: &UiShellState) -> CardMeta {
+    let snap = &s.session.snapshot;
+    let fw = snap
+        .vendor_telemetry
+        .as_ref()
+        .map(|v| v.report.firmware_version.as_str())
+        .unwrap_or("baosk-0.1.0");
+    CardMeta {
+        card_key: "card-ctap-info",
+        title: "CTAP2 & Vendor 0x40 RRAM",
+        subtitle: format!("{fw} · {}", snap.ctap_transport),
+        persona: Persona::Walter,
+        badge_key: "card-pin-flag",
+        badge_label: if snap.pin_configured {
+            "PIN SET".to_string()
+        } else {
+            "NO PIN".to_string()
+        },
+        badge_tone: if snap.pin_configured {
+            Tone::Green
+        } else {
+            Tone::Neutral
+        },
+    }
+}
+
+pub fn view_card_body<S: 'static>(
     s: &UiShellState,
     lens: fn(&mut S) -> &mut UiShellState,
 ) -> El {
@@ -21,11 +50,6 @@ pub fn view_card<S: 'static>(
         .as_ref()
         .map(|i| i.aaguid_uuid.as_str())
         .unwrap_or("unqueried");
-    let fw = snap
-        .vendor_telemetry
-        .as_ref()
-        .map(|v| v.report.firmware_version.as_str())
-        .unwrap_or("baosk-0.1.0");
     let kv_count = snap
         .vendor_telemetry
         .as_ref()
@@ -43,7 +67,7 @@ pub fn view_card<S: 'static>(
         }
     }
 
-    let body = col()
+    col()
         .w_full()
         .gap(7.0)
         .child(
@@ -81,23 +105,16 @@ pub fn view_card<S: 'static>(
                             let _ = lens(root).session.ctaphid_ping(b"omni-ping");
                         })),
                 ),
-        );
+        )
+}
 
-    card_shell(
-        "card-ctap-info",
-        "CTAP2 & Vendor 0x40 RRAM",
-        format!("{fw} · {}", snap.ctap_transport),
-        s.art.as_ref(),
-        Persona::Walter,
-        s.cut_style,
-        true,
-        Some(badge(
-            "card-pin-flag",
-            if snap.pin_configured { "PIN SET" } else { "NO PIN" },
-            if snap.pin_configured { Tone::Green } else { Tone::Neutral },
-        )),
-        body,
-    )
+pub fn view_card<S: 'static>(
+    s: &UiShellState,
+    lens: fn(&mut S) -> &mut UiShellState,
+) -> El {
+    let meta = view_card_meta(s);
+    let body = view_card_body(s, lens);
+    card_shell_from_meta(&meta, s.art.as_ref(), s.cut_style, true, body)
 }
 
 pub fn view_full<S: 'static>(

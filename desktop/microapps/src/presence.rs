@@ -13,9 +13,24 @@ use rune::tok::motion;
 use rune::{El, col, el, row, spacer, text};
 
 use crate::UiShellState;
-use crate::widgets::{Tone, badge, btn, card_shell, kv_pill, led_color, led_tone};
+use crate::widgets::{
+    CardMeta, Tone, badge, btn, card_shell, card_shell_from_meta, kv_pill, led_color, led_tone,
+};
 
-pub fn view_card<S: 'static>(
+pub fn view_card_meta(s: &UiShellState) -> CardMeta {
+    let snap = &s.session.snapshot;
+    CardMeta {
+        card_key: "card-presence",
+        title: "Presence & Dude Wink",
+        subtitle: format!("mode={} · {}", snap.presence_mode.as_str(), snap.signal_backend.badge()),
+        persona: Persona::Dude,
+        badge_key: "presence-status-pill",
+        badge_label: snap.led.label().to_string(),
+        badge_tone: led_tone(snap.led),
+    }
+}
+
+pub fn view_card_body<S: 'static>(
     s: &UiShellState,
     lens: fn(&mut S) -> &mut UiShellState,
 ) -> El {
@@ -56,7 +71,7 @@ pub fn view_card<S: 'static>(
         el().size(74.0, 74.0)
     };
 
-    let body = col()
+    col()
         .w_full()
         .gap(8.0)
         .child(
@@ -70,7 +85,17 @@ pub fn view_card<S: 'static>(
                         .shrink()
                         .items_start()
                         .gap(4.0)
-                        .child(badge("led-state-pill", snap.led.label(), led_tone(snap.led)))
+                        .child(
+                            row()
+                                .gap(6.0)
+                                .center_y()
+                                .child(badge("led-state-pill", snap.led.label(), led_tone(snap.led)))
+                                .child(badge(
+                                    "presence-up-ms",
+                                    format!("{}s", snap.uptime_ms / 1000),
+                                    Tone::Teal,
+                                )),
+                        )
                         .child(
                             text(if blink.count == 0 {
                                 format!(
@@ -112,19 +137,16 @@ pub fn view_card<S: 'static>(
                 .child(btn("card-blink-cycle", "Cycle Blink Preset", Tone::Neutral, true, move |root: &mut S| {
                     lens(root).cycle_blink_preset();
                 })),
-        );
+        )
+}
 
-    card_shell(
-        "card-presence",
-        "Presence & Dude Wink",
-        format!("mode={} · {}", snap.presence_mode.as_str(), snap.signal_backend.badge()),
-        s.art.as_ref(),
-        Persona::Dude,
-        s.cut_style,
-        true,
-        Some(badge("presence-up-ms", format!("{}s", snap.uptime_ms / 1000), Tone::Teal)),
-        body,
-    )
+pub fn view_card<S: 'static>(
+    s: &UiShellState,
+    lens: fn(&mut S) -> &mut UiShellState,
+) -> El {
+    let meta = view_card_meta(s);
+    let body = view_card_body(s, lens);
+    card_shell_from_meta(&meta, s.art.as_ref(), s.cut_style, true, body)
 }
 
 pub fn view_full<S: 'static>(

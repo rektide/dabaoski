@@ -10,9 +10,26 @@ use baosk_client::ctap::{COSE_ALG_ES256, COSE_ALG_ES384, cose_alg_label};
 use rune::{El, ScrollSpec, col, row, spacer, text};
 
 use crate::UiShellState;
-use crate::widgets::{Tone, badge, btn, card_shell, text_field};
+use crate::widgets::{CardMeta, Tone, badge, btn, card_shell, card_shell_from_meta, text_field};
 
-pub fn view_card<S: 'static>(
+pub fn view_card_meta(s: &UiShellState) -> CardMeta {
+    let snap = &s.session.snapshot;
+    let retries_str = match snap.pin_retries {
+        Some(r) => r.to_string(),
+        None => "n/a".to_string(),
+    };
+    CardMeta {
+        card_key: "card-creds",
+        title: "Passkey Vault & ClientPIN v2",
+        subtitle: format!("{} stored · retries={retries_str}", snap.existing_rk_count),
+        persona: Persona::Donny,
+        badge_key: "card-creds-cnt",
+        badge_label: format!("{} RKs", snap.credentials.len()),
+        badge_tone: Tone::Amber,
+    }
+}
+
+pub fn view_card_body<S: 'static>(
     s: &UiShellState,
     lens: fn(&mut S) -> &mut UiShellState,
 ) -> El {
@@ -105,7 +122,7 @@ pub fn view_card<S: 'static>(
         }
     }
 
-    let body = col()
+    col()
         .w_full()
         .gap(7.0)
         .child(list)
@@ -129,24 +146,16 @@ pub fn view_card<S: 'static>(
                 .child(btn("card-enum-creds", "Enumerate", Tone::Neutral, true, move |root: &mut S| {
                     lens(root).enumerate_with_form_pin();
                 })),
-        );
+        )
+}
 
-    let retries_str = match snap.pin_retries {
-        Some(r) => r.to_string(),
-        None => "n/a".to_string(),
-    };
-
-    card_shell(
-        "card-creds",
-        "Passkey Vault & ClientPIN v2",
-        format!("{} stored · retries={retries_str}", snap.existing_rk_count),
-        s.art.as_ref(),
-        Persona::Donny,
-        s.cut_style,
-        true,
-        Some(badge("card-creds-cnt", format!("{} RKs", snap.credentials.len()), Tone::Amber)),
-        body,
-    )
+pub fn view_card<S: 'static>(
+    s: &UiShellState,
+    lens: fn(&mut S) -> &mut UiShellState,
+) -> El {
+    let meta = view_card_meta(s);
+    let body = view_card_body(s, lens);
+    card_shell_from_meta(&meta, s.art.as_ref(), s.cut_style, true, body)
 }
 
 pub fn view_full<S: 'static>(
