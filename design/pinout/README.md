@@ -1,18 +1,18 @@
 ---
 type: Design
-title: "Pinout · an editorial brief for le Baoski"
+title: "Pinout · an editorial brief for Da Baoski"
 description: "How the five campaign stories, the earlier technical drafts and the three readers meet in a hardware-first edition."
 resource: /design/pinout/README.md
 status: draft
 generated: { by: "model:openai/gpt-6.3-astra", at: "2026-12-15" }
-updated: { by: "model:openai/gpt-6.2-sol#high", at: "2026-12-15" }
+updated: { by: "model:openai/gpt-6.3-astra", at: "2026-12-16" }
 sources:
   - resource: "opencode://ses_d842897e6ffeWI65qNXu4gvfum"
-    title: "Connected the critique of short plates to Switchyard’s completed execution study"
+    title: "Connected the critique of short plates to the completed Xous execution study"
   - resource: /xous-diagrams/README.md
     title: "Xous wiring, reverse callback, execution schedules and evidence limits"
   - resource: "opencode://ses_d8433b7c8ffeujtVcuqENAYnJV"
-    title: "Pinout direction, readers, campaign archives, physical contacts and the human critique of the first diagram book"
+    title: "Da Baoski naming, the home page and article relationship, reader roles and the human critique of the first diagram book"
   - resource: /tailwind/README.md
     title: "The prior edition’s print treatments, board links and illustrated registration"
   - resource: "file:///home/rektide/src/le-baoski/blog/wave0/index.md"
@@ -43,8 +43,9 @@ that specific on the first screen.
 Pinout borrows the ink, type, illustrations and feel of a printed object.
 Its unit of composition is a technical article. Open on the article itself.
 An image can introduce a change of subject; a large image at the top
-costs the reader their first piece of evidence. Keep the name **le Baoski**
-on the work; **Pinout** names this edition.
+costs the reader their first piece of evidence. The [home page](../../afterglow/index.html)
+introduces **Da Baoski**. The [five articles](../../pinout/README.md)
+are its main reading material. Pinout and Afterglow are design names.
 
 **The carpet is the recurring motif.** Let [Dabao v3c on wool](../../rug/dabao-pile.webp)
 set the colors and composition of a whole page. Bring the textile back
@@ -105,10 +106,10 @@ editorial leads, not a release sequence:
 At the point of a claim, distinguish a drawn example, a host test, a
 compiled image and an observation on hardware. Give the reader something
 they can check: a command and its interpretation, an upstream source
-permalink, a named test, a file and symbol in the project checkout. Neither
-`rektide/baosk` nor `rektide/le-baoski` on GitHub returned a public page
-when checked on December 15. Use real upstream links and legible local
-source coordinates. Keep authoring metadata out of rendered articles.
+permalink, a named test, a file and symbol in the project checkout.
+The planned repository is `github.com/rektide/dabaoski`. On December 16
+it did not yet return a public page. Use real upstream links and legible
+local source coordinates until the relevant revision is available.
 
 ## Deciding on the next edition
 
@@ -118,8 +119,8 @@ system. Look at [the services](../../diagrams/index.html#A1) and
 [the callback](../../diagrams/index.html#B2). To follow one request the
 reader still has to work out which thread owns that inbox, whether it can
 run, what the sender is waiting for and where control goes next.
-[Switchyard](../../xous-diagrams/index.html#wiring) starts with those questions
-on Xous. The [reverse callback](../../xous-diagrams/index.html#reverse) shows
+The [Xous wiring map](../../xous-diagrams/index.html#wiring) starts with those
+questions. The [reverse callback](../../xous-diagrams/index.html#reverse) shows
 which thread receives the presence message. Compare
 [both inputs before the poll](../../xous-diagrams/index.html#early) with
 [both inside receive](../../xous-diagrams/index.html#race): the input order

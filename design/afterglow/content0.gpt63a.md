@@ -1,15 +1,15 @@
 ---
 type: Index
-title: "le Baoski · the material behind Afterglow"
+title: "Da Baoski · the material behind Afterglow"
 description: "A reader’s map of the technical stories, execution explorer, drawings, hardware studies, early campaign writing and design archive."
 resource: /design/afterglow/content0.gpt63a.md
 status: draft
 generated: { by: "model:openai/gpt-6.3-astra", at: "2026-12-15" }
-updated: { by: "model:openai/gpt-6.2-sol#high", at: "2026-12-15" }
+updated: { by: "model:openai/gpt-6.3-astra", at: "2026-12-16" }
 sources:
   - { resource: "opencode://ses_d842897e6ffeWI65qNXu4gvfum", title: "Linked the Afterglow content outline to the delivered introduction and checked the site entry routes" }
   - { resource: /afterglow/README.md, title: "Finished introduction and stable reading routes" }
-  - { resource: "opencode://ses_d8433b7c8ffeujtVcuqENAYnJV", title: "Human request for an introduction and content outline, Switchyard feedback and Afterglow art direction" }
+  - { resource: "opencode://ses_d8433b7c8ffeujtVcuqENAYnJV", title: "Da Baoski name, capability-first introduction, reading routes and feedback on the first landing page" }
   - { resource: /design/pinout/features0.gpt63a.md, title: "Board, host and build evidence; older technical essays" }
   - { resource: /pinout/README.md, title: "Five linked field notes and reader routes" }
   - { resource: /xous-diagrams/README.md, title: "Source model of one GetAssertion, including schedule comparisons and the loan" }
@@ -22,22 +22,32 @@ sources:
   - { resource: "file:///home/rektide/r/le-baoski/campaign/README.md", title: "Ten implementation essays and a drill sheet" }
 ---
 
-# le Baoski · the material behind Afterglow
+# Da Baoski · the material behind Afterglow
 
-Open [the finished Afterglow introduction](../../afterglow/index.html) or use
-the routes below to go directly to its sources and related work.
+Start on the [home page](../../afterglow/index.html). The articles below
+are chapters of the same site; the diagrams let a reader follow a specific
+operation in more detail.
 
-**le Baoski is experimental FIDO2 security-key firmware for the Dabao
+**Da Baoski is experimental FIDO2 security-key firmware for the Dabao
 development board.** OpenSK speaks the authenticator side of the protocol.
 Xous lets the USB-facing program, the signer, the store and the program
 watching for a touch live in separate address spaces on one Baochip-1x.
 
-Two useful ways in: **What can my Linux machine establish about this
-board?** and **Who is actually running while it waits for my finger?**
-The first has a physical experiment behind it. The second has a whole
-interactive model of the software. Neither needs the other as a prerequisite.
+## What can I do with it?
 
-## Follow one operation · Switchyard
+| As a user | As an engineer |
+| --- | --- |
+| Register a security key as a second factor, or use a discoverable credential for a passkey sign-in where the site supports it. | Follow the [WebAuthn and CTAP handoff](../../diagrams/index.html#J4) and inspect [the signed bytes](../../diagrams/index.html#D4). |
+| Respond to a touch prompt. Use the key’s PIN when the computer asks for local verification. | Compare [three physical inputs](../../pinout/presence.html), their feedback options and the service that reports presence. |
+| Inspect what the firmware advertises from Linux and see what survived a restart. | Distinguish the [bring-up responder from full OpenSK](../../pinout/index.html#A3). Compare the reported ES256 and ES384 board run with host tests. |
+| Understand what travels on the key and how a second registered key can help with recovery. | Trace [credential storage and signing](../../pinout/wrapped.html) through an encrypted store and a separate service for cryptographic operations. |
+
+The first landing-page cut led with a cancellation puzzle. The reader’s
+feedback was to first establish **what the key does** and **what a builder
+can change**. The detailed Xous diagrams are a destination for that second
+question.
+
+## Follow one operation on Xous
 
 The [wiring map](../../xous-diagrams/index.html#wiring) is the best first
 look at the architecture. Pick **04** to follow the [private return route](../../xous-diagrams/index.html#reverse).
