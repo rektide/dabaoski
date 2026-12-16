@@ -1,6 +1,24 @@
-# `dabaoski-crypto` — Cryptography, Entropy & Post-Quantum Roadmap
+<!--
+---
+type: Reference
+title: Dabaoski cryptographic backends
+description: Classical vault, hardware entropy and the isolated ML-DSA service.
+resource: /crates/dabaoski-crypto/README.md
+status: active
+updated: { by: "model:openai/gpt-6.3-astra", at: 2026-12-16 }
+sources:
+  - { resource: "opencode://ses_d834a88f1ffeJYlFQWxldy38OI", title: "Distinguish standard Ed25519 and isolated ML-DSA from legacy in-process experiments" }
+  - { resource: /scripts/build_services.sh, title: "Standard firmware selection" }
+  - { resource: /crates/dabaoski-crypto/src/pqc.rs, title: "ML-DSA vault, seed handles and signing" }
+---
+-->
 
-`dabaoski-crypto` bridges OpenSK's cryptographic traits (`opensk::api::crypto::Crypto` and `opensk::api::rng::Rng`) to Dabao's hardware TRNG, software RustCrypto implementations (including **ES384 / P-384** from upstream `google/OpenSK` PR `#850`), optional Baochip hardware accelerators, and a future post-quantum **ML-DSA** track.
+# `dabaoski-crypto` — Cryptography, entropy and post-quantum signing
+
+The [standard firmware](../../docs/FEATURES.md#what-ships-by-default) serves
+ES256, ES384 and Ed25519 from `dabaoski-crypto-svc`. Experimental FIPS 204
+signing runs in a separate `dabaoski-pqc-svc` process. This crate supplies
+both implementations and the host-testable message codecs.
 
 ## 1. ES384 (NIST P-384 / SHA-384) via Upstream `google/OpenSK` (PR #850)
 
@@ -40,7 +58,14 @@ Baochip-1x includes hardware crypto peripherals (exposed via Xous services/HAL):
 
 [`draft-vitap-ml-dsa-webauthn`](https://datatracker.ietf.org/doc/draft-vitap-ml-dsa-webauthn/) and **RFC 9964** (`draft-ietf-cose-dilithium`) specify **NIST FIPS 204 ML-DSA** (`ML-DSA-44` = COSE `-48`, `ML-DSA-65` = COSE `-49`, `ML-DSA-87` = COSE `-50`, COSE key type `AKP` / `kty: 7`, `pub: -1`, `priv: -2`) for WebAuthn/CTAP.
 
-`dabaoski-crypto` and `services/dabaoski-crypto-svc` include a real, working **opt-in `ml-dsa` prototype** (**OFF by default** so default ES256/ES384 firmware has **0** `ml_dsa`/`keccak`/`shake` symbols) backed by RustCrypto `ml-dsa 0.1.2` (`no_std`, `features = ["alloc", "rand_core", "zeroize"]`, zero `pkcs8`/`getrandom` bloat, clean lockfile alignment with `hybrid-array 0.4.15` + `signature 3.0.0` + `rand_core 0.10.1`).
+The default [isolated vault](../../services/dabaoski-pqc-svc/src/main.rs)
+uses this crate's `pqc-vault` feature, a dedicated wrapping domain and a
+256 KiB worker stack. Its [IPC client](../../services/dabaoski-pqc-svc/src/lib.rs)
+supports ML-DSA-44 and ML-DSA-65. ML-DSA is not advertised over CTAP.
+
+The measurements in §§4.1–4.3 describe the earlier **in-process prototype**
+(`dabaoski-crypto-svc/ml-dsa`). That feature remains off in the standard
+image so the classical vault does not need to load the ML-DSA implementation.
 
 ### 4.1 Seed-Only Opaque Handles & Single-Page Xous IPC Framing
 
@@ -86,9 +111,11 @@ Disassembling `dabaoski-crypto-svc` (`llvm-objdump -d`, `riscv32imac-unknown-xou
 3. **CTAP2 message buffer sizing (`Customization::max_msg_size()`):** Raise `max_msg_size` to **`>= 4096 B`** (currently `1024–2048 B` for ES256/ES384) and verify CTAPHID TX/RX buffer sizing in `dabaoski-env` / `opensk` so 2,420 B (`GetAssertion` ML-DSA-44, 42+ packets) and 3,309 B (`GetAssertion` ML-DSA-65, 57+ packets) responses transmit without truncation.
 4. **Xous IPC & stack sizing:** ML-DSA-44 and ML-DSA-65 already work over single-page (`4,096 B`) Xous IPC (`MlDsaKeyGenWire` / `MlDsaSignWire`). Adding ML-DSA-87 (`4,627 B` signature) later would require a 2-page (`8,192 B`) `xous_ipc::Buffer` or two-chunk transfer; enabling ML-DSA-65 in production `dabaoski-crypto-svc` should run `serve_loop` on a 256 KiB stack thread.
 
-## 5. Opt-in Ed25519 / COSE `-8` (`baosk-72y.1`, OpenSSH `ed25519-sk`)
+## 5. Ed25519 / COSE `-8` (OpenSSH `ed25519-sk`)
 
-Opt-in `--features ed25519` (**OFF by default**, zero Ed25519 symbols when disabled) propagates across `dabaoski-crypto` -> `dabaoski-env` -> `dabaoski-crypto-svc` -> `dabaoski-ctap-svc`:
+All three builder recipes enable `dabaoski-ctap-svc/ed25519`. The feature
+propagates to `dabaoski-env` and `dabaoski-crypto-svc`, so the protocol
+and signing backend agree. The standalone library feature remains optional.
 
 - **Seed-only 60-byte opaque handles (`KeyAlgTag::Ed25519 = 6`):** `CryptoVault` wraps ONLY the 32-byte RFC 8032 Ed25519 seed (`12 B nonce || 32 B seed || 16 B Poly1305 tag = 60 B`) under `b"baosk-crypto-key-v1\x06"` AAD, preventing cross-algorithm confusion with ES256 (`tag=1`), ECDH (`tag=3`), or ML-DSA (`tag=4/5`) handles of identical 60 B length. Unwrapped seeds and expanded `ed25519_compact::KeyPair` secret bytes are scrubbed immediately on drop (`Zeroizing` + `ZeroizingEd25519KeyPair`).
 - **Process isolation & zero `ed25519-compact` in `dabaoski-ctap-svc`:** `DelegatedCrypto` implements `opensk::api::crypto::ec_signing::Ed25519` exclusively over single-page Xous IPC (`Ed25519KeyGenWire` = `96 B`, `SignWire` = `2,128 B`; opcodes `GenerateEd25519 = 17`, `SignEd25519 = 18`, `Ed25519PublicKey = 19`). `dabaoski-ctap-svc` links **0 `ed25519_compact` symbols** (only `+1.45 KiB` MiniELF for OpenSK COSE `-8`/OKP + `Ed25519KeyGenWire`).

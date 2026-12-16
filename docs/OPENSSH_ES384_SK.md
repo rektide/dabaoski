@@ -5,7 +5,9 @@ description: "Authoritative guide to OpenSSH's December 2026 ES384 (NIST P-384, 
 resource: "/docs/OPENSSH_ES384_SK.md"
 status: active
 date: 2026-12-15
+updated: { by: "model:openai/gpt-6.3-astra", at: 2026-12-16 }
 sources:
+  - { resource: "opencode://ses_d834a88f1ffeJYlFQWxldy38OI", title: "Document Ed25519 alongside ES256 and ES384 in the standard build" }
   - resource: "opencode://ses_d82e1c7bcffeKrGhIMlV8BmaGg"
     title: "Dabaoski naming migration and local link updates"
   - resource: "agy://62da5e67-8b7e-4b4d-8f08-5e91ad11bba9"
@@ -147,7 +149,7 @@ flowchart LR
 ```
 
 1. **Direct upstream lineage (`google/OpenSK` + merged PR #850):** [`Cargo.toml`](../Cargo.toml) pins `opensk` directly to upstream `google/OpenSK` (`develop`, `rev = "7d889497"`, containing Damien Miller's merged [`google/OpenSK#850`](https://github.com/google/OpenSK/pull/850) ES384 implementation and `#854` unbounded CBOR credential ID v2) with `features = ["es384", "config_command"]`. That is the exact upstreamed OpenSK ES384 codebase Damien Miller developed and tested OpenSSH `ecdsa384-sk` against.
-2. **Zero extra Cargo features (enabled in every recipe):** Unlike `ed25519` (which is opt-in and costs `+58.6 KiB` RRAM across `dabaoski-crypto-svc` + `dabaoski-ctap-svc`), **`es384` is ON by default** in minimal [Recipe A](FEATURES.md#recipe-a--default-minimal-passkey-key-es256--es384-bare-dabao-pb12-captouch-hw-combohash--zkn-aes) as well as Recipes B, B+, C, and D. A lean ES256 + ES384 Dabao image (`panic = "abort"`) leaves **`+180.2 KiB`** free in stock `872.75 KiB` RRAM (or `+152.2 KiB` with full BIO captouch/WS2812) without needing `ed25519` at all!
+2. **Three algorithms on one key:** The [standard firmware](FEATURES.md#what-ships-by-default) includes ES256, ES384 and Ed25519. The explicit minimal Recipe A keeps just the two ECDSA algorithms.
 3. **Hardware SCE ComboHash SHA-384 acceleration (`dabaoski-xous-sha2`):** On `board-dabao`, `HwSha384` accelerates both CTAP2 message hashing (`authData || clientDataHash`) and RFC 6979 deterministic ECDSA nonce derivation for P-384, removing software `sha2::` symbols entirely (`−41.6 KiB` MiniELF) and running a NIST KAT self-test on boot.
 4. **MMU-isolated P-384 key vault (`dabaoski-crypto-svc`):** Raw 48-byte NIST P-384 private scalars never enter `dabaoski-ctap-svc`. [`CryptoVault`](../crates/dabaoski-crypto/src/vault.rs) wraps each P-384 scalar inside a **76-byte ChaCha20-Poly1305 opaque handle** (`12 B nonce || 48 B ciphertext || 16 B Poly1305 tag`) bound to domain-separated AAD `b"baosk-crypto-key-v1\x02"` (`KeyAlgTag::EcdsaP384 = 2`). Cross-algorithm handle confusion with 60-byte ES256 (`tag = 1`), ECDH (`tag = 3`), or Ed25519 (`tag = 6`) handles fails Poly1305 verification immediately, and IPC pages are scrubbed with `volatile_clear()` after every call.
 5. **Generous 44 KiB RRAM capacity for ES384 resident keys:** Per [`crates/dabaoski-env/README.md`](../crates/dabaoski-env/README.md), Dabao's 44 KiB encrypted `wasefire-store` partition (`10,411` usable words = `41,644 B`) physically holds up to **215 encrypted ES384 resident keys** (158 B each) with `largeBlobs` disabled (**204** with `large-blobs-2k`, **194** with `large-blobs-4k`). Non-resident `ecdsa384-sk` keys store **0 bytes** in RRAM because Dabao wraps the credential into the host-held key handle.
@@ -403,12 +405,15 @@ Key flags to recognize in `ssh -vvv`:
 | --- | --- | :---: | --- | :---: | --- | --- | --- |
 | **`ecdsa384-sk`** | `sk-ecdsa-sha2-nistp384@openssh.com` | **`-35`** (ES384) | **OpenSSH `-current` / 10.7+** *(Dec 2026)* | `1.12.0` | **Default ON** in all recipes (`0 B` extra!) | P-384 + **HW ComboHash SHA-384**; `76 B` handle (`tag = 2`) | OpenBSD `-current`, `openssh-portable` `master`; distro packages & GitHub/GitLab adoption still rolling out |
 | **`ecdsa-sk`** | `sk-ecdsa-sha2-nistp256@openssh.com` | **`-7`** (ES256) | **OpenSSH 8.2+** *(2020)* | `1.3.0` | **Default ON** in all recipes (`0 B` extra!) | P-256 + **HW ComboHash SHA-256**; `60 B` handle (`tag = 1`) | Universal across Linux/BSD/macOS servers, GitHub, GitLab, Codeberg |
-| **`ed25519-sk`** | `sk-ssh-ed25519@openssh.com` | **`-8`** (EdDSA) | **OpenSSH 8.2+** *(2020)* | `1.3.0` | **Opt-in** `dabaoski-ctap-svc/ed25519,dabaoski-crypto-svc/ed25519` (`+58.6 KiB` RRAM) | SW `ed25519-compact`; `60 B` seed handle (`tag = 6`) | Broadly supported on modern Linux/BSD/macOS servers, GitHub, GitLab |
+| **`ed25519-sk`** | `sk-ssh-ed25519@openssh.com` | **`-8`** (EdDSA) | **OpenSSH 8.2+** *(2020)* | `1.3.0` | **Default ON** in `build_services.sh`; custom builds need `dabaoski-ctap-svc/ed25519` | SW `ed25519-compact`; `60 B` seed handle (`tag = 6`) | Broadly supported on modern Linux/BSD/macOS servers, GitHub, GitLab |
 
 ### Recommended Transition Strategy for Mixed Fleets
 
-1. **Lean Recipe A (`ES256 + ES384`, zero `ed25519` bloat):** Enroll an **`ecdsa384-sk`** key for your own OpenSSH 10.7+ / `-current` hosts (bastions, home lab, OpenBSD routers, CNSA-aligned P-384 infrastructure) and keep an **`ecdsa-sk`** (P-256) key on the exact same Dabao for older OpenSSH 8.2–10.6p2 servers and git forges. Both keys work out of the box on minimal Recipe A with **+180.2 KiB** stock RRAM headroom!
-2. **Full-Compatibility Recipe B+ (`ES256 + ES384 + Ed25519`):** If your existing infrastructure or git forge accounts already standardize on `ed25519-sk`, build [Recipe B+](DAILY_DRIVER_FIDO2.md#0-recommended-dabaoski-daily-driver-build--flash-profile-recipe-b) — your Dabao then speaks **all three** OpenSSH `-sk` algorithms (`ecdsa384-sk`, `ed25519-sk`, and `ecdsa-sk`) simultaneously while still leaving `> 110 KiB` of stock RRAM headroom.
+1. Use `ecdsa384-sk` where both the client and server support it.
+2. Keep an `ed25519-sk` or `ecdsa-sk` identity on the same board for older
+   hosts. The [standard image](FEATURES.md#what-ships-by-default) already
+   supports all three. [Recipe B+](DAILY_DRIVER_FIDO2.md#0-recommended-dabaoski-daily-driver-build--flash-profile-recipe-b)
+   offers the same algorithms with status-only serial feedback.
 
 ---
 

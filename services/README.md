@@ -1,87 +1,86 @@
-# `services/` — Xous Microkernel Services for Dabao
+<!--
+---
+type: Guide
+title: Dabaoski firmware services
+description: Process ownership, build choices and the path of a FIDO request.
+resource: /services/README.md
+status: active
+generated: { by: "model:openai/gpt-6.3-astra", at: 2026-12-16 }
+sources:
+  - { resource: "opencode://ses_d834a88f1ffeJYlFQWxldy38OI", title: "Service map and verified packaging defaults" }
+  - { resource: /scripts/service_topology.sh, title: "Shared service membership" }
+  - { resource: /scripts/build_services.sh, title: "Board and feature selection" }
+  - { resource: /services/dabaoski-ctap-svc/src/main.rs, title: "Authenticator clients, USB and presence events" }
+  - { resource: /design/service-decomposition/option3-report.gem4n.md, title: "Interprocess communication and isolation" }
+---
+-->
 
-Instead of bundling everything into one monolithic application binary, `Dabaoski` splits the authenticator along **real Xous trust and hardware-ownership boundaries** — following the exact `lib.rs` (client) + `main.rs` (server) crate convention used in `xous-core/services/*`.
+# Dabaoski firmware services
 
-`dabaoski-*` names the project packages and binaries. `dabao-*` names the reusable board services and platform IPC. The Xous service lookup strings (`_baosk …_`), keystore domains, key-derivation labels, and persisted data encodings retain their existing values for compatibility.
+The standard build packages **eight application processes** into `apps.uf2`.
+Each runs in a separate MMU address space. The platform USB driver and
+keystore already run in the base Xous image. They aren't part of that count.
 
-## Service Topology
+## Service topology
 
-```
-                        (USB Host: CTAPHID 64B reports)
-                                      │
-                             ┌────────▼────────┐
-                             │    usb-bao1x    │  (base Xous OS service)
-                             └────────┬────────┘
-                                      │ IPC (u2f_*)
-                      ┌───────────────▼────────────────┐
-                      │        dabaoski-ctap-svc       │   Untrusted USB/CBOR parser
-                      │  (opensk::Ctap<DabaoskiEnv> +  │   + ES256/ES384/Ed25519
-                      │   CTAPHID worker thread)       │
-                      └──┬──────────┬──────────┬───────┘
-                         │          │          │
-     IPC (max_conns=1)   │          │ IPC      │ IPC (max_conns=1)
-          ┌──────────────▼───┐  ┌───▼──────┐  ┌▼────────────────────┐
-          │dabaoski-store-svc│  │ hal/trng │  │dabaoski-presence-svc│
-          │  RRAM KV store   │  │ ticktimer│  │ GPIO/BIO button +   │
-          │  slots 128..1536 │  │ log      │  │ WS2812 wink LED     │
-          └────────┬─────────┘  └──────────┘  └─────────────────────┘
-                   │ IPC (read_app_key / write_app_key / wrap_key)
-          ┌────────▼────────┐
-          │    keystore     │  (base Xous OS service owning Reram + ROOT_SEED)
-          └─────────────────┘
-```
-
-### Why These Three Services?
-
-| Service / Crate | Owned Resource / Responsibility | Isolation Gain |
-| --- | --- | --- |
-| [`dabaoski-store-svc`](dabaoski-store-svc/README.md) | Exclusive writer over Dabao RRAM app slots `128..1536` (44 KiB) + `keystore` wrapping (`domain = "baosk-store-v1"`) | Prevents multi-process slot corruption; isolates RRAM layout/compaction and storage wrapping key (`max_conns = Some(1)`). |
-| [`dabaoski-presence-svc`](dabaoski-presence-svc/README.md) | Physical confirmation input (GPIO button or BIO captouch) + WS2812 LED wink/prompt | Isolates hardware I/O and pushes event-driven callbacks to `dabaoski-ctap-svc`'s local SID (`max_conns = Some(1)`). |
-| `dabaoski-crypto-svc` | Isolated ES256/ES384 keygen & signing, ECDH, hardware RISC-V `Zkn` AES-256, `GetRandom`, opaque wrapped key handles (`domain = "baosk-crypto-v1"`) | Zero raw ES256/ES384 private keys or crypto tables ever enter `dabaoski-ctap-svc` (`max_conns = Some(1)`). |
-| [`dabaoski-ctap-svc`](dabaoski-ctap-svc/README.md) | Owns the `usb-bao1x` FIDO HID endpoint (PID-bound) and runs `opensk::Ctap<DabaoskiEnv>` | Confines untrusted host CBOR/CTAPHID parsing to an unprivileged process with narrow IPC capabilities. |
-| [`dabaoski-xous-sha2`](dabaoski-xous-sha2/README.md) *(lib)* | Xous-safe Baochip-1x SCE ComboHash hardware SHA-256 / SHA-384 / SHA-512 (`digest 0.11`) | Ready for single-owner MMIO use inside `dabaoski-crypto-svc` once verified on Dabao silicon. |
-
-*(See [`docs/XOUS_ARCHITECTURE.md`](../docs/XOUS_ARCHITECTURE.md) for the full microkernel trust-boundary analysis, event-driven presence SID design, and how a 4th isolated `dabaoski-crypto-svc` fits inside stock Dabao's 872 KiB `APP_RRAM_LEN` via `panic = "abort"` without forking upstream-signed `xous-core`.)*
-
-## Building & Packaging Multi-ELF `apps.uf2`
-
-For the full verified build, flashing, udev, serial console, and CTAPHID testing runbook, see **[`docs/BUILD_AND_FLASH.md`](../docs/BUILD_AND_FLASH.md)**.
-
-`xous-app-uf2` natively accepts **multiple `--elf` arguments** (`tools/src/bin/xous-app-uf2.rs`), packaging all three Xous services into a single detached `apps.uf2`:
-
-```bash
-# One-time setup (pinned to 1.100.1 in services/rust-toolchain.toml)
-rustup toolchain install 1.100.1
-rustup target add --toolchain 1.100.1 riscv32imac-unknown-none-elf
-cargo +1.100.1 install xous-tools
-
-# Mode A: Milestone 1 CTAPHID bring-up (INIT + PING)
-cargo +1.100.1 build \
-  --manifest-path services/Cargo.toml \
-  --release \
-  --target riscv32imac-unknown-xous-elf \
-  --features dabaoski-ctap-svc/bao1x,dabaoski-ctap-svc/board-dabao,dabaoski-ctap-svc/ctap-bringup,dabaoski-store-svc/board-dabao,dabaoski-presence-svc/board-dabao
-
-# Mode B: Full OpenSK CTAP2.1 + ES256 + ES384
-cargo +1.100.1 build \
-  --manifest-path services/Cargo.toml \
-  --release \
-  --target riscv32imac-unknown-xous-elf \
-  --no-default-features \
-  --features dabaoski-ctap-svc/bao1x,dabaoski-ctap-svc/board-dabao,dabaoski-store-svc/board-dabao,dabaoski-presence-svc/board-dabao
-
-# Package all 3 services into one apps.uf2
-xous-app-uf2 \
-  --elf services/target/riscv32imac-unknown-xous-elf/release/dabaoski-store-svc \
-  --elf services/target/riscv32imac-unknown-xous-elf/release/dabaoski-presence-svc \
-  --elf services/target/riscv32imac-unknown-xous-elf/release/dabaoski-ctap-svc
+```mermaid
+flowchart LR
+    host["Browser or SSH"] <-->|FIDO HID| hid["dabaoski-hid-svc"]
+    hid <-->|64-byte reports| ctap["dabaoski-ctap-svc"]
+    ctap <-->|check / outcome| presence["dabaoski-presence-svc"]
+    ctap <-->|credential records| store["dabaoski-store-svc"]
+    ctap <-->|handle / signature| crypto["dabaoski-crypto-svc"]
+    local["Local IPC client"] -.->|ML-DSA operations| pqc["dabaoski-pqc-svc"]
+    presence -->|prompts| indicator["dabao-indicator-svc"]
+    indicator -->|virtual LED| control["dabao-ctl-svc"]
+    control <-->|settings / samples| presence
+    control <-->|Postcard over USB serial| desktop["Desktop apps"]
 ```
 
-### Measured Dabao 872 KiB `APP_RRAM_LEN` Footprint
+**Authentication.** The [CTAP worker](dabaoski-ctap-svc/src/main.rs) combines
+USB packets and [presence events](dabaoski-presence-svc/src/main.rs) in one
+queue. During a touch check, a cancel packet can arrive before the tap.
+The [serial tuning channel](dabaoski-presence-svc/src/delegated.rs) can set
+thresholds and request samples, but has no operation to approve the check.
 
-On Dabao (`libs/bao1x-api/src/offsets/dabao.rs`), the detached application RRAM segment is **`0xDA000` + `768 B` sigblock = `893,696 B` (`872.75 KiB`)**. With `opt-level = "z"`, `lto = true`, `codegen-units = 1` (and default `panic = "unwind"`):
+**Signing.** The [signing client](dabaoski-crypto-svc/src/lib.rs) lends the
+vault a page containing a wrapped handle and message. The vault unwraps the
+key in its own memory and writes the signature back to the page. Its
+[hardware hash engine](dabaoski-xous-sha2/README.md) and wrapping key stay
+outside the protocol parser. The [store](dabaoski-store-svc/README.md)
+encrypts records with a different chip-derived key.
 
-- **Mode A (`ctap-bringup`):** `422,656 B` (`412.75 KiB`, ~47.7% used with SLH-DSA sig) — **~456 KiB headroom**.
-- **Mode B (full OpenSK `es384`):** `738,048 B` (`720.75 KiB`, ~83.0% used with SLH-DSA sig) — **~148 KiB headroom** (reclaimable to ~276 KiB via `panic = "abort"`).
+**Post-quantum work.** The [ML-DSA service](dabaoski-pqc-svc/src/main.rs)
+provides FIPS 204 key generation and signing to a [local IPC client](dabaoski-pqc-svc/src/lib.rs).
+The service accepts one named connection. CTAP leaves it available for
+the consuming process. `MakeCredential` and `GetAssertion` use the
+classical vault. The host sees ES256, ES384 and Ed25519.
 
-See [`docs/BUILD_AND_FLASH.md`](../docs/BUILD_AND_FLASH.md#4-measured-sizes--dabao-872-kib-app_rram_len-budget-analysis) for the complete per-service breakdown and when to use a custom integrated `xous-core` image (`baosk-kg6`).
+## Build and package
+
+Run both commands from the repository root after [toolchain setup](../docs/BUILD_AND_FLASH.md):
+
+```sh
+./scripts/build_services.sh
+./scripts/package_apps.sh --xous-core /path/to/xous-core
+```
+
+The [shared service list](../scripts/service_topology.sh) controls both
+commands. If selecting a different topology, pass it to **both**:
+
+| `--topology` | What changes |
+| --- | --- |
+| `opt3-pqc` (default) | All eight services above, with Postcard + COBS feedback and tuning. |
+| `opt3` | Seven services. Omits the ML-DSA vault. |
+| `4elf` | Authenticator, presence, signing vault and store. CTAP handles HID directly; serial is off unless enabled on the presence service. |
+
+The [packager checks the build record](../docs/BUILD_AND_FLASH.md#5-package-the-firmware)
+before signing so stale executables from another topology cannot silently
+join the image. Rebuild when switching service sets.
+
+The [feature guide](../docs/FEATURES.md) covers build switches and custom
+recipes. For the previous size experiments, see [packaging measurements](../docs/BUILD_AND_FLASH.md#4-measured-sizes--dabao-872-kib-app_rram_len-budget-analysis).
+
+`dabaoski-*` names the authenticator packages; `dabao-*` names the reusable
+board services. Service lookup strings, keystore domains and persisted
+encodings keep their original values for compatibility.

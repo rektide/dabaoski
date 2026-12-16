@@ -5,7 +5,9 @@ description: "Canonical one-stop Linux daily-driver guide for Baochip Dabao runn
 resource: "/docs/DAILY_DRIVER_FIDO2.md"
 status: active
 date: 2026-12-15
+updated: { by: "model:openai/gpt-6.3-astra", at: 2026-12-16 }
 sources:
+  - { resource: "opencode://ses_d834a88f1ffeJYlFQWxldy38OI", title: "Keep the four-service status-only recipe distinct from the standard eight-service image" }
   - resource: "opencode://ses_d82e1c7bcffeKrGhIMlV8BmaGg"
     title: "Dabaoski naming migration and local link updates"
   - resource: "agy://62da5e67-8b7e-4b4d-8f08-5e91ad11bba9"
@@ -99,6 +101,12 @@ flowchart LR
 
 ## 0. Recommended `Dabaoski` Daily-Driver Build & Flash Profile (Recipe B+)
 
+The [standard firmware](FEATURES.md#what-ships-by-default) already supports
+all three SSH key types, PIN, PAM and LUKS2. Choose **B+** instead if you
+want a four-service key with TX-only KV status, 64 resident slots and a
+2 KiB blob array. The default has bidirectional Postcard, 32 slots, a
+3,980-byte array and a separate ML-DSA vault.
+
 For daily-driver Linux use, build **Recipe B+** — an evolution of [Recipe B](FEATURES.md#recipe-b--daily-driver-openssh-ed25519-sk-2-kib-largeblobs-64-rks-gpio-buttonled) tuned for bare Dabao (`PB12` capacitive touch) or an external GPIO button, with OpenSSH `ed25519-sk`, expanded resident keys, `largeBlobs`, and optional TX-only virtual-LED status prompts.
 
 ### Feature Selection & Production Hardening Checklist
@@ -123,13 +131,11 @@ Assumes the `1.100.1` Xous sysroot and matching `loader.uf2` + `xous.uf2` (`xous
 #      - Lighter PB12 touch:   append ,dabaoski-presence-svc/captouch-sensitive
 #      - CTAP 2.2 PRF seam:    append ,dabaoski-ctap-svc/ctap22-hmac-secret-mc
 #      - Stricter PIN policy:  append ,dabaoski-ctap-svc/min-pin-6,dabaoski-ctap-svc/strict-pin-v2
-CARGO_PROFILE_RELEASE_PANIC=abort cargo +1.100.1 build \
-  --manifest-path services/Cargo.toml --release \
-  --target riscv32imac-unknown-xous-elf --no-default-features \
+./scripts/build_services.sh --profile c0 --topology 4elf \
   --features dabaoski-ctap-svc/bao1x,dabaoski-ctap-svc/board-dabao,dabaoski-ctap-svc/ed25519,dabaoski-ctap-svc/rk-budget-64,dabaoski-ctap-svc/large-blobs-2k,dabaoski-crypto-svc/bao1x,dabaoski-crypto-svc/board-dabao,dabaoski-crypto-svc/ed25519,dabaoski-store-svc/board-dabao,dabaoski-presence-svc/board-dabao,dabaoski-presence-svc/signal-serial-status,dabaoski-presence-svc/signal-wire-kv
 
 # 2. Package + PQ dual-sign + verify multi-ELF IniF alignment (.test-agent/hil/apps-daily.uf2)
-./scripts/package_apps.sh --out-name apps-daily
+./scripts/package_apps.sh --topology 4elf --out-name apps-daily
 
 # 3. Enter boot1 (1d50:6196): hold PROG while plugging USB-C (or hold PROG + tap RESET)
 PORT=$(readlink -f /dev/serial/by-id/usb-Baochip_* | head -n 1)
@@ -157,7 +163,7 @@ DABAO_PORT="$PORT" python3 scripts/dabao_flash.py cmd boot 0.5
 
 - **Code partition (`APP_RRAM_LEN = 872.75 KiB`):** The 4-service `panic = "abort"` baseline (`688.75 KiB` raw / `692.52 KiB` with SLH-DSA signature) leaves `+180.2 KiB` free. Adding `ed25519` (`~58.6 KiB`) + `signal-serial-status` (`+4.45 KiB` KV / `+4.52 KiB` JSONL) still leaves **> 110 KiB** of stock RRAM headroom without modifying `xous-core`.
 - **Encrypted credential store (`44 KiB` RRAM default, slots `128..1536`):** `wasefire-store` exposes `10,411` usable words (`41,644 B`). Even with `large-blobs-2k` enabled (3 encrypted 995 B shards = `2,148 B`, `5.2%` of store), **~204 encrypted ES384 resident keys** physically fit in RRAM (leaving generous compaction slack under `rk-budget-64`). Non-resident credentials (default OpenSSH `-sk`, `pam-u2f`, and `systemd-cryptenroll`) store **0 bytes** per credential in RRAM — they wrap their credential state inside the host-stored key handle!
-- **Optional 256 KiB expansion (`--keysize` / `keysize-256k`, OFF by default):** Need maximum resident-key headroom (`rk-budget-256` / `rk-budget-300`) plus `large-blobs-4k` with >75% compaction slack? Build with `./scripts/build_services.sh --profile c3 --keysize` and flash the matching `xous.uf2` from `~/src/xous-core-keysize` (bookmark `keysize`, `9479ef27`) to expand the encrypted store to **`256 KiB` (`slots 1536..9728`, `64,003` usable words = 6.15× stock)** while keeping `APP_RRAM_LEN` unchanged and failing closed (`AccessDenied`) if accidentally booted on stock `xous.uf2` (see [`docs/FEATURES.md`](FEATURES.md#7-opt-in-256-kib-rram-storage-expansion-keysize-256k----keysize)).
+- **[Optional 256 KiB store](FEATURES.md#7-optional-256-kib-credential-store):** Use `--keysize` with the matching custom `xous.uf2` for higher resident-key limits. The `large-blobs-4k` array already fits in the stock 44 KiB store.
 
 ---
 
@@ -281,7 +287,7 @@ OpenSSH's `PROTOCOL.u2f` now spans **three** hardware security-key algorithms �
 | OpenSSH Key Type | Wire / COSE Algorithm | Min OpenSSH (Client & Server) | `Dabaoski` Firmware Requirement | Notes |
 | --- | --- | --- | --- | --- |
 | **`ecdsa384-sk`** (`sk-ecdsa-sha2-nistp384@openssh.com`) | NIST P-384 + SHA-384 (COSE `-35`) | **OpenSSH `-current` / 10.7+** *(Dec 2026)* + `libfido2 >= 1.12.0` | Enabled in **every** `Dabaoski` build (Recipe A/B/B+/C) | **Hardware-accelerated ES384:** tested upstream against Damien Miller's OpenSK ES384 implementation (now merged in `google/OpenSK` PR `#850`, pinned in `Dabaoski`)! Zero extra RRAM cost. See [`docs/OPENSSH_ES384_SK.md`](OPENSSH_ES384_SK.md). |
-| **`ed25519-sk`** (`sk-ssh-ed25519@openssh.com`) | Ed25519 (COSE `-8`) | **OpenSSH >= 8.2** *(2020)* | Recipe B+ (`dabaoski-ctap-svc/ed25519,dabaoski-crypto-svc/ed25519`) | **Broad daily-driver compatibility today:** compact keys, deterministic signatures, supported across existing Linux servers, GitHub, and GitLab. |
+| **`ed25519-sk`** (`sk-ssh-ed25519@openssh.com`) | Ed25519 (COSE `-8`) | **OpenSSH >= 8.2** *(2020)* | Enabled in the default firmware and Recipe B+ | Compact keys and deterministic signatures. |
 | **`ecdsa-sk`** (`sk-ecdsa-sha2-nistp256@openssh.com`) | NIST P-256 + SHA-256 (COSE `-7`) | **OpenSSH >= 8.2** *(2020)* | Enabled in **every** `Dabaoski` build (Recipe A/B/B+/C) | Universal legacy hardware/server compatibility on minimal Recipe A builds without `ed25519`. |
 
 Historically (OpenSSH `8.2` through `10.6p2`), OpenSSH only shipped `ecdsa-sk` (P-256) and `ed25519-sk` — there was no `es384-sk` or `ecdsa-sk -b 384`. In **December 2026**, OpenSSH upstream added **`ecdsa384-sk`** (`sk-ecdsa-sha2-nistp384@openssh.com`, distinct `-t ecdsa384-sk` syntax). For complete `ecdsa384-sk` usage, side-by-side `openssh-portable` builds on distros still shipping `<= 10.6p2`, server `sshd_config`, and fleet fallback strategies, see the dedicated **[OpenSSH ES384 (`ecdsa384-sk`) Guide](OPENSSH_ES384_SK.md)**.
@@ -678,7 +684,7 @@ sudo cryptsetup luksDump "$LUKS_DEV"
 | `fido2-token -L` prints nothing (while `lsusb` shows `1d50:6197`) | Missing udev `uaccess` rule on `/dev/hidraw*`, or Dabao was not replugged after reload | Install `/etc/udev/rules.d/70-baochip-dabao.rules` (§1.2), run `sudo udevadm control --reload-rules && sudo udevadm trigger`, and unplug/replug Dabao. |
 | `lsusb` shows `1d50:6196` instead of `1d50:6197` after reboot or cold plug-in | Dabao **`bootwait`** is still enabled, pausing in `boot1` | Run `bootwait disable` in `boot1` (§4.2) and verify with a cold unplug/replug. |
 | LUKS early boot skips FIDO2 and asks for passphrase immediately | Either `bootwait` is enabled, initramfs lacks `fido2`/`sd-encrypt`/`usbhid`, or Debian `initramfs-tools` ignored `fido2-device=auto` | Check `bootwait check` (`Disable`), confirm `usbhid`/`hid_generic` + `fido2`/`sd-encrypt` in initramfs (§4.6), and add `token-timeout=30` in `/etc/crypttab`. |
-| `ssh-keygen -t ed25519-sk` fails with `Key enrollment failed: invalid format` or unsupported algorithm | Dabao was flashed without the opt-in `ed25519` feature on **both** `dabaoski-ctap-svc` and `dabaoski-crypto-svc` | Verify `eddsa (public-key)` appears in `fido2-token -I`; rebuild Recipe B+ with `dabaoski-ctap-svc/ed25519,dabaoski-crypto-svc/ed25519` (§0), or use `-t ecdsa-sk`. |
+| `ssh-keygen -t ed25519-sk` reports an unsupported algorithm | An earlier or custom image omitted Ed25519 | Check for `eddsa (public-key)` in `fido2-token -I`; rebuild the standard image or Recipe B+, or use `-t ecdsa-sk`. |
 | `dabaoski-monitor` or `dabao_flash.py` gets garbage/busy errors on `/dev/ttyACM0` | ModemManager is probing Dabao's CDC-ACM port | Add `ENV{ID_MM_DEVICE_IGNORE}="1"` for both `1d50:6197` and `1d50:6196` in `70-baochip-dabao.rules` (§1.2) and reload udev. |
 | Touching bare Dabao doesn't confirm `[UP PROMPT]` | Finger not bridging `PB12`+`GND` for ≥ 60 ms, light touch below default `threshold = 5`, or damp skin hard-shorting `PB12` below `V_IH` (pauses BIO rising edge until release) | Bridge the SE-corner `PB12` and `GND` pads cleanly for ~0.2 s then lift; if light touches stay at `delta = 3–4`, rebuild with `dabaoski-presence-svc/captouch-sensitive` (`threshold = 2`) or tune live per [`WALKTHROUGH.md`](WALKTHROUGH.md#step-3--live-pb12-capacitive-touch-tuning). |
 | You hit `Ctrl-C` during a prompt — is Dabao stuck waiting for touch? | Client sent `CTAPHID_CANCEL` (`0x91`) | No — `dabaoski-ctap-svc` forwards cancel cleanly to `dabaoski-presence-svc`, disarming `PB12` (`[UP CANCELLED]`) immediately. |

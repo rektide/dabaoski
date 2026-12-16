@@ -8,7 +8,7 @@ date: 2026-12-16
 updated: { by: "model:openai/gpt-6.3-astra", at: 2026-12-16 }
 sources:
   - resource: "opencode://ses_d834a88f1ffeJYlFQWxldy38OI"
-    title: "Match the renamed verifier's example output to its current ping payload"
+    title: "Align verifier, input prompts, vendor commands and four-service hardware recipes"
   - resource: "opencode://ses_d82e1c7bcffeKrGhIMlV8BmaGg"
     title: "Dabaoski naming migration and local link updates"
   - resource: "agy://62da5e67-8b7e-4b4d-8f08-5e91ad11bba9"
@@ -130,7 +130,7 @@ Exact formatted lines (matching [`crates/dabaoski-monitor/src/render.rs`](../cra
 
 | Command | What It Does | Exact Rendered Output |
 | --- | --- | --- |
-| `dabaoski-monitor watch [--scroll-lock]` *(default)* | Streams virtual-LED state banners and live `PB12` captouch bars continuously. Add `--scroll-lock` to mirror UP/Wink events onto host `/sys/class/leds/*::scrolllock/brightness`. | `[UP PROMPT]  Touch device to confirm presence (t=14210ms)` |
+| `dabaoski-monitor watch [--scroll-lock]` *(default)* | Streams prompt banners and live capacitive readings. Add `--scroll-lock` to mirror prompts and winks onto a host keyboard LED. | `[UP PROMPT]  Touch or press the key to confirm (t=14210ms)` |
 | `dabaoski-monitor ping` | Sends `Ping`, prints device uptime. | `[PONG]       uptime=1759ms` |
 | `dabaoski-monitor status` | Queries full status snapshot (mode, runtime/max level, blink config, UP check/confirm counters, uptime). | `[STATUS]     mode=bare level=status/tuning blink=0x200/300ms checks=0 confirms=0 uptime=1762ms` |
 | `dabaoski-monitor level [off\|status\|telemetry\|tuning]` | Queries or sets runtime verbosity (clamped to compiled `MAX_LEVEL`). | `[LEVEL]      level=tuning max=tuning (t=1765ms)` |
@@ -144,7 +144,7 @@ Exact formatted lines (matching [`crates/dabaoski-monitor/src/render.rs`](../cra
 | Channel | Works on Stock `xous.uf2`? | Extra Hardware? | What You Can See |
 | --- | :---: | :---: | --- |
 | **`dabaoski-monitor` over USB CDC-ACM (`/dev/ttyACM*`)** | **Yes** | None | Virtual-LED states (`UpPrompt`, `Confirmed`, `Declined`, `Cancelled`, `Wink`), live `PB12` captouch `raw`/`base`/`delta` meter, status/check counters, runtime `level`/`blink`/`wink`/`reboot`. |
-| **FIDO HID (`0xF1D0`) + `CTAPHID_KEEPALIVE`** | **Yes** | None | Active CTAP2 client sees `KEEPALIVE(PROCESSING)` / `KEEPALIVE(UPNEEDED)` every ~100 ms; `signal-hid-keepalive` logs CID/keepalive transitions; `vendor-telemetry` (`0x40`) exposes KV/credential counts. |
+| **FIDO HID (`0xF1D0`) + `CTAPHID_KEEPALIVE`** | **Yes** | None | Active CTAP2 client sees `KEEPALIVE(PROCESSING)` / `KEEPALIVE(UPNEEDED)` every ~100 ms; `signal-hid-keepalive` logs CID/keepalive transitions; `vendor-telemetry` (`0x44`) exposes KV/credential counts. |
 | **Host `--scroll-lock` (`dabaoski-monitor watch --scroll-lock`)** | **Yes** *(needs writable sysfs LED)* | None | Blinks your desk keyboard's Scroll Lock LED from serial events using your runtime `count`/`on_ms`/`off_ms` config. |
 | **Device HID `signal-scroll-lock`** | **No (`UP-10`)** | None | Native zero-daemon Scroll Lock LED blinking — blocked on stock `xous.uf2` by [`UP-10`](UPSTREAM_ISSUES.md#up-10-usb-bao1x-opcodesendkeycode-maps-raw-hid-usage-ids-as-ascii-characters); fixed in `~/src/xous-core-hidfix` (`bf747e88`). |
 | **Hardware UART2 (`PB13` RX / `PB14` TX @ 1 Mbaud)** | **Yes** | 3.3 V USB-UART adapter | Full Xous kernel + service `log::info!`/`warn!` stream. |
@@ -213,7 +213,7 @@ cargo build --release -p dabaoski-monitor
 Build all 4 isolated Xous services using our live-verified **C3** profile (`365 KiB` dual-signed, `+507 KiB` free, 2.3 s flash — switch `--profile c2` if you want full UART2 panic strings during debugging):
 
 ```bash
-./scripts/build_services.sh --profile c3 --offline \
+./scripts/build_services.sh --profile c3 --topology 4elf --offline \
   --features dabaoski-ctap-svc/bao1x,dabaoski-ctap-svc/board-dabao,dabaoski-ctap-svc/signal-hid-keepalive,dabaoski-crypto-svc/bao1x,dabaoski-crypto-svc/board-dabao,dabaoski-store-svc/board-dabao,dabaoski-presence-svc/board-dabao,dabaoski-presence-svc/signal-serial-tuning,dabaoski-presence-svc/signal-wire-postcard,dabaoski-presence-svc/signal-serial-rx,dabaoski-presence-svc/signal-serial-reboot
 ```
 
@@ -230,7 +230,7 @@ Verified C3 4-ELF sizes: `dabaoski-store-svc` `46,553 B`, `dabaoski-presence-svc
 Package, dual-sign, and offline-verify `IniF` alignment (automatically strips lazy `emcc` shims and sorts ELFs by ascending `align_off`):
 
 ```bash
-./scripts/package_apps.sh --out-name apps-hil
+./scripts/package_apps.sh --topology 4elf --out-name apps-hil
 ```
 
 **Expected `package_apps.sh` output:**
@@ -457,7 +457,7 @@ ssh-keygen -t ecdsa384-sk -O resident -O application=ssh:dabao-walkthrough \
 **Terminal A (Observer — exact `render.rs` output):**
 
 ```text
-[UP PROMPT]  Touch device to confirm presence (t=48120ms)
+[UP PROMPT]  Touch or press the key to confirm (t=48120ms)
 PB12 raw=52   base=51   delta=+1   thr=5  [#.........] idle
 PB12 raw=63   base=51   delta=+12  thr=5  [##########] TOUCHED
 [CONFIRMED]  User presence confirmed (t=48840ms)
@@ -514,7 +514,7 @@ ssh-keygen -Y verify -f .test-agent/hil/ssh-es384/allowed_signers \
 **Expected Terminal A output during `ssh-keygen -Y sign`:**
 
 ```text
-[UP PROMPT]  Touch device to confirm presence (t=62410ms)
+[UP PROMPT]  Touch or press the key to confirm (t=62410ms)
 PB12 raw=61   base=51   delta=+10  thr=5  [##########] TOUCHED
 [CONFIRMED]  User presence confirmed (t=63090ms)
 ```
@@ -546,7 +546,7 @@ Good "file" signature for dabao@local with SK-ECDSA-SHA2-NISTP384 key SHA256:...
   GetAssertion (immediate) ES384 OK in ... ms: sign_count=1 sig_verified=True
   Saved 2 credentials to .test-agent/hil/ctap2-state.json
   ```
-- **Browser WebAuthn:** Open `https://webauthn.io`, click Register, watch the browser prompt *"Touch your security key"* simultaneously with Terminal A's `[UP PROMPT]  Touch device to confirm presence`, and tap `PB12`!
+- **Browser WebAuthn:** Open `https://webauthn.io`, click Register and wait for `[UP PROMPT]  Touch or press the key to confirm` in Terminal A. On the bare board, tap `PB12` and `GND` together.
 
 **Troubleshooting Step 5:**
 - **`unknown key type ecdsa384-sk`:** Your `ssh-keygen` binary predates December 2026 ES384 support (`ssh -Q key | grep nistp384` is empty). Use `/opt/openssh-es384/bin/ssh-keygen` per [`docs/OPENSSH_ES384_SK.md`](OPENSSH_ES384_SK.md) or substitute `-t ecdsa-sk`.
@@ -560,7 +560,7 @@ Good "file" signature for dabao@local with SK-ECDSA-SHA2-NISTP384 key SHA256:...
 
    **Expected Terminal A output:**
    ```text
-   [UP PROMPT]  Touch device to confirm presence (t=84120ms)
+   [UP PROMPT]  Touch or press the key to confirm (t=84120ms)
    [CANCELLED]  User presence check cancelled (t=86350ms)
    ```
    Confirm `dabaoski-presence-svc` disarms `PB12` cleanly (touching `PB12` afterward emits no stray `[CONFIRMED]`).
@@ -657,6 +657,10 @@ All three **Launch-Ready FIDO2 Candidates** below run on **stock upstream-signed
 
 ### 3.1 Stock `xous.uf2` Launch Candidates
 
+The measurements below describe earlier builds. The [current default](FEATURES.md#what-ships-by-default)
+is eight services with Ed25519, Postcard and `large-blobs-4k`. The commands
+in this walkthrough explicitly select `4elf` to reproduce the recorded runs.
+
 | Launch Candidate | Topology & ELFs | Dual-Signed Size (C3) & Stock Headroom | Key Capabilities & Isolation | Verification Status | When to Choose |
 | --- | --- | --- | --- | --- | --- |
 | **Candidate A — 4-ELF C3 Launch Key *(Recommended Today)*** | `4elf` (`store`, `presence`, `crypto`, `ctap`) | **`~365–440 KiB`**<br/>(**`+430–507 KiB` free**, `42–50%` of stock RRAM) | `es256` + `es384` + `ed25519` + `rk-budget-64` + `large-blobs-2k` + `ctap22-hmac-secret-mc` + `bare-presence` `PB12` + optional TX-only `signal-serial-status` (`signal-wire-kv`, `+4.45 KiB`). **Omit `signal-serial-reboot` in production!** | **Live-verified on Dabao `X6PKYD`** | **Ready to flash today** as your daily-driver FIDO2 key with proven silicon stability and >430 KiB free headroom. |
@@ -666,10 +670,10 @@ All three **Launch-Ready FIDO2 Candidates** below run on **stock upstream-signed
 **Copy-paste build for Launch Candidate A (production-hardened 4-ELF C3 daily driver — zero `signal-serial-reboot`, TX-only `kv` status):**
 
 ```bash
-./scripts/build_services.sh --profile c3 --offline \
+./scripts/build_services.sh --profile c3 --topology 4elf --offline \
   --features dabaoski-ctap-svc/bao1x,dabaoski-ctap-svc/board-dabao,dabaoski-ctap-svc/ed25519,dabaoski-ctap-svc/rk-budget-64,dabaoski-ctap-svc/large-blobs-2k,dabaoski-ctap-svc/ctap22-hmac-secret-mc,dabaoski-crypto-svc/bao1x,dabaoski-crypto-svc/board-dabao,dabaoski-crypto-svc/ed25519,dabaoski-store-svc/board-dabao,dabaoski-presence-svc/board-dabao,dabaoski-presence-svc/signal-serial-status,dabaoski-presence-svc/signal-wire-kv
 
-./scripts/package_apps.sh --out-name apps-launch-c3
+./scripts/package_apps.sh --topology 4elf --out-name apps-launch-c3
 ```
 
 *(Append `,dabaoski-presence-svc/captouch-sensitive` if Step 3 showed light touches below `thr=5`, or drop `signal-serial-status,signal-wire-kv` entirely for `0 B` serial overhead.)*
@@ -680,7 +684,7 @@ Do **not** block your FIDO2 launch on any of these tracks — each requires buil
 
 | Post-Launch Track | Custom `xous.uf2` Branch | What It Unlocks | Why Defer Post-Launch |
 | --- | --- | --- | --- |
-| **`--keysize` (`keysize-256k` RRAM expansion)** | `~/src/xous-core-keysize` (`9479ef27`, `512 KiB` `APP_KEY_EXT`) | Expands encrypted credential store **6.15×** (`44 KiB` → `256 KiB`, `1,331` ES384 RKs, `rk-budget-300`, `+24 B` app delta; fails closed on stock `xous.uf2`). | Stock `44 KiB` already stores `204` encrypted ES384 resident keys (`0 B` per non-resident key). See [`docs/FEATURES.md`](FEATURES.md#7-opt-in-256-kib-rram-storage-expansion-keysize-256k----keysize). |
+| **`--keysize` (`keysize-256k` RRAM expansion)** | `~/src/xous-core-keysize` (`9479ef27`, `512 KiB` `APP_KEY_EXT`) | Expands encrypted storage from 44 to 256 KiB for higher resident-key limits. | The default blob array and 32 resident slots already fit in the stock store. See [storage options](FEATURES.md#7-optional-256-kib-credential-store). |
 | **USB CCID + PIV Smartcard (`dabaoski-piv`)** | `~/src/xous-core-ccid` (USB CCID + `512 KiB` `APP_KEY_EXT`) | Adds ECC P-256/P-384 PIV smartcard applets (X.509 / GPG / PKCS#11) alongside FIDO2 over the same USB-C cable. | Separate smartcard track beyond launch FIDO2 / OpenSSH / `pam-u2f` / LUKS2 scope. |
 | **Native Device HID Scroll Lock (`signal-scroll-lock`)** | `~/src/xous-core-hidfix` (`bf747e88`, fixes [`UP-10`](UPSTREAM_ISSUES.md#up-10-usb-bao1x-opcodesendkeycode-maps-raw-hid-usage-ids-as-ascii-characters)) | Zero-daemon device-driven keyboard Scroll Lock LED blinking. | `dabaoski-monitor watch --scroll-lock` already provides identical host Scroll Lock blinking on stock `xous.uf2`. |
 | **Expanded App Code Partition (`1.89 MiB` `APP_RRAM_LEN`)** | `~/src/xous-core-rram` | Raises detached app partition ceiling from `872.75 KiB` to `1.89 MiB`. | Unnecessary under C2/C3 (`+368–507 KiB` already free on stock `xous.uf2`); reserved for future multi-MB applets. |
@@ -700,7 +704,7 @@ With our Option 3 `dabao-ctl-svc` (`_dabao ctl bus_`, only 26.5 KiB under C3!), 
 
 ```text
 [CTAP]       MakeCredential (0x01) started
-[UP PROMPT]  Touch device to confirm presence (keepalive #1..#8)
+[UP PROMPT]  Touch or press the key to confirm (keepalive #1..#8)
 PB12 raw=79  base=55 delta=+24 thr=5 [##########] TOUCHED
 [CONFIRMED]  UP resolved in 840ms
 [CRYPTO]     ES384 keygen + wrap in 42ms (HW ComboHash + Zkn AES)

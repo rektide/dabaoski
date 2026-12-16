@@ -1,10 +1,27 @@
-# Xous Microkernel Architecture for `Dabaoski`
+<!--
+---
+type: Architecture
+title: Dabaoski service architecture and design history
+description: Original process boundaries, measured trade-offs and the transition to separate vaults.
+resource: /docs/XOUS_ARCHITECTURE.md
+status: historical
+updated: { by: "model:openai/gpt-6.3-astra", at: 2026-12-16 }
+sources:
+  - { resource: "opencode://ses_d834a88f1ffeJYlFQWxldy38OI", title: "Distinguish historical service diagrams from current builds" }
+  - { resource: /services/README.md, title: "Current service topology" }
+---
+-->
 
-This document frames how `Dabaoski` uses the **Xous microkernel** on Baochip Dabao (Baochip-1x / RV32IMAC), where we are already leveraging Xous effectively, where we can go further, and how our process topology fits within stock **upstream-signed** Xous firmware.
+# How Dabaoski's service architecture evolved
+
+**For the current eight-service build, see the [service diagram](../services/README.md#service-topology).**
+This earlier design account starts with three processes and follows the
+decision to move signing into a fourth. The [decomposition report](../design/service-decomposition/option3-report.gem4n.md)
+continues the story with dedicated HID, serial, indicator and ML-DSA services.
 
 ---
 
-## 1. Current Service Topology & Trust Boundaries
+## 1. Original service topology and trust boundaries
 
 Rather than shipping a monolithic authenticator binary, `Dabaoski` splits responsibilities across isolated Xous processes using the same dual `lib.rs` (client) + `main.rs` (server) crate structure as `xous-core/services/*`:
 

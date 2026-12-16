@@ -1,3 +1,18 @@
+<!--
+---
+type: Reference
+title: Dabaoski OpenSK environment
+description: Service adapters, PIN policies and encrypted large-blob limits.
+resource: /crates/dabaoski-env/README.md
+status: active
+updated: { by: "model:openai/gpt-6.3-astra", at: 2026-12-16 }
+sources:
+  - { resource: "opencode://ses_d834a88f1ffeJYlFQWxldy38OI", title: "Firmware defaults and service bindings" }
+  - { resource: /services/dabaoski-ctap-svc/src/main.rs, title: "Delegated transport and remote crypto" }
+  - { resource: /crates/dabaoski-env/src/customization.rs, title: "Credential policy selection" }
+---
+-->
+
 # `dabaoski-env` — OpenSK `Env` Adapter for Xous / Dabao
 
 `dabaoski-env` implements OpenSK's `opensk::env::Env` trait by composing [`dabaoski-store`](../dabaoski-store), [`dabaoski-usb`](../dabaoski-usb), [`dabaoski-crypto`](../dabaoski-crypto), and Dabao board services (timers, user presence, LED wink, reset reason, logging).
@@ -8,7 +23,7 @@ OpenSK's `Ctap<E>` is **platform-independent** (all OS hooks go through `Env`), 
 
 However, OpenSK is **not strictly sans-I/O**:
 - `UserPresence::wait_with_timeout(&mut self, packet: &mut [u8; 64], timeout_ms: usize)` **blocks** inside command processing while waiting for a human touch/button press, periodically returning to let OpenSK send `CTAPHID_KEEPALIVE` (`0xBB`) packets and checking `packet` for incoming `CTAPHID_CANCEL` (`0x91`) or other-channel traffic.
-- Under Xous, the cleanest architecture is to run `opensk::Ctap<DabaoskiEnv>` inside **one dedicated `std::thread`** inside `dabaoski-app`. Xous preemptively schedules other threads/services while that worker blocks on USB or user presence.
+- `dabaoski-ctap-svc` runs the protocol in a dedicated worker thread. Its event queue receives both HID packets and presence outcomes while waiting for a tap.
 
 ## Mapping `opensk::env::Env` to Dabao / Xous
 
@@ -16,11 +31,11 @@ Every associated type on `opensk::env::Env` (`libraries/opensk/src/env/mod.rs` o
 
 | `opensk::env::Env` Item | `Dabaoski` Backing Implementation | Xous / Dabao Service Boundary |
 | --- | --- | --- |
-| `type HidConnection` | `dabaoski-usb` wrapping `usb_bao1x::UsbHid` (`u2f_send`, `u2f_wait_incoming_timeout`) | IPC to base OS `usb-bao1x` service |
+| `type HidConnection` | `DabaoskiEnv` over `DelegatedHidTransport` | `dabaoski-hid-svc` owns FIDO HID; `4elf` uses `EventUsbTransport` directly |
 | `type Persist` | `dabaoski_store_svc::StoreClient` -> `dabaoski-store-svc` (RRAM slots `128..1536`) | IPC to `dabaoski-store-svc` (`_baosk rram kv store_`, `max_conns = 1`) -> `keystore` |
-| `type KeyStore` | Default `opensk::api::key_store::Helper` over `Persist` + `Crypto` (future: isolated `dabaoski-crypto-svc`) | In-process initially; optionally isolated behind Xous IPC in M5 |
-| `type Rng` | `dabaoski-crypto` direct IPC client to `_TRNG manager_` (`rand_core 0.10`) | IPC to base OS `bao1x-hal-service` (`_TRNG manager_`) |
-| `type Crypto` | `opensk::api::crypto::software_crypto::SoftwareCrypto` (ES256 + **ES384** + opt. Ed25519); later HW AES/SHA | In-process RustCrypto (optional `services/aes` IPC offload) |
+| `type KeyStore` | `opensk::api::key_store::Helper` over `Persist` + `Crypto` | Uses the encrypted store and opaque vault handles |
+| `type Rng` | `EntropyRng` over `CryptoClient::entropy()` | `dabaoski-crypto-svc` supplies checked hardware entropy |
+| `type Crypto` | `RemoteCrypto` (ES256, ES384 and Ed25519) | IPC to `dabaoski-crypto-svc`; see the [worker setup](../../services/dabaoski-ctap-svc/src/main.rs) |
 | `type Clock` | `ticktimer::Ticktimer::elapsed_ms()` monotonic millisecond timer | IPC to base OS `xous-ticktimer` |
 | `type UserPresence` | `dabaoski_presence_svc::PresenceClient` -> `dabaoski-presence-svc` (GPIO button / BIO captouch + WS2812 LED) coordinated with USB timed receive | IPC to `dabaoski-presence-svc` (`_baosk user presence_`, `max_conns = 1`) |
 | `type Customization` | `DabaoskiCustomization` (AAGUID, resident key budget tuned for 44 KiB RRAM, PIN policy, `max_msg_size`) | Local `src/customization.rs` |
@@ -36,14 +51,16 @@ Every associated type on `opensk::env::Env` (`libraries/opensk/src/env/mod.rs` o
 
 ## Composable CTAP 2.1 Policy & `largeBlobs` Cargo Features
 
-All policy and storage-extension features are **OFF by default** so Dabao's conservative baseline (`32` resident keys, PIN v1+v2, `alwaysUv = false`, `minPinLength = 4`, `largeBlobs` disabled) stays unchanged unless explicitly opted into (and every feature is propagated to `services/dabaoski-ctap-svc/Cargo.toml`):
+With no policy features, the library allows 32 resident keys, PIN v1+v2,
+`alwaysUv = false` and `minPinLength = 4`. The [standard firmware](../../docs/FEATURES.md#what-ships-by-default)
+also enables Ed25519 and `large-blobs-4k` via `dabaoski-ctap-svc`.
 
 | Feature | Effect on `DabaoskiCustomization::dabao_default()` | Notes |
 | --- | --- | --- |
 | `strict-pin-v2` | `allows_pin_protocol_v1 = false` | FIPS / modern PIN/UV Auth Protocol v2 only |
-| `enforce-always-uv` | `enforce_always_uv = true` | Unconditionally enforces `alwaysUv` (`toggleAlwaysUv` denied) |
+| `enforce-always-uv` | `enforce_always_uv = true` | Require PIN verification for registration and interactive assertions, including older credentials. Reject attempts to toggle it off. |
 | `min-pin-6` | `default_min_pin_length = 6` | NIST SP 800-63B minimum PIN length |
-| `cred-protect-strict` | `default_cred_protect = Some(UserVerificationRequired)` | Defaults new RKs to `credProtect` level 3 |
+| `cred-protect-strict` | `default_cred_protect = Some(UserVerificationRequired)` | New credentials require verification for discovery and use, even with an explicit credential ID. Existing policies are unchanged. |
 | `rk-budget-64` | `max_supported_resident_keys = 64` | Raises RK cap from `32` to `64` |
 | `rk-budget-128` | `max_supported_resident_keys = 128` | Raises RK cap to `128` (takes precedence over `rk-budget-64`) |
 | `rk-budget-256` | `max_supported_resident_keys = 256` | Raises RK cap to `256` (pair with `keysize-256k`) |
@@ -62,7 +79,7 @@ Measured on Dabao's 44 KiB RRAM partition (`10,411` usable `wasefire-store` word
 
 | Mode | Max `largeBlobs` Array | Encrypted Shards (`2000..2004`) | `wasefire-store` Footprint | Remaining 158 B ES384 RKs |
 | --- | --- | --- | --- | --- |
-| Default (`large-blobs` OFF) | `0` B (disabled) | `0` | `0` words (`0` B) | **215** |
+| Library without blob features | `0` B (disabled) | `0` | `0` words (`0` B) | **215** |
 | `large-blobs` / `large-blobs-2k` | `2,048` B | 3 (`995 + 995 + 58` B) | `537` words (`2,148` B, 5.2%) | **204** |
 | `large-blobs-4k` | `3,980` B | 4 (`4 × 995` B) | `1,028` words (`4,112` B, 9.9%) | **194** |
 

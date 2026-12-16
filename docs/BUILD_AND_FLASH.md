@@ -1,6 +1,24 @@
+<!--
+---
+type: Guide
+title: Building and flashing Dabaoski
+description: Build and package a service set, flash a Dabao and verify USB operation.
+resource: /docs/BUILD_AND_FLASH.md
+status: active
+updated: { by: "model:openai/gpt-6.3-astra", at: 2026-12-16 }
+sources:
+  - { resource: "opencode://ses_d834a88f1ffeJYlFQWxldy38OI", title: "Separate current eight-service builds from historical hardware measurements" }
+  - { resource: /scripts/service_topology.sh, title: "Service sets" }
+  - { resource: /scripts/build_services.sh, title: "Firmware build defaults" }
+  - { resource: /scripts/package_apps.sh, title: "Packaging workflow" }
+---
+-->
+
 # Building, Packaging, Flashing, and Verifying `Dabaoski` on Dabao
 
-This runbook covers the complete end-to-end workflow for building all three `Dabaoski` Xous microkernel services (`dabaoski-store-svc`, `dabaoski-presence-svc`, `dabaoski-ctap-svc`) for **Baochip Dabao (Baochip-1x / RV32IMAC)**, packaging them into a multi-ELF `apps.uf2`, flashing a Dabao board, and verifying USB CTAPHID / CTAP2.1 operation from Linux.
+The standard Dabaoski image packages [eight application services](../README.md#eight-isolated-services)
+into one `apps.uf2`. Use the same `--topology` for building and packaging
+when selecting a smaller image. The measurements in §4 cover earlier builds.
 
 > **Hardware Safety & Developer Mode Warning**
 >
@@ -104,39 +122,30 @@ Expected outputs in `xous-core/target/riscv32imac-unknown-xous-elf/release/`:
 
 ---
 
-## 3. Building the Three `Dabaoski` Xous Services
+<a id="3-building-the-three-dabaoski-xous-services"></a>
 
-All three isolated Xous services live in the dedicated [`services/`](../services/) workspace and share `opt-level = "z"`, `lto = true`, and `codegen-units = 1` in [`services/Cargo.toml`](../services/Cargo.toml).
+## 3. Build Dabaoski firmware
 
-### Mode A — Milestone 1 Bring-Up (`ctap-bringup`: `CTAPHID_INIT` + `CTAPHID_PING`)
-
-Use this lightweight build first on a fresh board to validate multi-service boot, `xous-names` registration, `dabaoski-store-svc` initialization, and raw 64-byte `usb-bao1x` FIDO HID packet framing:
-
-```bash
-cargo +1.100.1 build \
-  --manifest-path services/Cargo.toml \
-  --release \
-  --target riscv32imac-unknown-xous-elf \
-  --features dabaoski-ctap-svc/bao1x,dabaoski-ctap-svc/board-dabao,dabaoski-ctap-svc/ctap-bringup,dabaoski-store-svc/board-dabao,dabaoski-presence-svc/board-dabao
-```
-
-### Mode B — Full OpenSK CTAP2.1 + ES256 + ES384 (P-384)
-
-Passing `--no-default-features` disables `dabaoski-ctap-svc`'s default `ctap-bringup` feature and links the full `opensk::Ctap<DabaoskiEnv<...>>` stack (`es384` + `software_crypto` + `config_command`) backed by `dabaoski-store-svc`, `dabaoski-presence-svc`, `usb-bao1x`, `ticktimer`, and Dabao's hardware TRNG:
+**Mode B: full CTAP 2.1 (default).** Run from the repository root. The
+builder uses Rust nightly and `rust-src` for C3. It selects the board
+features, Ed25519 and `large-blobs-4k` and builds the `opt3-pqc` service set.
 
 ```bash
-cargo +1.100.1 build \
-  --manifest-path services/Cargo.toml \
-  --release \
-  --target riscv32imac-unknown-xous-elf \
-  --no-default-features \
-  --features dabaoski-ctap-svc/bao1x,dabaoski-ctap-svc/board-dabao,dabaoski-store-svc/board-dabao,dabaoski-presence-svc/board-dabao
+rustup toolchain install nightly --component rust-src
+./scripts/build_services.sh
 ```
 
-Both modes produce three RV32IMAC Xous ELFs in `services/target/riscv32imac-unknown-xous-elf/release/`:
-- `dabaoski-store-svc`
-- `dabaoski-presence-svc`
-- `dabaoski-ctap-svc`
+Go to [packaging](#5-package-the-firmware) next. The build outputs are under
+`services/target/riscv32imac-unknown-xous-elf/release/`. The [feature guide](FEATURES.md)
+explains how to select the seven- or four-process variant.
+
+**Mode A: diagnostic bring-up only.** For `CTAPHID_INIT` and `CTAPHID_PING`
+without the full authenticator, build and package the four-service variant:
+
+```bash
+./scripts/build_services.sh --topology 4elf -- --features dabaoski-ctap-svc/ctap-bringup
+./scripts/package_apps.sh --topology 4elf --xous-core /path/to/xous-core
+```
 
 ---
 
@@ -246,7 +255,30 @@ cargo +1.100.1 build \
 
 ---
 
-## 5. Packaging All Four Services into `apps.uf2`
+<a id="5-packaging-all-four-services-into-appsuf2"></a>
+
+## 5. Package the firmware
+
+The default command includes all eight ELFs. Check for `Creating detached
+8-ELF image (topology=opt3-pqc, ...)` and `[verify] OK` before flashing.
+
+```sh
+./scripts/package_apps.sh --xous-core /path/to/xous-core
+```
+
+The builder records the service list's topology and SHA-256 checksums in
+`.dabaoski-build` beside the ELFs. Packaging checks that record before
+signing. If it reports a missing record, an incomplete build, a topology
+mismatch or a changed ELF, rerun the builder for the intended topology,
+then package with the same `--topology`. This also applies to seven- and
+eight-service outputs built before the record was introduced.
+
+For separate build directories, pair `--target-dir DIR` with
+`--elf-dir DIR/riscv32imac-unknown-xous-elf/release`. Both scripts use
+`flock` and `sha256sum` (Linux `util-linux` and `coreutils`).
+
+<details>
+<summary>Why the wrapper matters, with a manual four-service example</summary>
 
 > **CRITICAL UPSTREAM BUG — Multi-ELF `xous-app-uf2` (`0.1.2` / `0.1.3`) Off-By-`0x1000` Alignment:**
 >
@@ -255,8 +287,8 @@ cargo +1.100.1 build \
 > **Verified fix (hardware-validated on Dabao `X6PKYD`):** Package multi-ELF detached apps using [`scripts/package_apps.sh`](../scripts/package_apps.sh), which wraps `xous-create-detached-app --detached-offset 2494464` (`0x261000` = `APP_RRAM_START - KERNEL_START + 0x1000`, compensating for the `-0x1000` fudge) + `xous-sign-image` from matching `xous-core@ce9a96e16` (embedding the PQ SLH-DSA signature) + offline `scripts/dabao_flash.py verify`, while guarding against the `libc 0.2.174` / `emcc` host build trap (see §8):
 
 ```bash
-# Recommended: guarded helper outputting to .test-agent/hil/apps.uf2 (never /tmp)
-scripts/package_apps.sh --xous-core /path/to/xous-core
+# Only for a matching --topology 4elf build
+scripts/package_apps.sh --topology 4elf --xous-core /path/to/xous-core
 ```
 
 Equivalent manual commands from your matching `xous-core@ce9a96e16` checkout:
@@ -294,6 +326,8 @@ Verify the `Arguments:` summary printed by `xous-create-detached-app`:
 - PID 4: `dabaoski-ctap-svc`
 
 > *(For single-ELF test builds only, standalone `xous-app-uf2 --elf ...` continues to work.)*
+
+</details>
 
 ---
 
@@ -347,13 +381,15 @@ After `apps.uf2` completes and Dabao boots Xous, the mass-storage drive disappea
 
 ### 7.1 udev Rules (`1d50:6197` — `hidraw` + `ttyACM`)
 
-Create `/etc/udev/rules.d/70-baochip-dabao.rules` so non-root users (`fido2-token`, browsers, Python test scripts, and `screen`) can access Dabao's FIDO HID and serial console devices:
+Create `/etc/udev/rules.d/70-baochip-dabao.rules` so browsers, `fido2-token`,
+the desktop apps and `dabaoski-monitor` can access the key as your user:
 
 ```bash
 sudo tee /etc/udev/rules.d/70-baochip-dabao.rules > /dev/null <<'EOF'
 # Baochip Dabao (Xous composite USB: FIDO HID + Keyboard HID + CDC-ACM serial)
 KERNEL=="hidraw*", SUBSYSTEM=="hidraw", ATTRS{idVendor}=="1d50", ATTRS{idProduct}=="6197", TAG+="uaccess", MODE="0660"
-SUBSYSTEM=="tty", ATTRS{idVendor}=="1d50", ATTRS{idProduct}=="6197", TAG+="uaccess", MODE="0660"
+SUBSYSTEM=="tty", ATTRS{idVendor}=="1d50", ATTRS{idProduct}=="6197", TAG+="uaccess", MODE="0660", ENV{ID_MM_DEVICE_IGNORE}="1"
+SUBSYSTEM=="tty", ATTRS{idVendor}=="1d50", ATTRS{idProduct}=="6196", TAG+="uaccess", MODE="0660", ENV{ID_MM_DEVICE_IGNORE}="1"
 EOF
 
 sudo udevadm control --reload-rules
@@ -373,15 +409,24 @@ lsusb -d 1d50:6197
 lsusb -d 1d50:6197 -v 2>/dev/null | grep -E "idVendor|idProduct|iManufacturer|iProduct|bInterfaceClass"
 ```
 
-Attach to the Xous debug serial console (`1,000,000` baud, 8N1):
+**Dabaoski status and touch prompts** use the USB CDC-ACM port
+(`/dev/ttyACM*`). The default wire format is binary Postcard + COBS.
+Stop Wink and other serial readers before opening that port directly:
 
 ```bash
-screen /dev/ttyACM0 1000000
-# Exit screen with: Ctrl-a then k then y
-# Alternative: picocom -b 1000000 /dev/ttyACM0
+cargo run -p dabaoski-monitor -- --wire postcard status
+cargo run -p dabaoski-monitor -- --wire postcard watch
 ```
 
-Expected startup log sequence:
+The monitor discovers the port automatically. Use `watch` alone for
+TX-only images. The stock `4elf` recipe has no serial output.
+
+**Xous startup logs** use a separate [UART2 connection](WALKTHROUGH.md#15-every-channel-available-today-to-watch-dabao)
+(`PB14` TX, `PB13` RX, 3.3 V USB-UART adapter, 1,000,000 baud, 8N1).
+For example, if the adapter appears at `/dev/ttyUSB0`, run
+`picocom -b 1000000 /dev/ttyUSB0`.
+
+Example startup messages (the exact order and services depend on the build):
 1. Loader detached-app verification:
    - `*** Detached app signature check by key @ ... OK ***`
    - `Developer key detected on detached app. Proceeding in developer mode!`
@@ -392,7 +437,7 @@ Expected startup log sequence:
    - `dabaoski-ctap-svc reset_reason: ResetReason { ... }`
    - `dabaoski-store-svc: Init -> Ok`
    - Mode A: `dabaoski-ctap-svc CTAPHID bring-up worker started`
-   - Mode B: `dabaoski-ctap-svc OpenSK CTAP2.1 (ES256+ES384) worker started`
+   - Mode B, default image: `dabaoski-ctap-svc OpenSK CTAP2.1 worker started (Option 3 delegated-hid, zero usb-bao1x)`
 
 ### 7.3 Identify the FIDO `hidraw` Node
 
@@ -466,7 +511,11 @@ fido2-token -L
 fido2-token -I /dev/hidrawX
 ```
 
-Expected `fido2-token -I` output highlights (verified on Dabao `X6PKYD`):
+The standard image should also report `eddsa (public-key)`, `largeBlobKey`,
+`largeBlobs` and a maximum serialized array of 3,980 bytes. The separate
+ML-DSA vault does not add a CTAP algorithm.
+
+Earlier four-service output highlights (verified on Dabao `X6PKYD`):
 - `proto: 0x02`, `caps: 0x0d (wink, cbor, nomsg)`
 - `version strings: FIDO_2_0, FIDO_2_1`
 - `extension strings: hmac-secret, credProtect, minPinLength, credBlob`
