@@ -7,7 +7,7 @@ status: draft
 generated: { by: "model:openai/gpt-6.2-sol#high", at: "2026-12-16" }
 sources:
   - resource: "opencode://ses_d83891a8dffe37qR7y9uWA79bK"
-    title: "Confirmed Wisp account and domain state; built and browser-tested the public edition"
+    title: "Confirmed domain ownership, packaged and released the first edition, and verified both public URLs"
   - resource: "file:///home/rektide/r/wisp.md"
     title: "Operator’s Wisp account, domain inventory, and versioned deployment notes"
   - resource: "https://docs.wisp.place/cli/"
@@ -24,11 +24,13 @@ on Xous) at `/xous-diagrams/`. Linked plates and the board turntable ship
 with it. The drafting desk, art gallery, Key change player, and source
 manuscripts stay in the checkout.
 
-On the `jauntywunderkind.bsky.social` Wisp account, live CLI checks found
-`dabaoski.superbfowle.at`, `baoski.superbfowle.at`, `lebaoski.superbfowle.at`,
-`baoski.wisp.place`, and `lebaoski.wisp.place` verified and unmapped.
-`dabaoski.superbfowle.at` is the proposed primary domain, in line with the
-current name on the homepage.
+The primary domain is [dabaoski.superbfowle.at](https://dabaoski.superbfowle.at/),
+on the `jauntywunderkind.bsky.social` Wisp account. Its first release,
+[`dabaoski-20261216-01`](https://dabaoski-20261216-01--jaunty.sites.wisp.place/),
+contains 105 files. The homepage, all five articles, Switchyard, and the
+Afterglow models were verified on the live site. The `baoski.superbfowle.at`,
+`lebaoski.superbfowle.at`, `baoski.wisp.place`, and `lebaoski.wisp.place` aliases
+are verified and remain unmapped.
 
 ## 1. Build and preview locally
 
