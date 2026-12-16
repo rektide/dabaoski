@@ -60,7 +60,10 @@ mod enabled {
     use baosk_signal::wire::FrameAccumulator;
     use baosk_signal::wire::WireCodec;
     #[cfg(feature = "signal-serial-rx")]
-    use baosk_signal::{BlinkConfig, HostCmd, MAX_LEVEL};
+    use baosk_signal::{
+        BlinkConfig, DevicePrefs, HostCmd, MAX_LEVEL, PREFS_RECORD_LEN, PREFS_SLOT_A,
+        PREFS_SLOT_B, PrefKey, PrefsAbState, encode_prefs_record, load_ab_prefs, next_write_slot,
+    };
     use baosk_signal::{FaultCode, RuntimeSignalConfig, SignalEvent};
     use usb_bao1x::UsbHid;
     use xous::{CID, Message, SID};
@@ -103,6 +106,10 @@ mod enabled {
         Reboot = 7,
         CmdErr = 8,
         Wink = 9,
+        GetPrefs = 10,
+        SetPref = 11,
+        SavePrefs = 12,
+        ResetPrefs = 13,
     }
 
     pub struct SerialSignal {
@@ -115,13 +122,78 @@ mod enabled {
         up_checks: u32,
         #[cfg(feature = "signal-serial-rx")]
         up_confirms: u32,
+        #[cfg(feature = "signal-serial-rx")]
+        prefs: DevicePrefs,
+        #[cfg(feature = "signal-serial-rx")]
+        ab_state: PrefsAbState,
+        #[cfg(feature = "signal-serial-rx")]
+        prefs_persisted: bool,
+        #[cfg(feature = "signal-serial-rx")]
+        ks: Option<keystore::Keystore>,
     }
 
     impl SerialSignal {
         pub fn new(server_sid: SID, hw_cmd_cid: CID) -> Self {
             let usb = UsbHid::new();
             let tt = ticktimer::Ticktimer::new().expect("failed to connect to ticktimer");
+            #[cfg(feature = "signal-serial-rx")]
+            let (ks, prefs, ab_state) = {
+                let ks = xous_names::XousNames::new()
+                    .ok()
+                    .map(|xns| keystore::Keystore::new(&xns));
+                let (prefs, ab_state) = if let Some(ref ks) = ks {
+                    let slot_a = ks
+                        .read_app_key(PREFS_SLOT_A)
+                        .unwrap_or([0xFF; PREFS_RECORD_LEN]);
+                    let slot_b = ks
+                        .read_app_key(PREFS_SLOT_B)
+                        .unwrap_or([0xFF; PREFS_RECORD_LEN]);
+                    load_ab_prefs(&slot_a, &slot_b)
+                } else {
+                    (DevicePrefs::default(), PrefsAbState::UNINITIALIZED)
+                };
+                (ks, prefs, ab_state)
+            };
+
+            #[cfg(feature = "signal-serial-rx")]
+            let mut config = RuntimeSignalConfig::with_level(prefs.boot_signal_level);
+            #[cfg(not(feature = "signal-serial-rx"))]
             let config = RuntimeSignalConfig::new();
+
+            #[cfg(feature = "signal-serial-rx")]
+            {
+                let blink = config.set_blink(prefs.blink());
+                let _ = xous::try_send_message(
+                    hw_cmd_cid,
+                    Message::new_scalar(
+                        HwCmd::SetBlinkConfig as usize,
+                        blink.count as usize,
+                        blink.on_ms as usize,
+                        blink.off_ms as usize,
+                        0,
+                    ),
+                );
+                let _ = xous::try_send_message(
+                    hw_cmd_cid,
+                    Message::new_scalar(
+                        HwCmd::SetCaptouchConfig as usize,
+                        prefs.captouch_threshold as usize,
+                        prefs.captouch_debounce_ticks as usize,
+                        0,
+                        0,
+                    ),
+                );
+                let _ = xous::try_send_message(
+                    hw_cmd_cid,
+                    Message::new_scalar(
+                        HwCmd::SetLedDim as usize,
+                        usize::from(prefs.led_dim),
+                        0,
+                        0,
+                        0,
+                    ),
+                );
+            }
 
             #[cfg(feature = "signal-serial-tuning")]
             {
@@ -147,6 +219,14 @@ mod enabled {
                 up_checks: 0,
                 #[cfg(feature = "signal-serial-rx")]
                 up_confirms: 0,
+                #[cfg(feature = "signal-serial-rx")]
+                prefs,
+                #[cfg(feature = "signal-serial-rx")]
+                ab_state,
+                #[cfg(feature = "signal-serial-rx")]
+                prefs_persisted: true,
+                #[cfg(feature = "signal-serial-rx")]
+                ks,
             }
         }
 
@@ -348,6 +428,8 @@ mod enabled {
                         off_ms: arg4 as u16,
                     };
                     let effective = self.config.set_blink(requested);
+                    self.prefs.set_blink(effective);
+                    self.prefs_persisted = false;
                     let _ = xous::try_send_message(
                         self.hw_cmd_cid,
                         Message::new_scalar(
@@ -410,11 +492,127 @@ mod enabled {
                     );
                     self.emit_reply(&SignalEvent::Ack { cmd: AckKind::Wink });
                 }
+                x if x == RxCmdTag::GetPrefs as usize => {
+                    self.emit_prefs_snapshot();
+                }
+                x if x == RxCmdTag::SetPref as usize => {
+                    let Some(key) = PrefKey::from_u8(arg2 as u8) else {
+                        self.emit_reply(&SignalEvent::Err {
+                            code: CmdError::InvalidArgs,
+                        });
+                        return;
+                    };
+                    if let Err(code) = self.prefs.apply_pref(key, arg3 as u32) {
+                        self.emit_reply(&SignalEvent::Err { code });
+                        return;
+                    }
+                    self.prefs_persisted = false;
+                    self.push_live_pref(key);
+                    self.emit_prefs_snapshot();
+                }
+                x if x == RxCmdTag::SavePrefs as usize => {
+                    if self.persist_prefs() {
+                        self.emit_prefs_snapshot();
+                    } else {
+                        self.emit_reply(&SignalEvent::Err {
+                            code: CmdError::Unavailable,
+                        });
+                    }
+                }
+                x if x == RxCmdTag::ResetPrefs as usize => {
+                    self.prefs = DevicePrefs::default();
+                    self.push_all_live_prefs();
+                    self.prefs_persisted = false;
+                    let _ = self.persist_prefs();
+                    self.emit_prefs_snapshot();
+                }
                 x if x == RxCmdTag::CmdErr as usize => {
                     let code = cmd_err_from_usize(arg2);
                     self.emit_reply(&SignalEvent::Err { code });
                 }
                 _ => {}
+            }
+        }
+
+        #[cfg(feature = "signal-serial-rx")]
+        fn emit_prefs_snapshot(&self) {
+            self.emit_reply(&SignalEvent::PrefsSnapshot {
+                prefs: self.prefs,
+                persisted: self.prefs_persisted,
+                seq: self.ab_state.seq,
+            });
+        }
+
+        #[cfg(feature = "signal-serial-rx")]
+        fn push_live_pref(&mut self, key: PrefKey) {
+            match key {
+                PrefKey::CaptouchThreshold | PrefKey::CaptouchDebounceTicks => {
+                    let _ = xous::try_send_message(
+                        self.hw_cmd_cid,
+                        Message::new_scalar(
+                            HwCmd::SetCaptouchConfig as usize,
+                            self.prefs.captouch_threshold as usize,
+                            self.prefs.captouch_debounce_ticks as usize,
+                            0,
+                            0,
+                        ),
+                    );
+                }
+                PrefKey::BlinkCount | PrefKey::BlinkOnMs | PrefKey::BlinkOffMs => {
+                    let blink = self.config.set_blink(self.prefs.blink());
+                    let _ = xous::try_send_message(
+                        self.hw_cmd_cid,
+                        Message::new_scalar(
+                            HwCmd::SetBlinkConfig as usize,
+                            blink.count as usize,
+                            blink.on_ms as usize,
+                            blink.off_ms as usize,
+                            0,
+                        ),
+                    );
+                }
+                PrefKey::LedDim => {
+                    let _ = xous::try_send_message(
+                        self.hw_cmd_cid,
+                        Message::new_scalar(
+                            HwCmd::SetLedDim as usize,
+                            usize::from(self.prefs.led_dim),
+                            0,
+                            0,
+                            0,
+                        ),
+                    );
+                }
+                PrefKey::BootSignalLevel => {}
+            }
+        }
+
+        #[cfg(feature = "signal-serial-rx")]
+        fn push_all_live_prefs(&mut self) {
+            self.push_live_pref(PrefKey::CaptouchThreshold);
+            self.push_live_pref(PrefKey::BlinkCount);
+            self.push_live_pref(PrefKey::LedDim);
+        }
+
+        #[cfg(feature = "signal-serial-rx")]
+        fn persist_prefs(&mut self) -> bool {
+            let Some(ref ks) = self.ks else {
+                return false;
+            };
+            let (slot, next_seq) = next_write_slot(self.ab_state);
+            let record = encode_prefs_record(&self.prefs, next_seq);
+            match ks.write_app_key(slot, &record) {
+                Ok(()) => {
+                    self.ab_state.record_write(slot, next_seq);
+                    self.prefs_persisted = true;
+                    true
+                }
+                Err(err) => {
+                    log::error!(
+                        "baosk-presence-svc: failed to persist prefs to slot {slot}: {err:?}"
+                    );
+                    false
+                }
             }
         }
     }
@@ -569,6 +767,22 @@ mod enabled {
             }
             HostCmd::Wink => {
                 Message::new_scalar(OPCODE_RX_CMD, RxCmdTag::Wink as usize, 0, 0, 0)
+            }
+            HostCmd::GetPrefs => {
+                Message::new_scalar(OPCODE_RX_CMD, RxCmdTag::GetPrefs as usize, 0, 0, 0)
+            }
+            HostCmd::SetPref { key, value } => Message::new_scalar(
+                OPCODE_RX_CMD,
+                RxCmdTag::SetPref as usize,
+                key as usize,
+                value as usize,
+                0,
+            ),
+            HostCmd::SavePrefs => {
+                Message::new_scalar(OPCODE_RX_CMD, RxCmdTag::SavePrefs as usize, 0, 0, 0)
+            }
+            HostCmd::ResetPrefs => {
+                Message::new_scalar(OPCODE_RX_CMD, RxCmdTag::ResetPrefs as usize, 0, 0, 0)
             }
         };
         let _ = xous::try_send_message(server_cid, msg);

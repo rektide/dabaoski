@@ -93,6 +93,23 @@ pub fn render_event(uptime_ms: u32, event: &SignalEvent) -> String {
                 pin, raw, baseline, delta, threshold, bar, state
             )
         }
+        SignalEvent::PrefsSnapshot {
+            prefs,
+            persisted,
+            seq,
+        } => format!(
+            "[PREFS]      cap_threshold={} cap_debounce={}({}ms) blink={}x{}/{}ms boot_level={} led_dim={} saved={} seq={}",
+            prefs.captouch_threshold,
+            prefs.captouch_debounce_ticks,
+            u16::from(prefs.captouch_debounce_ticks) * 20,
+            prefs.blink_count,
+            prefs.blink_on_ms,
+            prefs.blink_off_ms,
+            prefs.boot_signal_level.as_str(),
+            prefs.led_dim,
+            persisted,
+            seq,
+        ),
     }
 }
 
@@ -165,5 +182,22 @@ mod tests {
             },
         );
         assert!(half.contains("[#####.....]"));
+
+        let prefs_line = render_event(
+            2000,
+            &SignalEvent::PrefsSnapshot {
+                prefs: baosk_signal::DevicePrefs::DEFAULT,
+                persisted: true,
+                seq: 1,
+            },
+        );
+        assert!(prefs_line.contains("[PREFS]"));
+        assert!(prefs_line.contains("cap_threshold=5"));
+        assert!(prefs_line.contains("cap_debounce=3(60ms)"));
+        assert!(prefs_line.contains("blink=0x200/300ms"));
+        assert!(prefs_line.contains("boot_level=status"));
+        assert!(prefs_line.contains("led_dim=false"));
+        assert!(prefs_line.contains("saved=true"));
+        assert!(prefs_line.contains("seq=1"));
     }
 }

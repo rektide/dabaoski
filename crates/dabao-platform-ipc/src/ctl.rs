@@ -102,6 +102,11 @@ pub enum CtlCallbackOpcode {
     SetTuningStream = 0xDC03,
     /// Sample captouch immediately and push [`CtlOpcode::EmitCapSampleForced`].
     SampleCapNow = 0xDC04,
+    /// Update live captouch threshold and debounce ticks (`arg1` = threshold, `arg2` = debounce_ticks).
+    ///
+    /// Security: `baosk-presence-svc` independently enforces hard clamps
+    /// (`threshold.clamp(2, 200)`, `debounce_ticks.clamp(1, 25)`).
+    SetCaptouchConfig = 0xDC05,
 }
 
 impl TryFrom<usize> for CtlCallbackOpcode {
@@ -113,7 +118,58 @@ impl TryFrom<usize> for CtlCallbackOpcode {
             0xDC02 => Ok(Self::TriggerWinkBurst),
             0xDC03 => Ok(Self::SetTuningStream),
             0xDC04 => Ok(Self::SampleCapNow),
+            0xDC05 => Ok(Self::SetCaptouchConfig),
             other => Err(other),
+        }
+    }
+}
+
+/// Typed scalar helper for unprivileged captouch tuning callbacks pushed from
+/// `dabao-ctl-svc` to `baosk-presence-svc`'s isolated `tuning_sid`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TuningCmd {
+    /// Enable or disable periodic captouch tuning stream (`arg1` = `0 | 1`).
+    SetTuningStream(bool),
+    /// Request an immediate forced captouch sample.
+    SampleCapNow,
+    /// Push live captouch sensitivity (`arg1` = threshold, `arg2` = debounce_ticks).
+    SetCaptouchConfig {
+        threshold: u16,
+        debounce_ticks: u8,
+    },
+}
+
+impl TuningCmd {
+    /// Encode this tuning callback into `(opcode, arg1, arg2)` scalar registers.
+    #[inline]
+    pub const fn to_scalar_parts(self) -> (CtlCallbackOpcode, usize, usize) {
+        match self {
+            Self::SetTuningStream(enabled) => {
+                (CtlCallbackOpcode::SetTuningStream, enabled as usize, 0)
+            }
+            Self::SampleCapNow => (CtlCallbackOpcode::SampleCapNow, 0, 0),
+            Self::SetCaptouchConfig {
+                threshold,
+                debounce_ticks,
+            } => (
+                CtlCallbackOpcode::SetCaptouchConfig,
+                threshold as usize,
+                debounce_ticks as usize,
+            ),
+        }
+    }
+
+    /// Decode a received `(opcode, arg1, arg2)` scalar callback on `tuning_sid`.
+    #[inline]
+    pub fn from_scalar(opcode: usize, arg1: usize, arg2: usize) -> Option<Self> {
+        match CtlCallbackOpcode::try_from(opcode).ok()? {
+            CtlCallbackOpcode::SetTuningStream => Some(Self::SetTuningStream(arg1 != 0)),
+            CtlCallbackOpcode::SampleCapNow => Some(Self::SampleCapNow),
+            CtlCallbackOpcode::SetCaptouchConfig => Some(Self::SetCaptouchConfig {
+                threshold: arg1.min(u16::MAX as usize) as u16,
+                debounce_ticks: arg2.min(u8::MAX as usize) as u8,
+            }),
+            CtlCallbackOpcode::SetBlinkConfig | CtlCallbackOpcode::TriggerWinkBurst => None,
         }
     }
 }
@@ -320,11 +376,28 @@ mod tests {
         assert_eq!(CtlOpcode::try_from(0), Err(0));
         assert_eq!(CtlOpcode::try_from(99), Err(99));
 
-        for raw in [0xDC01, 0xDC02, 0xDC03, 0xDC04] {
+        for raw in [0xDC01, 0xDC02, 0xDC03, 0xDC04, 0xDC05] {
             let cb = CtlCallbackOpcode::try_from(raw).unwrap();
             assert_eq!(cb as usize, raw);
         }
-        assert_eq!(CtlCallbackOpcode::try_from(0xDC05), Err(0xDC05));
+        assert_eq!(CtlCallbackOpcode::try_from(0xDC06), Err(0xDC06));
+
+        for cmd in [
+            TuningCmd::SetTuningStream(true),
+            TuningCmd::SetTuningStream(false),
+            TuningCmd::SampleCapNow,
+            TuningCmd::SetCaptouchConfig {
+                threshold: 12,
+                debounce_ticks: 4,
+            },
+        ] {
+            let (op, a1, a2) = cmd.to_scalar_parts();
+            assert_eq!(TuningCmd::from_scalar(op as usize, a1, a2), Some(cmd));
+        }
+        assert_eq!(
+            TuningCmd::from_scalar(CtlCallbackOpcode::SetBlinkConfig as usize, 0, 0),
+            None
+        );
     }
 
     #[test]

@@ -110,6 +110,17 @@ impl DebounceFilter {
     pub const fn is_awaiting_release(&self) -> bool {
         self.awaiting_release
     }
+
+    /// Configured consecutive active ticks required to confirm a press.
+    pub const fn confirm_ticks(&self) -> u8 {
+        self.confirm_ticks
+    }
+
+    /// Update the required consecutive active ticks live without resetting
+    /// `awaiting_release` or `triggered` latches.
+    pub fn set_confirm_ticks(&mut self, ticks: u8) {
+        self.confirm_ticks = if ticks == 0 { 1 } else { ticks };
+    }
 }
 
 /// Capacitive-touch threshold, saturating baseline delta, idle drift tracking,
@@ -157,6 +168,23 @@ impl CaptouchFilter {
 
     pub const fn threshold(&self) -> u32 {
         self.threshold
+    }
+
+    /// Configured consecutive active ticks required to confirm a touch.
+    pub const fn confirm_ticks(&self) -> u8 {
+        self.debounce.confirm_ticks()
+    }
+
+    /// Update the positive touch delta threshold live without resetting the
+    /// calibrated baseline.
+    pub fn set_threshold(&mut self, threshold: u32) {
+        self.threshold = if threshold == 0 { 1 } else { threshold };
+    }
+
+    /// Update the debounce tick count live without resetting the calibrated
+    /// baseline.
+    pub fn set_confirm_ticks(&mut self, ticks: u8) {
+        self.debounce.set_confirm_ticks(ticks);
     }
 
     /// Returns `true` if `raw` exceeds `baseline` by at least `threshold`
@@ -302,6 +330,16 @@ impl LedStateMachine {
             self.phase = 0;
         }
         self.wink_active = active;
+    }
+
+    /// Update low-brightness dim mode live.
+    pub fn set_dim(&mut self, dim: bool) {
+        self.dim = dim;
+    }
+
+    /// Returns `true` when low-brightness dim scaling is active.
+    pub const fn dim(&self) -> bool {
+        self.dim
     }
 
     /// Start a transient confirmation (green) or decline (red) flash.
@@ -623,6 +661,45 @@ mod tests {
         assert!(!sensitive.update(102));
         assert!(sensitive.update(103));
         assert!(!sensitive.update(104)); // one-shot
+    }
+
+    #[test]
+    fn captouch_filter_live_threshold_and_debounce_tuning_preserves_baseline() {
+        let mut f = CaptouchFilter::new(120, 10, 3);
+        assert_eq!(f.baseline(), 120);
+        assert_eq!(f.threshold(), 10);
+        assert_eq!(f.confirm_ticks(), 3);
+
+        // Delta +6 does not qualify at threshold 10.
+        assert!(!f.is_raw_touched(126));
+
+        // Lower threshold live to 5 -> takes effect immediately, baseline preserved.
+        f.set_threshold(5);
+        assert_eq!(f.baseline(), 120);
+        assert_eq!(f.threshold(), 5);
+        assert!(f.is_raw_touched(126));
+
+        // Change debounce live from 3 ticks to 1 tick without resetting baseline.
+        f.set_confirm_ticks(1);
+        assert_eq!(f.baseline(), 120);
+        assert_eq!(f.confirm_ticks(), 1);
+        f.arm(120);
+        assert!(f.update(126));
+
+        // Increase debounce live to 4 ticks -> requires 4 consecutive active samples.
+        f.set_confirm_ticks(4);
+        assert_eq!(f.confirm_ticks(), 4);
+        f.arm(120);
+        assert!(!f.update(126));
+        assert!(!f.update(126));
+        assert!(!f.update(126));
+        assert!(f.update(126));
+
+        // Raising threshold above delta immediately stops touch detection.
+        f.set_threshold(20);
+        assert_eq!(f.baseline(), 120);
+        assert!(!f.is_raw_touched(126));
+        assert!(f.is_raw_touched(140));
     }
 
     #[test]

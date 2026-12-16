@@ -87,7 +87,7 @@ mod enabled {
     use dabao_ctl_svc::DabaoCtlClient;
     use dabao_indicator_svc::DabaoIndicatorClient;
     #[cfg(feature = "delegated-tuning")]
-    use dabao_platform_ipc::ctl::CtlCallbackOpcode;
+    use dabao_platform_ipc::TuningCmd;
     use dabao_platform_ipc::ctl::{FaultKind, PresenceModeCode};
     use dabao_platform_ipc::indicator::IndicatorOutcome;
     use xous::CID;
@@ -258,9 +258,10 @@ mod enabled {
     /// Spawn a strictly unprivileged callback bridge thread listening on a
     /// private `tuning_sid` shared with `dabao-ctl-svc`.
     ///
-    /// Security guarantee: this thread ONLY recognizes `SetTuningStream` and
-    /// `SampleCapNow`. It cannot invoke `SetCheckActive`, `OnOutcome`, or
-    /// `PRESENCE_EVENT_OPCODE`, so even full compromise of `dabao-ctl-svc`
+    /// Security guarantee: this thread ONLY recognizes `SetTuningStream`,
+    /// `SampleCapNow`, and hard-clamped `SetCaptouchConfig` (`threshold in 2..=200`,
+    /// `debounce_ticks in 1..=25`). It cannot invoke `SetCheckActive`, `OnOutcome`,
+    /// or `PRESENCE_EVENT_OPCODE`, so even full compromise of `dabao-ctl-svc`
     /// cannot forge physical user presence.
     #[cfg(feature = "delegated-tuning")]
     fn spawn_unprivileged_tuning_bridge(hw_cmd_cid: CID) -> SID {
@@ -288,26 +289,45 @@ mod enabled {
                 continue;
             };
             if let Some(s) = msg.body.scalar_message() {
-                match CtlCallbackOpcode::try_from(msg.body.id()) {
-                    Ok(CtlCallbackOpcode::SetTuningStream) => {
+                match TuningCmd::from_scalar(msg.body.id(), s.arg1, s.arg2) {
+                    Some(TuningCmd::SetTuningStream(enabled)) => {
                         let _ = xous::try_send_message(
                             hw_cmd_cid,
                             Message::new_scalar(
                                 crate::HwCmd::SetTuningStream as usize,
-                                usize::from(s.arg1 != 0),
+                                usize::from(enabled),
                                 0,
                                 0,
                                 0,
                             ),
                         );
                     }
-                    Ok(CtlCallbackOpcode::SampleCapNow) => {
+                    Some(TuningCmd::SampleCapNow) => {
                         let _ = xous::try_send_message(
                             hw_cmd_cid,
                             Message::new_scalar(crate::HwCmd::SampleCapNow as usize, 0, 0, 0, 0),
                         );
                     }
-                    _ => {}
+                    Some(TuningCmd::SetCaptouchConfig {
+                        threshold,
+                        debounce_ticks,
+                    }) => {
+                        let (thr, deb) = hardware::clamp_captouch_config(
+                            threshold as usize,
+                            debounce_ticks as usize,
+                        );
+                        let _ = xous::try_send_message(
+                            hw_cmd_cid,
+                            Message::new_scalar(
+                                crate::HwCmd::SetCaptouchConfig as usize,
+                                thr as usize,
+                                deb as usize,
+                                0,
+                                0,
+                            ),
+                        );
+                    }
+                    None => {}
                 }
             }
             if msg.body.is_blocking() {

@@ -9,10 +9,17 @@
 use baosk_signal::wire::FrameAccumulator;
 use baosk_signal::wire::WireCodec;
 #[cfg(feature = "serial-rx")]
-use baosk_signal::{AckKind, BlinkConfig, HostCmd, MAX_LEVEL};
+use baosk_signal::{AckKind, BlinkConfig, HostCmd, MAX_LEVEL, PrefKey};
 #[cfg(any(feature = "serial-rx", feature = "level-tuning"))]
 use baosk_signal::{CmdError, SignalLevel};
-use baosk_signal::{FaultCode, PresenceMode, RuntimeSignalConfig, SignalEvent};
+#[cfg(feature = "board-dabao")]
+use baosk_signal::{PREFS_RECORD_LEN, PREFS_SLOT_A, PREFS_SLOT_B, load_ab_prefs};
+#[cfg(all(feature = "board-dabao", feature = "serial-rx"))]
+use baosk_signal::{encode_prefs_record, next_write_slot};
+use baosk_signal::{
+    DevicePrefs, FaultCode, PrefsAbState, PresenceMode, RuntimeSignalConfig, SignalEvent,
+};
+use dabao_platform_ipc::TuningCmd;
 use dabao_platform_ipc::ctl::{
     CtlCallbackOpcode, CtlOpcode, CtlTelemetryCounters, FaultKind, PresenceModeCode,
     SERVER_NAME_DABAO_CTL, UpEventKind, decode_cap_sample_args,
@@ -46,6 +53,10 @@ enum RxCmdTag {
     Reboot = 7,
     CmdErr = 8,
     Wink = 9,
+    GetPrefs = 10,
+    SetPref = 11,
+    SavePrefs = 12,
+    ResetPrefs = 13,
 }
 
 fn to_presence_mode(code: PresenceModeCode) -> PresenceMode {
@@ -85,17 +96,58 @@ struct CtlBusServer {
     tt: ticktimer::Ticktimer,
     config: RuntimeSignalConfig,
     counters: CtlTelemetryCounters,
+    prefs: DevicePrefs,
+    #[allow(dead_code)]
+    ab_state: PrefsAbState,
+    #[allow(dead_code)]
+    prefs_persisted: bool,
+    #[cfg(feature = "board-dabao")]
+    #[allow(dead_code)]
+    ks: keystore::Keystore,
     presence_listener_cid: Option<CID>,
     indicator_listener_cid: Option<CID>,
 }
 
 impl CtlBusServer {
-    fn new() -> Self {
+    fn new(xns: &xous_names::XousNames) -> Self {
+        #[cfg(feature = "board-dabao")]
+        let (ks, prefs, ab_state) = {
+            let ks = keystore::Keystore::new(xns);
+            let slot_a = ks
+                .read_app_key(PREFS_SLOT_A)
+                .unwrap_or([0xFF; PREFS_RECORD_LEN]);
+            let slot_b = ks
+                .read_app_key(PREFS_SLOT_B)
+                .unwrap_or([0xFF; PREFS_RECORD_LEN]);
+            let (prefs, ab_state) = load_ab_prefs(&slot_a, &slot_b);
+            (ks, prefs, ab_state)
+        };
+        #[cfg(not(feature = "board-dabao"))]
+        let (prefs, ab_state) = {
+            let _ = xns;
+            (DevicePrefs::default(), PrefsAbState::UNINITIALIZED)
+        };
+
+        let mut config = RuntimeSignalConfig::with_level(prefs.boot_signal_level);
+        config.set_blink(prefs.blink());
+        log::info!(
+            "dabao-ctl-svc: prefs loaded (cap_thr={} cap_deb={} boot_level={} seq={})",
+            prefs.captouch_threshold,
+            prefs.captouch_debounce_ticks,
+            prefs.boot_signal_level.as_str(),
+            ab_state.seq
+        );
+
         Self {
             usb: UsbHid::new(),
             tt: ticktimer::Ticktimer::new().expect("failed to connect to ticktimer"),
-            config: RuntimeSignalConfig::new(),
+            config,
             counters: CtlTelemetryCounters::new(),
+            prefs,
+            ab_state,
+            prefs_persisted: true,
+            #[cfg(feature = "board-dabao")]
+            ks,
             presence_listener_cid: None,
             indicator_listener_cid: None,
         }
@@ -169,14 +221,16 @@ impl CtlBusServer {
             CtlOpcode::RegisterPresenceListener => {
                 if Self::install_listener(&mut self.presence_listener_cid, [a1, a2, a3, a4]) {
                     log::info!("dabao-ctl-svc: registered presence tuning listener SID");
+                    self.push_captouch_config();
                     #[cfg(feature = "level-tuning")]
                     {
-                        let tuning_on = usize::from(self.config.allows(SignalLevel::Tuning));
+                        let tuning_on = self.config.allows(SignalLevel::Tuning);
+                        let (op, t1, t2) = TuningCmd::SetTuningStream(tuning_on).to_scalar_parts();
                         let _ = Self::push_callback(
                             &mut self.presence_listener_cid,
-                            CtlCallbackOpcode::SetTuningStream,
-                            tuning_on,
-                            0,
+                            op,
+                            t1,
+                            t2,
                             0,
                         );
                     }
@@ -374,6 +428,8 @@ impl CtlBusServer {
                     off_ms: a4 as u16,
                 };
                 let effective = self.config.set_blink(requested);
+                self.prefs.set_blink(effective);
+                self.prefs_persisted = false;
                 let _ = Self::push_callback(
                     &mut self.indicator_listener_cid,
                     CtlCallbackOpcode::SetBlinkConfig,
@@ -437,11 +493,122 @@ impl CtlBusServer {
                 );
                 self.emit_reply(&SignalEvent::Ack { cmd: AckKind::Wink });
             }
+            x if x == RxCmdTag::GetPrefs as usize => {
+                self.emit_prefs_snapshot();
+            }
+            x if x == RxCmdTag::SetPref as usize => {
+                let Some(key) = PrefKey::from_u8(a2 as u8) else {
+                    self.emit_reply(&SignalEvent::Err {
+                        code: CmdError::InvalidArgs,
+                    });
+                    return;
+                };
+                if let Err(code) = self.prefs.apply_pref(key, a3 as u32) {
+                    self.emit_reply(&SignalEvent::Err { code });
+                    return;
+                }
+                self.prefs_persisted = false;
+                self.push_live_pref(key);
+                self.emit_prefs_snapshot();
+            }
+            x if x == RxCmdTag::SavePrefs as usize => {
+                if self.persist_prefs() {
+                    self.emit_prefs_snapshot();
+                } else {
+                    self.emit_reply(&SignalEvent::Err {
+                        code: CmdError::Unavailable,
+                    });
+                }
+            }
+            x if x == RxCmdTag::ResetPrefs as usize => {
+                self.prefs = DevicePrefs::default();
+                self.push_all_live_prefs();
+                self.prefs_persisted = false;
+                let _ = self.persist_prefs();
+                self.emit_prefs_snapshot();
+            }
             x if x == RxCmdTag::CmdErr as usize => {
                 let code = cmd_err_from_usize(a2);
                 self.emit_reply(&SignalEvent::Err { code });
             }
             _ => {}
+        }
+    }
+
+    fn push_captouch_config(&mut self) {
+        let (op, a1, a2) = TuningCmd::SetCaptouchConfig {
+            threshold: self.prefs.captouch_threshold,
+            debounce_ticks: self.prefs.captouch_debounce_ticks,
+        }
+        .to_scalar_parts();
+        let _ = Self::push_callback(&mut self.presence_listener_cid, op, a1, a2, 0);
+    }
+
+    #[cfg(feature = "serial-rx")]
+    fn emit_prefs_snapshot(&self) {
+        self.emit_reply(&SignalEvent::PrefsSnapshot {
+            prefs: self.prefs,
+            persisted: self.prefs_persisted,
+            seq: self.ab_state.seq,
+        });
+    }
+
+    #[cfg(feature = "serial-rx")]
+    fn push_live_pref(&mut self, key: PrefKey) {
+        match key {
+            PrefKey::CaptouchThreshold | PrefKey::CaptouchDebounceTicks => {
+                self.push_captouch_config();
+            }
+            PrefKey::BlinkCount | PrefKey::BlinkOnMs | PrefKey::BlinkOffMs => {
+                let blink = self.config.set_blink(self.prefs.blink());
+                let _ = Self::push_callback(
+                    &mut self.indicator_listener_cid,
+                    CtlCallbackOpcode::SetBlinkConfig,
+                    blink.count as usize,
+                    blink.on_ms as usize,
+                    blink.off_ms as usize,
+                );
+            }
+            PrefKey::BootSignalLevel | PrefKey::LedDim => {}
+        }
+    }
+
+    #[cfg(feature = "serial-rx")]
+    fn push_all_live_prefs(&mut self) {
+        self.push_captouch_config();
+        let blink = self.config.set_blink(self.prefs.blink());
+        let _ = Self::push_callback(
+            &mut self.indicator_listener_cid,
+            CtlCallbackOpcode::SetBlinkConfig,
+            blink.count as usize,
+            blink.on_ms as usize,
+            blink.off_ms as usize,
+        );
+    }
+
+    #[cfg(feature = "serial-rx")]
+    fn persist_prefs(&mut self) -> bool {
+        #[cfg(feature = "board-dabao")]
+        {
+            let (slot, next_seq) = next_write_slot(self.ab_state);
+            let record = encode_prefs_record(&self.prefs, next_seq);
+            match self.ks.write_app_key(slot, &record) {
+                Ok(()) => {
+                    self.ab_state.record_write(slot, next_seq);
+                    self.prefs_persisted = true;
+                    true
+                }
+                Err(err) => {
+                    log::error!(
+                        "dabao-ctl-svc: failed to persist prefs to slot {slot}: {err:?}"
+                    );
+                    false
+                }
+            }
+        }
+        #[cfg(not(feature = "board-dabao"))]
+        {
+            false
         }
     }
 }
@@ -490,6 +657,22 @@ fn forward_host_cmd(server_cid: CID, cmd: HostCmd) {
         }
         HostCmd::Reboot => Message::new_scalar(OPCODE_RX_CMD, RxCmdTag::Reboot as usize, 0, 0, 0),
         HostCmd::Wink => Message::new_scalar(OPCODE_RX_CMD, RxCmdTag::Wink as usize, 0, 0, 0),
+        HostCmd::GetPrefs => {
+            Message::new_scalar(OPCODE_RX_CMD, RxCmdTag::GetPrefs as usize, 0, 0, 0)
+        }
+        HostCmd::SetPref { key, value } => Message::new_scalar(
+            OPCODE_RX_CMD,
+            RxCmdTag::SetPref as usize,
+            key as usize,
+            value as usize,
+            0,
+        ),
+        HostCmd::SavePrefs => {
+            Message::new_scalar(OPCODE_RX_CMD, RxCmdTag::SavePrefs as usize, 0, 0, 0)
+        }
+        HostCmd::ResetPrefs => {
+            Message::new_scalar(OPCODE_RX_CMD, RxCmdTag::ResetPrefs as usize, 0, 0, 0)
+        }
     };
     let _ = xous::try_send_message(server_cid, msg);
 }
@@ -539,7 +722,7 @@ fn main() {
         .register_name(SERVER_NAME_DABAO_CTL, None)
         .expect("failed to register dabao-ctl-svc");
 
-    let mut bus = CtlBusServer::new();
+    let mut bus = CtlBusServer::new(&xns);
     #[cfg(feature = "serial-rx")]
     spawn_rx_thread(sid);
 

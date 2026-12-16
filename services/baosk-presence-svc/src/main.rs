@@ -75,6 +75,10 @@ pub(crate) enum HwCmd {
     SampleCapNow = 6,
     #[cfg(feature = "signal-serial-rx")]
     TriggerWinkBurst = 7,
+    #[cfg(any(feature = "signal-serial-rx", feature = "delegated-tuning"))]
+    SetCaptouchConfig = 8,
+    #[cfg(feature = "signal-serial-rx")]
+    SetLedDim = 9,
 }
 
 impl HwCmd {
@@ -90,6 +94,10 @@ impl HwCmd {
             6 => Some(Self::SampleCapNow),
             #[cfg(feature = "signal-serial-rx")]
             7 => Some(Self::TriggerWinkBurst),
+            #[cfg(any(feature = "signal-serial-rx", feature = "delegated-tuning"))]
+            8 => Some(Self::SetCaptouchConfig),
+            #[cfg(feature = "signal-serial-rx")]
+            9 => Some(Self::SetLedDim),
             _ => None,
         }
     }
@@ -269,6 +277,15 @@ fn apply_hw_cmd(
                 hw.set_wink_led(true);
                 state.wink_burst_ticks = SERIAL_WINK_BURST_TICKS;
             }
+        }
+        #[cfg(any(feature = "signal-serial-rx", feature = "delegated-tuning"))]
+        Some(HwCmd::SetCaptouchConfig) => {
+            let (thr, deb) = hardware::clamp_captouch_config(s.arg1, s.arg2);
+            hardware::set_captouch_config(hw, thr, deb);
+        }
+        #[cfg(feature = "signal-serial-rx")]
+        Some(HwCmd::SetLedDim) => {
+            hardware::set_led_dim(hw, s.arg1 != 0);
         }
         None => {
             log::warn!(

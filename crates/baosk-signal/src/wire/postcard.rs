@@ -162,7 +162,9 @@ impl<const N: usize> CobsAccumulator<N> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{AckKind, BlinkConfig, CmdError, FaultCode, PresenceMode, SignalLevel};
+    use crate::{
+        AckKind, BlinkConfig, CmdError, DevicePrefs, FaultCode, PrefKey, PresenceMode, SignalLevel,
+    };
 
     #[test]
     fn postcard_device_frame_roundtrip_all_events() {
@@ -240,6 +242,22 @@ mod tests {
                     touched: true,
                 },
             ),
+            (
+                6000,
+                SignalEvent::PrefsSnapshot {
+                    prefs: DevicePrefs {
+                        captouch_threshold: 8,
+                        captouch_debounce_ticks: 4,
+                        blink_count: 2,
+                        blink_on_ms: 150,
+                        blink_off_ms: 350,
+                        boot_signal_level: SignalLevel::Telemetry,
+                        led_dim: true,
+                    },
+                    persisted: true,
+                    seq: 42,
+                },
+            ),
         ];
 
         let mut buf = [0u8; MAX_POSTCARD_FRAME_LEN];
@@ -254,12 +272,14 @@ mod tests {
             let decoded = decode_device_frame_slice(&buf[..n]).unwrap();
             assert_eq!(decoded, frame);
         }
-        let wink_frame = PostcardDeviceFrame {
-            uptime_ms: 5350,
-            event: SignalEvent::Ack { cmd: AckKind::Wink },
-        };
-        let n = encode_device_frame(&wink_frame, &mut buf).unwrap();
-        assert_eq!(decode_device_frame_slice(&buf[..n]).unwrap(), wink_frame);
+        for ack in [AckKind::Wink, AckKind::SavePrefs, AckKind::ResetPrefs] {
+            let frame = PostcardDeviceFrame {
+                uptime_ms: 5350,
+                event: SignalEvent::Ack { cmd: ack },
+            };
+            let n = encode_device_frame(&frame, &mut buf).unwrap();
+            assert_eq!(decode_device_frame_slice(&buf[..n]).unwrap(), frame);
+        }
     }
 
     #[test]
@@ -278,6 +298,17 @@ mod tests {
             HostCmd::SampleCap,
             HostCmd::Reboot,
             HostCmd::Wink,
+            HostCmd::GetPrefs,
+            HostCmd::SetPref {
+                key: PrefKey::CaptouchThreshold,
+                value: 8,
+            },
+            HostCmd::SetPref {
+                key: PrefKey::LedDim,
+                value: 1,
+            },
+            HostCmd::SavePrefs,
+            HostCmd::ResetPrefs,
         ];
         let mut buf = [0u8; MAX_POSTCARD_FRAME_LEN];
         for (seq, cmd) in cmds.into_iter().enumerate() {

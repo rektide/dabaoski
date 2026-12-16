@@ -9,6 +9,38 @@
 //!    (`BIO[12]` / `PB12`, directly above `GND`) with no external LED.
 //! 5. Fallback — fail-safe [`baosk_presence::PendingHardware`] (never spoofs UP).
 
+#[cfg(any(feature = "signal-serial-rx", feature = "delegated-tuning"))]
+pub const SAFE_MIN_CAPTOUCH_THRESHOLD: u32 = 2;
+#[cfg(any(feature = "signal-serial-rx", feature = "delegated-tuning"))]
+pub const SAFE_MAX_CAPTOUCH_THRESHOLD: u32 = 200;
+#[cfg(any(feature = "signal-serial-rx", feature = "delegated-tuning"))]
+pub const SAFE_MIN_DEBOUNCE_TICKS: u8 = 1;
+#[cfg(any(feature = "signal-serial-rx", feature = "delegated-tuning"))]
+pub const SAFE_MAX_DEBOUNCE_TICKS: u8 = 25;
+
+/// Hard security clamp enforced inside the trusted physical UP service so an
+/// untrusted host or compromised `dabao-ctl-svc` can NEVER lower captouch
+/// threshold to `0` or `1` (or debounce to `0`) to spoof physical presence.
+#[cfg(any(feature = "signal-serial-rx", feature = "delegated-tuning"))]
+#[inline]
+pub const fn clamp_captouch_config(threshold: usize, debounce_ticks: usize) -> (u32, u8) {
+    let thr = if threshold < SAFE_MIN_CAPTOUCH_THRESHOLD as usize {
+        SAFE_MIN_CAPTOUCH_THRESHOLD
+    } else if threshold > SAFE_MAX_CAPTOUCH_THRESHOLD as usize {
+        SAFE_MAX_CAPTOUCH_THRESHOLD
+    } else {
+        threshold as u32
+    };
+    let deb = if debounce_ticks < SAFE_MIN_DEBOUNCE_TICKS as usize {
+        SAFE_MIN_DEBOUNCE_TICKS
+    } else if debounce_ticks > SAFE_MAX_DEBOUNCE_TICKS as usize {
+        SAFE_MAX_DEBOUNCE_TICKS
+    } else {
+        debounce_ticks as u8
+    };
+    (thr, deb)
+}
+
 #[cfg(feature = "dev-auto-presence")]
 mod backend {
     use baosk_presence::{AutoAcceptHardware, DEFAULT_AUTO_ACCEPT_DELAY_TICKS};
@@ -40,6 +72,12 @@ mod backend {
         _sink: &mut crate::delegated::MonitorCtlSink,
     ) {
     }
+
+    #[cfg(any(feature = "signal-serial-rx", feature = "delegated-tuning"))]
+    pub fn set_captouch_config(_hw: &mut ActiveHardware, _threshold: u32, _debounce_ticks: u8) {}
+
+    #[cfg(feature = "signal-serial-rx")]
+    pub fn set_led_dim(_hw: &mut ActiveHardware, _dim: bool) {}
 }
 
 #[cfg(all(feature = "gpio-presence", not(feature = "dev-auto-presence")))]
@@ -198,6 +236,12 @@ mod backend {
         _sink: &mut crate::delegated::MonitorCtlSink,
     ) {
     }
+
+    #[cfg(any(feature = "signal-serial-rx", feature = "delegated-tuning"))]
+    pub fn set_captouch_config(_hw: &mut ActiveHardware, _threshold: u32, _debounce_ticks: u8) {}
+
+    #[cfg(feature = "signal-serial-rx")]
+    pub fn set_led_dim(_hw: &mut ActiveHardware, _dim: bool) {}
 }
 
 #[cfg(all(
@@ -467,6 +511,27 @@ mod backend {
         let touched = hw.filter.is_raw_touched(raw);
         Some((DEFAULT_CAPTOUCH_PIN, raw, baseline, threshold, touched))
     }
+
+    #[cfg(any(feature = "signal-serial-rx", feature = "delegated-tuning"))]
+    pub fn set_captouch_config(hw: &mut ActiveHardware, threshold: u32, debounce_ticks: u8) {
+        let (thr, deb) = super::clamp_captouch_config(threshold as usize, debounce_ticks as usize);
+        hw.filter.set_threshold(thr);
+        hw.filter.set_confirm_ticks(deb);
+        if let Some(cap) = hw.captouch.as_mut() {
+            cap.set_threshold(thr);
+        }
+        log::info!(
+            "baosk-presence-svc: bio captouch config updated threshold={} debounce_ticks={}",
+            thr,
+            deb
+        );
+    }
+
+    #[cfg(feature = "signal-serial-rx")]
+    pub fn set_led_dim(hw: &mut ActiveHardware, dim: bool) {
+        hw.led.set_dim(dim);
+        hw.sync_led();
+    }
 }
 
 #[cfg(all(
@@ -674,6 +739,24 @@ mod backend {
         let touched = hw.filter.is_raw_touched(raw);
         Some((DEFAULT_CAPTOUCH_PIN, raw, baseline, threshold, touched))
     }
+
+    #[cfg(any(feature = "signal-serial-rx", feature = "delegated-tuning"))]
+    pub fn set_captouch_config(hw: &mut ActiveHardware, threshold: u32, debounce_ticks: u8) {
+        let (thr, deb) = super::clamp_captouch_config(threshold as usize, debounce_ticks as usize);
+        hw.filter.set_threshold(thr);
+        hw.filter.set_confirm_ticks(deb);
+        if let Some(cap) = hw.captouch.as_mut() {
+            cap.set_threshold(thr);
+        }
+        log::info!(
+            "baosk-presence-svc: bare captouch config updated threshold={} debounce_ticks={}",
+            thr,
+            deb
+        );
+    }
+
+    #[cfg(feature = "signal-serial-rx")]
+    pub fn set_led_dim(_hw: &mut ActiveHardware, _dim: bool) {}
 }
 
 #[cfg(all(
@@ -714,6 +797,12 @@ mod backend {
         _sink: &mut crate::delegated::MonitorCtlSink,
     ) {
     }
+
+    #[cfg(any(feature = "signal-serial-rx", feature = "delegated-tuning"))]
+    pub fn set_captouch_config(_hw: &mut ActiveHardware, _threshold: u32, _debounce_ticks: u8) {}
+
+    #[cfg(feature = "signal-serial-rx")]
+    pub fn set_led_dim(_hw: &mut ActiveHardware, _dim: bool) {}
 }
 
 // Acknowledge optional `bio-lib` when `board-dabao` (`bare-presence`) or
@@ -732,4 +821,8 @@ pub use backend::{PRESENCE_MODE, report_init_status};
 pub use backend::report_delegated_init;
 #[cfg(any(feature = "signal-serial-tuning", feature = "delegated-tuning"))]
 pub use backend::read_captouch_sample;
+#[cfg(any(feature = "signal-serial-rx", feature = "delegated-tuning"))]
+pub use backend::set_captouch_config;
+#[cfg(feature = "signal-serial-rx")]
+pub use backend::set_led_dim;
 pub use backend::{ActiveHardware, MODE_NAME, init_hardware};

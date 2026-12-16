@@ -16,12 +16,12 @@ use crate::wire::WireCodec;
 use crate::wire::buf::BufWriter;
 use crate::wire::text_cmd::{encode_text_cmd, parse_text_cmd};
 use crate::{
-    AckKind, BlinkConfig, CmdError, FaultCode, HostCmd, PresenceMode, SignalEvent, SignalLevel,
-    WireError, WireFormat,
+    AckKind, BlinkConfig, CmdError, DevicePrefs, FaultCode, HostCmd, PresenceMode, SignalEvent,
+    SignalLevel, WireError, WireFormat,
 };
 
 /// Recommended stack buffer size for [`encode_kv`].
-pub const MAX_KV_FRAME_LEN: usize = 192;
+pub const MAX_KV_FRAME_LEN: usize = 256;
 
 /// Zero-sized [`WireCodec`] driver for symmetric bidirectional `verb [name] key=val`
 /// text framing (`wire-kv`).
@@ -155,6 +155,24 @@ pub fn encode_kv(uptime_ms: u32, event: &SignalEvent, buf: &mut [u8]) -> Result<
             u8::from(touched),
             uptime_ms,
         ),
+        SignalEvent::PrefsSnapshot {
+            prefs,
+            persisted,
+            seq,
+        } => writeln!(
+            w,
+            "ok prefs cap_threshold={} cap_debounce={} blink_count={} blink_on_ms={} blink_off_ms={} boot_level={} led_dim={} saved={} seq={} t={}",
+            prefs.captouch_threshold,
+            prefs.captouch_debounce_ticks,
+            prefs.blink_count,
+            prefs.blink_on_ms,
+            prefs.blink_off_ms,
+            prefs.boot_signal_level.as_str(),
+            u8::from(prefs.led_dim),
+            u8::from(persisted),
+            seq,
+            uptime_ms,
+        ),
     };
     if res.is_err() {
         return Err(WireError::BufferTooSmall);
@@ -267,6 +285,21 @@ pub fn decode_kv_line(line: &str) -> Result<(u32, SignalEvent), WireError> {
                     "pong" => SignalEvent::Pong {
                         uptime_ms: fields.uptime_ms.unwrap_or(fields.t),
                     },
+                    "prefs" => SignalEvent::PrefsSnapshot {
+                        prefs: DevicePrefs {
+                            captouch_threshold: fields.cap_threshold.ok_or(WireError::MissingField)?,
+                            captouch_debounce_ticks: fields
+                                .cap_debounce
+                                .ok_or(WireError::MissingField)?,
+                            blink_count: fields.count.ok_or(WireError::MissingField)?,
+                            blink_on_ms: fields.on_ms.ok_or(WireError::MissingField)?,
+                            blink_off_ms: fields.off_ms.ok_or(WireError::MissingField)?,
+                            boot_signal_level: fields.boot_level.ok_or(WireError::MissingField)?,
+                            led_dim: fields.led_dim.ok_or(WireError::MissingField)?,
+                        },
+                        persisted: fields.saved.ok_or(WireError::MissingField)?,
+                        seq: fields.seq.ok_or(WireError::MissingField)?,
+                    },
                     _ => return Err(WireError::UnknownEvent),
                 };
                 Ok((fields.t, event))
@@ -303,6 +336,12 @@ struct KvFields<'a> {
     delta: Option<u32>,
     thr: Option<u32>,
     touched: Option<bool>,
+    cap_threshold: Option<u16>,
+    cap_debounce: Option<u8>,
+    boot_level: Option<SignalLevel>,
+    led_dim: Option<bool>,
+    saved: Option<bool>,
+    seq: Option<u32>,
 }
 
 impl<'a> KvFields<'a> {
@@ -349,6 +388,19 @@ impl<'a> KvFields<'a> {
                 "delta" | "d" => f.delta = Some(v.parse().map_err(|_| WireError::InvalidValue)?),
                 "thr" => f.thr = Some(v.parse().map_err(|_| WireError::InvalidValue)?),
                 "touched" | "touch" => f.touched = Some(parse_kv_bool(v)?),
+                "cap_threshold" => {
+                    f.cap_threshold = Some(v.parse().map_err(|_| WireError::InvalidValue)?);
+                }
+                "cap_debounce" => {
+                    f.cap_debounce = Some(v.parse().map_err(|_| WireError::InvalidValue)?);
+                }
+                "boot_level" => {
+                    f.boot_level =
+                        Some(SignalLevel::from_str_name(v).ok_or(WireError::InvalidValue)?);
+                }
+                "led_dim" => f.led_dim = Some(parse_kv_bool(v)?),
+                "saved" | "persisted" => f.saved = Some(parse_kv_bool(v)?),
+                "seq" => f.seq = Some(v.parse().map_err(|_| WireError::InvalidValue)?),
                 _ => {}
             }
         }
@@ -448,6 +500,22 @@ mod tests {
                     touched: true,
                 },
             ),
+            (
+                6000,
+                SignalEvent::PrefsSnapshot {
+                    prefs: DevicePrefs {
+                        captouch_threshold: 8,
+                        captouch_debounce_ticks: 4,
+                        blink_count: 2,
+                        blink_on_ms: 150,
+                        blink_off_ms: 350,
+                        boot_signal_level: SignalLevel::Telemetry,
+                        led_dim: true,
+                    },
+                    persisted: true,
+                    seq: 42,
+                },
+            ),
         ];
 
         let mut buf = [0u8; MAX_KV_FRAME_LEN];
@@ -459,12 +527,14 @@ mod tests {
             assert_eq!(dec_t, t);
             assert_eq!(dec_ev, ev);
         }
-        let wink_ack = SignalEvent::Ack { cmd: AckKind::Wink };
-        let n = encode_kv(5350, &wink_ack, &mut buf).unwrap();
-        assert_eq!(
-            decode_kv_line(core::str::from_utf8(&buf[..n]).unwrap()).unwrap(),
-            (5350, wink_ack)
-        );
+        for ack in [AckKind::Wink, AckKind::SavePrefs, AckKind::ResetPrefs] {
+            let ev = SignalEvent::Ack { cmd: ack };
+            let n = encode_kv(5350, &ev, &mut buf).unwrap();
+            assert_eq!(
+                decode_kv_line(core::str::from_utf8(&buf[..n]).unwrap()).unwrap(),
+                (5350, ev)
+            );
+        }
     }
 
     #[test]

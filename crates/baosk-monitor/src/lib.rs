@@ -391,15 +391,21 @@ pub fn matches_command_reply(cmd: HostCmd, event: &SignalEvent) -> bool {
         HostCmd::SampleCap => matches!(event, SignalEvent::CapSample { .. }),
         HostCmd::Reboot => matches!(event, SignalEvent::Ack { .. }),
         HostCmd::Wink => matches!(event, SignalEvent::Ack { .. } | SignalEvent::Wink { .. }),
+        HostCmd::GetPrefs | HostCmd::SetPref { .. } => {
+            matches!(event, SignalEvent::PrefsSnapshot { .. })
+        }
+        HostCmd::SavePrefs | HostCmd::ResetPrefs => {
+            matches!(event, SignalEvent::PrefsSnapshot { .. } | SignalEvent::Ack { .. })
+        }
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use baosk_signal::{BlinkConfig, PresenceMode, SignalLevel};
+    use baosk_signal::{BlinkConfig, PrefKey, PresenceMode, SignalLevel};
 
-    fn all_cmds() -> [HostCmd; 9] {
+    fn all_cmds() -> [HostCmd; 13] {
         [
             HostCmd::Ping,
             HostCmd::GetStatus,
@@ -414,6 +420,13 @@ mod tests {
             HostCmd::SampleCap,
             HostCmd::Reboot,
             HostCmd::Wink,
+            HostCmd::GetPrefs,
+            HostCmd::SetPref {
+                key: PrefKey::CaptouchThreshold,
+                value: 8,
+            },
+            HostCmd::SavePrefs,
+            HostCmd::ResetPrefs,
         ]
     }
 

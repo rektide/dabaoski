@@ -29,6 +29,7 @@ usb-bao1x = { workspace = true, optional = true }
 dabao-platform-ipc = { workspace = true, optional = true }
 dabao-ctl-svc = { workspace = true, optional = true }
 dabao-indicator-svc = { workspace = true, optional = true }
+keystore = { workspace = true, optional = true }
 
 [features]
 default = []
@@ -108,8 +109,8 @@ signal-wire-jsonl = ["baosk-signal?/wire-jsonl"]
 signal-wire-kv = ["baosk-signal?/wire-kv"]
 signal-wire-postcard = ["baosk-signal?/wire-postcard"]
 
-# Opt-in USB CDC-ACM inbound host command receiver thread.
-signal-serial-rx = ["signal-serial-status"]
+# Opt-in USB CDC-ACM inbound host command receiver thread (+ persistent DevicePrefs via keystore).
+signal-serial-rx = ["signal-serial-status", "dep:keystore"]
 
 # Opt-in host-initiated reboot via USB serial `reboot` command (disabled by default!).
 signal-serial-reboot = ["signal-serial-rx"]

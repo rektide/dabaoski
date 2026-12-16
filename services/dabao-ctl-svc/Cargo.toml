@@ -25,6 +25,7 @@ usb-bao1x = { workspace = true, optional = true }
 ticktimer = { workspace = true, optional = true }
 log-server = { workspace = true, optional = true }
 log = { workspace = true, optional = true }
+keystore = { workspace = true, optional = true }
 
 [features]
 default = ["server"]
@@ -41,6 +42,7 @@ board-dabao = [
     "server",
     "usb-bao1x/bao1x",
     "usb-bao1x/board-dabao",
+    "dep:keystore",
 ]
 
 # Compile-time telemetry verbosity ceilings

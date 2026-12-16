@@ -11,11 +11,15 @@
 //! - `blink [set] count=<c> on_ms=<on> off_ms=<off>`
 //! - `wink`
 //! - `reboot`
+//! - `prefs` | `get prefs` | `prefs get`
+//! - `prefs set <key> <value>` | `prefs set <key>=<value>` | `pref <key> <value>`
+//! - `prefs save` | `save prefs`
+//! - `prefs reset` | `reset prefs`
 
 use core::fmt::Write as _;
 
 use crate::wire::buf::BufWriter;
-use crate::{BlinkConfig, CmdError, HostCmd, SignalLevel, WireError};
+use crate::{BlinkConfig, CmdError, HostCmd, PrefKey, SignalLevel, WireError};
 
 /// Parse a single trimmed ASCII command line into a [`HostCmd`].
 pub fn parse_text_cmd(line: &str) -> Result<HostCmd, CmdError> {
@@ -87,6 +91,8 @@ pub fn parse_text_cmd(line: &str) -> Result<HostCmd, CmdError> {
             Ok(HostCmd::GetBlink)
         } else if target.eq_ignore_ascii_case("cap") {
             Ok(HostCmd::SampleCap)
+        } else if target.eq_ignore_ascii_case("prefs") {
+            Ok(HostCmd::GetPrefs)
         } else {
             Err(CmdError::UnknownCmd)
         };
@@ -98,9 +104,60 @@ pub fn parse_text_cmd(line: &str) -> Result<HostCmd, CmdError> {
             return parse_level_set(tokens);
         } else if target.eq_ignore_ascii_case("blink") {
             return parse_blink_args(tokens);
+        } else if target.eq_ignore_ascii_case("pref") || target.eq_ignore_ascii_case("prefs") {
+            return parse_pref_set_args(tokens);
         } else {
             return Err(CmdError::UnknownCmd);
         }
+    }
+
+    if head.eq_ignore_ascii_case("save") {
+        return match (tokens.next(), tokens.next()) {
+            (Some(arg), None) if arg.eq_ignore_ascii_case("prefs") => Ok(HostCmd::SavePrefs),
+            _ => Err(CmdError::InvalidArgs),
+        };
+    }
+
+    if head.eq_ignore_ascii_case("reset") {
+        return match (tokens.next(), tokens.next()) {
+            (Some(arg), None) if arg.eq_ignore_ascii_case("prefs") => Ok(HostCmd::ResetPrefs),
+            _ => Err(CmdError::InvalidArgs),
+        };
+    }
+
+    if head.eq_ignore_ascii_case("pref") {
+        return parse_pref_set_args(tokens);
+    }
+
+    if head.eq_ignore_ascii_case("prefs") {
+        let Some(first) = tokens.next() else {
+            return Ok(HostCmd::GetPrefs);
+        };
+        if first.eq_ignore_ascii_case("get") {
+            return if tokens.next().is_none() {
+                Ok(HostCmd::GetPrefs)
+            } else {
+                Err(CmdError::InvalidArgs)
+            };
+        }
+        if first.eq_ignore_ascii_case("save") {
+            return if tokens.next().is_none() {
+                Ok(HostCmd::SavePrefs)
+            } else {
+                Err(CmdError::InvalidArgs)
+            };
+        }
+        if first.eq_ignore_ascii_case("reset") {
+            return if tokens.next().is_none() {
+                Ok(HostCmd::ResetPrefs)
+            } else {
+                Err(CmdError::InvalidArgs)
+            };
+        }
+        if first.eq_ignore_ascii_case("set") {
+            return parse_pref_set_args(tokens);
+        }
+        return parse_pref_set_args(core::iter::once(first).chain(tokens));
     }
 
     if head.eq_ignore_ascii_case("level") {
@@ -163,6 +220,40 @@ fn parse_level_token(tok: &str) -> Result<SignalLevel, CmdError> {
         tok
     };
     SignalLevel::from_str_name(val).ok_or(CmdError::InvalidArgs)
+}
+
+fn parse_pref_set_args<'a>(mut tokens: impl Iterator<Item = &'a str>) -> Result<HostCmd, CmdError> {
+    let first = tokens.next().ok_or(CmdError::InvalidArgs)?;
+    if let Some((k, v)) = first.split_once('=') {
+        if k.eq_ignore_ascii_case("key") {
+            let second = tokens.next().ok_or(CmdError::InvalidArgs)?;
+            if tokens.next().is_some() {
+                return Err(CmdError::InvalidArgs);
+            }
+            let (vk, vv) = second.split_once('=').ok_or(CmdError::InvalidArgs)?;
+            if !vk.eq_ignore_ascii_case("val") && !vk.eq_ignore_ascii_case("value") {
+                return Err(CmdError::InvalidArgs);
+            }
+            let key = PrefKey::from_str_name(v).ok_or(CmdError::InvalidArgs)?;
+            let value = key.parse_value(vv).ok_or(CmdError::InvalidArgs)?;
+            Ok(HostCmd::SetPref { key, value })
+        } else {
+            if tokens.next().is_some() {
+                return Err(CmdError::InvalidArgs);
+            }
+            let key = PrefKey::from_str_name(k).ok_or(CmdError::InvalidArgs)?;
+            let value = key.parse_value(v).ok_or(CmdError::InvalidArgs)?;
+            Ok(HostCmd::SetPref { key, value })
+        }
+    } else {
+        let second = tokens.next().ok_or(CmdError::InvalidArgs)?;
+        if tokens.next().is_some() {
+            return Err(CmdError::InvalidArgs);
+        }
+        let key = PrefKey::from_str_name(first).ok_or(CmdError::InvalidArgs)?;
+        let value = key.parse_value(second).ok_or(CmdError::InvalidArgs)?;
+        Ok(HostCmd::SetPref { key, value })
+    }
 }
 
 fn parse_blink_args<'a>(mut tokens: impl Iterator<Item = &'a str>) -> Result<HostCmd, CmdError> {
@@ -256,11 +347,49 @@ pub fn encode_text_cmd(cmd: HostCmd, kv_style: bool, buf: &mut [u8]) -> Result<u
         HostCmd::SampleCap => writeln!(w, "cap"),
         HostCmd::Reboot => writeln!(w, "reboot"),
         HostCmd::Wink => writeln!(w, "wink"),
+        HostCmd::GetPrefs => {
+            if kv_style {
+                writeln!(w, "get prefs")
+            } else {
+                writeln!(w, "prefs")
+            }
+        }
+        HostCmd::SetPref { key, value } => {
+            if kv_style {
+                write!(w, "prefs set {}=", key.as_str())
+                    .and_then(|_| write_pref_value(&mut w, key, value))
+                    .and_then(|_| writeln!(w))
+            } else {
+                write!(w, "prefs set {} ", key.as_str())
+                    .and_then(|_| write_pref_value(&mut w, key, value))
+                    .and_then(|_| writeln!(w))
+            }
+        }
+        HostCmd::SavePrefs => writeln!(w, "prefs save"),
+        HostCmd::ResetPrefs => writeln!(w, "prefs reset"),
     };
     if res.is_err() {
         return Err(WireError::BufferTooSmall);
     }
     w.finish()
+}
+
+fn write_pref_value(w: &mut BufWriter<'_>, key: PrefKey, value: u32) -> core::fmt::Result {
+    match key {
+        PrefKey::BootSignalLevel => {
+            if let Some(lvl) = u8::try_from(value).ok().and_then(SignalLevel::from_u8) {
+                w.write_str(lvl.as_str())
+            } else {
+                write!(w, "{value}")
+            }
+        }
+        PrefKey::LedDim => match value {
+            0 => w.write_str("0"),
+            1 => w.write_str("1"),
+            other => write!(w, "{other}"),
+        },
+        _ => write!(w, "{value}"),
+    }
 }
 
 #[cfg(test)]
@@ -326,6 +455,49 @@ mod tests {
         assert_eq!(parse_text_cmd("  WINK\r\n"), Ok(HostCmd::Wink));
         assert_eq!(parse_text_cmd("wink extra"), Err(CmdError::InvalidArgs));
         assert_eq!(parse_text_cmd("reboot"), Ok(HostCmd::Reboot));
+        assert_eq!(parse_text_cmd("prefs"), Ok(HostCmd::GetPrefs));
+        assert_eq!(parse_text_cmd("get prefs"), Ok(HostCmd::GetPrefs));
+        assert_eq!(parse_text_cmd("prefs get"), Ok(HostCmd::GetPrefs));
+        assert_eq!(
+            parse_text_cmd("prefs set cap_threshold 8"),
+            Ok(HostCmd::SetPref {
+                key: PrefKey::CaptouchThreshold,
+                value: 8,
+            })
+        );
+        assert_eq!(
+            parse_text_cmd("pref cap_debounce 4"),
+            Ok(HostCmd::SetPref {
+                key: PrefKey::CaptouchDebounceTicks,
+                value: 4,
+            })
+        );
+        assert_eq!(
+            parse_text_cmd("prefs set boot_level=telemetry"),
+            Ok(HostCmd::SetPref {
+                key: PrefKey::BootSignalLevel,
+                value: SignalLevel::Telemetry as u32,
+            })
+        );
+        assert_eq!(
+            parse_text_cmd("prefs set key=led_dim val=true"),
+            Ok(HostCmd::SetPref {
+                key: PrefKey::LedDim,
+                value: 1,
+            })
+        );
+        assert_eq!(parse_text_cmd("prefs save"), Ok(HostCmd::SavePrefs));
+        assert_eq!(parse_text_cmd("save prefs"), Ok(HostCmd::SavePrefs));
+        assert_eq!(parse_text_cmd("prefs reset"), Ok(HostCmd::ResetPrefs));
+        assert_eq!(parse_text_cmd("reset prefs"), Ok(HostCmd::ResetPrefs));
+        assert_eq!(
+            parse_text_cmd("prefs set unknown 1"),
+            Err(CmdError::InvalidArgs)
+        );
+        assert_eq!(
+            parse_text_cmd("prefs set boot_level bogus"),
+            Err(CmdError::InvalidArgs)
+        );
 
         // Invalid commands / args
         assert_eq!(parse_text_cmd(""), Err(CmdError::UnknownCmd));
@@ -362,6 +534,37 @@ mod tests {
             HostCmd::SampleCap,
             HostCmd::Reboot,
             HostCmd::Wink,
+            HostCmd::GetPrefs,
+            HostCmd::SetPref {
+                key: PrefKey::CaptouchThreshold,
+                value: 12,
+            },
+            HostCmd::SetPref {
+                key: PrefKey::CaptouchDebounceTicks,
+                value: 4,
+            },
+            HostCmd::SetPref {
+                key: PrefKey::BlinkCount,
+                value: 3,
+            },
+            HostCmd::SetPref {
+                key: PrefKey::BlinkOnMs,
+                value: 150,
+            },
+            HostCmd::SetPref {
+                key: PrefKey::BlinkOffMs,
+                value: 250,
+            },
+            HostCmd::SetPref {
+                key: PrefKey::BootSignalLevel,
+                value: SignalLevel::Telemetry as u32,
+            },
+            HostCmd::SetPref {
+                key: PrefKey::LedDim,
+                value: 1,
+            },
+            HostCmd::SavePrefs,
+            HostCmd::ResetPrefs,
         ];
         let mut buf = [0u8; 96];
         for kv_style in [false, true] {

@@ -16,6 +16,8 @@
 pub mod ctl;
 pub mod indicator;
 
+pub use ctl::TuningCmd;
+
 /// Pack a 128-bit Xous `SID` (`[u32; 4]`) into 4 scalar arguments.
 #[inline]
 pub const fn pack_sid_words(words: [u32; 4]) -> [usize; 4] {

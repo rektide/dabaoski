@@ -25,7 +25,16 @@
 #[cfg(feature = "alloc")]
 extern crate alloc;
 
+pub mod prefs;
 pub mod wire;
+
+pub use prefs::{
+    DEFAULT_CAPTOUCH_DEBOUNCE_TICKS, DEFAULT_CAPTOUCH_THRESHOLD, DevicePrefs,
+    MAX_CAPTOUCH_DEBOUNCE_TICKS, MAX_CAPTOUCH_THRESHOLD, MIN_CAPTOUCH_DEBOUNCE_TICKS,
+    MIN_CAPTOUCH_THRESHOLD, PREFS_FLAG_LED_DIM, PREFS_MAGIC, PREFS_RECORD_LEN, PREFS_SLOT_A,
+    PREFS_SLOT_B, PREFS_VERSION, PrefKey, PrefsAbState, crc32_ieee, decode_prefs_record,
+    encode_prefs_record, load_ab_prefs, next_write_slot,
+};
 
 /// Telemetry & signalling verbosity tier.
 #[derive(Copy, Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -346,6 +355,8 @@ pub enum AckKind {
     SetBlink = 1,
     Reboot = 2,
     Wink = 3,
+    SavePrefs = 4,
+    ResetPrefs = 5,
 }
 
 impl AckKind {
@@ -355,6 +366,8 @@ impl AckKind {
             Self::SetBlink => "set_blink",
             Self::Reboot => "reboot",
             Self::Wink => "wink",
+            Self::SavePrefs => "save_prefs",
+            Self::ResetPrefs => "reset_prefs",
         }
     }
 
@@ -364,6 +377,8 @@ impl AckKind {
             "set_blink" => Some(Self::SetBlink),
             "reboot" => Some(Self::Reboot),
             "wink" => Some(Self::Wink),
+            "save_prefs" => Some(Self::SavePrefs),
+            "reset_prefs" => Some(Self::ResetPrefs),
             _ => None,
         }
     }
@@ -467,6 +482,13 @@ pub enum SignalEvent {
         threshold: u32,
         touched: bool,
     },
+
+    // --- Device Preferences (appended to preserve Postcard discriminants 0..=14) ---
+    PrefsSnapshot {
+        prefs: DevicePrefs,
+        persisted: bool,
+        seq: u32,
+    },
 }
 
 impl SignalEvent {
@@ -486,7 +508,8 @@ impl SignalEvent {
             | Self::BlinkInfo { .. }
             | Self::Ack { .. }
             | Self::Err { .. }
-            | Self::Pong { .. } => SignalLevel::Telemetry,
+            | Self::Pong { .. }
+            | Self::PrefsSnapshot { .. } => SignalLevel::Telemetry,
 
             Self::CapCalibrated { .. } | Self::CapSample { .. } => SignalLevel::Tuning,
         }
@@ -506,6 +529,11 @@ pub enum HostCmd {
     SampleCap,
     Reboot,
     Wink,
+    // --- Device Preferences (appended to preserve Postcard discriminants 0..=8) ---
+    GetPrefs,
+    SetPref { key: PrefKey, value: u32 },
+    SavePrefs,
+    ResetPrefs,
 }
 
 /// Wire format selector (useful for host tools and multi-codec tests).

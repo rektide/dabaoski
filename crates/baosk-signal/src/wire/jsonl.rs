@@ -11,12 +11,12 @@ use crate::wire::WireCodec;
 use crate::wire::buf::BufWriter;
 use crate::wire::text_cmd::{encode_text_cmd, parse_text_cmd};
 use crate::{
-    AckKind, BlinkConfig, CmdError, FaultCode, HostCmd, PresenceMode, SignalEvent, SignalLevel,
-    WireError, WireFormat,
+    AckKind, BlinkConfig, CmdError, DevicePrefs, FaultCode, HostCmd, PresenceMode, SignalEvent,
+    SignalLevel, WireError, WireFormat,
 };
 
 /// Recommended stack buffer size for [`encode_jsonl`].
-pub const MAX_JSONL_FRAME_LEN: usize = 192;
+pub const MAX_JSONL_FRAME_LEN: usize = 256;
 
 /// Zero-sized [`WireCodec`] driver for compact zero-alloc JSONL outbound + text
 /// command inbound framing (`wire-jsonl`).
@@ -152,6 +152,24 @@ pub fn encode_jsonl(
             r#"{{"ev":"cap","pin":{},"raw":{},"base":{},"d":{},"thr":{},"touch":{},"t":{}}}"#,
             pin, raw, baseline, delta, threshold, touched, uptime_ms,
         ),
+        SignalEvent::PrefsSnapshot {
+            prefs,
+            persisted,
+            seq,
+        } => writeln!(
+            w,
+            r#"{{"ev":"prefs","cap_threshold":{},"cap_debounce":{},"blink_count":{},"blink_on_ms":{},"blink_off_ms":{},"boot_level":"{}","led_dim":{},"saved":{},"seq":{},"t":{}}}"#,
+            prefs.captouch_threshold,
+            prefs.captouch_debounce_ticks,
+            prefs.blink_count,
+            prefs.blink_on_ms,
+            prefs.blink_off_ms,
+            prefs.boot_signal_level.as_str(),
+            prefs.led_dim,
+            persisted,
+            seq,
+            uptime_ms,
+        ),
     };
     if res.is_err() {
         return Err(WireError::BufferTooSmall);
@@ -198,6 +216,12 @@ pub fn decode_jsonl_line(line: &str) -> Result<(u32, SignalEvent), WireError> {
     let mut delta: Option<u32> = None;
     let mut thr: Option<u32> = None;
     let mut touch: Option<bool> = None;
+    let mut cap_threshold: Option<u16> = None;
+    let mut cap_debounce: Option<u8> = None;
+    let mut boot_level: Option<SignalLevel> = None;
+    let mut led_dim: Option<bool> = None;
+    let mut saved: Option<bool> = None;
+    let mut seq: Option<u32> = None;
 
     for pair in inner.split(',') {
         let pair = pair.trim();
@@ -246,6 +270,19 @@ pub fn decode_jsonl_line(line: &str) -> Result<(u32, SignalEvent), WireError> {
             "d" | "delta" => delta = Some(val.parse().map_err(|_| WireError::InvalidValue)?),
             "thr" => thr = Some(val.parse().map_err(|_| WireError::InvalidValue)?),
             "touch" | "touched" => touch = Some(parse_json_bool(val)?),
+            "cap_threshold" => {
+                cap_threshold = Some(val.parse().map_err(|_| WireError::InvalidValue)?);
+            }
+            "cap_debounce" => {
+                cap_debounce = Some(val.parse().map_err(|_| WireError::InvalidValue)?);
+            }
+            "boot_level" => {
+                let l = unquote(val).ok_or(WireError::InvalidValue)?;
+                boot_level = Some(SignalLevel::from_str_name(l).ok_or(WireError::InvalidValue)?);
+            }
+            "led_dim" => led_dim = Some(parse_json_bool(val)?),
+            "saved" | "persisted" => saved = Some(parse_json_bool(val)?),
+            "seq" => seq = Some(val.parse().map_err(|_| WireError::InvalidValue)?),
             _ => {}
         }
     }
@@ -316,6 +353,19 @@ pub fn decode_jsonl_line(line: &str) -> Result<(u32, SignalEvent), WireError> {
             threshold: thr.ok_or(WireError::MissingField)?,
             touched: touch.ok_or(WireError::MissingField)?,
         },
+        "prefs" => SignalEvent::PrefsSnapshot {
+            prefs: DevicePrefs {
+                captouch_threshold: cap_threshold.ok_or(WireError::MissingField)?,
+                captouch_debounce_ticks: cap_debounce.ok_or(WireError::MissingField)?,
+                blink_count: count.ok_or(WireError::MissingField)?,
+                blink_on_ms: on_ms.ok_or(WireError::MissingField)?,
+                blink_off_ms: off_ms.ok_or(WireError::MissingField)?,
+                boot_signal_level: boot_level.ok_or(WireError::MissingField)?,
+                led_dim: led_dim.ok_or(WireError::MissingField)?,
+            },
+            persisted: saved.ok_or(WireError::MissingField)?,
+            seq: seq.ok_or(WireError::MissingField)?,
+        },
         _ => return Err(WireError::UnknownEvent),
     };
 
@@ -338,7 +388,7 @@ fn parse_json_bool(s: &str) -> Result<bool, WireError> {
 mod tests {
     use super::*;
 
-    fn sample_events() -> [(u32, SignalEvent); 15] {
+    fn sample_events() -> [(u32, SignalEvent); 16] {
         [
             (10, SignalEvent::BootReady { mode: PresenceMode::Bare }),
             (100, SignalEvent::UpPrompt),
@@ -417,6 +467,22 @@ mod tests {
                     touched: true,
                 },
             ),
+            (
+                6000,
+                SignalEvent::PrefsSnapshot {
+                    prefs: DevicePrefs {
+                        captouch_threshold: 8,
+                        captouch_debounce_ticks: 4,
+                        blink_count: 2,
+                        blink_on_ms: 150,
+                        blink_off_ms: 350,
+                        boot_signal_level: SignalLevel::Telemetry,
+                        led_dim: true,
+                    },
+                    persisted: true,
+                    seq: 42,
+                },
+            ),
         ]
     }
 
@@ -431,12 +497,14 @@ mod tests {
             assert_eq!(dec_t, uptime_ms);
             assert_eq!(dec_ev, event);
         }
-        let wink_ack = SignalEvent::Ack { cmd: AckKind::Wink };
-        let len = encode_jsonl(5350, &wink_ack, &mut buf).unwrap();
-        assert_eq!(
-            decode_jsonl_line(core::str::from_utf8(&buf[..len]).unwrap()).unwrap(),
-            (5350, wink_ack)
-        );
+        for ack in [AckKind::Wink, AckKind::SavePrefs, AckKind::ResetPrefs] {
+            let ev = SignalEvent::Ack { cmd: ack };
+            let len = encode_jsonl(5350, &ev, &mut buf).unwrap();
+            assert_eq!(
+                decode_jsonl_line(core::str::from_utf8(&buf[..len]).unwrap()).unwrap(),
+                (5350, ev)
+            );
+        }
     }
 
     #[test]

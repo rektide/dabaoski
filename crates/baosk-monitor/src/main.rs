@@ -9,7 +9,7 @@ use baosk_monitor::scroll_lock::{HostScrollLock, SysfsScrollLock};
 use baosk_monitor::serial::{SerialPort, discover_port};
 use baosk_monitor::{StreamDecoder, WireMode, encode_host_command_for_tx, matches_command_reply};
 use baosk_presence::DEFAULT_SCROLL_LOCK_TICK_MS;
-use baosk_signal::{BlinkConfig, HostCmd, SignalLevel};
+use baosk_signal::{BlinkConfig, HostCmd, PrefKey, SignalLevel};
 use clap::{Parser, Subcommand, ValueEnum};
 
 #[derive(Copy, Clone, Debug, ValueEnum)]
@@ -154,8 +154,30 @@ enum Command {
     },
     /// Trigger a visual wink / Scroll Lock blink test burst on the device.
     Wink,
+    /// Inspect, live-tune, save, or reset persistent device preferences (RRAM slots 124/125).
+    Prefs {
+        #[command(subcommand)]
+        action: Option<PrefsAction>,
+    },
     /// Request a device reboot (only honored if firmware built with `signal-serial-reboot`).
     Reboot,
+}
+
+#[derive(Subcommand, Debug)]
+enum PrefsAction {
+    /// Query current in-RAM and persisted device preferences.
+    Get,
+    /// Update a preference immediately in RAM without writing RRAM.
+    Set {
+        /// Key: cap_threshold, cap_debounce, blink_count, blink_on_ms, blink_off_ms, boot_level, led_dim.
+        key: String,
+        /// Value: unsigned integer, level name (off|status|telemetry|tuning), or bool (true|false|1|0).
+        value: String,
+    },
+    /// Persist current RAM preferences atomically to the next A/B RRAM slot (124/125).
+    Save,
+    /// Reset all preferences to factory defaults, apply live, and persist to RRAM.
+    Reset,
 }
 
 fn main() -> ExitCode {
@@ -218,6 +240,28 @@ fn run(cli: Cli) -> Result<(), String> {
             run_oneshot(&mut port, &mut decoder, wire_mode, cmd, cli.raw, cli.timeout_ms)
         }
         Command::Wink => run_oneshot(&mut port, &mut decoder, wire_mode, HostCmd::Wink, cli.raw, cli.timeout_ms),
+        Command::Prefs { action } => {
+            let cmd = match action {
+                None | Some(PrefsAction::Get) => HostCmd::GetPrefs,
+                Some(PrefsAction::Set { key, value }) => {
+                    let pref_key = PrefKey::from_str_name(&key).ok_or_else(|| {
+                        format!(
+                            "unknown preference key '{key}' (expected one of: cap_threshold, cap_debounce, blink_count, blink_on_ms, blink_off_ms, boot_level, led_dim)"
+                        )
+                    })?;
+                    let parsed = pref_key.parse_value(&value).ok_or_else(|| {
+                        format!("invalid value '{value}' for preference '{}'", pref_key.as_str())
+                    })?;
+                    HostCmd::SetPref {
+                        key: pref_key,
+                        value: parsed,
+                    }
+                }
+                Some(PrefsAction::Save) => HostCmd::SavePrefs,
+                Some(PrefsAction::Reset) => HostCmd::ResetPrefs,
+            };
+            run_oneshot(&mut port, &mut decoder, wire_mode, cmd, cli.raw, cli.timeout_ms)
+        }
         Command::Reboot => run_oneshot(&mut port, &mut decoder, wire_mode, HostCmd::Reboot, cli.raw, cli.timeout_ms),
     }
 }

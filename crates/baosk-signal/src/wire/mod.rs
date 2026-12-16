@@ -160,7 +160,7 @@ impl<const N: usize> FrameAccumulator<N> {
 mod tests {
     use super::*;
     #[cfg(any(feature = "wire-jsonl", feature = "wire-kv", feature = "wire-postcard"))]
-    use crate::{BlinkConfig, CmdError, PresenceMode, SignalLevel};
+    use crate::{BlinkConfig, CmdError, DevicePrefs, PrefKey, PresenceMode, SignalLevel};
 
     #[test]
     fn frame_accumulator_splits_and_skips_empty_delimiters() {
@@ -187,7 +187,7 @@ mod tests {
 
     #[cfg(any(feature = "wire-jsonl", feature = "wire-kv", feature = "wire-postcard"))]
     fn verify_codec_contract<C: WireCodec>() {
-        let mut buf = [0u8; 192];
+        let mut buf = [0u8; 256];
 
         // Event encode/decode roundtrip through FrameAccumulator
         let ev = SignalEvent::CapSample {
@@ -255,12 +255,34 @@ mod tests {
         });
         assert_eq!(got_ping.map(|(_, c)| c), Some(HostCmd::Ping));
 
-        // Sanity-check BootReady event & error mapping
+        // Sanity-check BootReady & PrefsSnapshot events and prefs commands
         let boot = SignalEvent::BootReady {
             mode: PresenceMode::Bare,
         };
         let encoded_boot = C::encode_event(10, &boot, &mut buf).unwrap();
         assert_eq!(C::decode_event(encoded_boot), Ok((10, boot)));
+
+        let prefs_ev = SignalEvent::PrefsSnapshot {
+            prefs: DevicePrefs::DEFAULT,
+            persisted: false,
+            seq: 3,
+        };
+        let encoded_prefs = C::encode_event(20, &prefs_ev, &mut buf).unwrap();
+        assert_eq!(C::decode_event(encoded_prefs), Ok((20, prefs_ev)));
+
+        for pcmd in [
+            HostCmd::GetPrefs,
+            HostCmd::SetPref {
+                key: PrefKey::CaptouchThreshold,
+                value: 9,
+            },
+            HostCmd::SavePrefs,
+            HostCmd::ResetPrefs,
+        ] {
+            let enc = C::encode_cmd(11, pcmd, &mut buf).unwrap();
+            let decoded = C::decode_cmd(enc).unwrap().expect("decoded pref cmd");
+            assert_eq!(decoded.1, pcmd);
+        }
         let _ = (SignalLevel::Tuning, CmdError::DecodeError);
     }
 
