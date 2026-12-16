@@ -60,8 +60,6 @@ board-dabao-opt3 = [
 ]
 delegated-hid = ["dep:dabaoski-hid-svc"]
 delegated-ctl = ["dep:dabao-ctl-svc"]
-# Compatibility flag for existing build recipes. The PQC vault is a separate service.
-pqc-vault = []
 hw-aes = ["dabaoski-crypto/hw-aes"]
 ctap-bringup = []
 # Opt-in USB CDC-ACM diagnostic transcript & software-reboot command for hardware verification.

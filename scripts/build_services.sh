@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Build Dabaoski RV32IMAC Xous services using one of 3 size profiles and
 # selectable service topologies:
-#   --profile c0  Pinned 1.100.1 prebuilt sysroot + panic=abort (~733 KiB 4-ELF)
-#   --profile c2  -Z build-std=std,panic_abort + optimize_for_size (~513 KiB 4-ELF, full panic msgs)
-#   --profile c3  C2 + -Z panic-immediate-abort (~353 KiB 4-ELF / 16 KiB service floor)
+#   --profile c0  Pinned 1.100.1 prebuilt sysroot + panic=abort
+#   --profile c2  -Z build-std=std,panic_abort + optimize_for_size (full panic msgs)
+#   --profile c3  C2 + -Z panic-immediate-abort
 #
 #   --topology 4elf      Classic 4-service topology (store, presence, crypto, ctap)
 #   --topology opt3      Option 3 7-service max-isolation + reusable Dabao platform
@@ -17,8 +17,10 @@
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/service_topology.sh
+source "$REPO_ROOT/scripts/service_topology.sh"
 PROFILE="c3"
-TOPOLOGY="4elf"
+TOPOLOGY="$DEFAULT_TOPOLOGY"
 TOOLCHAIN=""
 TARGET_DIR=""
 OFFLINE=0
@@ -37,16 +39,21 @@ Options:
                                      c0: prebuilt 1.100.1 sysroot, panic=abort
                                      c2: -Z build-std + optimize_for_size, panic=abort (full panic msgs)
                                      c3: C2 + -Z panic-immediate-abort (16 KiB service floor)
-  --topology <4elf|opt3|opt3-pqc>  Service topology (default: 4elf)
+  --topology <4elf|opt3|opt3-pqc>  Service topology (default: opt3-pqc)
                                      4elf:     4 classic services (store, presence, crypto, ctap)
                                      opt3:     7 Option 3 services (+ dabao-ctl, dabao-indicator, dabaoski-hid)
                                      opt3-pqc: 8 Option 3 services (+ isolated dabaoski-pqc-svc ML-DSA vault)
   --toolchain <TC>                 Rustup toolchain override (default: 1.100.1 for c0, nightly for c2/c3)
-  --features <LIST>                Override comma-separated Cargo features for services/Cargo.toml
+  --features <LIST>                Replace the complete feature recipe (including board support)
+  -- --features <LIST>             Add Cargo features to the recipe instead of replacing it
   --keysize                        Opt-in 256 KiB RRAM partition (slots 1536..9728; requires xous-core-keysize xous.uf2; default: OFF)
   --target-dir <DIR>               Custom CARGO_TARGET_DIR
   --offline                        Pass --offline and auto-patch rust-src vendored std crates
   -h, --help                       Show this help
+
+Recipes enable ES256, ES384, Ed25519 and large-blobs-4k. The seven- and
+eight-process builds use Postcard+COBS for desktop feedback and tuning.
+The default adds a separate FIPS 204 ML-DSA-44/65 vault (experimental IPC).
 EOF
 }
 
@@ -60,9 +67,20 @@ while [[ $# -gt 0 ]]; do
     --target-dir) TARGET_DIR="$2"; shift 2 ;;
     --offline)    OFFLINE=1; shift ;;
     -h|--help)    usage; exit 0 ;;
-    --)           shift; EXTRA_CARGO_ARGS+=("$@"); break ;;
+    --)           shift; break ;;
     *)            echo "error: unknown option: $1" >&2; usage >&2; exit 2 ;;
   esac
+done
+
+# Resolve Cargo's target-dir override here as well so the build record and
+# Cargo always refer to the same directory.
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --target-dir)   TARGET_DIR="$2"; shift ;;
+    --target-dir=*) TARGET_DIR="${1#*=}" ;;
+    *)              EXTRA_CARGO_ARGS+=("$1") ;;
+  esac
+  shift
 done
 
 case "$PROFILE" in
@@ -71,51 +89,32 @@ case "$PROFILE" in
   *) echo "error: invalid --profile '$PROFILE' (expected c0, c2, or c3)" >&2; exit 2 ;;
 esac
 
-PACKAGES=()
-DEFAULT_FEATURES=""
-case "$TOPOLOGY" in
-  4elf)
-    PACKAGES=(
-      dabaoski-store-svc
-      dabaoski-presence-svc
-      dabaoski-crypto-svc
-      dabaoski-ctap-svc
-    )
-    DEFAULT_FEATURES="dabaoski-ctap-svc/bao1x,dabaoski-ctap-svc/board-dabao,dabaoski-crypto-svc/bao1x,dabaoski-crypto-svc/board-dabao,dabaoski-store-svc/board-dabao,dabaoski-presence-svc/board-dabao"
-    ;;
-  opt3)
-    PACKAGES=(
-      dabao-ctl-svc
-      dabao-indicator-svc
-      dabaoski-hid-svc
-      dabaoski-presence-svc
-      dabaoski-store-svc
-      dabaoski-crypto-svc
-      dabaoski-ctap-svc
-    )
-    DEFAULT_FEATURES="dabao-ctl-svc/board-dabao,dabao-ctl-svc/level-tuning,dabao-ctl-svc/wire-postcard,dabao-ctl-svc/serial-rx,dabao-ctl-svc/serial-reboot,dabao-indicator-svc/indicator-ctl-mirror,dabaoski-hid-svc/board-dabao,dabaoski-hid-svc/signal-hid-keepalive,dabaoski-hid-svc/delegated-ctl,dabaoski-presence-svc/board-dabao,dabaoski-presence-svc/delegated-tuning,dabaoski-store-svc/board-dabao,dabaoski-crypto-svc/bao1x,dabaoski-crypto-svc/board-dabao,dabaoski-ctap-svc/bao1x,dabaoski-ctap-svc/board-dabao-opt3"
-    ;;
-  opt3-pqc)
-    PACKAGES=(
-      dabao-ctl-svc
-      dabao-indicator-svc
-      dabaoski-hid-svc
-      dabaoski-presence-svc
-      dabaoski-store-svc
-      dabaoski-crypto-svc
-      dabaoski-pqc-svc
-      dabaoski-ctap-svc
-    )
-    DEFAULT_FEATURES="dabao-ctl-svc/board-dabao,dabao-ctl-svc/level-tuning,dabao-ctl-svc/wire-postcard,dabao-ctl-svc/serial-rx,dabao-ctl-svc/serial-reboot,dabao-indicator-svc/indicator-ctl-mirror,dabaoski-hid-svc/board-dabao,dabaoski-hid-svc/signal-hid-keepalive,dabaoski-hid-svc/delegated-ctl,dabaoski-presence-svc/board-dabao,dabaoski-presence-svc/delegated-tuning,dabaoski-store-svc/board-dabao,dabaoski-crypto-svc/bao1x,dabaoski-crypto-svc/board-dabao,dabaoski-pqc-svc/board-dabao,dabaoski-pqc-svc/delegated-ctl,dabaoski-ctap-svc/bao1x,dabaoski-ctap-svc/board-dabao-opt3,dabaoski-ctap-svc/pqc-vault"
-    ;;
-  *)
-    echo "error: invalid --topology '$TOPOLOGY' (expected 4elf, opt3, or opt3-pqc)" >&2
-    exit 2
-    ;;
-esac
-
+select_services "$TOPOLOGY"
 if [[ -z "$FEATURES" ]]; then
-  FEATURES="$DEFAULT_FEATURES"
+  # The CTAP ed25519 feature also enables the signing vault's backend.
+  recipe=(
+    dabaoski-store-svc/board-dabao
+    dabaoski-presence-svc/board-dabao
+    dabaoski-crypto-svc/bao1x dabaoski-crypto-svc/board-dabao
+    dabaoski-ctap-svc/bao1x dabaoski-ctap-svc/ed25519 dabaoski-ctap-svc/large-blobs-4k
+  )
+  if [[ "$TOPOLOGY" == 4elf ]]; then
+    recipe+=(dabaoski-ctap-svc/board-dabao)
+  else
+    # Keep host-initiated reboot a separate, explicit development option.
+    recipe+=(
+      dabao-ctl-svc/board-dabao dabao-ctl-svc/level-tuning
+      dabao-ctl-svc/wire-postcard dabao-ctl-svc/serial-rx
+      dabao-indicator-svc/indicator-ctl-mirror
+      dabaoski-hid-svc/board-dabao dabaoski-hid-svc/signal-hid-keepalive
+      dabaoski-hid-svc/delegated-ctl dabaoski-presence-svc/delegated-tuning
+      dabaoski-ctap-svc/board-dabao-opt3
+    )
+  fi
+  if [[ "$TOPOLOGY" == opt3-pqc ]]; then
+    recipe+=(dabaoski-pqc-svc/board-dabao dabaoski-pqc-svc/delegated-ctl)
+  fi
+  FEATURES=$(IFS=,; echo "${recipe[*]}")
 fi
 
 if [[ "$KEYSIZE" -eq 1 ]]; then
@@ -141,9 +140,13 @@ SAFE_PATH="$(sanitize_path)"
 export PATH="$SAFE_PATH"
 export SKIP_TOOLKIT_INSTALL=1
 
-if [[ -n "$TARGET_DIR" ]]; then
-  export CARGO_TARGET_DIR="$TARGET_DIR"
-fi
+export CARGO_TARGET_DIR="${TARGET_DIR:-${CARGO_TARGET_DIR:-${CARGO_BUILD_TARGET_DIR:-$REPO_ROOT/services/target}}}"
+ELF_DIR="$CARGO_TARGET_DIR/$SERVICE_ELF_SUBDIR"
+BUILD_MANIFEST="$ELF_DIR/$SERVICE_BUILD_MANIFEST"
+ELF_PATHS=("${SERVICES[@]/#/"$ELF_DIR"/}")
+mkdir -p -- "$ELF_DIR"
+lock_service_elfs --exclusive "$ELF_DIR"
+printf '%s\n' incomplete > "$BUILD_MANIFEST"
 
 CARGO_CMD=(
   cargo "+$TOOLCHAIN" build
@@ -154,7 +157,7 @@ CARGO_CMD=(
   --features "$FEATURES"
 )
 
-for pkg in "${PACKAGES[@]}"; do
+for pkg in "${SERVICES[@]}"; do
   CARGO_CMD+=(-p "$pkg")
 done
 
@@ -179,7 +182,7 @@ else
   fi
 
   CARGO_CMD+=(
-    -Z build-std=std,panic_abort
+    -Z "build-std=std,panic_abort"
     -Z build-std-features=optimize_for_size
   )
 
@@ -210,5 +213,11 @@ if [[ "$KEYSIZE" -eq 1 ]]; then
   KEYSIZE_LABEL="keysize-256k"
 fi
 
-echo "[build_services] topology=$TOPOLOGY profile=$PROFILE keysize=$KEYSIZE_LABEL toolchain=$TOOLCHAIN panic=$CARGO_PROFILE_RELEASE_PANIC packages=(${PACKAGES[*]})"
-exec "${CARGO_CMD[@]}"
+echo "[build_services] topology=$TOPOLOGY profile=$PROFILE keysize=$KEYSIZE_LABEL toolchain=$TOOLCHAIN panic=$CARGO_PROFILE_RELEASE_PANIC packages=(${SERVICES[*]})"
+# Cargo relinks fresh binaries from its cache as needed. Remove the old public
+# outputs so a successful Cargo command that skips a binary cannot certify it.
+rm -f -- "${ELF_PATHS[@]}"
+"${CARGO_CMD[@]}"
+require_service_elfs "${ELF_PATHS[@]}"
+MANIFEST_CONTENT="$(service_build_manifest "$TOPOLOGY" "$ELF_DIR")"
+printf '%s\n' "$MANIFEST_CONTENT" > "$BUILD_MANIFEST"

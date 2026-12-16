@@ -19,12 +19,15 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+# shellcheck source=scripts/service_topology.sh
+source "$SCRIPT_DIR/service_topology.sh"
 
 XOUS_CORE_DIR="${XOUS_CORE_DIR:-}"
-ELF_DIR="$REPO_ROOT/services/target/riscv32imac-unknown-xous-elf/release"
+ELF_DIR="$REPO_ROOT/services/target/$SERVICE_ELF_SUBDIR"
+EXPLICIT_ELF_DIR=0
 OUT_DIR="$REPO_ROOT/.test-agent/hil"
 OUT_NAME="apps"
-TOPOLOGY="4elf"
+TOPOLOGY="$DEFAULT_TOPOLOGY"
 CUSTOM_SERVICES=""
 BUILD_TOOLS=0
 SKIP_VERIFY=0
@@ -38,14 +41,16 @@ Packages built RV32IMAC Xous service ELFs into a dual-signed, IniF-verified
 multi-ELF Dabao apps.uf2 (automatically sorted by ascending ELF align_off).
 
 Options:
-  --topology <4elf|opt3|opt3-pqc>  Service topology to package (default: 4elf)
+  --topology <4elf|opt3|opt3-pqc>  Service topology to package (default: opt3-pqc)
                                      4elf:     dabaoski-store-svc, dabaoski-presence-svc, dabaoski-crypto-svc, dabaoski-ctap-svc
                                      opt3:     7 Option 3 services (+ dabao-ctl, dabao-indicator, dabaoski-hid)
                                      opt3-pqc: 8 Option 3 services (+ isolated dabaoski-pqc-svc ML-DSA vault)
   --services <CSV>                 Explicit comma-separated ELF names (overrides --topology)
+                                   Uses the listed ELFs directly, bypassing the build record.
   --xous-core <DIR>                Path to matching xous-core@ce9a96e16 checkout
   --elf-dir <DIR>                  Directory containing built RV32IMAC service ELFs
                                    (default: services/target/riscv32imac-unknown-xous-elf/release)
+                                   An explicit unmarked directory may contain manually built ELFs.
   --out-dir <DIR>                  Output directory for presign/signed .img and .uf2
                                    (default: .test-agent/hil)
   --out-name <NAME>                Output stem without extension (default: apps -> apps.uf2)
@@ -63,6 +68,10 @@ while [[ $# -gt 0 ]]; do
             ;;
         --services)
             CUSTOM_SERVICES="$2"
+            if [[ -z "$CUSTOM_SERVICES" ]]; then
+                echo "error: --services requires at least one ELF name" >&2
+                exit 2
+            fi
             shift 2
             ;;
         --xous-core)
@@ -71,6 +80,7 @@ while [[ $# -gt 0 ]]; do
             ;;
         --elf-dir)
             ELF_DIR="$2"
+            EXPLICIT_ELF_DIR=1
             shift 2
             ;;
         --out-dir)
@@ -100,6 +110,45 @@ while [[ $# -gt 0 ]]; do
             ;;
     esac
 done
+
+if [[ -n "$CUSTOM_SERVICES" ]]; then
+    IFS=',' read -ra SERVICES <<< "$CUSTOM_SERVICES"
+else
+    select_services "$TOPOLOGY"
+fi
+
+ELF_PATHS=("${SERVICES[@]/#/"$ELF_DIR"/}")
+if [[ ! -d "$ELF_DIR" ]]; then
+    echo "error: service ELF directory not found: $ELF_DIR" >&2
+    exit 1
+fi
+lock_service_elfs --shared "$ELF_DIR"
+if ! require_service_elfs "${ELF_PATHS[@]}"; then
+    echo "       Build services first with scripts/build_services.sh --topology $TOPOLOGY ..." >&2
+    exit 1
+fi
+
+if [[ -z "$CUSTOM_SERVICES" ]]; then
+    BUILD_MANIFEST="$ELF_DIR/$SERVICE_BUILD_MANIFEST"
+    if [[ -e "$BUILD_MANIFEST" ]]; then
+        if ! IFS= read -r BUILT_TOPOLOGY < "$BUILD_MANIFEST" || [[ "$BUILT_TOPOLOGY" == incomplete ]]; then
+            echo "error: incomplete service build in $ELF_DIR; rebuild with --topology $TOPOLOGY." >&2
+            exit 1
+        fi
+        if [[ "$BUILT_TOPOLOGY" != "$TOPOLOGY" ]]; then
+            echo "error: $ELF_DIR was built with topology $BUILT_TOPOLOGY, requested $TOPOLOGY; rebuild or package the matching topology." >&2
+            exit 1
+        fi
+        CURRENT_MANIFEST="$(service_build_manifest "$TOPOLOGY" "$ELF_DIR")"
+        if [[ "$CURRENT_MANIFEST" != "$(<"$BUILD_MANIFEST")" ]]; then
+            echo "error: service ELFs in $ELF_DIR changed since the build; rebuild with --topology $TOPOLOGY." >&2
+            exit 1
+        fi
+    elif [[ "$TOPOLOGY" != 4elf && "$EXPLICIT_ELF_DIR" -eq 0 ]]; then
+        echo "error: no service build record in $ELF_DIR; build with scripts/build_services.sh --topology $TOPOLOGY." >&2
+        exit 1
+    fi
+fi
 
 # Locate matching xous-core@ce9a96e16 checkout.
 if [[ -z "$XOUS_CORE_DIR" ]]; then
@@ -198,68 +247,10 @@ for key_file in devkey/dev.key devkey/dev-pq.key devkey/dev-pq.cache; do
     fi
 done
 
-SERVICES=()
-if [[ -n "$CUSTOM_SERVICES" ]]; then
-    IFS=',' read -ra SERVICES <<< "$CUSTOM_SERVICES"
-else
-    case "$TOPOLOGY" in
-        4elf)
-            SERVICES=(
-                dabaoski-store-svc
-                dabaoski-presence-svc
-                dabaoski-crypto-svc
-                dabaoski-ctap-svc
-            )
-            ;;
-        opt3)
-            SERVICES=(
-                dabao-ctl-svc
-                dabao-indicator-svc
-                dabaoski-hid-svc
-                dabaoski-presence-svc
-                dabaoski-store-svc
-                dabaoski-crypto-svc
-                dabaoski-ctap-svc
-            )
-            ;;
-        opt3-pqc)
-            SERVICES=(
-                dabao-ctl-svc
-                dabao-indicator-svc
-                dabaoski-hid-svc
-                dabaoski-presence-svc
-                dabaoski-store-svc
-                dabaoski-crypto-svc
-                dabaoski-pqc-svc
-                dabaoski-ctap-svc
-            )
-            ;;
-        *)
-            echo "error: invalid --topology '$TOPOLOGY' (expected 4elf, opt3, or opt3-pqc)" >&2
-            exit 2
-            ;;
-    esac
-fi
-
-ELF_PATHS=()
-for svc in "${SERVICES[@]}"; do
-    if [[ ! -f "$ELF_DIR/$svc" ]]; then
-        echo "error: missing built service ELF: $ELF_DIR/$svc" >&2
-        echo "       Build services first with scripts/build_services.sh --topology $TOPOLOGY ..." >&2
-        exit 1
-    fi
-    ELF_PATHS+=("$ELF_DIR/$svc")
-done
-
 # Sort ELFs in ascending `IniF` `align_off` order (`0x0f4` before `0x0f8`) to
 # eliminate unnecessary 4,092-byte alignment phase-wrap padding across ELFs.
-SORTED_ELFS=()
-while IFS=$'\t' read -r align_hex elf_path; do
-    [[ -z "$elf_path" ]] && continue
-    echo "[package_apps] IniF order: $(basename "$elf_path") (align_off=0x$align_hex)"
-    SORTED_ELFS+=("$elf_path")
-done < <(python3 - "${ELF_PATHS[@]}" <<'PY'
-import os, struct, sys
+ELF_ORDER="$(python3 - "${ELF_PATHS[@]}" <<'PY'
+import struct, sys
 
 def elf_align_off(path: str) -> int:
     with open(path, "rb") as f:
@@ -285,7 +276,13 @@ items.sort(key=lambda t: (t[0], t[1]))
 for aoff, _, p in items:
     print(f"{aoff:03x}\t{p}")
 PY
-)
+)"
+SORTED_ELFS=()
+while IFS=$'\t' read -r align_hex elf_path; do
+    [[ -z "$elf_path" ]] && continue
+    echo "[package_apps] IniF order: $(basename "$elf_path") (align_off=0x$align_hex)"
+    SORTED_ELFS+=("$elf_path")
+done <<< "$ELF_ORDER"
 
 mkdir -p "$OUT_DIR"
 OUT_DIR="$(cd "$OUT_DIR" && pwd)"
