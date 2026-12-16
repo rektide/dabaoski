@@ -1,6 +1,6 @@
 ---
 type: Design
-title: "Pinout · an art desk for Da Baoski"
+title: "Pinout · an art desk for Dabaoski"
 description: "A visual index of the 26 gallery originals, two Tailwind layouts, marks, type, board and scene assets, with crops, caption guidance and technical illustration sources."
 resource: /design/materials0.gpt63a.md
 status: draft
@@ -10,7 +10,7 @@ generated:
 updated: { by: "model:openai/gpt-6.3-astra", at: "2026-12-16" }
 sources:
   - resource: "opencode://ses_d8433b7c8ffeujtVcuqENAYnJV"
-    title: "Updated the current Da Baoski identity, article mark and artwork routes"
+    title: "Updated the current Dabaoski identity, article mark and artwork routes"
   - resource: /personas/README.md
     title: "League and Raster portraits and their optical cuts"
   - resource: /afterglow/art/README.md
@@ -57,7 +57,7 @@ sources:
     title: "Earlier campaign diagram and figure directory"
 ---
 
-# Pinout · an art desk for Da Baoski
+# Pinout · an art desk for Dabaoski
 
 **Give the old gallery the covers. Give the board its own figure.** A woven highway
 can introduce a journey through four processes much better than a small rendering of
@@ -236,7 +236,7 @@ lighting or embedded grain. Don’t tile the whole picture behind paragraphs.
 | Campaign | Technical series |
 | --- | --- |
 | [![Day trip with Cruise](../logos/day-trip/png/day-trip-cruise-640.png)](../logos/day-trip/day-trip-cruise.svg) | [![Exchange with Bus](../logos/exchange/png/exchange-bus-640.png)](../logos/exchange/exchange-bus.svg) |
-| **Da Baoski** · [Cruise](../logos/lettering/cruise.svg), sloping script and a swash under the name. | [Bus](../logos/lettering/bus.svg) · the square-cut technical lettering. |
+| **Dabaoski** · [Cruise](../logos/lettering/cruise.svg), sloping script and a swash under the name. | [Bus](../logos/lettering/bus.svg) · the square-cut technical lettering. |
 
 An [earlier mark](../mark.svg) pairs a rust bowling ball, three speed
 trails and a glint with **live** Fraunces. Compare Day trip + Cruise on paper
@@ -256,7 +256,7 @@ the other marks can introduce a story without competing for the masthead.
 | [Bao to go](../logos/bao/bao.svg) | Pleated smiling bun, two steam wisps and red tray. Community or thank-you mark; not the chip maker’s emblem. |
 | [Last call](../logos/last-call/last-call.svg) | Tilted tumbler, red cherry, blue ice, cream wave. End-of-article aside or event, not an error or status icon. |
 
-[Logo book](../logos/index.html) · [ZIP](../logos/da-baoski-logos.zip) ·
+[Logo book](../logos/index.html) · [ZIP](../logos/dabaoski-logos.zip) ·
 [master/export rules](../logos/README.md#files-and-regeneration) · [exporter](../logos/export.py).
 The kit contains **105 SVGs and 226 transparent PNGs**:
 

@@ -49,6 +49,7 @@ h1 { color: #e1eaed; font: 600 .96rem/1.3 var(--mono) }
   text-decoration: none;
 }
 .brand:hover { text-decoration: underline }
+.brand small { display: block; font: 500 .45em/1.1 system-ui, sans-serif; letter-spacing: .09em; color: #f1d7b2 }
 .brand:focus-visible { outline-color: #ffb44b }
 nav { display: flex; margin-inline-start: auto; flex-wrap: wrap; align-self: stretch }
 nav a {

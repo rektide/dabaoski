@@ -157,7 +157,7 @@ const views = [
   ["loan","Page loan","What moves when Crypto signs?", "RV32 · fixed SignWire · offsets in bytes", memory()],
 ]
 const guide = `<section id="notes" tabindex="-1"><h2>Reading the source</h2>
-  <p>This is a reconstruction of a possible run of Da Baoski, a FIDO authenticator for the Baochip-1x Dabao. It follows the full, four-process source path with bare PB12 input. It is neither an instruction trace nor evidence of a particular image running on hardware.</p>
+  <p>This is a reconstruction of a possible run of Dabaoski, a FIDO authenticator for the Baochip-1x Dabao. It follows the full, four-process source path with bare PB12 input. It is neither an instruction trace nor evidence of a particular image running on hardware.</p>
   <p><b>Working example.</b> The client supplies a valid, wrapped 241-byte ES256 credential ID in an allow list on an allocated channel. No resident records, no extensions, no UV requirement, a fresh presence check, a pre-existing master record and successful IPC unless noted. The scenario starts at the last inbound report. One quiet slice precedes the decisive slice. The drawings compress repeated reports, log traffic, timer reads and internal scheduling.</p>
   <h3>Five possible schedules</h3><ul>${Object.values(routes).map(([name,id,desc]) =>
     `<li>${jump(id,name)} — ${desc}</li>`).join("")}</ul>
@@ -166,7 +166,7 @@ const guide = `<section id="notes" tabindex="-1"><h2>Reading the source</h2>
   <dl>${Object.entries(trees).map(([tree, [name, hash]]) =>
     `<dt>${tree} · ${name}</dt><dd><code>${hash}</code></dd>`).join("")}</dl>
   <p><b>L</b> is the firmware source used for every drawing. Its separate services manifest lacks two inherited workspace dependencies (signal and HID keepalive); the paths describe source behavior, not a claim of a clean build. <b>W</b> supplies those entries and changes Store and Crypto to rkyv request/response buffers. Do not apply L’s offsets to W. Stock USB uses its own serialized wrapper even at L.</p>
-  <p><b>X</b> and <b>O</b> links open exact upstream lines. Paths for L and W start at the root of the Da Baoski firmware checkout. Read with <code>git show REV:PATH | nl -ba</code> in that checkout. W is a local snapshot and may not travel with a clone.</p>
+  <p><b>X</b> and <b>O</b> links open exact upstream lines. Paths for L and W start at the root of the Dabaoski firmware checkout. Read with <code>git show REV:PATH | nl -ba</code> in that checkout. W is a local snapshot and may not travel with a clone.</p>
   <p><b>Evidence limit.</b> The project reports discoverable credentials surviving reboot on X6PKYD. The example here is non-discoverable. The host tests use substituted services; the cancellation fixture uses registration, not a concurrent Cancel and PB12 sample. The mixed results here are deductions from branch ordering. No device, account, browser ceremony or measurement was used to derive them.</p>
   ${citations(scopeRefs)}
   <h3>Find a passage</h3><div class="related"><a href="#text-wiring">Address spaces</a><a href="#text-execution">Message sequence</a><a href="#text-loan">Page tables</a></div>
@@ -175,12 +175,12 @@ const guide = `<section id="notes" tabindex="-1"><h2>Reading the source</h2>
 
 const html = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>One assertion on Xous · Da Baoski</title>
+<title>One assertion on Xous · Dabaoski</title>
 <meta name="description" content="Trace a Dabao GetAssertion across Xous processes, USB IRQs, competing wakeups and a borrowed signing page.">
 <style>${style}</style></head><body>
 ${defs}
 <header>
-  <a class="brand" href="../afterglow/index.html"><img width="40" height="40" alt="" src="data:image/svg+xml;base64,${portrait}">Da Baoski</a>
+  <a class="brand" href="../afterglow/index.html"><img width="40" height="40" alt="" src="data:image/svg+xml;base64,${portrait}"><span><small>The Little</small> Dabaoski</span></a>
   <h1>One assertion on Xous</h1>
   <nav aria-label="Views">${views.map(([id,name],i) => `<a href="#${id}"><span>0${i+1}</span> ${name}</a>`).join("")}<a href="#notes">Text &amp; sources</a></nav>
 </header>

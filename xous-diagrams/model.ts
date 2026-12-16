@@ -14,7 +14,7 @@ const wire = add(wires)
 const loan = add(loans)
 
 wire("wiring", "One worker, two ways in", "Dabao · full CTAP · RV32",
-  "This is Da Baoski, a FIDO authenticator on Xous. On the left, USB can return a report to the RX thread. On the right, Presence can send a new message to CTAP’s main thread. Both threads feed the same Rust channel. Only the worker runs OpenSK.",
+  "This is Dabaoski, a FIDO authenticator on Xous. On the left, USB can return a report to the RX thread. On the right, Presence can send a new message to CTAP’s main thread. Both threads feed the same Rust channel. Only the worker runs OpenSK.",
   "Heavy outlines enclose processes. Follow the numbered connections or open Execution to watch a GetAssertion cross them. The six base services are user processes too; the kernel sits below all ten.",
   "dabao:1007-1045 features:94-104 ct:549-594 ct:616-650 ct:671-695", "receive race lend")
 wire("ports", "A name buys a connection", "register_name(name, Some(1))",

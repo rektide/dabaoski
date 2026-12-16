@@ -1,6 +1,6 @@
 ---
 type: Guide
-title: "One assertion on Xous · Da Baoski"
+title: "One assertion on Xous · Dabaoski"
 description: "Read and regenerate the Dabao process map, five GetAssertion schedules and the RV32 SignWire page-table and byte drawing."
 resource: /xous-diagrams/README.md
 status: draft
@@ -35,7 +35,7 @@ sources:
 Open [the interactive diagrams](index.html) by file or HTTP. The checked-in
 HTML contains the SVGs, portrait, CSS, classic script, text edition and source
 coordinates. Copying that one file is enough to explore the diagrams. In
-the full site the Dude links back to [Da Baoski](../afterglow/index.html).
+the full site the Dude links back to [Dabaoski](../afterglow/index.html).
 
 ## Three ways into one operation
 

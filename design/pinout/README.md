@@ -1,6 +1,6 @@
 ---
 type: Design
-title: "Pinout · an editorial brief for Da Baoski"
+title: "Pinout · an editorial brief for Dabaoski"
 description: "How the five campaign stories, the earlier technical drafts and the three readers meet in a hardware-first edition."
 resource: /design/pinout/README.md
 status: draft
@@ -12,7 +12,7 @@ sources:
   - resource: /xous-diagrams/README.md
     title: "Xous wiring, reverse callback, execution schedules and evidence limits"
   - resource: "opencode://ses_d8433b7c8ffeujtVcuqENAYnJV"
-    title: "Da Baoski naming, the home page and article relationship, reader roles and the human critique of the first diagram book"
+    title: "Dabaoski naming, the home page and article relationship, reader roles and the human critique of the first diagram book"
   - resource: /tailwind/README.md
     title: "The prior edition’s print treatments, board links and illustrated registration"
   - resource: "file:///home/rektide/src/le-baoski/blog/wave0/index.md"
@@ -44,8 +44,9 @@ Pinout borrows the ink, type, illustrations and feel of a printed object.
 Its unit of composition is a technical article. Open on the article itself.
 An image can introduce a change of subject; a large image at the top
 costs the reader their first piece of evidence. The [home page](../../afterglow/index.html)
-introduces **Da Baoski**. The [five articles](../../pinout/README.md)
-are its main reading material. Pinout and Afterglow are design names.
+introduces **Dabaoski**. The signature sets “The Little” above the name
+in small type. Use just Dabaoski in prose. The [five articles](../../pinout/README.md)
+are the main reading material. Pinout and Afterglow are design names.
 
 **The carpet is the recurring motif.** Let [Dabao v3c on wool](../../rug/dabao-pile.webp)
 set the colors and composition of a whole page. Bring the textile back

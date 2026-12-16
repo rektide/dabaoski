@@ -1,6 +1,6 @@
 ---
 type: Index
-title: "Da Baoski · the material behind Afterglow"
+title: "Dabaoski · the material behind Afterglow"
 description: "A reader’s map of the technical stories, execution explorer, drawings, hardware studies, early campaign writing and design archive."
 resource: /design/afterglow/content0.gpt63a.md
 status: draft
@@ -9,7 +9,7 @@ updated: { by: "model:openai/gpt-6.3-astra", at: "2026-12-16" }
 sources:
   - { resource: "opencode://ses_d842897e6ffeWI65qNXu4gvfum", title: "Linked the Afterglow content outline to the delivered introduction and checked the site entry routes" }
   - { resource: /afterglow/README.md, title: "Finished introduction and stable reading routes" }
-  - { resource: "opencode://ses_d8433b7c8ffeujtVcuqENAYnJV", title: "Da Baoski name, capability-first introduction, reading routes and feedback on the first landing page" }
+  - { resource: "opencode://ses_d8433b7c8ffeujtVcuqENAYnJV", title: "Dabaoski name, capability-first introduction, reading routes and feedback on the first landing page" }
   - { resource: /design/pinout/features0.gpt63a.md, title: "Board, host and build evidence; older technical essays" }
   - { resource: /pinout/README.md, title: "Five linked field notes and reader routes" }
   - { resource: /xous-diagrams/README.md, title: "Source model of one GetAssertion, including schedule comparisons and the loan" }
@@ -22,13 +22,13 @@ sources:
   - { resource: "file:///home/rektide/r/le-baoski/campaign/README.md", title: "Ten implementation essays and a drill sheet" }
 ---
 
-# Da Baoski · the material behind Afterglow
+# Dabaoski · the material behind Afterglow
 
 Start on the [home page](../../afterglow/index.html). The articles below
 are chapters of the same site; the diagrams let a reader follow a specific
 operation in more detail.
 
-**Da Baoski is experimental FIDO2 security-key firmware for the Dabao
+**Dabaoski is experimental FIDO2 security-key firmware for the Dabao
 development board.** OpenSK speaks the authenticator side of the protocol.
 Xous lets the USB-facing program, the signer, the store and the program
 watching for a touch live in separate address spaces on one Baochip-1x.
