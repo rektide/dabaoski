@@ -51,7 +51,7 @@ board-dabao = [
 # Opt-in fallback to RustCrypto software SHA-2 (`sha2 0.11`) for A/B benchmarking or bring-up fallback.
 # OFF by default: Dabao (`board-dabao`) uses Baochip-1x SCE ComboHash hardware SHA-2 via `dabaoski-xous-sha2`.
 software-sha2 = ["dabaoski-crypto/soft-sha2"]
-# Opt-in FIPS 204 ML-DSA-44 / ML-DSA-65 prototype (OFF by default so default ES256/ES384 firmware stays lean).
+# Alternate in-process ML-DSA backend. Standard builds isolate it in dabaoski-pqc-svc.
 ml-dsa = ["dabaoski-crypto/ml-dsa"]
-# Opt-in Ed25519 (COSE -8) vault signing & opaque 60-byte seed handles (OFF by default).
+# Ed25519 vault signing, enabled by the standard CTAP service recipe.
 ed25519 = ["dabaoski-crypto/ed25519"]

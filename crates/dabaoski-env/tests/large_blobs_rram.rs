@@ -764,6 +764,50 @@ fn large_blobs_e2e_multi_chunk_pin_integrity_and_rram_reboot() {
     });
 }
 
+/// The host supplies opaque data, not a new WebAuthn signing algorithm. Exercise
+/// the fourth encrypted shard with a real signature larger than the 2 KiB profile.
+#[cfg(feature = "large-blobs-4k")]
+#[test]
+fn ml_dsa65_signature_survives_chunked_large_blob_write_and_reboot() {
+    use dabaoski_crypto::pqc::{PqcVault, PqcWrappingKey, verify_ml_dsa65};
+
+    let mut pqc = PqcVault::new(&PqcWrappingKey::new([0xA1; 32]), TestEntropy::new(0x6500));
+    let (handle, public) = pqc.generate_ml_dsa65().unwrap();
+    let message = b"Dabaoski large-blob round trip";
+    let signature = pqc.sign_ml_dsa65(&handle, message).unwrap();
+    let mut array = Vec::new();
+    cbor::writer::write(cbor_array![cbor_bytes!(signature.to_vec())], &mut array).unwrap();
+    let checksum = sha256(&array);
+    array.extend_from_slice(&checksum[..16]);
+    assert!(array.len() > 3 * ENCRYPTED_LARGE_BLOB_SHARD_LEN);
+
+    let vault_key = VaultWrappingKey::new([0x4C; 32]);
+    let rram_key = WrappingKey::new([0x8C; 32]);
+    let cfg = DabaoskiCustomization::dabao_default();
+    let slots = with_host_vault(vault_key.clone(), 0x6501, || {
+        let mut ctap = boot_ctap(MemSlotBackend::new_dabao_default(), &rram_key, 1, cfg);
+        let cid = ctaphid_init(&mut ctap);
+        let mut pin = PinV2Client::establish(&mut ctap, cid, 0x6502);
+        pin.set_pin(&mut ctap, cid, "123456");
+        let token = pin.get_token(&mut ctap, cid, "123456", PERM_LBW, None);
+        assert_eq!(
+            write_large_blob_chunked(&mut ctap, cid, &token, &array, 768),
+            Ctap2StatusCode::CTAP2_OK as u8
+        );
+        extract_rram_backend(&mut ctap, &rram_key)
+    });
+    let restored = with_host_vault(vault_key, 0x6503, || {
+        let mut ctap = boot_ctap(slots, &rram_key, 2, cfg);
+        let cid = ctaphid_init(&mut ctap);
+        read_large_blob_chunked(&mut ctap, cid, 512)
+    });
+    assert_eq!(restored, array);
+    let payload = cbor::reader::read(&restored[..restored.len() - 16]).unwrap();
+    let mut entries = payload.extract_array().unwrap();
+    let bytes = entries.pop().unwrap().extract_byte_string().unwrap();
+    assert!(verify_ml_dsa65(&public, message, bytes.as_slice().try_into().unwrap()));
+}
+
 /// Measure & assert exact Dabao 44 KiB encrypted RRAM capacity:
 /// how many 158 B encrypted ES384 resident credentials still fit alongside a full
 /// `large-blobs-2k` (2,048 B) array AND alongside a full `large-blobs-4k` (3,980 B) array.

@@ -16,7 +16,7 @@ opensk.workspace = true
 sk-cbor.workspace = true
 
 [dev-dependencies]
-dabaoski-crypto = { path = "../dabaoski-crypto" }
+dabaoski-crypto = { path = "../dabaoski-crypto", features = ["pqc-vault"] }
 dabaoski-store = { path = "../dabaoski-store" }
 ed25519-compact = { version = "1", default-features = false }
 p256 = { version = "0.14.0", default-features = false, features = ["ecdsa"] }
@@ -43,9 +43,9 @@ opensk = []
 
 # Composable CTAP 2.1 policy subfeatures (all OFF by default so baseline defaults stay unchanged).
 # - `strict-pin-v2`: disables legacy PIN/UV Auth Protocol v1 (`allows_pin_protocol_v1 = false`).
-# - `enforce-always-uv`: unconditionally enforces `alwaysUv = true` (cannot be toggled off).
+# - `enforce-always-uv`: require PIN verification for registration and interactive sign-in, including old credentials.
 # - `min-pin-6`: raises initial minimum PIN length from 4 to 6 code points (NIST SP 800-63B).
-# - `cred-protect-strict`: defaults new credentials to credProtect level 3 (`UserVerificationRequired`).
+# - `cred-protect-strict`: new credentials require UV even if the caller supplies their ID.
 # - `rk-budget-64` / `rk-budget-128` / `rk-budget-256` / `rk-budget-300`:
 #   raises Dabao's resident-key cap from 32 up to OpenSK's `keys::CREDENTIALS` (`1700..2000`) ceiling of 300
 #   (highest enabled wins; `256` and `300` are intended for `keysize-256k` 256 KiB builds, since stock 44 KiB
