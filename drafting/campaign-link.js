@@ -1,5 +1,5 @@
 (() => {
-	const ready = "lebaosite:local-campaign-shelf";
+	const ready = "drafting:local-campaign-shelf";
 	const probeHash = "#check-campaign-shelf";
 	if (document.currentScript.hasAttribute("data-campaign-shelf")) {
 		if (location.hash === probeHash && window.parent !== window) {

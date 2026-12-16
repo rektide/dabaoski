@@ -1,9 +1,8 @@
 type Link = [label: string, path: string];
 
-export const switchyard = "xous-diagrams/index.html";
+export const xousDiagrams = "xous-diagrams/index.html";
 
 export const editions: Link[] = [
-	["Pinout edition", "pinout/index.html"],
 	["Tailwind A · poster", "tailwind/index.html"],
 	["Tailwind B · record sleeve", "tailwind/side-b.html"],
 ];
@@ -20,7 +19,7 @@ export const proofs: Link[] = [
 	["Logo book · symbols", "logos/index.html#marks"],
 	["Logo book · Cruise and Bus lettering", "logos/index.html#lettering"],
 	["Logo book · reader colors", "logos/index.html#readers"],
-	["Logo book · downloadable art kit", "logos/le-baoski-logos.zip"],
+	["Logo book · download the Da Baoski art kit", "logos/da-baoski-logos.zip"],
 ];
 
 export const liveViews: Link[] = [

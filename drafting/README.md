@@ -1,17 +1,24 @@
 ---
 type: Guide
-title: "Rebuilding the le Baoski drafting desk"
-description: "Build and browse the static le Baoski review index and its optional local campaign shelf."
+title: "Rebuilding the Da Baoski drafting desk"
+description: "Build the review index for the Da Baoski introduction, articles and artwork, with an optional local campaign shelf."
 resource: /drafting/README.md
 status: draft
 generated:
   by: "model:openai/gpt-6.2-sol#high"
   at: "2026-12-15"
+updated:
+  by: "model:openai/gpt-6.2-sol#high"
+  at: "2026-12-16"
 sources:
   - resource: "opencode://ses_d842897e6ffeWI65qNXu4gvfum"
     title: "Built the review index and local campaign shelf, and prepared technical-diagram reviews and handoffs"
+  - resource: "opencode://ses_d83a326afffe6tOdHjqy5mQpRj"
+    title: "Branded the desk as Da Baoski and linked the finished articles to their reviewer copies and sources"
   - resource: /design/pinout/README.md
     title: "Pinout editorial brief and local authoring references"
+  - resource: /design/afterglow/content0.gpt63a.md
+    title: "Capability-first introduction and connected reading routes"
 ---
 
 # Rebuilding the drafting desk
@@ -24,10 +31,13 @@ node drafting/build.ts
 
 Open [the drafting desk](index.html) directly from disk or serve the **checkout
 root** with `python3 -m http.server --bind 127.0.0.1 8000` and open `/drafting/`.
-Review the editions, technical diagrams, gallery prints, proofs, scenes and
-working art from the top-level links. **Technical diagrams** puts the Pinout
-figures in context beside the diagram book and other studies. Open
-**Manuscripts and notes** for the reading copies and their source files.
+The [Da Baoski introduction](../afterglow/index.html) starts the public reading
+sequence. The desk brings its five technical chapters together for review:
+open each finished article, compare the reading copy and Markdown, or try
+text edits in the browser. The desk also links the earlier Tailwind editions,
+gallery prints, proofs, scenes and working art. **Technical diagrams** puts
+the Pinout figures beside the diagram book and the Xous execution diagrams.
+Open **Manuscripts and notes** for editorial and production material.
 
 When other work lands, run the build again. Check the count in its output and
 open the updated index: the gallery rows come from `gallery.js`, and Pinout
@@ -35,12 +45,11 @@ pages and diagram plates appear when their own builds have produced them. The
 desk links to those outputs; the native commands are `pandoc lua pinout/render.lua`
 and `node diagrams/make.ts`.
 
-For a new review site, use its own landing page and stable section links.
-`drafting/shelves.ts` holds the reviewed routes, including the Switchyard
-landing page once it exists. The desk omits links whose files are absent.
-For an integration handoff, include the landing page or entry mode, the
-anchors worth comparing, any disk/HTTP differences, and how to check the
-native output. The desk build only refreshes its index and reading copies.
+`drafting/shelves.ts` holds the reviewed routes, including the
+[Xous execution diagrams](../xous-diagrams/index.html). The desk omits
+optional links whose files are absent. For an integration handoff, include the
+entry page, the anchors worth comparing, any disk/HTTP differences, and the
+native build command. The desk build refreshes its index and reading copies.
 
 New `.md`, `.markdown` and `.mdx` files in the checkout appear on the next build.
 The desk skips hidden paths, symlinks, agent instructions and common build and
@@ -72,12 +81,12 @@ Open **Local campaign shelf** from the drafting desk, or open
 local copies exist, the desk links to these instructions. The exact paths in
 `drafting/campaigns.ts` cover the five Wave 0 articles and their companion
 notes, the scene kit and relevant technical docs in `~/src/le-baoski`, plus the
-ten older pieces and expert sheet under `~/r/le-baoski/campaign/`. The local
-copies keep the prose, code, captions and text diagrams; they do not run the
-interactive kit or reproduce bound draft pages. The exporter omits front
-matter, strips Leaflet block IDs and replaces personal deployment hosts with
-an example hostname. It emits reading copies only; the original external
-sources remain in their own workspaces.
+ten older pieces and expert sheet under `~/r/le-baoski/campaign/`. “Firmware
+checkout” citations point into `~/src/le-baoski`; older campaign drafts retain
+their names and technical identifiers. The local copies preserve prose, code,
+captions and text diagrams. The exporter omits front matter and publishing
+bindings, replaces personal deployment hosts with an example hostname and
+renders the illustration code without running it.
 
 `drafting/local/` is gitignored. Use disk or a loopback HTTP server for those
 pages. The plain command does not read the external workspaces, and the

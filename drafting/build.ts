@@ -4,9 +4,11 @@ import { dirname, join, posix } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { campaignShelves, checkCampaignHtml, publicCampaignUrl, readCampaign } from "./campaigns.ts";
-import { editions, liveViews, proofs, switchyard, technicalDiagrams, workingArt } from "./shelves.ts";
+import { editions, liveViews, proofs, technicalDiagrams, workingArt, xousDiagrams } from "./shelves.ts";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
+const introduction = "afterglow/index.html";
+const portrait = "personas/league/dude.svg";
 const index = "drafting/index.html";
 const output = "drafting/read";
 const local = "drafting/local";
@@ -93,7 +95,7 @@ function* headingsIn(value: Node | Node[]): Generator<Node> {
 function citation(target: string): string {
 	// Preserve useful source coordinates without carrying host paths or draft bindings.
 	const known = [
-		[/^(?:file:\/\/\/home\/[^/]+\/|~\/)src\/le-baoski\/(?!.*(?:leaflet-drafts|\/\.))(.+)/i, "le-baoski"],
+		[/^(?:file:\/\/\/home\/[^/]+\/|~\/)src\/le-baoski\/(?!.*(?:leaflet-drafts|\/\.))(.+)/i, "firmware checkout"],
 		[/^(?:file:\/\/\/home\/[^/]+\/|~\/)r\/le-baoski\/campaign\/(.+)/i, "campaign"],
 	] as const;
 	for (const [pattern, name] of known) {
@@ -184,7 +186,7 @@ function pandoc(args: string[], input: string): string {
 
 function page(path: string, title: string, body: string, source?: string): string {
 	const titleHtml = escapeHtml(title);
-	const home = path.startsWith(`${local}/`) && path !== localIndex ? localIndex : index;
+	const parent = path.startsWith(`${local}/`) && path !== localIndex ? localIndex : index;
 	const sourceLink = source
 		? `\n    <a href="${href(path, source)}" class="source-link">Original Markdown</a>`
 		: "";
@@ -197,12 +199,12 @@ ${generated}
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>${titleHtml} · le Baoski drafting</title>
+  <title>${titleHtml} · Da Baoski</title>
   <link rel="stylesheet" href="${href(path, "drafting/desk.css")}">${shelfScript}
 </head>
 <body>
   <nav class="bar" aria-label="Site">
-    <a href="${href(path, "index.html")}">le Baoski gallery</a>${path === index ? "" : `\n    <a href="${href(path, home)}">${home === index ? "Drafting desk" : "Local campaign shelf"}</a>`}${sourceLink}
+    <a class="brand" href="${href(path, introduction)}" aria-label="Da Baoski home"><img src="${href(path, portrait)}" width="40" height="40" alt="">Da Baoski</a>${path === index ? "" : `\n    <a href="${href(path, parent)}">${parent === index ? "Drafting desk" : "Local campaign shelf"}</a>`}${sourceLink}
   </nav>
   <main>
 ${body}
@@ -316,13 +318,15 @@ for (const path of [...files].sort()) {
 const pinoutSources = entries.filter(({ source }) => isPinoutArticle(source));
 const pinoutList = pinoutSources.map(({ source, title }) => {
 	const editionPath = source.replace(/\.md$/i, ".html");
-	const actions = files.has(editionPath) ? [
-		link("Read in Pinout", editionPath, `Read in Pinout: ${title}`),
+	const readingCopy = views.get(source)!;
+	const hasEdition = files.has(editionPath);
+	const actions = hasEdition ? [
+		link("Reading copy", readingCopy, `Reading copy: ${title}`),
 		link("Edit in browser", `${editionPath}?editable=true`, `Edit in browser: ${title}`),
 	] : [];
 	actions.push(link("Markdown", source, `Markdown: ${title}`));
 	return `          <li>
-            ${link(title, views.get(source)!)}
+            ${link(title, hasEdition ? editionPath : readingCopy)}
             <div class="pinout-actions">${actions.join("\n              ")}</div>
           </li>`;
 });
@@ -330,9 +334,8 @@ const captures: [string, string][] = [...files].sort().filter((path) => /^use-gp
 	.map((path) => [labelFor(path), path]);
 const editorialBrief = views.get("design/pinout/README.md");
 const pinoutGuide = views.get("pinout/README.md");
-const switchyardGuide = views.get("xous-diagrams/README.md");
+const xousGuide = views.get("xous-diagrams/README.md");
 const afterglowOutline = views.get("design/afterglow/content0.gpt63a.md");
-const afterglow = "afterglow/index.html";
 const afterglowGuide = views.get("afterglow/README.md");
 const afterglowSource = "afterglow/index.md";
 const afterglowNotes = views.get("afterglow/art/README.md");
@@ -357,20 +360,21 @@ const afterglowArt = [
 	},
 ].filter(({ path }) => files.has(path));
 const indexBody = `    <h1>Drafting desk</h1>
-    <p>Review le Baoski’s pages, artwork, diagrams and working drafts in one place.</p>
+    <p>Review Da Baoski’s introduction and articles alongside the artwork, diagrams and working drafts.</p>
     <nav class="jump" aria-label="On this page">
-      <a href="#editions">Editions</a>
-      <a href="#technical-diagrams">Technical diagrams</a>${files.has(afterglow) || afterglowOutline ? '\n      <a href="#afterglow">Afterglow</a>' : ""}
+      ${files.has(introduction) || afterglowOutline ? '<a href="#afterglow">Introduction</a>\n      ' : ""}<a href="#editions">Articles and editions</a>
+      <a href="#technical-diagrams">Technical diagrams</a>
       <a href="#artwork">Artwork</a>
       <a href="#proofs">Proofs</a>
       <a href="#views">Models and scenes</a>
       <a href="#notes">Manuscripts and notes</a>
       <a id="campaign-link" href="${href(index, views.get(guide)!)}#local-campaign-shelf">How to open the local campaign shelf</a>
     </nav>
-${files.has(afterglow) || afterglowOutline ? `    <section id="afterglow">
-      <h2>Afterglow</h2>
-      ${files.has(afterglow) ? `<p><strong>${link("Open Afterglow · A security key, inside out", afterglow)}</strong> · ${link("Edit Afterglow in browser", `${afterglow}?editable=true`)}. Browser edits last until reload.</p>
-      <p>Compare borders: ${link("Wool (default)", `${afterglow}?border=wool`)} · ${link("Circuit", `${afterglow}?border=trace`)} · ${link("Kilim", `${afterglow}?border=kilim`)} · ${link("None", `${afterglow}?border=none`)}.</p>` : ""}
+${files.has(introduction) || afterglowOutline ? `    <section id="afterglow">
+      <h2>The introduction · Afterglow</h2>
+      ${files.has(introduction) ? `<p><strong>${link("Open the Da Baoski introduction", introduction)}</strong> for what the key can do and how the five articles fit together.</p>
+      <p>${link("Edit the introduction in your browser", `${introduction}?editable=true`)}. Changes stay in this tab until reload.</p>
+      <p>Compare borders: ${link("Wool (default)", `${introduction}?border=wool`)} · ${link("Circuit", `${introduction}?border=trace`)} · ${link("Kilim", `${introduction}?border=kilim`)} · ${link("None", `${introduction}?border=none`)}.</p>` : ""}
       <p>${[
 		afterglowOutline && link("Content outline", afterglowOutline),
 		views.has(afterglowSource) && link("Afterglow reading copy", views.get(afterglowSource)!),
@@ -380,27 +384,28 @@ ${files.has(afterglow) || afterglowOutline ? `    <section id="afterglow">
 	].filter(Boolean).join(" · ")}</p>
     </section>
 ` : ""}    <section id="editions">
-      <h2>Read the editions</h2>
-      ${linkList(editions)}
-      ${pinoutList.length ? `<details>
-        <summary>Pinout articles · read, edit or open Markdown</summary>
-        <p>Edits stay in this tab and disappear when you reload.</p>
+      <h2>Articles and editions</h2>
+      ${pinoutList.length ? `<section>
+        <h3>The technical articles · Pinout</h3>
+        <p>Open a finished chapter or compare its reading copy and Markdown. Browser edits stay in this tab until reload.</p>
         <ul class="documents">
 ${pinoutList.join("\n")}
         </ul>
-      </details>` : ""}
+      </section>` : ""}
+      <h3>Earlier print editions</h3>
+      ${linkList(editions)}
     </section>
     <section id="technical-diagrams">
       <h2>Technical diagrams</h2>
-      ${files.has(switchyard) ? `<h3 id="switchyard">${link("Switchyard · One assertion on Xous", switchyard)}</h3>
+      ${files.has(xousDiagrams) ? `<h3 id="xous-diagrams">${link("One assertion on Xous", xousDiagrams)}</h3>
       <p>One <code>GetAssertion</code> reconstructed from pinned source. The drawing shows execution order; it does not measure time on a device.</p>
       <ul>
-        <li>${link("Wiring map", `${switchyard}#wiring`)} · ${link("Private callback", `${switchyard}#reverse`)}</li>
-        <li>${link("Follow 49 numbered events across five schedules", `${switchyard}#receive`)}</li>
-        <li>Compare ${link("both inputs before the poll", `${switchyard}#early`)} with ${link("both inside receive", `${switchyard}#race`)}. The inputs keep their order; moving the worker’s first poll changes success to cancellation.</li>
-        <li>${link("Signing send", `${switchyard}#sign`)} → ${link("4 KiB mutable page loan", `${switchyard}#lend`)}</li>
+        <li>${link("Wiring map", `${xousDiagrams}#wiring`)} · ${link("Private callback", `${xousDiagrams}#reverse`)}</li>
+        <li>${link("Follow 49 numbered events across five schedules", `${xousDiagrams}#receive`)}</li>
+        <li>Compare ${link("both inputs before the poll", `${xousDiagrams}#early`)} with ${link("both inside receive", `${xousDiagrams}#race`)}. The inputs keep their order; moving the worker’s first poll changes success to cancellation.</li>
+        <li>${link("Signing send", `${xousDiagrams}#sign`)} → ${link("4 KiB mutable page loan", `${xousDiagrams}#lend`)}</li>
       </ul>
-      ${switchyardGuide ? `<p>${link("Switchyard guide and evidence limits", switchyardGuide)}</p>` : ""}` : ""}
+      ${xousGuide ? `<p>${link("Xous diagrams · guide and evidence limits", xousGuide)}</p>` : ""}` : ""}
       <h3>Pinout and the diagram book</h3>
       <p>Follow a request: who owns the inbox, which thread can run, what the sender waits for, and where control goes next.${editorialBrief ? ` See ${link("the editorial brief", `${editorialBrief}#deciding-on-the-next-edition`)} for the comparison.` : ""}</p>
       ${linkList(technicalDiagrams)}
@@ -457,7 +462,7 @@ if (includeCampaigns) {
   <ul>${paths.map((path) => `<li><a href="${href(localIndex, campaignViews.get(path)!)}">${escapeHtml(names.get(path)!)}</a></li>`).join("")}</ul>
 </section>`).join("\n");
 	localPages.set(localIndex, page(localIndex, "Local campaign shelf", `<h1>Local campaign shelf</h1>
-<p>Unbound essays, evidence notes and technical references for local review. These are historical drafts; compare claims against the newer Pinout notes.</p>
+<p>Historical unbound essays, evidence notes and firmware references for local review. For the current Da Baoski articles, <a href="${href(localIndex, introduction)}">start at the introduction</a>.</p>
 <p>Illustrations use their written fallbacks, diagram source and scene code.</p>
 ${shelves}`));
 }

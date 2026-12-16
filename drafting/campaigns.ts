@@ -50,7 +50,7 @@ export const campaignShelves = [
 		].map((name) => `${earlier}/${name}`),
 	},
 	{
-		title: "le-baoski technical references",
+		title: "Firmware checkout · technical references",
 		paths: [
 			"BUILD_AND_FLASH.md",
 			"DEVELOPMENT.md",
