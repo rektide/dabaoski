@@ -112,7 +112,21 @@ When paired with a `xous.uf2` built from `~/src/xous-core-keysize` (bookmark `ke
 
 ---
 
-## 8. Example Build Recipes (`services/`)
+## 8. Opt-in ECC PIV Smartcard (`crates/baosk-piv`, `services/baosk-piv-svc`)
+
+**OFF by default:** stock FIDO2 `apps.uf2` builds do not include `baosk-piv-svc` and remain 100% unchanged.
+
+| Component / Feature | Default | Scope & RV32IMAC Size |
+| --- | :---: | --- |
+| `crates/baosk-piv` | Host crate | `#![no_std]` (+ `alloc`) NIST SP 800-73-4 ECC PIV engine (**P-256** `0x11`, **P-384** `0x14`, **AES-256** `0x0C` `9B` management key), ISO 7816-4 short/extended APDU + command/response chaining, BER-TLV, slots `9A`/`9B`/`9C`/`9D`/`9E`, Yubico PIN/touch policies (`0xAA`/`0xAB`, 15 s cache), and `995 B`-sharded X.509 certificate storage (up to `3,980 B`/cert). Zero `trussed` bloat. |
+| `services/baosk-piv-svc` (`board-dabao,bao1x,delegated-ctl,delegated-indicator`) | off | Isolated Xous process (`"_baosk piv applet_"`, `max_conns = Some(1)`), independent `"baosk-piv-v1"` keystore domain (`ParBlock` KDF), **64** RISC-V `Zkn` `aes32*` hardware instructions (zero ComboHash MMIO contention), dedicated **second 256 KiB RRAM bank (`slots 9,728..17,920`, `64 × 4,096 B` pages)** disjoint from FIDO2 `1,536..9,728` and stock `0..1,536`, plus `baosk-presence-svc` (`PB12` touch). **C3: `158,651 B` (`154.93 KiB`) PT_LOAD**; **C2: `211,362 B` (`206.41 KiB`) PT_LOAD**. Default transport is zero-`rkyv` 4 KiB Xous IPC (compiles cleanly against stock `xous-core@ce9a96e16`). |
+| `baosk-piv-svc/usb-ccid` | off | Opt-in USB CCID transport (`ccid_wait_incoming` / `ccid_send` / 500 ms `ccid_send_wtx` touch keepalives) for pairing with `xous-core-ccid`. |
+
+See [`docs/PIV_SMARTCARD.md`](PIV_SMARTCARD.md) for architecture, RRAM bank isolation, and OpenSC / `yubico-piv-tool` / `pkcs11-tool` / `ssh -I` / `age` workflows.
+
+---
+
+## 9. Example Build Recipes (`services/`)
 
 All commands assume `SKIP_TOOLKIT_INSTALL=1` once the `1.100.1` Xous sysroot is installed (see [`docs/BUILD_AND_FLASH.md`](BUILD_AND_FLASH.md)). Add `CARGO_PROFILE_RELEASE_PANIC=abort` for ~140–160 KiB extra RRAM headroom.
 
