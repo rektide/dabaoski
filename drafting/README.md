@@ -1,7 +1,7 @@
 ---
 type: Guide
-title: "Rebuilding the Da Baoski drafting desk"
-description: "Build the review index for the Da Baoski introduction, articles and artwork, with an optional local campaign shelf."
+title: "Rebuilding the Dabaoski drafting desk"
+description: "Build the review index for the Dabaoski introduction, articles and artwork, with an optional local campaign shelf."
 resource: /drafting/README.md
 status: draft
 generated:
@@ -14,7 +14,7 @@ sources:
   - resource: "opencode://ses_d842897e6ffeWI65qNXu4gvfum"
     title: "Built the review index and local campaign shelf, and prepared technical-diagram reviews and handoffs"
   - resource: "opencode://ses_d83a326afffe6tOdHjqy5mQpRj"
-    title: "Integrated the Da Baoski introduction, five article review paths and refreshed local campaign shelf"
+    title: "Integrated the introduction, five article review paths and local campaign shelf; prepared the Dabaoski desk rebrand"
   - resource: /design/pinout/README.md
     title: "Pinout editorial brief and local authoring references"
   - resource: /design/afterglow/content0.gpt63a.md
@@ -31,7 +31,7 @@ node drafting/build.ts
 
 Open [the drafting desk](index.html) directly from disk or serve the **checkout
 root** with `python3 -m http.server --bind 127.0.0.1 8000` and open `/drafting/`.
-The [Da Baoski introduction](../afterglow/index.html) starts the public reading
+The [Dabaoski introduction](../afterglow/index.html) starts the public reading
 sequence. The desk links its sections directly and lets reviewers compare
 the four borders and the cutout renderer. It brings the five technical
 chapters together for review:

@@ -7,7 +7,7 @@ import { campaignShelves, checkCampaignHtml, publicCampaignUrl, readCampaign } f
 import { editions, liveViews, proofs, technicalDiagrams, workingArt, xousDiagrams } from "./shelves.ts";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
-const siteName = "Da Baoski";
+const siteName = "Dabaoski";
 const introduction = "afterglow/index.html";
 const portrait = "personas/league/dude.svg";
 const index = "drafting/index.html";
@@ -207,7 +207,10 @@ ${generated}
 </head>
 <body>
   <nav class="bar" aria-label="Site">
-    <a class="brand" href="${href(path, introduction)}" aria-label="${siteName} home"><img src="${href(path, portrait)}" width="40" height="40" alt="">${siteName}</a>${path === index ? "" : `\n    <a href="${href(path, parent)}">${parent === index ? "Drafting desk" : "Local campaign shelf"}</a>`}${sourceLink}
+    <a class="brand" href="${href(path, introduction)}" aria-label="The Little ${siteName} home">
+      <img src="${href(path, portrait)}" width="40" height="40" alt="">
+      <span><small>The Little</small><span class="brand-name">${siteName}</span></span>
+    </a>${path === index ? "" : `\n    <a href="${href(path, parent)}">${parent === index ? "Drafting desk" : "Local campaign shelf"}</a>`}${sourceLink}
   </nav>
   <main>
 ${body}
@@ -363,7 +366,7 @@ const afterglowArt = [
 	},
 ].filter(({ path }) => files.has(path));
 const indexBody = `    <h1>Drafting desk</h1>
-    <p>Review Da Baoski’s introduction and articles alongside the artwork, diagrams and working drafts.</p>
+    <p>Review ${siteName}’s introduction and articles alongside the artwork, diagrams and working drafts.</p>
     <nav class="jump" aria-label="On this page">
       ${files.has(introduction) || afterglowOutline ? '<a href="#afterglow">Introduction</a>\n      ' : ""}<a href="#editions">Articles and editions</a>
       <a href="#technical-diagrams">Technical diagrams</a>
@@ -375,7 +378,7 @@ const indexBody = `    <h1>Drafting desk</h1>
     </nav>
 ${files.has(introduction) || afterglowOutline ? `    <section id="afterglow">
       <h2>The introduction · Afterglow</h2>
-      ${files.has(introduction) ? `<p><strong>${link("Open the Da Baoski introduction", introduction)}</strong> for what the key can do and how the five articles fit together.</p>
+      ${files.has(introduction) ? `<p><strong>${link(`Open the ${siteName} introduction`, introduction)}</strong> for what the key can do and how the five articles fit together.</p>
       <ul>
         <li>${link("The two names", `${introduction}#sign-in`)} · ${link("How do I sign in?", `${introduction}#using-the-key`)} · ${link("What’s working on Dabao?", `${introduction}#linux`)}</li>
         <li>${link("Four programs", `${introduction}#firmware`)} · ${link("Build choices", `${introduction}#builds`)}: ${link("controls", `${introduction}#touch`)}, ${link("credentials", `${introduction}#storage`)} and ${link("services", `${introduction}#services`)}</li>
@@ -471,7 +474,7 @@ if (includeCampaigns) {
   <ul>${paths.map((path) => `<li><a href="${href(localIndex, campaignViews.get(path)!)}">${escapeHtml(names.get(path)!)}</a></li>`).join("")}</ul>
 </section>`).join("\n");
 	localPages.set(localIndex, page(localIndex, "Local campaign shelf", `<h1>Local campaign shelf</h1>
-<p>Historical unbound essays, evidence notes and firmware references for local review. For the current Da Baoski articles, <a href="${href(localIndex, introduction)}">start at the introduction</a>.</p>
+<p>Historical unbound essays, evidence notes and firmware references for local review. For the current ${siteName} articles, <a href="${href(localIndex, introduction)}">start at the introduction</a>.</p>
 <p>Illustrations use their written fallbacks, diagram source and scene code.</p>
 ${shelves}`));
 }

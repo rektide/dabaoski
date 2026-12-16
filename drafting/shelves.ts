@@ -19,7 +19,7 @@ export const proofs: Link[] = [
 	["Logo book · symbols", "logos/index.html#marks"],
 	["Logo book · Cruise and Bus lettering", "logos/index.html#lettering"],
 	["Logo book · reader colors", "logos/index.html#readers"],
-	["Logo book · download the Da Baoski art kit", "logos/da-baoski-logos.zip"],
+	["Logo book · download the Dabaoski art kit", "logos/dabaoski-logos.zip"],
 ];
 
 export const liveViews: Link[] = [
